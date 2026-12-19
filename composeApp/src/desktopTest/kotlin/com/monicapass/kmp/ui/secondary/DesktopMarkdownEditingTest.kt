@@ -6,6 +6,19 @@ import org.junit.Test
 import kotlin.test.*
 
 class DesktopMarkdownEditingTest {
+    @Test fun inlineStylesToggleOnlyAroundAnExactSelection() {
+        val plain = TextFieldValue("Hello world", TextRange(0, 5))
+        val bold = insertDesktopMarkdown(plain, DesktopMarkdownInsert.BOLD)
+        assertFalse(hasDesktopMarkdownStyle(bold, DesktopMarkdownInsert.ITALIC))
+        val both = insertDesktopMarkdown(bold, DesktopMarkdownInsert.ITALIC)
+        assertEquals("***Hello*** world", both.text)
+        assertEquals(bold, insertDesktopMarkdown(both, DesktopMarkdownInsert.ITALIC))
+        assertEquals(plain, insertDesktopMarkdown(bold, DesktopMarkdownInsert.BOLD))
+        assertFalse(hasDesktopMarkdownStyle(bold.copy(selection = TextRange(2, 5)), DesktopMarkdownInsert.BOLD))
+        assertFalse(hasDesktopMarkdownStyle(TextFieldValue("`x`", TextRange(1)), DesktopMarkdownInsert.INLINE_CODE))
+        assertFalse(hasDesktopMarkdownStyle(TextFieldValue("\\*x*", TextRange(2, 3)), DesktopMarkdownInsert.ITALIC))
+    }
+
     @Test fun gutterOffsetsKeepBlankLinesAndUtf16SelectionPositions() {
         val source = "标题😀\n\nwrapped text\n"
         val starts = desktopNoteLineStarts(source)

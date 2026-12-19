@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.TextFormat
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
@@ -92,7 +94,8 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
         val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
         val toolWidth = 264.dp * fontScale
         val sidePanelFits = maxWidth >= toolWidth + 480.dp
-        val showPanel = tools.selected != null && (sidePanelFits || tools.explicitlyOpened)
+        val showToolbar = document.editing && tools.selected == DesktopNoteTool.FORMAT
+        val showPanel = !showToolbar && tools.selected != null && (sidePanelFits || tools.explicitlyOpened)
         val colors = MaterialTheme.colorScheme
         Column(Modifier.fillMaxSize().background(colors.surfaceContainer).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -190,14 +193,8 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         DesktopNoteTool.entries.forEach { tool ->
-                            NoteToolIcon(when (tool) {
-                                DesktopNoteTool.FORMAT -> MonicaIcons.Action.heading
-                                DesktopNoteTool.OUTLINE -> MonicaIcons.Action.list
-                                DesktopNoteTool.FIND -> MonicaIcons.Action.search
-                                DesktopNoteTool.ATTACHMENTS -> MonicaIcons.Action.image
-                                DesktopNoteTool.PROPERTIES -> MonicaIcons.Navigation.settings
-                            }, desktopNoteToolLabel(tool), selected = showPanel && tools.selected == tool, tag = "note_tool_${tool.name}", size = 40.dp, sideTooltip = true) {
-                                tools.selected = tool.takeUnless { showPanel && tools.selected == tool }
+                            NoteToolIcon(desktopNoteToolIcon(tool), desktopNoteToolLabel(tool), selected = (showPanel || showToolbar) && tools.selected == tool, tag = "note_tool_${tool.name}", size = 40.dp, sideTooltip = true) {
+                                tools.selected = tool.takeUnless { (showPanel || showToolbar) && tools.selected == tool }
                                 tools.explicitlyOpened = tools.selected != null
                             }
                         }
@@ -287,6 +284,14 @@ internal fun DesktopNoteSplit(horizontal: Boolean, ratio: Float, onRatio: (Float
 @Composable internal fun desktopNoteViewLabel(view: DesktopNoteView): String = stringResource(when (view) {
     DesktopNoteView.SOURCE -> Res.string.desktop_note_source; DesktopNoteView.READ -> Res.string.desktop_note_read; DesktopNoteView.COMPARE -> Res.string.desktop_note_compare
 })
+internal fun desktopNoteToolIcon(tool: DesktopNoteTool) = when (tool) {
+    DesktopNoteTool.FORMAT -> Icons.Default.TextFormat
+    DesktopNoteTool.OUTLINE -> MonicaIcons.Action.list
+    DesktopNoteTool.FIND -> MonicaIcons.Action.search
+    DesktopNoteTool.ATTACHMENTS -> MonicaIcons.Action.image
+    DesktopNoteTool.PROPERTIES -> MonicaIcons.Navigation.settings
+}
+
 @Composable internal fun desktopNoteToolLabel(tool: DesktopNoteTool): String = stringResource(when (tool) {
     DesktopNoteTool.FORMAT -> Res.string.desktop_note_format; DesktopNoteTool.OUTLINE -> Res.string.desktop_note_outline
     DesktopNoteTool.FIND -> Res.string.desktop_note_find; DesktopNoteTool.ATTACHMENTS -> Res.string.desktop_note_attachments; DesktopNoteTool.PROPERTIES -> Res.string.desktop_note_properties

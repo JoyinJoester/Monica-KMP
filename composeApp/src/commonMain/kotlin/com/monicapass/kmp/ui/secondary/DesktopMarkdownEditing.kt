@@ -60,9 +60,35 @@ internal fun replaceDesktopNoteMatches(field: TextFieldValue, query: String, rep
     return TextFieldValue(result.toString(), TextRange(cursor))
 }
 
+private val inlineMarkers = mapOf(
+    DesktopMarkdownInsert.BOLD to "**", DesktopMarkdownInsert.ITALIC to "*",
+    DesktopMarkdownInsert.STRIKE to "~~", DesktopMarkdownInsert.INLINE_CODE to "`",
+)
+
+// Inspect only the delimiters immediately around the selection. A single '*' must
+// never consume half a bold delimiter; three stars represent both styles.
+internal fun hasDesktopMarkdownStyle(field: TextFieldValue, action: DesktopMarkdownInsert): Boolean {
+    val marker = inlineMarkers[action] ?: return false
+    if (field.selection.collapsed) return false
+    val start = field.selection.min
+    val end = field.selection.max
+    val text = field.text
+    val ch = marker.first()
+    val delimiter = if (ch == '*' && text.startsWith("***", end)) "***" else marker
+    val left = start - delimiter.length
+    return left >= 0 && text.startsWith(delimiter, left) && text.startsWith(delimiter, end) &&
+        text.getOrNull(left - 1) != ch && text.getOrNull(end + delimiter.length) != ch &&
+        text.getOrNull(left - 1) != '\\'
+}
+
 internal fun insertDesktopMarkdown(field: TextFieldValue, action: DesktopMarkdownInsert): TextFieldValue {
     val start = field.selection.min.coerceIn(0, field.text.length)
     val end = field.selection.max.coerceIn(start, field.text.length)
+    if (hasDesktopMarkdownStyle(field, action)) {
+        val n = inlineMarkers.getValue(action).length
+        return TextFieldValue(field.text.removeRange(end, end + n).removeRange(start - n, start),
+            TextRange(field.selection.start - n, field.selection.end - n))
+    }
     fun wrap(left: String, right: String, placeholder: String = "text"): TextFieldValue {
         val selected = field.text.substring(start, end).ifEmpty { placeholder }
         val insertion = left + selected + right

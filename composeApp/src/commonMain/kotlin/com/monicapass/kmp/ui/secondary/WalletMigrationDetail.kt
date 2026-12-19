@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Color
@@ -75,6 +76,7 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
         ActionStripItem(MonicaIcons.Action.delete, stringResource(Res.string.migration_wallet_delete), { delete = true }, tint = MaterialTheme.colorScheme.error),
     )
     val desktop = isDesktopUi
+    val bankFace = desktop && item.bankCard != null && item.walletCardFace() == null
     val colors = MaterialTheme.colorScheme
     val detailScroll = rememberScrollState()
     Scaffold(
@@ -85,7 +87,7 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
                 TopAppBar(
                     title = {
                         Text(
-                            item.title,
+                            if (bankFace) stringResource(Res.string.card_details) else item.title,
                             style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
                             fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1,
@@ -132,13 +134,15 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                WalletStackFace(item, state, Modifier.widthIn(max = if (desktop) 440.dp else 520.dp).fillMaxWidth().aspectRatio(85.6f / 53.98f)
+                if (bankFace) DesktopBankFace(item, checkNotNull(item.bankCard),
+                    onCustomize = if (embeddedAccess == null) ({ customizeFace = true }) else null)
+                else WalletStackFace(item, state, Modifier.widthIn(max = if (desktop) 440.dp else 520.dp).fillMaxWidth().aspectRatio(85.6f / 53.98f)
                     .then(if (embeddedAccess == null) Modifier.clickable { customizeFace = true } else Modifier), elevation = 0.dp, readAttachment = read)
                 if (embeddedAccess == null) Text(stringResource(Res.string.migration_wallet_card_face_preview_hint), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             item.bankCard?.let { bank ->
-                WalletDetailGroup(stringResource(Res.string.card_details), spacing = 16.dp) {
-                    WalletBankNumberField(bank.cardNumber)
+                WalletDetailGroup(stringResource(if (bankFace) Res.string.migration_wallet_section_basic_info else Res.string.card_details), spacing = 16.dp) {
+                    if (!bankFace) WalletBankNumberField(bank.cardNumber)
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val expiry: @Composable () -> Unit = { WalletMigrationCopyField(stringResource(Res.string.expiry_date), "${bank.expiryMonth}/${bank.expiryYear}") }
                         val cvv: @Composable () -> Unit = { WalletMigrationCopyField(stringResource(Res.string.migration_wallet_cvv), bank.cvv, hidden = true) }
@@ -302,6 +306,41 @@ private fun WalletEmbeddedImageDialog(bitmap: ImageBitmap, id: String, onDismiss
             }
             if (scale > 1.05f) FilledTonalButton(onClick = { scale = 1f; offset = Offset.Zero }, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp)) {
                 Text(stringResource(Res.string.migration_notes_reset_zoom))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DesktopBankFace(item: VaultSecureItem, bank: VaultBankCardData, onCustomize: (() -> Unit)?) {
+    val colors = MaterialTheme.colorScheme
+    val brand = walletCardBrand(bank, item.title)
+    Surface(
+        modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().testTag("wallet-bank-face"),
+        color = colors.primaryContainer, contentColor = colors.onPrimaryContainer, shape = RoundedCornerShape(28.dp),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().drawBehind {
+                val center = Offset(size.width * .91f, size.height * .06f)
+                drawCircle(colors.primary.copy(alpha = .09f), size.minDimension * .68f, center)
+                drawCircle(colors.primary.copy(alpha = .09f), size.minDimension * .48f, center)
+            }.then(if (onCustomize != null) Modifier.clickable(onClick = onCustomize) else Modifier).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(item.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    if (bank.bankName.isNotBlank() && bank.bankName != item.title) Text(bank.bankName, style = MaterialTheme.typography.bodyMedium)
+                }
+                CardBrandIcon(brand, colors.onPrimaryContainer, Modifier.size(58.dp, 36.dp))
+            }
+            if (bank.cardNumber.isNotBlank()) Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLowest) {
+                Box(Modifier.padding(6.dp)) { WalletBankNumberField(bank.cardNumber) }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(bank.cardholderName, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                Text(listOf(bank.expiryMonth, bank.expiryYear).filter(String::isNotBlank).joinToString("/"), style = MaterialTheme.typography.labelLarge)
             }
         }
     }

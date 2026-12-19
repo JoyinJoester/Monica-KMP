@@ -133,13 +133,27 @@ class DesktopUtilityPagesInteractionTest {
         first.assertIsSelected().assertIsFocused()
     }
 
-    @Test fun disconnectedSendReservesBoundedListAndDetail() = withPage(VaultDestination.SEND) { _, width, service ->
-        panes()
+    @Test fun disconnectedSendOffersOneConnectionGuideAcrossResize() = withPage(VaultDestination.SEND) { _, width, service ->
+        onNodeWithTag("desktop_master_detail").assertDoesNotExist()
+        onNodeWithText("Bitwarden not connected").assertIsDisplayed()
+        onNodeWithText("Connect Bitwarden").assertIsDisplayed()
         capture("send-disconnected-wide")
-        assertEquals(0, service.logins)
-        runOnIdle { width.value = 700.dp }
+        runOnIdle { width.value = 500.dp }
         onNodeWithTag("desktop_split_handle").assertDoesNotExist()
+        onNodeWithTag("send-connect").assertIsDisplayed().performClick()
+        onNodeWithText("Sign in to Bitwarden").assertIsDisplayed()
         assertEquals(0, service.logins)
+    }
+
+    @Test fun noMatchCanBeClearedWithoutLosingConnection() = withPage(VaultDestination.SEND) { state, _, service ->
+        runOnIdle { state.beginBitwardenSendLogin("https://vault.example.invalid", "synthetic@example.invalid", "synthetic") }
+        waitUntil(timeoutMillis = 15_000) { state.bitwardenSends.size == 2 && !state.bitwardenSendBusy }
+        runOnIdle { state.searchQuery = "missing-synthetic-item" }
+        onNodeWithText("No matching Send").assertIsDisplayed()
+        onNodeWithTag("send-clear-search").performClick()
+        onNodeWithTag("send-row-alpha").assertIsDisplayed()
+        panes()
+        assertEquals(1, service.logins)
     }
 
     @Test fun sendCreateAndEditRetainDraftsAcrossResizeAndProtectSwitching() = withPage(VaultDestination.SEND) { state, width, service ->
@@ -243,10 +257,13 @@ class DesktopUtilityPagesInteractionTest {
         panes()
     }
 
-    @Test fun chineseLargeFontPagesRetainBothColumns() {
+    @Test fun chineseLargeFontPagesRetainTheirActions() {
         listOf(VaultDestination.GENERATOR, VaultDestination.SEND, VaultDestination.SETTINGS).forEach { destination ->
             withPage(destination, language = VaultLanguage.CHINESE, fontScale = 1.5f) { _, _, _ ->
-                panes()
+                if (destination == VaultDestination.SEND) {
+                    onNodeWithTag("desktop_master_detail").assertDoesNotExist()
+                    onNodeWithTag("send-connect").assertIsDisplayed()
+                } else panes()
                 if (destination == VaultDestination.GENERATOR) waitUntil(timeoutMillis = 15_000) {
                     onAllNodesWithTag("generator_result").fetchSemanticsNodes().isNotEmpty()
                 }

@@ -47,18 +47,15 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
     var previewJump by remember(draft) { mutableStateOf("") }
     var horizontal by remember(draft) { mutableStateOf(true) }
     var ratio by remember(draft) { mutableFloatStateOf(.5f) }
-    val sourceFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     val findFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var pendingFocus by remember(draft) { mutableStateOf(false) }
     var sourceFocused by remember(draft) { mutableStateOf(false) }
-    LaunchedEffect(view, pendingFocus) {
-        if (pendingFocus && view != DesktopNoteView.READ) { sourceFocus.requestFocus(); pendingFocus = false }
-    }
     fun update(value: TextFieldValue) { history.record(draft.contentField, value); draft.contentField = value }
     fun insert(action: DesktopMarkdownInsert) {
         if (busy || draft.contentField.composition != null) return
         setView(if (view == DesktopNoteView.COMPARE) view else DesktopNoteView.SOURCE)
         update(insertDesktopMarkdown(draft.contentField, action))
+        pendingFocus = true
     }
     fun jump(offset: Int) {
         if (draft.contentField.composition != null) return
@@ -80,40 +77,16 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
             pane?.tools?.let { it.explicitlyOpened = true; it.selected = DesktopNoteTool.FIND }
         }
     }
+    val formatting: @Composable () -> Unit = {
+        DesktopMarkdownToolbar(draft.contentField, !busy && draft.contentField.composition == null,
+            history.canUndo, history.canRedo, ::insert,
+            onUndo = { history.undo(draft.contentField)?.let { draft.contentField = it; pendingFocus = true } },
+            onRedo = { history.redo(draft.contentField)?.let { draft.contentField = it; pendingFocus = true } })
+    }
     val tools: @Composable (DesktopNoteTool) -> Unit = { tool ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (tool) {
-                DesktopNoteTool.FORMAT -> {
-                    Text(stringResource(Res.string.desktop_note_format_hint), style = MaterialTheme.typography.bodySmall)
-                    // The enum orders headings, emphasis, code/link, lists and block structures.
-                    DesktopMarkdownInsert.entries.chunked(3).forEach { group ->
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        ) {
-                            Column(Modifier.padding(5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                group.chunked(2).forEach { actions ->
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        actions.forEach { action ->
-                                            FilledTonalButton(onClick = { insert(action) }, enabled = !busy && draft.contentField.composition == null,
-                                                modifier = Modifier.weight(1f).heightIn(min = 34.dp).testTag("note_format_${action.name}"),
-                                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
-                                                shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.filledTonalButtonColors(
-                                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                                    contentColor = MaterialTheme.colorScheme.onSurface)) {
-                                                Text(desktopMarkdownInsertLabel(action), style = MaterialTheme.typography.labelMedium)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilledTonalButton(onClick = { history.undo(draft.contentField)?.let { draft.contentField = it } }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f), enabled = history.canUndo) { Text(stringResource(Res.string.desktop_note_undo)) }
-                        FilledTonalButton(onClick = { history.redo(draft.contentField)?.let { draft.contentField = it } }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f), enabled = history.canRedo) { Text(stringResource(Res.string.desktop_note_redo)) }
-                    }
-                }
+                DesktopNoteTool.FORMAT -> formatting()
                 DesktopNoteTool.OUTLINE -> {
                     val headings = remember(draft.contentField.text) { desktopNoteOutline(draft.contentField.text) }
                     if (headings.isEmpty()) Text(stringResource(Res.string.desktop_note_outline_empty), style = MaterialTheme.typography.bodySmall)
@@ -231,6 +204,11 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
                 }
             }
         }
+        if (pane?.tools?.selected == DesktopNoteTool.FORMAT) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp), Alignment.Center) {
+                formatting()
+            }
+        }
         Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 val currentDraft by rememberUpdatedState(draft)
@@ -244,7 +222,16 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
                         shape = DesktopExpressive.pane,
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     ) {
-                    DesktopNoteSource(currentDraft.contentField, { currentUpdate(it) }, sourceFocus, { sourceFocused = it })
+                    DesktopNoteSource(currentDraft.contentField, { currentUpdate(it) }, pendingFocus,
+                        onFocusRequested = { pendingFocus = false }) { focused, rendered ->
+                        // Compose may collapse the selection just before focus leaves for a toolbar action.
+                        val current = currentDraft.contentField
+                        if (sourceFocused && !focused && current.selection.collapsed && !rendered.selection.collapsed &&
+                            current.text == rendered.text && current.composition == null && rendered.composition == null) {
+                            currentDraft.contentField = current.copy(selection = rendered.selection)
+                        }
+                        sourceFocused = focused
+                    }
                     }
                 } }
                 val preview = remember(draft) { movableContentOf {
@@ -268,7 +255,7 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
             if (pane == null) {
                 Column(Modifier.padding(start = 12.dp).width(232.dp).fillMaxHeight()) {
                     Row {
-                        DesktopNoteTool.entries.forEach { tool -> NoteToolIcon(MonicaIcons.Action.more, desktopNoteToolLabel(tool), selected = embeddedTool == tool) { embeddedTool = tool } }
+                        DesktopNoteTool.entries.forEach { tool -> NoteToolIcon(desktopNoteToolIcon(tool), desktopNoteToolLabel(tool), selected = embeddedTool == tool) { embeddedTool = tool } }
                     }
                     tools(embeddedTool)
                 }
@@ -285,10 +272,18 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
 }
 
 @Composable
-private fun DesktopNoteSource(field: TextFieldValue, onChange: (TextFieldValue) -> Unit, focus: androidx.compose.ui.focus.FocusRequester,
-    onFocus: (Boolean) -> Unit) {
+private fun DesktopNoteSource(field: TextFieldValue, onChange: (TextFieldValue) -> Unit, pendingFocus: Boolean,
+    onFocusRequested: () -> Unit, onFocus: (Boolean, TextFieldValue) -> Unit) {
     val scroll = rememberScrollState()
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    // Starting an input session resolves the new selection against the last measured paragraph.
+    if (pendingFocus && layout?.layoutInput?.text?.text == field.text) {
+        LaunchedEffect(Unit) {
+            focus.requestFocus()
+            onFocusRequested()
+        }
+    }
     val scheme = MaterialTheme.colorScheme
     val lineStarts = remember(field.text) { desktopNoteLineStarts(field.text) }
     val lineStyle = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace, color = scheme.onSurfaceVariant)
@@ -305,7 +300,8 @@ private fun DesktopNoteSource(field: TextFieldValue, onChange: (TextFieldValue) 
     } }
     Box(Modifier.fillMaxSize().testTag("note_source_canvas")) {
         Row(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = gutterWidth, top = 16.dp, bottom = 40.dp, end = 20.dp)) {
-            BasicTextField(field, onChange, Modifier.weight(1f).testTag("note_editor_source").focusRequester(focus).onFocusChanged { onFocus(it.isFocused) },
+            BasicTextField(field, onChange, Modifier.weight(1f).testTag("note_editor_source").focusRequester(focus)
+                .onFocusChanged { onFocus(it.isFocused, field) },
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 22.sp, color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.primary), visualTransformation = transformation, onTextLayout = { layout = it },
                 decorationBox = { input ->
@@ -380,7 +376,7 @@ internal fun DesktopNoteRenderedPage(source: String, images: Map<String, ImageBi
     }
 }
 
-@Composable private fun desktopMarkdownInsertLabel(action: DesktopMarkdownInsert): String = stringResource(when (action) {
+@Composable internal fun desktopMarkdownInsertLabel(action: DesktopMarkdownInsert): String = stringResource(when (action) {
     DesktopMarkdownInsert.HEADING_1 -> Res.string.desktop_note_h1; DesktopMarkdownInsert.HEADING_2 -> Res.string.desktop_note_h2; DesktopMarkdownInsert.HEADING_3 -> Res.string.desktop_note_h3
     DesktopMarkdownInsert.BOLD -> Res.string.desktop_note_bold; DesktopMarkdownInsert.ITALIC -> Res.string.desktop_note_italic; DesktopMarkdownInsert.STRIKE -> Res.string.desktop_note_strike
     DesktopMarkdownInsert.INLINE_CODE -> Res.string.desktop_note_inline_code; DesktopMarkdownInsert.CODE_BLOCK -> Res.string.desktop_note_code_block

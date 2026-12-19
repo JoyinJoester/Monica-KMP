@@ -13,6 +13,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.TextRange
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.ui.*
@@ -353,8 +354,15 @@ class DesktopNoteWorkspaceInteractionTest {
             onNodeWithTag("note_primary_COMPARE").performClick()
             for (tool in listOf("FORMAT", "FIND", "ATTACHMENTS", "PROPERTIES", "OUTLINE")) {
                 onNodeWithTag("note_tool_$tool").performClick()
-                assertToolPanel(tool)
-                onNodeWithTag("note_tools_panel").assertIsDisplayed()
+                if (tool == "FORMAT") {
+                    onNodeWithTag("note_tools_panel").assertDoesNotExist()
+                    onNodeWithTag("note_format_toolbar").assertIsDisplayed()
+                    onNodeWithTag("note_format_TABLE").assertIsDisplayed()
+                } else {
+                    onNodeWithTag("note_format_toolbar").assertDoesNotExist()
+                    assertToolPanel(tool)
+                    onNodeWithTag("note_tools_panel").assertIsDisplayed()
+                }
                 source("primary").assertTextEquals("# Project notes\n\n## Decisions\n\nReview the note workspace.\n\n- [ ] Check the next step")
                 if (tool == "FIND") onNodeWithTag("note_find_query").performTextReplacement("note")
                 capture("m3e-light-${tool.lowercase()}")
@@ -442,6 +450,34 @@ class DesktopNoteWorkspaceInteractionTest {
         f.cold { saved -> assertEquals(SOURCE_A, saved.getSecureItems().single { it.id == "one" }.note!!.content) }
     }
 
+    @Test fun formattingRetainsTheSelectionAndExposesOverflowAtLargeText() =
+        fixture(width = 580, fontScale = 1.5f, language = VaultLanguage.CHINESE) { f ->
+            runOnIdle { f.state.openSecondaryEditor("one") }
+            source("primary").performTextReplacement("Project notes")
+            source("primary").performTextInputSelection(TextRange(0, 7))
+            assertEquals(TextRange(0, 7), source("primary").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+            onNodeWithTag("note_tool_FORMAT").performClick()
+            assertEquals(TextRange(0, 7), source("primary").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+            onNodeWithTag("note_tools_panel").assertDoesNotExist()
+            onNodeWithTag("note_format_BOLD").performClick().assertIsSelected()
+            source("primary").assertTextEquals("**Project** notes")
+            capture("m3e-format-narrow")
+            onNodeWithTag("note_format_BOLD").performClick().assertIsNotSelected()
+            source("primary").assertTextEquals("Project notes")
+            onNodeWithTag("note_format_undo").performClick()
+            source("primary").assertTextEquals("**Project** notes")
+            onNodeWithTag("note_format_redo").performClick()
+            onNodeWithTag("note_format_headings").performClick()
+            onNodeWithTag("note_format_HEADING_2").performClick()
+            source("primary").assertTextEquals("## Project notes")
+            onNodeWithTag("note_format_more").performClick()
+            onNodeWithTag("note_format_TABLE").assertExists()
+            onNodeWithTag("note_format_QUOTE").performClick()
+            source("primary").assertTextEquals("> ## Project notes")
+            onNodeWithTag("note_tool_FORMAT").performClick()
+            onNodeWithTag("note_format_toolbar").assertDoesNotExist()
+        }
+
     @Test fun narrowLargeTextToolsLeaveTheDraftAndCursorIntactAndCloseOnLock() =
         fixture(width = 580, language = VaultLanguage.RUSSIAN, fontScale = 1.5f) { f ->
             runOnIdle { f.state.openSecondaryEditor("one") }
@@ -496,7 +532,7 @@ class DesktopNoteWorkspaceInteractionTest {
     }
     private fun ComposeUiTest.source(pane: String) = onNode(hasTestTag("note_editor_source") and hasAnyAncestor(hasTestTag("note_pane_$pane")))
     private fun ComposeUiTest.assertToolPanel(tool: String) {
-        val label = when (tool) { "FORMAT" -> "Formatting"; "FIND" -> "Find and replace"; "ATTACHMENTS" -> "Attachments"; "PROPERTIES" -> "Properties"; else -> "Outline" }
+        val label = when (tool) { "FIND" -> "Find and replace"; "ATTACHMENTS" -> "Attachments"; "PROPERTIES" -> "Properties"; else -> "Outline" }
         onNodeWithTag("note_tools_title").assertTextEquals(label).assertIsDisplayed()
     }
     private fun ComposeUiTest.capture(name: String) {

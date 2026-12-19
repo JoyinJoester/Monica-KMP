@@ -43,6 +43,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -225,6 +227,7 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     fun createSend() {
         if (!showCreateScreen) navigateSend { state.clearBitwardenSendResult(); showCreateScreen = true }
     }
+    val standalone = isDesktopUi && (connection == null || !state.bitwardenSendAvailable)
     val toolbar: @Composable () -> Unit = {
         SecondaryExpressiveTopBar(
             state = state,
@@ -237,7 +240,7 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             } },
             searchSubmitLabel = stringResource(Res.string.pc_send_receive),
             leadingActions = {
-                IconButton(
+                if (!standalone) IconButton(
                     onClick = { navigateSend { state.refreshBitwardenSends() } },
                     enabled = connection != null && !state.bitwardenSendBusy,
                 ) {
@@ -249,10 +252,10 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                 }
             },
             actions = {
-                if (isDesktopUi && connection != null) com.monicapass.kmp.ui.components.DesktopToolbarAdd(
+                if (isDesktopUi && !standalone) com.monicapass.kmp.ui.components.DesktopToolbarAdd(
                     stringResource(Res.string.send_create_title), enabled = canCreate && !showCreateScreen, onClick = ::createSend,
                 )
-                Box {
+                if (!standalone) Box {
                     IconButton(onClick = { showTopActionsMenu = true }) {
                         Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.more_options))
                     }
@@ -296,8 +299,10 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             },
         ) { padding ->
             Column(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize().padding(padding)
+                    .then(if (standalone) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp, if (standalone) Alignment.CenterVertically else Alignment.Top),
             ) {
                 state.bitwardenSendPreferences.pendingOperation?.let { pending ->
                     Column(Modifier.fillMaxWidth().padding(16.dp).testTag("send-pending")) {
@@ -346,14 +351,18 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                         title = stringResource(Res.string.kmp_send_unavailable_title),
                         message = stringResource(Res.string.kmp_send_unavailable_message),
                         modifier = Modifier.padding(16.dp),
+                        guide = standalone,
                     )
                 } else if (connection == null) {
                     SendEmptyStateCard(
                         title = stringResource(Res.string.send_empty_no_connection_title),
-                        message = stringResource(Res.string.send_empty_no_connection_message),
+                        message = stringResource(if (standalone) Res.string.kmp_send_connect_description else Res.string.send_empty_no_connection_message),
+                        guide = standalone,
+                        icon = MonicaIcons.Navigation.send,
                         modifier = Modifier.padding(16.dp),
                         action = {
                             Button(
+                                modifier = Modifier.testTag("send-connect"),
                                 onClick = {
                                     state.clearBitwardenSendResult()
                                     showConnectionDialog = true
@@ -396,12 +405,19 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                                     SendEmptyStateCard(
                                         title = stringResource(Res.string.send_empty_none_title),
                                         message = stringResource(Res.string.send_empty_none_message),
+                                        icon = MonicaIcons.Navigation.send,
                                     )
                                 }
                                 filteredSends.isEmpty() -> item(key = "no-match") {
                                     SendEmptyStateCard(
                                         title = stringResource(Res.string.send_empty_no_match_title),
                                         message = stringResource(Res.string.send_empty_no_match_message),
+                                        icon = MonicaIcons.Action.search,
+                                        action = {
+                                            TextButton(onClick = { state.searchQuery = "" }, modifier = Modifier.testTag("send-clear-search")) {
+                                                Text(stringResource(Res.string.clear_search))
+                                            }
+                                        },
                                     )
                                 }
                                 else -> items(filteredSends, key = BitwardenSendItem::id) { send ->
@@ -530,46 +546,35 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         }
         else -> null
     }
-    DesktopMasterDetail(modifier, listContent, detailContent, listToolbar = toolbar, emptyDetail = if (isDesktopUi) { paneModifier ->
-        val colors = MaterialTheme.colorScheme
-        if (connection == null) {
-            Box(paneModifier, contentAlignment = Alignment.Center) {
-                DesktopEmptyDetailPane(
-                    icon = MonicaIcons.Navigation.send,
-                    title = stringResource(Res.string.send_empty_no_connection_title),
-                    subtitle = stringResource(Res.string.send_empty_no_connection_message),
-                )
-            }
-        } else {
-            val emptyScroll = rememberScrollState()
-            Box(paneModifier) {
+    DesktopMasterDetail(modifier, listContent, detailContent, listToolbar = toolbar, emptyDetail = if (isDesktopUi && !standalone) { paneModifier ->
+        val emptyScroll = rememberScrollState()
+        Box(paneModifier) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(emptyScroll)
+                    .padding(horizontal = 28.dp, vertical = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
                 Column(
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(emptyScroll)
-                        .padding(horizontal = 28.dp, vertical = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    Modifier.widthIn(max = 720.dp).fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    Column(
-                        Modifier.widthIn(max = 720.dp).fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(20.dp),
-                    ) {
-                        SendHeroCard(
-                            sends.size,
-                            sends.count(BitwardenSendItem::isTextType),
-                            sends.count(BitwardenSendItem::isFileType),
-                        )
-                        DesktopEmptyDetailPane(
-                            icon = MonicaIcons.Navigation.send,
-                            title = stringResource(Res.string.send_screen_title),
-                            subtitle = stringResource(Res.string.desktop_send_select_hint),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    SendHeroCard(
+                        sends.size,
+                        sends.count(BitwardenSendItem::isTextType),
+                        sends.count(BitwardenSendItem::isFileType),
+                    )
+                    if (filteredSends.isNotEmpty()) DesktopEmptyDetailPane(
+                        icon = MonicaIcons.Navigation.send,
+                        title = stringResource(Res.string.send_screen_title),
+                        subtitle = stringResource(Res.string.desktop_send_select_hint),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
-                DesktopContentScrollbar(emptyScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
             }
+            DesktopContentScrollbar(emptyScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
     } else null)
 
@@ -1989,31 +1994,37 @@ private fun SendSwitchRow(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SendEmptyStateCard(
     title: String,
     message: String,
     modifier: Modifier = Modifier,
+    icon: ImageVector = MonicaIcons.Action.cloudOff,
+    guide: Boolean = false,
     action: (@Composable () -> Unit)? = null,
 ) {
+    val colors = MaterialTheme.colorScheme
     Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = modifier.widthIn(max = 520.dp).fillMaxWidth(),
+        shape = DesktopExpressive.pane,
+        colors = CardDefaults.cardColors(containerColor = if (guide) colors.surface else colors.surfaceContainerLow),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(
-                MonicaIcons.Action.cloudOff,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(Modifier.height(14.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(6.dp))
-            Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Surface(
+                shape = MaterialShapes.Cookie9Sided.toShape(),
+                color = colors.primaryContainer, contentColor = colors.onPrimaryContainer,
+            ) {
+                Icon(icon, null, Modifier.padding(if (guide) 26.dp else 14.dp).size(if (guide) 44.dp else 28.dp))
+            }
+            Spacer(Modifier.height(if (guide) 24.dp else 14.dp))
+            Text(title, style = if (guide) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
             action?.let {
                 Spacer(Modifier.height(16.dp))
                 it()

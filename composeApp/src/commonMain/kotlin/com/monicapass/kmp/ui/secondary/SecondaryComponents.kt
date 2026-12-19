@@ -71,6 +71,8 @@ internal fun CatalogPageScaffold(
     snackbarHost: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     hasInternalSplit: Boolean = false,
+    localDetail: (@Composable (Modifier) -> Unit)? = null,
+    emptyDetail: (@Composable (Modifier) -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     if (!isDesktopUi || hasInternalSplit) {
@@ -81,7 +83,8 @@ internal fun CatalogPageScaffold(
         modifier = modifier,
         listToolbar = topBar,
         list = { pane -> Scaffold(pane, snackbarHost = snackbarHost, content = content) },
-        detail = nativeCatalogDetail(state),
+        detail = localDetail ?: nativeCatalogDetail(state),
+        emptyDetail = emptyDetail,
     )
 }
 

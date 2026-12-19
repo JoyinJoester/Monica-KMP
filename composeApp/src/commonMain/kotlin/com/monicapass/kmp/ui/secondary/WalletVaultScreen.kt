@@ -7,6 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -147,6 +150,7 @@ fun WalletVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         })
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun WalletListCard(
     item: VaultSecureItem,
@@ -187,10 +191,11 @@ internal fun WalletListCard(
     }
     var menuExpanded by remember(item.id) { mutableStateOf(false) }
     @Composable
-    fun WalletCardActions(typeIcon: ImageVector) {
+    fun WalletCardActions(typeIcon: ImageVector? = null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(typeIcon, contentDescription = null, tint = contentColor.copy(alpha = 0.7f), modifier = Modifier.size(24.dp))
-            WalletSourceStatus(item, contentColor)
+            if (typeIcon != null) Icon(typeIcon, contentDescription = null, tint = contentColor.copy(alpha = 0.7f), modifier = Modifier.size(24.dp))
+            if (typeIcon != null) WalletSourceStatus(item, contentColor)
+            if (typeIcon == null && selectionMode) Spacer(Modifier.width(32.dp))
             if (!selectionMode && item.isFavorite) {
                 Spacer(Modifier.width(8.dp))
                 Icon(MonicaIcons.Action.favorite, contentDescription = stringResource(Res.string.kmp_ui_favorited), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
@@ -208,7 +213,7 @@ internal fun WalletListCard(
                         if (onMoveDown != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_move_down)) }, onClick = { menuExpanded = false; onMoveDown() },
                             leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.expandMore, null) })
                         MonicaDropdownMenuItem(
-                            text = { Text(if (item.isFavorite) stringResource(Res.string.migration_notes_remove_from_favorites) else stringResource(Res.string.add_to_favorites)) },
+                            text = { Text(if (item.isFavorite) stringResource(Res.string.migration_notes_remove_from_favorites) else stringResource(if (typeIcon == null) Res.string.desktop_note_favorite else Res.string.add_to_favorites)) },
                             leadingIcon = {
                                 Icon(
                                     if (item.isFavorite) MonicaIcons.Action.favoriteBorder else MonicaIcons.Action.favorite,
@@ -218,7 +223,7 @@ internal fun WalletListCard(
                             },
                             onClick = { menuExpanded = false; onFavorite() })
                         MonicaDropdownMenuItem(
-                            text = { Text(stringResource(Res.string.migration_notes_delete)) },
+                            text = { Text(stringResource(if (typeIcon == null) Res.string.kmp_move_to_trash else Res.string.migration_notes_delete)) },
                             leadingIcon = { Icon(MonicaIcons.Action.delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                             onClick = { menuExpanded = false; onDelete() })
                     }
@@ -244,7 +249,27 @@ internal fun WalletListCard(
         } else null,
         elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else if (selected) 4.dp else 2.dp),
     ) {
-        if (bankCard != null) {
+        if (desktop && bankCard != null && cardBrand != null) {
+            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CardBrandIcon(cardBrand, contentColor, Modifier.size(46.dp, 30.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                        color = contentColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(walletCardSuffix(bankCard.cardNumber), Modifier.testTag("wallet-tail-${item.id}"),
+                            style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace,
+                            color = contentColor, maxLines = 1, softWrap = false)
+                        if (bankCard.expiryMonth.isNotBlank() && bankCard.expiryYear.isNotBlank()) {
+                            Text("${bankCard.expiryMonth}/${bankCard.expiryYear}", style = MaterialTheme.typography.bodyMedium,
+                                color = contentColor.copy(alpha = .76f), maxLines = 1)
+                        }
+                    }
+                    WalletSourceStatus(item, contentColor)
+                }
+                WalletCardActions()
+            }
+        } else if (bankCard != null) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -836,7 +861,7 @@ private fun walletSummary(item: VaultSecureItem): String = when (item.itemType) 
     else -> ""
 }
 
-private fun walletCardBrand(card: VaultBankCardData, itemTitle: String = ""): CardBrand =
+internal fun walletCardBrand(card: VaultBankCardData, itemTitle: String = ""): CardBrand =
     CardBrandDetector.detectStoredCard(
         number = card.cardNumber,
         storedBrand = listOf(card.brand, itemTitle, card.nickname, card.bankName).joinToString(" "),

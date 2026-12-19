@@ -172,6 +172,31 @@ class DesktopM3eIntegrationTest {
                         onNode(hasContentDescription("Delete") and hasClickAction()).assertIsDisplayed()
                     }
                     capture(onNodeWithTag("workspace-status-host").captureToImage(), "m3e-${destination.name.lowercase()}-$suffix")
+                    if (destination == VaultDestination.WALLET) {
+                        onNodeWithTag("wallet-tail-card", useUnmergedTree = true).assertTextEquals("•••• 1111")
+                        onNodeWithTag("wallet-bank-face").assertIsDisplayed()
+                        onNodeWithText("4111 1111 1111 1111", useUnmergedTree = true).assertDoesNotExist()
+                        onNodeWithText("123", useUnmergedTree = true).assertDoesNotExist()
+                    }
+                    if (destination == VaultDestination.PASSKEY) {
+                        onNodeWithTag("passkey-row-key").assertIsDisplayed()
+                        onNodeWithTag("desktop_master_detail").assertIsDisplayed()
+                        onNodeWithText("Credential ID").assertDoesNotExist()
+                        onNodeWithTag("passkey-technical").performScrollTo().performClick()
+                        onNodeWithText("Credential ID").performScrollTo().assertIsDisplayed()
+                        onNodeWithTag("passkey-technical").performScrollTo().performClick()
+                        onNodeWithText("Credential ID").assertDoesNotExist()
+                        if (suffix == "light-1.0") {
+                            onNodeWithTag("passkey-binding").performScrollTo().performClick()
+                            onNodeWithText("alice@example.invalid").performClick()
+                            waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("passkey-binding-menu").fetchSemanticsNodes().isNotEmpty() }
+                            onNodeWithTag("passkey-binding").assertTextContains("alice@example.invalid")
+                            onNodeWithTag("passkey-binding-menu").performClick()
+                            onNodeWithText("Change linked password").assertIsDisplayed()
+                            onNodeWithText("Unbind").performClick()
+                            waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("passkey-binding-menu").fetchSemanticsNodes().isEmpty() }
+                        }
+                    }
                 }
                 runOnIdle { app!!.lock() }
                 waitUntil(timeoutMillis = 20_000) { app?.isUnlocked == false }
