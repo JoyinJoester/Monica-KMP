@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.DesktopDetailToolbar
 import androidx.compose.foundation.layout.*
 import com.monicapass.kmp.ui.components.DesktopToolbarSearch
 import androidx.compose.material3.*
@@ -22,6 +23,7 @@ internal fun DesktopSettingsOverviewBar(
     searchFocus: FocusRequester,
     enabled: Boolean,
     busy: Boolean,
+    showTitle: Boolean,
     onBack: (() -> Unit)?,
     onSecurityAnalysis: () -> Unit,
 ) {
@@ -34,7 +36,7 @@ internal fun DesktopSettingsOverviewBar(
                 if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
                     Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
                 }
-                Text(stringResource(Res.string.settings),
+                if (showTitle) Text(stringResource(Res.string.settings),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             search = { wide ->
@@ -64,17 +66,11 @@ internal fun DesktopSettingsDetailTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Column {
-        DesktopPageToolbar(
+        DesktopDetailToolbar(
+            title = title,
+            onBack = if (showBack) onBack else null,
             tag = "settings-detail-toolbar",
-            leading = { _, _ ->
-                if (showBack) DesktopTooltip(stringResource(Res.string.back)) {
-                    IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
-                        Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back), Modifier.size(20.dp))
-                    }
-                }
-                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            },
-            actions = { _, _ -> actions() },
+            actions = actions,
         )
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     }

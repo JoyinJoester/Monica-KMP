@@ -396,7 +396,7 @@ internal fun SecurityCenterBody(
                                 }
                             }
                         }
-                        item(key = "overview_distribution") {
+                        if (!desktop) item(key = "overview_distribution") {
                             SecurityRiskBreakdownCard(
                                 report = report,
                                 onSelectIssue = onSelectIssue,
@@ -675,10 +675,8 @@ private fun SecurityHeroCard(
                         fontWeight = FontWeight.SemiBold,
                         color = colors.onSurface,
                         textAlign = textAlign,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    if (!isDesktopUi || report.totalPasswords == 0) Text(
                         text = if (report.findings.isEmpty()) {
                             stringResource(Res.string.security_no_accounts_need_attention)
                         } else {
@@ -739,7 +737,7 @@ private fun SecurityHeroCard(
                     }
                 }
 
-                if (compact && report.totalPasswords > 0) {
+                if ((compact || isDesktopUi) && report.totalPasswords > 0) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         SecuritySegmentedHealthBar(
                             totalPasswords = report.totalPasswords,
@@ -921,7 +919,7 @@ private fun SecurityIssueRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (compact) 64.dp else 72.dp)
+                .heightIn(min = if (compact) 56.dp else 72.dp)
                 .padding(horizontal = 14.dp, vertical = if (compact) 10.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -951,12 +949,10 @@ private fun SecurityIssueRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
+                if (!compact) Text(
                     text = securityIssueDescription(issue),
                     style = MaterialTheme.typography.bodySmall,
                     color = descColor,
-                    maxLines = if (compact) 2 else 3,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Surface(
@@ -973,7 +969,7 @@ private fun SecurityIssueRow(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
-            Icon(
+            if (!compact) Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
@@ -1197,10 +1193,10 @@ private fun SecurityDetailHeaderBanner(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        color = colors.surfaceContainer,
+        color = if (showTitle) Color.Transparent else colors.surfaceContainer,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = if (showTitle) 4.dp else 18.dp, vertical = if (showTitle) 6.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
@@ -1229,7 +1225,7 @@ private fun SecurityDetailHeaderBanner(
                         Text(
                             text = selectedIssue?.let { securityIssueTitle(it) }
                                 ?: stringResource(Res.string.desktop_analysis_all),
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = colors.onSurface,
                         )
@@ -1241,13 +1237,20 @@ private fun SecurityDetailHeaderBanner(
                         color = colors.onSurfaceVariant,
                     )
                 }
+                if (showTitle) {
+                    DesktopMetaPill(
+                        label = findings.size.toString(),
+                        containerColor = badgeBg,
+                        contentColor = badgeFg,
+                    )
+                }
             }
 
-            FlowRow(
+            if (!showTitle || reuseGroupCount > 0 || showLiveBadge) FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                DesktopMetaPill(
+                if (!showTitle && reuseGroupCount == 0) DesktopMetaPill(
                     label = stringResource(Res.string.security_issue_simple_count_subtitle, findings.size),
                     containerColor = if (flagged) badgeBg else colors.surfaceContainerHigh,
                     contentColor = if (flagged) badgeFg else colors.onSurfaceVariant,
@@ -1286,6 +1289,7 @@ private fun LazyListScope.securityFindingRows(
         itemsIndexed(findings, key = { _, it -> it.entryId }) { index, finding ->
             SecurityFindingCard(
                 finding = finding,
+                selectedIssue = selectedIssue,
                 index = index,
                 groupSize = findings.size,
                 onOpenEntry = onOpenEntry,
@@ -1306,6 +1310,7 @@ private fun LazyListScope.securityFindingRows(
         itemsIndexed(members, key = { _, it -> it.entryId }) { index, finding ->
             SecurityFindingCard(
                 finding = finding,
+                selectedIssue = selectedIssue,
                 index = index,
                 groupSize = members.size,
                 onOpenEntry = onOpenEntry,
@@ -1317,6 +1322,7 @@ private fun LazyListScope.securityFindingRows(
         itemsIndexed(ungrouped, key = { _, it -> it.entryId }) { index, finding ->
             SecurityFindingCard(
                 finding = finding,
+                selectedIssue = selectedIssue,
                 index = index,
                 groupSize = ungrouped.size,
                 onOpenEntry = onOpenEntry,
@@ -1368,6 +1374,7 @@ private fun SecurityReuseGroupHeader(
 @Composable
 private fun SecurityFindingCard(
     finding: PasswordSecurityFinding,
+    selectedIssue: PasswordSecurityIssue?,
     index: Int,
     groupSize: Int,
     onOpenEntry: (String) -> Unit,
@@ -1400,7 +1407,7 @@ private fun SecurityFindingCard(
     )
     val bg = if (motion) animatedBg else targetBg
 
-    val primaryIssue = remember(finding.issues) {
+    val primaryIssue = selectedIssue ?: remember(finding.issues) {
         PasswordSecurityIssue.entries.firstOrNull { it in finding.issues } ?: PasswordSecurityIssue.WEAK
     }
     val (leadBg, leadFg) = securityIssueToneColors(primaryIssue, flagged = true, selected = false)
@@ -1425,11 +1432,11 @@ private fun SecurityFindingCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(leadBg, MaterialShapes.Cookie9Sided.toShape()),
+                    .background(leadBg, securityIssuePolygon(primaryIssue).toShape()),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = MonicaIcons.Field.key,
+                    imageVector = securityIssueIcon(primaryIssue),
                     contentDescription = null,
                     modifier = Modifier.size(19.dp),
                     tint = leadFg,

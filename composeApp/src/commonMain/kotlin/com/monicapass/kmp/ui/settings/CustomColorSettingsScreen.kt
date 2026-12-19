@@ -2,12 +2,21 @@ package com.monicapass.kmp.ui.settings
 
 import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.monicapass.kmp.ui.components.connectedRowShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,15 +38,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.monicapass.kmp.ui.components.MonicaSlider as Slider
@@ -57,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -117,7 +123,7 @@ private val QUICK_SWATCHES = listOf(
     0xFF8E24AAL,
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CustomColorSettingsScreen(
     state: VaultAppState,
@@ -175,7 +181,10 @@ fun CustomColorSettingsScreen(
                     onBack = onNavigateBack,
                     showBack = true,
                     actions = {
-                        TextButton(onClick = { draft = CustomColorSeeds() }) {
+                        TextButton(
+                            onClick = { draft = CustomColorSeeds() },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        ) {
                             Text(stringResource(Res.string.generator_custom_symbols_reset), maxLines = 1, softWrap = false)
                         }
                     },
@@ -205,83 +214,87 @@ fun CustomColorSettingsScreen(
         },
     ) { paddingValues ->
         Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.TopCenter) {
-        Column(
-            modifier = Modifier
-                .then(if (desktop) Modifier.widthIn(max = 760.dp) else Modifier)
-                .fillMaxSize()
-                .padding(horizontal = if (desktop) 24.dp else 16.dp)
-                .verticalScroll(scrollState),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Spacer(Modifier.height(4.dp))
-            Card(
-                shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
+            BoxWithConstraints(
+                Modifier.widthIn(max = 940.dp).fillMaxSize()
+                    .padding(horizontal = if (desktop) 24.dp else 16.dp),
             ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(Res.string.kmp_ui_set_the_primary_color_secondary_color_tertiary_color_neutral_color_and_neut),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        stringResource(Res.string.kmp_ui_preview_the_light_or_dark_material_palette_generated_from_each_seed_color),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            Text(stringResource(Res.string.kmp_ui_built_in_palettes), style = MaterialTheme.typography.titleMedium)
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                BUILT_IN_PRESETS.forEach { preset ->
-                    Surface(
-                        modifier = Modifier.width(136.dp).rowAction { draft = preset.colors },
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(preset.name, style = MaterialTheme.typography.labelMedium)
-                            SeedDots(preset.colors, dotSize = 12)
+                val split = desktop && maxWidth >= 570.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+                val colors = MaterialTheme.colorScheme
+                val seedEditor = @Composable {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(Res.string.kmp_ui_seed_colors), Modifier.padding(bottom = 8.dp),
+                            style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                        SeedTarget.entries.forEach { target ->
+                            val label = when (target) {
+                                SeedTarget.PRIMARY -> Res.string.kmp_ui_primary_color
+                                SeedTarget.SECONDARY -> Res.string.kmp_ui_secondary_color
+                                SeedTarget.TERTIARY -> Res.string.kmp_ui_tertiary_color
+                                SeedTarget.NEUTRAL -> Res.string.neutral_color
+                                SeedTarget.NEUTRAL_VARIANT -> Res.string.neutral_variant_color
+                            }
+                            SeedColorCard(stringResource(label), currentSeed(target), target) { openPicker(target) }
                         }
                     }
                 }
+                val preview = @Composable {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(Res.string.qs_live_preview), style = MaterialTheme.typography.titleSmall,
+                            color = colors.primary)
+                        CustomPalettePreview(previewScheme, previewDarkTheme)
+                        Button(
+                            onClick = { state.updateCustomColorSeeds(draft) },
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            Icon(MonicaIcons.Action.check, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(Res.string.apply_custom_colors))
+                        }
+                    }
+                }
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(scrollState).padding(top = 12.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(stringResource(Res.string.kmp_ui_built_in_palettes), style = MaterialTheme.typography.titleSmall,
+                        color = colors.primary)
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        BUILT_IN_PRESETS.forEach { preset ->
+                            val selected = draft == preset.colors
+                            Surface(
+                                modifier = Modifier.widthIn(min = 108.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)).weight(1f),
+                                shape = RoundedCornerShape(if (selected) 22.dp else 14.dp),
+                                color = if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
+                                contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
+                            ) {
+                                Column(
+                                    Modifier.selectable(selected, role = Role.RadioButton) { draft = preset.colors }
+                                        .padding(horizontal = 6.dp, vertical = 12.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    SeedDots(preset.colors, selected)
+                                    Text(preset.name, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                                }
+                            }
+                        }
+                    }
+                    if (split) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Box(Modifier.weight(1f)) { seedEditor() }
+                            Box(Modifier.weight(1f)) { preview() }
+                        }
+                    } else {
+                        seedEditor()
+                        preview()
+                    }
+                }
             }
-
-            Text(stringResource(Res.string.kmp_ui_seed_colors), style = MaterialTheme.typography.titleMedium)
-            SeedColorCard(stringResource(Res.string.kmp_ui_primary_color), draft.primary) { openPicker(SeedTarget.PRIMARY) }
-            SeedColorCard(stringResource(Res.string.kmp_ui_secondary_color), draft.secondary) { openPicker(SeedTarget.SECONDARY) }
-            SeedColorCard(stringResource(Res.string.kmp_ui_tertiary_color), draft.tertiary) { openPicker(SeedTarget.TERTIARY) }
-            SeedColorCard(stringResource(Res.string.neutral_color), draft.neutral) { openPicker(SeedTarget.NEUTRAL) }
-            SeedColorCard(stringResource(Res.string.neutral_variant_color), draft.neutralVariant) { openPicker(SeedTarget.NEUTRAL_VARIANT) }
-
-            Text(stringResource(Res.string.qs_live_preview), style = MaterialTheme.typography.titleMedium)
-            Text(
-                if (previewDarkTheme) stringResource(Res.string.kmp_ui_currently_preview_in_dark_mode) else stringResource(Res.string.kmp_ui_currently_preview_in_light_mode),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            CustomPalettePreview(previewScheme)
-
-            Button(
-                onClick = { state.updateCustomColorSeeds(draft) },
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp, bottom = 20.dp),
-            ) {
-                Text(stringResource(Res.string.apply_custom_colors))
-            }
-        }
-        if (desktop) {
-            DesktopContentScrollbar(
-                state = scrollState,
-                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-            )
-        }
+            if (desktop) DesktopContentScrollbar(scrollState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
     }
 
@@ -305,50 +318,44 @@ fun CustomColorSettingsScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SeedColorCard(
-    label: String,
-    argb: Long,
-    onClick: () -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth().rowAction(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+private fun SeedColorCard(label: String, argb: Long, target: SeedTarget, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = connectedRowShape(first = target == SeedTarget.PRIMARY, last = target == SeedTarget.NEUTRAL_VARIANT),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            Modifier.rowAction(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.size(32.dp).clip(CircleShape).background(Color(argb)))
-            Spacer(Modifier.width(12.dp))
+            Box(Modifier.size(36.dp).clip(CircleShape).background(Color(argb)))
             Column(Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    formatRgbHex(argb),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(label, style = MaterialTheme.typography.titleSmall)
+                Text(formatRgbHex(argb), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.dedup_engine_select_short))
+            Icon(MonicaIcons.Action.edit, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun SeedDots(seeds: CustomColorSeeds, selected: Boolean) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        listOf(seeds.primary, seeds.secondary, seeds.tertiary, seeds.neutral, seeds.neutralVariant).forEachIndexed { index, argb ->
+            val color = Color(argb)
+            Box(Modifier.size(if (index == 0) 18.dp else 12.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
+                if (selected && index == 0) {
+                    Icon(MonicaIcons.Action.check, null, Modifier.size(14.dp), tint = if (color.luminance() > .18f) Color.Black else Color.White)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun SeedDots(seeds: CustomColorSeeds, dotSize: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf(seeds.primary, seeds.secondary, seeds.tertiary, seeds.neutral, seeds.neutralVariant).forEach { argb ->
-            Box(Modifier.size(dotSize.dp).clip(CircleShape).background(Color(argb)))
-        }
-    }
-}
-
-@Composable
-private fun CustomPalettePreview(scheme: androidx.compose.material3.ColorScheme) {
+private fun CustomPalettePreview(scheme: androidx.compose.material3.ColorScheme, dark: Boolean) {
     Surface(
         shape = RoundedCornerShape(24.dp),
         tonalElevation = 3.dp,
@@ -358,17 +365,10 @@ private fun CustomPalettePreview(scheme: androidx.compose.material3.ColorScheme)
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(
-                    scheme.primary,
-                    scheme.secondary,
-                    scheme.tertiary,
-                    scheme.surfaceContainerHighest,
-                    scheme.error,
-                ).forEach { color ->
-                    Box(Modifier.size(18.dp).clip(CircleShape).background(color))
-                }
-            }
+            Text(
+                stringResource(if (dark) Res.string.kmp_ui_currently_preview_in_dark_mode else Res.string.kmp_ui_currently_preview_in_light_mode),
+                style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
+            )
             Surface(shape = RoundedCornerShape(18.dp), color = scheme.surfaceContainerHigh) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
@@ -441,7 +441,7 @@ private fun PreviewLabel(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ColorPickerDialog(
     initialArgb: Long,
@@ -492,18 +492,22 @@ private fun ColorPickerDialog(
                 ) {}
 
                 Text(stringResource(Res.string.kmp_ui_quick_swatch), style = MaterialTheme.typography.bodyMedium)
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     QUICK_SWATCHES.forEach { swatch ->
+                        val selected = currentArgb() == swatch
                         Box(
-                            Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(Color(swatch))
-                                .clickable { syncFromArgb(swatch) },
-                        )
+                            Modifier.size(40.dp).clip(CircleShape)
+                                .background(if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent)
+                                .semantics { contentDescription = formatRgbHex(swatch) }
+                                .selectable(selected, role = Role.RadioButton) { syncFromArgb(swatch) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(Modifier.size(32.dp).background(Color(swatch), CircleShape))
+                        }
                     }
                 }
 

@@ -44,7 +44,7 @@ internal fun DesktopGeneratorPanels(modifier: Modifier = Modifier,
                     list.placeRelative(0, 0); handle.placeRelative(listWidth, 0); detail.placeRelative(listWidth + handleWidth, 0)
                 }
             } else {
-                val resultHeight = 360.dp.roundToPx().coerceAtMost((height * 0.44f).toInt().coerceAtLeast(200))
+                val resultHeight = (400.dp * fontScale.coerceAtLeast(1f)).roundToPx().coerceAtMost((height * 0.56f).toInt())
                 val list = children[0].measure(Constraints.fixed(width, (height - resultHeight).coerceAtLeast(0)))
                 val detail = children[1].measure(Constraints.fixed(width, resultHeight))
                 layout(width, height) { detail.placeRelative(0, 0); list.placeRelative(0, resultHeight) }

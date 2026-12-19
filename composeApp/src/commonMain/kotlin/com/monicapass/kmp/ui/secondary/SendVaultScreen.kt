@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.DesktopDetailToolbar
 import com.monicapass.kmp.ui.components.ExpressiveFormField
 import com.monicapass.kmp.ui.components.FormFieldGroup
 import com.monicapass.kmp.ui.components.DisclosureIcon
@@ -290,6 +291,7 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     val listContent: @Composable (Modifier) -> Unit = { paneModifier ->
         Scaffold(
             modifier = paneModifier,
+            topBar = toolbar,
             floatingActionButton = {
                 if (!isDesktopUi && canCreate) {
                     FloatingActionButton(onClick = ::createSend) {
@@ -456,29 +458,7 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                 containerColor = colors.surfaceContainerLowest,
                 contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
                 topBar = {
-                    Column(Modifier.fillMaxWidth()) {
-                        TopAppBar(
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = colors.surfaceContainerLowest,
-                                scrolledContainerColor = colors.surfaceContainerLowest,
-                            ),
-                            title = {
-                                Text(
-                                    selectedSend.name,
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            navigationIcon = {
-                                IconButton(onClick = { selectedSendId = null }) {
-                                    Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
-                                }
-                            },
-                        )
-                        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
-                    }
+                    DesktopDetailToolbar(title = selectedSend.name, onBack = { selectedSendId = null })
                 },
                 bottomBar = {
                     val editAction = ActionStripItem(
@@ -546,7 +526,7 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         }
         else -> null
     }
-    DesktopMasterDetail(modifier, listContent, detailContent, listToolbar = toolbar, emptyDetail = if (isDesktopUi && !standalone) { paneModifier ->
+    DesktopMasterDetail(modifier, listContent, detailContent, emptyDetail = if (isDesktopUi && !standalone) { paneModifier ->
         val emptyScroll = rememberScrollState()
         Box(paneModifier) {
             Column(
@@ -1077,28 +1057,19 @@ private fun SendCreateScreen(
         containerColor = editorBg,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
         topBar = {
-            Column(Modifier.fillMaxWidth()) {
+            val title = stringResource(Res.string.send_create_title)
+            if (desktop) {
+                DesktopDetailToolbar(title, onBack = requestLeave, backEnabled = !state.bitwardenSendBusy)
+            } else {
                 TopAppBar(
-                    title = {
-                        Text(
-                            stringResource(Res.string.send_create_title),
-                            style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
-                            fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Medium,
-                        )
-                    },
+                    title = { Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium) },
                     navigationIcon = {
                         IconButton(onClick = requestLeave, enabled = !state.bitwardenSendBusy) {
                             Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.back))
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = editorBg,
-                        scrolledContainerColor = editorBg,
-                    ),
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = editorBg, scrolledContainerColor = editorBg),
                 )
-                if (desktop) {
-                    HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
-                }
             }
         },
         bottomBar = {

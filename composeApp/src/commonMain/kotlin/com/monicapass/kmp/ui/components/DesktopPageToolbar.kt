@@ -97,6 +97,30 @@ internal fun DesktopPageToolbar(
     }
 }
 
+@Composable
+internal fun DesktopDetailToolbar(
+    title: String,
+    onBack: (() -> Unit)?,
+    tag: String = "desktop-detail-toolbar",
+    backLabel: String = stringResource(Res.string.back),
+    backEnabled: Boolean = true,
+    backModifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    DesktopPageToolbar(
+        tag = tag,
+        leading = { _, _ ->
+            if (onBack != null) DesktopTooltip(backLabel) {
+                IconButton(onClick = onBack, enabled = backEnabled, modifier = backModifier.size(DesktopToolbarControlSize)) {
+                    Icon(MonicaIcons.Navigation.back, backLabel, Modifier.size(20.dp))
+                }
+            }
+            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
+        actions = { _, _ -> actions() },
+    )
+}
+
 private val LocalToolbarWide = compositionLocalOf { false }
 
 @Composable

@@ -76,6 +76,21 @@ class DesktopUtilityPagesInteractionTest {
         assertTrue(state.generatorHistory.none { it.mode == "GPG_KEY" })
     }
 
+    @Test fun narrowGeneratorOpensAnUnsavedUsernameDraftWithTheDisplayedValue() = withPage(VaultDestination.GENERATOR, fontScale = 1.3f) { state, width, _ ->
+        runOnIdle { width.value = 480.dp }
+        waitForIdle()
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("generator-create-username").fetchSemanticsNodes().isNotEmpty() }
+        val value = onNodeWithTag("generator-result-value", useUnmergedTree = true)
+            .fetchSemanticsNode().config[SemanticsProperties.Text].single().text
+        assertTrue(value.isNotBlank())
+        onNodeWithTag("generator-create-username").performScrollTo()
+        capture("generator-compact")
+        onNodeWithTag("generator-create-username").assertIsDisplayed().performMouseInput { click() }
+        onNodeWithTag("password_editor_save").assertExists()
+        onNode(hasText("Username") and hasSetTextAction()).assertTextContains(value)
+        assertTrue(state.entries.isEmpty())
+    }
+
     @Test fun advancedGeneratorRulesRemainAppliedWhenCollapsedAndAfterResize() = withPage(VaultDestination.GENERATOR) { state, width, _ ->
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("generator_result").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("Exclude Similar Characters (0,O,l,I)").assertDoesNotExist()
@@ -104,6 +119,8 @@ class DesktopUtilityPagesInteractionTest {
         runOnIdle { width.value = 700.dp }
         onNodeWithTag("desktop_master_list").assertDoesNotExist()
         onNodeWithTag("desktop_master_detail").assertIsDisplayed()
+        onNodeWithTag("settings-overview-toolbar").assertDoesNotExist()
+        onNodeWithTag("settings-detail-toolbar").assertIsDisplayed()
         onNodeWithText("Dark").assertIsDisplayed()
         runOnIdle { width.value = 1200.dp }
         panes()
@@ -186,6 +203,9 @@ class DesktopUtilityPagesInteractionTest {
         val body = onNodeWithTag("send-create-body")
         body.performTextReplacement("Synthetic draft text")
         save.assertIsEnabled()
+        val searchBar = onNodeWithTag("desktop-page-toolbar").getUnclippedBoundsInRoot()
+        val editorBar = onNodeWithTag("desktop-detail-toolbar").getUnclippedBoundsInRoot()
+        assertTrue(searchBar.right <= editorBar.left && searchBar.top == editorBar.top && searchBar.bottom == editorBar.bottom)
         capture("send-create-wide")
         val detail = hasAnyAncestor(hasTestTag("desktop_master_detail"))
         val text = onNode(hasText("Text") and hasClickAction() and detail)

@@ -107,7 +107,7 @@ class DesktopDockInteractionTest {
         assertContentEquals(before, fixture.vaultFile.readBytes())
     }
 
-    @Test fun settingsToolbarSpansBothPanesOnWideDesktop() = checkSettingsToolbar(1180, 1f)
+    @Test fun settingsSearchStaysInDirectoryOnWideDesktop() = checkSettingsToolbar(1180, 1f)
 
     @Test fun compactSettingsToolbarWorksAtLargeText() = checkSettingsToolbar(780, 1.5f)
 
@@ -120,20 +120,23 @@ class DesktopDockInteractionTest {
         val shield = onNode(hasContentDescription("Security Analysis") and hasAnyAncestor(hasTestTag("settings-overview-toolbar")))
         val first = onNode(hasText("Master Password & Locking") and hasClickAction() and inList)
         val last = onNode(hasText("Developer Settings") and hasClickAction() and inList)
-        val title = onNode(hasText("Settings") and hasAnyAncestor(hasTestTag("settings-overview-toolbar"))).assertIsDisplayed()
-        val titleBounds = title.fetchSemanticsNode().boundsInRoot
+        val bar = onNode(hasTestTag("settings-overview-toolbar") and inList).assertIsDisplayed()
+        val barBounds = bar.fetchSemanticsNode().boundsInRoot
+        val title = onNode(hasText("Settings") and hasAnyAncestor(hasTestTag("settings-overview-toolbar")))
         onNode(hasText("Security Analysis") and inList).assertDoesNotExist()
         val searchBounds = search.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue(titleBounds.right <= searchBounds.left, "The page title must leave the search field unobstructed")
+        if (width >= 900) title.assertDoesNotExist() else {
+            val titleBounds = title.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue(titleBounds.right <= searchBounds.left, "The page title must leave the search field unobstructed")
+        }
         val shieldBounds = shield.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue(searchBounds.right <= shieldBounds.left && shieldBounds.center.y in searchBounds.top..searchBounds.bottom,
             "Security must stay alongside the search field")
-        assertTrue(titleBounds.right <= shieldBounds.left && shieldBounds.center.y in titleBounds.top..titleBounds.bottom,
-            "The trailing security action must align with the title")
+        assertTrue(searchBounds.left >= barBounds.left && shieldBounds.right <= barBounds.right)
         capture("settings-toolbar-$width")
         last.performScrollTo().assertIsDisplayed()
         first.assertIsNotDisplayed()
-        assertEquals(titleBounds, title.fetchSemanticsNode().boundsInRoot)
+        assertEquals(barBounds, bar.fetchSemanticsNode().boundsInRoot)
         assertEquals(searchBounds, search.fetchSemanticsNode().boundsInRoot)
         assertEquals(shieldBounds, shield.fetchSemanticsNode().boundsInRoot)
 

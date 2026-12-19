@@ -66,11 +66,35 @@ class SettingsOwnershipInteractionTest {
         }
     }
 
+    @Test fun importModeAndAndroidDetailsDoNotStartAnExchange() = withUi(width = 560, fontScale = 1.5f) { app, storage, width ->
+        runOnIdle { app.openSettingsPage("IMPORT") }
+        await(hasTestTag("transfer-choose-file"))
+        val before = runBlocking { storage.read()!! }.copyOf()
+        val warning = runBlocking { getString(Res.string.local_settings_replace_warning) }
+        val details = runBlocking { getString(Res.string.android_backup_detail) }
+        onNodeWithText(warning).assertDoesNotExist()
+        onNodeWithText("Replace").performScrollTo().performClick()
+        onNodeWithText(warning).performScrollTo().assertIsDisplayed()
+        capture("import-replace-compact")
+        onNodeWithText(details).assertDoesNotExist()
+        onNodeWithTag("transfer-android-details").performScrollTo().performClick()
+        onNodeWithText(details).performScrollTo().assertIsDisplayed()
+        onNodeWithTag("transfer-android-details").performScrollTo().performClick()
+        onNodeWithText(details).assertDoesNotExist()
+        runOnIdle { width.value = 1180 }
+        onNodeWithText(warning).performScrollTo().assertIsDisplayed()
+        onNodeWithText("Merge").performScrollTo().performClick()
+        onNodeWithText(warning).assertDoesNotExist()
+        onNodeWithText(runBlocking { getString(Res.string.ux_restore_warning) }).performScrollTo().assertIsDisplayed()
+        assertFalse(app.exchangeBusy)
+        assertContentEquals(before, runBlocking { storage.read() })
+    }
+
     @Test fun csvReviewExplainsOmissionsAndCancelLeavesTheVaultUntouched() = withUi { app, storage, _ ->
         runOnIdle { app.openSettingsPage("EXPORT") }
         await(hasText(runBlocking { getString(Res.string.local_settings_password_csv) }, substring = true))
         val before = runBlocking { storage.read()!! }.copyOf()
-        runOnIdle { app.previewCsvExport() }
+        onNodeWithTag("transfer-export-csv").performScrollTo().assertIsDisplayed().performClick()
         val warning = runBlocking { getString(Res.string.transfer_csv) }
         await(hasText(warning))
         onNodeWithText(warning).assertIsDisplayed()
@@ -94,6 +118,32 @@ class SettingsOwnershipInteractionTest {
         onNodeWithText("Password bindings").assertIsDisplayed()
         onNodeWithTag("passkey_metadata_close").performClick()
         onNodeWithTag("passkey_page").assertIsDisplayed()
+    }
+
+    @Test fun colorPickerCancellationRestoresDraftAndOnlyApplyChangesTheme() = withUi { app, _, width ->
+        val initial = app.customColorSeeds
+        runOnIdle { app.openSettingsPage("CUSTOM_COLOR") }
+        await(hasText("Ocean Blue"))
+        onNodeWithText("Ocean Blue").performScrollTo().performClick().assertIsSelected()
+        onNodeWithText("#1565C0").performScrollTo().performClick()
+        onNodeWithContentDescription("#E65100").performScrollTo().performClick()
+        onNodeWithText(runBlocking { getString(Res.string.attachment_move_dialog_cancel) }).performClick()
+        onNodeWithText("#1565C0").assertIsDisplayed()
+        onNodeWithText("Ocean Blue").assertIsSelected()
+        assertEquals(initial, app.customColorSeeds)
+        capture("custom-colors-wide")
+        onNodeWithText("#1565C0").performClick()
+        onNodeWithContentDescription("#E65100").performScrollTo().performClick()
+        onNodeWithText(runBlocking { getString(Res.string.save) }).performClick()
+        onNodeWithText("#E65100").assertIsDisplayed()
+        assertEquals(initial, app.customColorSeeds)
+        onNodeWithText("Apply Custom Colors").performScrollTo().performClick()
+        waitUntil { app.customColorSeeds.primary == 0xFFE65100L }
+        assertEquals(0xFF0277BDL, app.customColorSeeds.secondary)
+        runOnIdle { width.value = 420 }
+        onNodeWithText("Ocean Blue").performScrollTo().assertIsDisplayed()
+        capture("custom-colors-compact")
+        onNodeWithText("Apply Custom Colors").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun scaleWheelDragKeepsDraftUntilMouseRelease() = withUi { app, _, _ ->
@@ -193,6 +243,11 @@ class SettingsOwnershipInteractionTest {
         )) {
             onNode(hasText(label(action)) and hasClickAction() and inDetail).performScrollTo().performClick()
             onNode(hasText(label(destination)) and inDetail).performScrollTo().assertIsDisplayed()
+            val directory = onNodeWithTag("settings-overview-toolbar").getUnclippedBoundsInRoot()
+            val detail = onNodeWithTag("settings-detail-toolbar").getUnclippedBoundsInRoot()
+            assertEquals(directory.top, detail.top)
+            assertEquals(directory.bottom, detail.bottom)
+            assertTrue(directory.right <= detail.left)
             onNode(hasContentDescription(label(Res.string.back)) and inDetail).performClick()
             onNode(hasText(label(Res.string.quick_actions_title)) and inDetail).assertExists()
             assertFalse(app.exchangeBusy)

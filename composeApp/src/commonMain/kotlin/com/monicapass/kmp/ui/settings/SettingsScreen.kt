@@ -24,6 +24,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -95,6 +96,8 @@ import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.presentation.VaultColorScheme
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
+import com.monicapass.kmp.ui.components.connectedRowShape
+import com.monicapass.kmp.ui.desktop.DesktopInlineBanner
 import com.monicapass.kmp.ui.generateCustomMaterialColorScheme
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.providers.ProviderWorkspaceScreen
@@ -246,7 +249,18 @@ private fun SettingsScreenContent(
             containerColor = if (isDesktopUi && page != null) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface,
             contentWindowInsets = WindowInsets(0),
             topBar = {
-                if (isDesktopUi && page != null) {
+                if (isDesktopUi && page == null) {
+                    DesktopSettingsOverviewBar(
+                        query = settingsQuery,
+                        onQueryChange = { settingsQuery = it },
+                        searchFocus = settingsSearchFocus,
+                        enabled = overviewEnabled,
+                        busy = state.exchangeBusy && !wideLayout,
+                        showTitle = !wideLayout,
+                        onBack = if (state.shouldAutoHideBottomNavigation && !wideLayout) ::navigateBackInSettings else null,
+                        onSecurityAnalysis = ::showSecurityAnalysis,
+                    )
+                } else if (isDesktopUi && page != null) {
                     DesktopSettingsDetailTopBar(
                         title = stringResource(page.label),
                         busy = state.exchangeBusy,
@@ -257,6 +271,7 @@ private fun SettingsScreenContent(
                                 TextButton(
                                     onClick = { showEmptyTrashConfirm = true },
                                     enabled = !state.exchangeBusy,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                                     colors = ButtonDefaults.textButtonColors(
                                         contentColor = MaterialTheme.colorScheme.error,
                                     ),
@@ -708,17 +723,6 @@ private fun SettingsScreenContent(
     }
     DesktopMasterDetail(
         preferredListWidth = 340.dp,
-        listToolbar = {
-            if (isDesktopUi) DesktopSettingsOverviewBar(
-                query = settingsQuery,
-                onQueryChange = { settingsQuery = it },
-                searchFocus = settingsSearchFocus,
-                enabled = !showChangePassword && !showRecoveryQuestions,
-                busy = state.exchangeBusy,
-                onBack = if (state.shouldAutoHideBottomNavigation && !wideLayout) ::navigateBackInSettings else null,
-                onSecurityAnalysis = ::showSecurityAnalysis,
-            )
-        },
         list = { settingsContent(it, null) },
         detail = detailContent.takeIf {
             state.settingsConnectionsOpen || selectedPage != null ||
@@ -1227,6 +1231,7 @@ private fun SettingsTrashContent(
             text = stringResource(Res.string.timeline_trash_empty_title),
             icon = MonicaIcons.Action.delete,
             subtitle = stringResource(Res.string.timeline_trash_empty_hint),
+            emphasized = true,
         )
         return
     }
@@ -1243,56 +1248,20 @@ private fun SettingsTrashContent(
     }
     val totalRows = groupedEntries.size + sortedSecureItems.size
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = colors.surfaceContainerLow,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Surface(
-                modifier = Modifier.size(38.dp),
-                shape = RoundedCornerShape(12.dp),
-                color = colors.errorContainer.copy(alpha = 0.72f),
-                contentColor = colors.onErrorContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(MonicaIcons.Action.delete, contentDescription = null, modifier = Modifier.size(20.dp))
-                }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = stringResource(Res.string.timeline_deleted_items_count, totalCount),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onSurface,
-                )
-                Text(
-                    text = stringResource(
-                        Res.string.kmp_ui_total_value_items_restoration_preserves_the_original_categories_and_fields,
-                        totalCount.toString(),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-        }
-    }
+    DesktopInlineBanner(
+        icon = MonicaIcons.Action.unarchive,
+        message = stringResource(
+            Res.string.kmp_ui_total_value_items_restoration_preserves_the_original_categories_and_fields,
+            totalCount.toString(),
+        ),
+    )
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         var rowIndex = 0
-        fun segmentedShape(index: Int): RoundedCornerShape = RoundedCornerShape(
-            topStart = if (index == 0) 20.dp else 4.dp,
-            topEnd = if (index == 0) 20.dp else 4.dp,
-            bottomStart = if (index == totalRows - 1) 20.dp else 4.dp,
-            bottomEnd = if (index == totalRows - 1) 20.dp else 4.dp,
-        )
+        fun segmentedShape(index: Int) = connectedRowShape(first = index == 0, last = index == totalRows - 1)
 
         val passwordTypeLabel = stringResource(Res.string.timeline_item_password)
         groupedEntries.forEach { members ->

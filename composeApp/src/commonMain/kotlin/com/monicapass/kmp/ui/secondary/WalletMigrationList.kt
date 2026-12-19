@@ -413,7 +413,7 @@ internal fun MigratedWalletList(
     }
     val list: @Composable (Modifier) -> Unit = { pane ->
         LaunchedEffect(Unit) { if (isDesktopUi && activeRow in orderedRows) listFocus.requestFocus() }
-        Scaffold(modifier = pane,
+        Scaffold(modifier = pane, topBar = toolbar,
             floatingActionButton = { if (!isDesktopUi && selected.isEmpty()) FloatingActionButton(onClick = { openEditor(null) }) { Icon(MonicaIcons.Action.add, stringResource(Res.string.migration_wallet_add)) } },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
@@ -694,7 +694,7 @@ internal fun MigratedWalletList(
         }
     }
     WalletStackOverlayHost(modifier) {
-        DesktopMasterDetail(detail = detail, emptyDetail = emptyDetail, listToolbar = toolbar, list = { pane ->
+        DesktopMasterDetail(detail = detail, emptyDetail = emptyDetail, list = { pane ->
             savedList.SaveableStateProvider("wallet-list") {
                 DesktopItemContextMenu(keyboardActions, keyboardOnly = true) { list(pane) }
             }

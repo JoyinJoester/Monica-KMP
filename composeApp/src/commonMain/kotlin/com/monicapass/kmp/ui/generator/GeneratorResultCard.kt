@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
@@ -20,7 +19,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.*
@@ -47,7 +45,7 @@ internal fun GeneratorMigratedResultCard(
     onCreateUsername: ((String) -> Unit)? = null,
     onCreatePassword: ((String) -> Unit)? = null
 ) {
-    var showCopied by remember { mutableStateOf(false) }
+    var showCopied by remember(result) { mutableStateOf(false) }
     var resultMenu by remember(result) { mutableStateOf(false) }
     val colorScheme = MaterialTheme.colorScheme
     val progress = compactProgress.coerceIn(0f, 1f)
@@ -71,14 +69,6 @@ internal fun GeneratorMigratedResultCard(
         }
     }
 
-    // 渐变动画
-    val cardAlpha by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = if (reduceAnimations) snap() else MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "card_alpha"
-    )
-
-    // 复制按钮背景颜色动画
     val buttonColor by animateColorAsState(
         targetValue = if (showCopied)
             colorScheme.tertiaryContainer
@@ -96,12 +86,13 @@ internal fun GeneratorMigratedResultCard(
         animationSpec = if (reduceAnimations) snap() else MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "button_content_color"
     )
-    val cardPadding = (if (isDesktopUi) 28.dp else 20.dp) - (if (isDesktopUi) 18.dp else 10.dp) * progress
+    val cardPadding = 20.dp - 10.dp * progress
     val headerIconSize = 24.dp - 6.dp * progress
     val headerSpacing = 16.dp - 8.dp * progress
     val resultMaxHeight = (120.dp - 92.dp * progress) *
         if (isDesktopUi) LocalDensity.current.fontScale.coerceAtLeast(1f) else 1f
     val infoSpacing = 12.dp - 6.dp * progress
+    val infoText = supportingInfo ?: stringResource(Res.string.length_chars, result.length)
     val infoIconSize = 16.dp - 2.dp * progress
     val cardElevation = if (isDesktopUi) 0.dp else 4.dp * (1f - progress)
     val cardContainerColor = if (isDesktopUi) {
@@ -165,8 +156,7 @@ internal fun GeneratorMigratedResultCard(
     Card(
         onClick = { resultMenu = true },
         modifier = modifier.testTag("generator_result")
-            .fillMaxWidth()
-            .graphicsLayer { alpha = cardAlpha },
+            .fillMaxWidth(),
         elevation = CardDefaults.cardElevation(
             defaultElevation = cardElevation
         ),
@@ -306,7 +296,6 @@ internal fun GeneratorMigratedResultCard(
                     }
                 }
 
-                val infoText = supportingInfo ?: stringResource(Res.string.length_chars, result.length)
                 if (showStrengthSection || infoText.isNotBlank()) {
                     Spacer(modifier = Modifier.height(infoSpacing))
                 }
@@ -327,7 +316,8 @@ internal fun GeneratorMigratedResultCard(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = stringResource(Res.string.legacy_ui_security_level),
+                                text = if (isDesktopUi && !isCompact && infoText.isNotBlank()) infoText else stringResource(Res.string.legacy_ui_security_level),
+                                modifier = Modifier.weight(1f),
                                 style = if (isCompact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                                 color = cardMetaColor
                             )
@@ -365,8 +355,8 @@ internal fun GeneratorMigratedResultCard(
                     }
                 }
 
-                if (result.isNotEmpty() && infoText.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(if (showStrengthSection && isDesktopUi && !isCompact) 8.dp else 4.dp))
+                if (result.isNotEmpty() && infoText.isNotBlank() && !(showStrengthSection && isDesktopUi && !isCompact)) {
+                    Spacer(modifier = Modifier.height(4.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -382,6 +372,36 @@ internal fun GeneratorMigratedResultCard(
                             style = if (isCompact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                             color = cardMetaColor
                         )
+                    }
+                }
+                if (isDesktopUi && !isCompact && (onCreatePassword != null || onCreateUsername != null)) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        onCreatePassword?.let { create ->
+                            FilledTonalButton(
+                                onClick = { create(result) },
+                                modifier = Modifier.testTag("generator-create-password"),
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            ) {
+                                Icon(Icons.Default.Add, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(Res.string.generator_create_password))
+                            }
+                        }
+                        onCreateUsername?.let { create ->
+                            TextButton(
+                                onClick = { create(result) },
+                                modifier = Modifier.testTag("generator-create-username"),
+                            ) {
+                                Icon(Icons.Default.Person, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(Res.string.generator_create_username))
+                            }
+                        }
                     }
                 }
         }

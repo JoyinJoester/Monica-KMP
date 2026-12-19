@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.DesktopDetailToolbar
 import com.monicapass.kmp.ui.AdaptiveModalPanel
 
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
@@ -172,40 +173,37 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
         modifier = modifier,
         containerColor = editorBg,
         topBar = {
-            Column(Modifier.fillMaxWidth()) {
+            val backLabel = stringResource(Res.string.migration_wallet_back)
+            val editorActions: @Composable RowScope.() -> Unit = {
+                if (allowTypeChange) Box {
+                    FilledTonalButton(
+                        onClick = { typeMenu = true },
+                        shapes = ButtonDefaults.shapes(),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier.height(36.dp),
+                    ) {
+                        Icon(MonicaIcons.Navigation.wallet, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
+                        Text(defaultTitle); Icon(MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
+                    }
+                    MonicaDropdownMenu(typeMenu, { typeMenu = false },
+                        style = MonicaMenuStyle.CHOICE) { MigratedWalletType.entries.filter { it != MigratedWalletType.ALL }.forEach { value ->
+                        MonicaDropdownMenuItem(text = { Text(stringResource(if (value == MigratedWalletType.BANK) Res.string.migration_wallet_bank_card_default_title else value.label)) }, onClick = {
+                            kind = value; if (value.type == VaultSecureItemType.DOCUMENT) doc = doc.copy(walletTemplate = value.template?.name.orEmpty()); typeMenu = false
+                        },
+                            selected = kind == value)
+                    } }
+                }
+                if (showItemMetadata || embeddedContent) IconButton(onClick = { favorite = !favorite }) { Icon(if (favorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder, stringResource(Res.string.migration_wallet_favorite)) }
+            }
+            if (desktop) {
+                DesktopDetailToolbar(defaultTitle, ::cancelEditor, backLabel = backLabel, actions = editorActions)
+            } else {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = editorBg),
-                    title = {
-                        Text(
-                            defaultTitle,
-                            style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
-                            fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Medium,
-                        )
-                    },
-                    navigationIcon = { IconButton(onClick = ::cancelEditor) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) } },
-                    actions = {
-                        if (allowTypeChange) Box {
-                            FilledTonalButton(
-                                onClick = { typeMenu = true },
-                                shapes = ButtonDefaults.shapes(),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                modifier = Modifier.height(36.dp),
-                            ) {
-                                Icon(MonicaIcons.Navigation.wallet, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
-                                Text(defaultTitle); Icon(MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
-                            }
-                            MonicaDropdownMenu(typeMenu, { typeMenu = false },
-                                style = MonicaMenuStyle.CHOICE) { MigratedWalletType.entries.filter { it != MigratedWalletType.ALL }.forEach { value ->
-                                MonicaDropdownMenuItem(text = { Text(stringResource(if (value == MigratedWalletType.BANK) Res.string.migration_wallet_bank_card_default_title else value.label)) }, onClick = {
-                                    kind = value; if (value.type == VaultSecureItemType.DOCUMENT) doc = doc.copy(walletTemplate = value.template?.name.orEmpty()); typeMenu = false
-                                },
-                                    selected = kind == value)
-                            } }
-                        }
-                        if (showItemMetadata || embeddedContent) IconButton(onClick = { favorite = !favorite }) { Icon(if (favorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder, stringResource(Res.string.migration_wallet_favorite)) }
-                    },
+                    title = { Text(defaultTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium) },
+                    navigationIcon = { IconButton(onClick = ::cancelEditor) { Icon(MonicaIcons.Navigation.back, backLabel) } },
+                    actions = editorActions,
                 )
-                if (desktop) HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
             }
         },
         bottomBar = {

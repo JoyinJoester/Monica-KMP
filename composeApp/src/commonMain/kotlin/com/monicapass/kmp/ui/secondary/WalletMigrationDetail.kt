@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.DesktopDetailToolbar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -83,27 +84,22 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
         modifier,
         containerColor = if (desktop) colors.surfaceContainerLowest else colors.surface,
         topBar = {
-            if (embeddedAccess != null || !com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly.current) Column(Modifier.fillMaxWidth()) {
-                TopAppBar(
-                    title = {
-                        Text(
-                            if (bankFace) stringResource(Res.string.card_details) else item.title,
-                            style = if (desktop) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
-                            fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1,
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = embeddedAccess?.onBack ?: state::closeSecondaryDetail,
-                            modifier = if (embeddedAccess != null) Modifier.testTag("embedded_wallet_detail_back") else Modifier,
-                        ) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = if (desktop) colors.surfaceContainerLowest else colors.surface,
-                    ),
-                )
-                if (desktop) HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
+            if (embeddedAccess != null || !com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly.current) {
+                val title = if (bankFace) stringResource(Res.string.card_details) else item.title
+                val back = embeddedAccess?.onBack ?: state::closeSecondaryDetail
+                val backLabel = stringResource(Res.string.migration_wallet_back)
+                val backModifier = if (embeddedAccess != null) Modifier.testTag("embedded_wallet_detail_back") else Modifier
+                if (desktop) {
+                    DesktopDetailToolbar(title, back, backLabel = backLabel, backModifier = backModifier)
+                } else {
+                    TopAppBar(
+                        title = { Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Normal, maxLines = 1) },
+                        navigationIcon = {
+                            IconButton(onClick = back, modifier = backModifier) { Icon(MonicaIcons.Navigation.back, backLabel) }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surface),
+                    )
+                }
             }
         },
         bottomBar = {

@@ -125,8 +125,8 @@ class DesktopResizeStabilityTest {
 
                     val bar = onNodeWithTag("settings-overview-toolbar").getUnclippedBoundsInRoot()
                     val search = onNodeWithTag("settings-overview-search").getUnclippedBoundsInRoot()
-                    assertTrue(bar.left == list.left && bar.right == detail.right && bar.bottom <= list.top && bar.bottom <= detail.top)
-                    assertTrue(abs((search.left + search.right - bar.left - bar.right).value) <= 2f)
+                    assertTrue(bar.left == list.left && bar.right == list.right && bar.top == list.top && bar.top == detail.top)
+                    assertTrue(search.left >= bar.left && search.right <= bar.right && search.top >= bar.top && search.bottom <= bar.bottom)
                     assertTrue(abs((list.left - dock.right).value) <= 2f, "List must start beside dock at $targetWidth: dock=$dock list=$list")
                     assertTrue(handle.left >= list.right - 1.dp, "Handle must follow list at $targetWidth")
                     assertTrue(detail.left >= handle.right - 1.dp, "Detail must follow handle at $targetWidth")
@@ -159,6 +159,9 @@ class DesktopResizeStabilityTest {
                 mainClock.advanceTimeByFrame()
                 val expectedWidth = targetWidth.dp
                 val detail = onNodeWithTag("desktop_master_detail").assertIsDisplayed().getUnclippedBoundsInRoot()
+                val header = onNodeWithTag("settings-detail-toolbar").getUnclippedBoundsInRoot()
+                assertTrue(header.top == detail.top && header.left == detail.left && header.right == detail.right)
+                if (targetWidth < 900) onNodeWithTag("settings-overview-toolbar").assertDoesNotExist()
                 assertTrue(abs((detail.right - expectedWidth).value) <= 2f, "Detail right edge mismatch at $targetWidth: $detail")
                 if (targetWidth >= 900) {
                     onNodeWithTag("desktop_dock").assertIsDisplayed()

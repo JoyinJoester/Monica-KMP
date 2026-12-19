@@ -3,6 +3,10 @@ package com.monicapass.kmp.ui.generator
 import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import com.monicapass.kmp.ui.components.ExpressiveFormField
 import com.monicapass.kmp.ui.components.FormFieldGroup
+import com.monicapass.kmp.ui.components.connectedFieldShape
+import com.monicapass.kmp.ui.components.LocalConnectedFieldEdges
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import com.monicapass.kmp.ui.components.rowMarker
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.remember
@@ -76,22 +80,20 @@ internal fun GeneratorOptions(form: GeneratorForm, busy: Boolean, reduceAnimatio
                 GeneratorSectionContainer(desktop) {
                     GeneratorIntegerSlider(stringResource(Res.string.length_label, length), length, { length = it }, 4..128)
                 }
-                GeneratorSectionContainer(desktop) {
-                    Text(
-                        stringResource(Res.string.character_types),
-                        style = if (desktop) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
-                        fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (desktop) colors.primary else colors.onSurface,
-                    )
-                    GeneratorCheckbox(stringResource(Res.string.include_uppercase), uppercase) { uppercase = it }
-                    if (desktop) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
-                    GeneratorCheckbox(stringResource(Res.string.include_lowercase), lowercase) { lowercase = it }
-                    if (desktop) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
-                    GeneratorCheckbox(stringResource(Res.string.include_numbers), digits) { digits = it }
-                    if (desktop) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
-                    GeneratorCheckbox(stringResource(Res.string.include_symbols), symbols) { symbols = it; if (!it) symbolsMin = 0 }
-                }
-                GeneratorAdvancedOptions {
+                Text(
+                    stringResource(Res.string.character_types),
+                    style = if (desktop) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
+                    fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (desktop) colors.primary else colors.onSurface,
+                    modifier = Modifier.padding(start = if (desktop) 6.dp else 0.dp),
+                )
+                FormFieldGroup(
+                    { GeneratorCheckbox(stringResource(Res.string.include_uppercase), uppercase) { uppercase = it } },
+                    { GeneratorCheckbox(stringResource(Res.string.include_lowercase), lowercase) { lowercase = it } },
+                    { GeneratorCheckbox(stringResource(Res.string.include_numbers), digits) { digits = it } },
+                    { GeneratorCheckbox(stringResource(Res.string.include_symbols), symbols) { symbols = it; if (!it) symbolsMin = 0 } },
+                )
+                GeneratorAdvancedOptions(reduceAnimations) {
                 var expanded by remember { mutableStateOf(false) }
                 val symbolsSurfaceShape = if (desktop) RoundedCornerShape(16.dp) else RoundedCornerShape(12.dp)
                 Surface(
@@ -182,25 +184,22 @@ internal fun GeneratorOptions(form: GeneratorForm, busy: Boolean, reduceAnimatio
                     GeneratorIntegerSlider(stringResource(Res.string.length_label, wordLength), wordLength, { wordLength = it }, 4..128)
                     GeneratorIntegerSlider(stringResource(Res.string.generator_segment_length) + ": $segmentLength", segmentLength, { segmentLength = it }, 0..20)
                 }
-                GeneratorSectionContainer(desktop) {
-                    GeneratorCheckbox(stringResource(Res.string.generator_first_letter_uppercase), wordFirstLetterUppercase) { wordFirstLetterUppercase = it }
-                    if (desktop) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
-                    GeneratorCheckbox(stringResource(Res.string.generator_include_numbers_in_password), wordIncludeNumbers) { wordIncludeNumbers = it }
-                    if (desktop) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
-                    GeneratorCheckbox(stringResource(Res.string.generator_separator_counts_towards_length), separatorCounts) { separatorCounts = it }
-                    GeneratorTextField(separator, { separator = it.take(1) }, stringResource(Res.string.generator_custom_separator))
-                }
+                FormFieldGroup(
+                    { GeneratorCheckbox(stringResource(Res.string.generator_first_letter_uppercase), wordFirstLetterUppercase) { wordFirstLetterUppercase = it } },
+                    { GeneratorCheckbox(stringResource(Res.string.generator_include_numbers_in_password), wordIncludeNumbers) { wordIncludeNumbers = it } },
+                    { GeneratorCheckbox(stringResource(Res.string.generator_separator_counts_towards_length), separatorCounts) { separatorCounts = it } },
+                    { GeneratorTextField(separator, { separator = it.take(1) }, stringResource(Res.string.generator_custom_separator)) },
+                )
             }
             GeneratorMode.PASSPHRASE -> {
                 GeneratorSectionContainer(desktop) {
                     GeneratorIntegerSlider(stringResource(Res.string.word_count, wordCount), wordCount, { wordCount = it }, 1..20)
                     GeneratorTextField(passphraseSeparator, { passphraseSeparator = it.take(8) }, stringResource(Res.string.generator_custom_separator))
                 }
-                GeneratorSectionContainer(desktop) {
-                    GeneratorCheckbox(stringResource(Res.string.capitalize_first_letter), capitalize) { capitalize = it }
-                    if (desktop) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
-                    GeneratorCheckbox(stringResource(Res.string.generator_include_numbers), includeNumber) { includeNumber = it }
-                }
+                FormFieldGroup(
+                    { GeneratorCheckbox(stringResource(Res.string.capitalize_first_letter), capitalize) { capitalize = it } },
+                    { GeneratorCheckbox(stringResource(Res.string.generator_include_numbers), includeNumber) { includeNumber = it } },
+                )
                 FormFieldGroup({
                     GeneratorTextField(customWord, { customWord = it.take(128) }, stringResource(Res.string.custom_word_optional))
                 }, {
@@ -281,8 +280,12 @@ private fun ColumnScope.GeneratorSectionContainer(desktop: Boolean, content: @Co
 @Composable
 private fun GeneratorCheckbox(label: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
     val source = remember { MutableInteractionSource() }
-    Row(Modifier.fillMaxWidth().rowMarker(source).toggleable(value = checked, role = Role.Checkbox,
-        interactionSource = source, indication = null, onValueChange = onChecked).heightIn(min = 44.dp).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    val row = if (isDesktopUi && LocalConnectedFieldEdges.current != null) {
+        Modifier.clip(connectedFieldShape(DesktopExpressive.pane))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+    } else Modifier
+    Row(row.fillMaxWidth().rowMarker(source).toggleable(value = checked, role = Role.Checkbox,
+        interactionSource = source, indication = null, onValueChange = onChecked).heightIn(min = if (isDesktopUi) 50.dp else 44.dp).padding(horizontal = if (isDesktopUi) 14.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked, onCheckedChange = null); Spacer(Modifier.width(8.dp)); Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -306,7 +309,7 @@ private fun <T> GeneratorDropdown(label: String, value: String, options: List<Pa
 
 /** Keep the everyday length/character controls visible; detailed rules retain their live form state. */
 @Composable
-private fun GeneratorAdvancedOptions(content: @Composable () -> Unit) {
+private fun GeneratorAdvancedOptions(reduceAnimations: Boolean, content: @Composable () -> Unit) {
     if (!com.monicapass.kmp.ui.desktop.isDesktopUi) {
         content()
         return
@@ -318,14 +321,13 @@ private fun GeneratorAdvancedOptions(content: @Composable () -> Unit) {
         shape = DesktopExpressive.pane,
         color = colors.surfaceContainerLow,
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
             TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().testTag("generator-advanced-options")) {
                 Text(stringResource(Res.string.advanced_options), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                 Icon(if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null)
             }
-            if (expanded) {
-                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.22f))
-                content()
+            AuthenticatorExpandableContent(expanded, reduceAnimations) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
             }
         }
     }

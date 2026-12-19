@@ -82,7 +82,12 @@ class DesktopWorkflowInteractionTest {
         onNodeWithTag("security_entry_old").assertDoesNotExist()
         onNodeWithTag("security_issue_WEAK").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
         save(onRoot().captureToImage(), "analysis-desktop-light")
+        onNodeWithTag("security_issue_INSECURE_WEBSITE").performClick()
+        onNodeWithTag("security_entry_old").assertIsDisplayed()
+        onNodeWithTag("security_entry_weak").assertDoesNotExist()
         onNodeWithTag("security_issue_STALE").performClick()
+        onNodeWithTag("security_issue_INSECURE_WEBSITE").assertIsNotSelected()
+        onNodeWithTag("security_issue_STALE").assertIsSelected()
         onNodeWithTag("security_entry_old").performClick()
         assertEquals(listOf("old"), opens)
         runOnIdle { report.value = analyzePasswordSecurity(records().take(1), NOW) }

@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.DesktopDetailToolbar
 import com.monicapass.kmp.ui.components.ExpressiveFormField
 import com.monicapass.kmp.ui.components.FormFieldGroup
 import com.monicapass.kmp.ui.components.connectedRowShape
@@ -25,7 +26,6 @@ import androidx.compose.ui.Alignment
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.isDesktopUi
-import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.rememberDesktopEditorValue
 import com.monicapass.kmp.ui.platform.TrackDesktopEditorChanges
 import com.monicapass.kmp.ui.platform.rememberDesktopLeave
@@ -215,18 +215,11 @@ internal fun SendEditDialog(state: VaultAppState, item: BitwardenSendItem, inlin
             containerColor = colors.surfaceContainerLowest,
             contentWindowInsets = WindowInsets(0),
             topBar = {
-                Column(Modifier.fillMaxWidth()) {
-                    TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surfaceContainerLowest),
-                        title = { Text(stringResource(Res.string.pc_send_edit), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold) },
-                        navigationIcon = {
-                            IconButton(onClick = requestLeave, enabled = !state.bitwardenSendBusy) {
-                                Icon(MonicaIcons.Navigation.back, stringResource(Res.string.back))
-                            }
-                        },
-                    )
-                    HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
-                }
+                DesktopDetailToolbar(
+                    title = stringResource(Res.string.pc_send_edit),
+                    onBack = requestLeave,
+                    backEnabled = !state.bitwardenSendBusy,
+                )
             },
             bottomBar = {
                 Surface(color = colors.surfaceContainerLow) {

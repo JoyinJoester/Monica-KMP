@@ -26,7 +26,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,6 +51,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.domain.localPasswordProjectIdentity
+import com.monicapass.kmp.ui.components.MonicaExpandableBody
+import com.monicapass.kmp.ui.components.connectedRowShape
+import com.monicapass.kmp.ui.components.rememberMonicaExpansionClock
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
@@ -229,7 +232,6 @@ internal fun TrashSettingsRow(
     secondaryDetail: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    val fontScale = LocalDensity.current.fontScale
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
     val motion = desktopMotionEnabled()
@@ -240,8 +242,6 @@ internal fun TrashSettingsRow(
         label = "trash_row_container",
     )
     val containerColor = if (motion) animatedContainer else targetContainer
-    val displayTitle = title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) }
-
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -249,145 +249,96 @@ internal fun TrashSettingsRow(
         shape = shape,
         color = containerColor,
     ) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-            val stacked = fontScale > 1.2f || maxWidth < 500.dp
-            if (stacked) {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(40.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = iconContainerColor,
-                            contentColor = iconContentColor,
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-                            }
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = displayTitle,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.onSurface,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = detail,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (!secondaryDetail.isNullOrBlank()) {
-                                Text(
-                                    text = secondaryDetail,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        FilledTonalButton(
-                            onClick = onRestore,
-                            enabled = enabled,
-                            shapes = ButtonDefaults.shapes(),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = colors.primaryContainer,
-                                contentColor = colors.onPrimaryContainer,
-                            ),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                        ) {
-                            Icon(MonicaIcons.Action.unarchive, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(Res.string.webdav_restore_action), maxLines = 1, softWrap = false)
-                        }
-                        TextButton(
-                            onClick = onDelete,
-                            enabled = enabled,
-                            colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
-                        ) {
-                            Text(stringResource(Res.string.timeline_permanent_delete_title), maxLines = 1, softWrap = false)
-                        }
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Surface(
-                        modifier = Modifier.size(40.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        color = iconContainerColor,
-                        contentColor = iconContentColor,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = displayTitle,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                            color = colors.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = detail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (!secondaryDetail.isNullOrBlank()) {
-                            Text(
-                                text = secondaryDetail,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    FilledTonalButton(
-                        onClick = onRestore,
-                        enabled = enabled,
-                        shapes = ButtonDefaults.shapes(),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = colors.primaryContainer,
-                            contentColor = colors.onPrimaryContainer,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    ) {
-                        Icon(MonicaIcons.Action.unarchive, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(Res.string.webdav_restore_action), maxLines = 1, softWrap = false)
-                    }
-                    TextButton(
-                        onClick = onDelete,
-                        enabled = enabled,
-                        colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
-                    ) {
-                        Text(stringResource(Res.string.timeline_permanent_delete_title), maxLines = 1, softWrap = false)
-                    }
-                }
+        TrashRowLayout(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            identity = { TrashIdentity(title, detail, secondaryDetail, icon, iconContainerColor, iconContentColor) },
+            actions = { TrashActions(stringResource(Res.string.webdav_restore_action), enabled, onRestore, onDelete) },
+        )
+    }
+}
+
+@Composable
+private fun TrashRowLayout(
+    modifier: Modifier = Modifier,
+    identity: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
+) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        if (maxWidth >= 540.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.weight(1f)) { identity() }
+                actions()
+            }
+        } else {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                identity()
+                actions()
             }
         }
+    }
+}
+
+@Composable
+private fun TrashIdentity(
+    title: String,
+    detail: String,
+    secondaryDetail: String?,
+    icon: ImageVector,
+    container: Color,
+    content: Color,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(modifier = Modifier.size(40.dp), shape = RoundedCornerShape(14.dp), color = container, contentColor = content) {
+            Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp)) }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) },
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (!secondaryDetail.isNullOrBlank()) {
+                Text(secondaryDetail, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TrashActions(
+    restoreLabel: String,
+    enabled: Boolean,
+    onRestore: () -> Unit,
+    onDelete: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FilledTonalButton(
+            onClick = onRestore,
+            enabled = enabled,
+            shapes = ButtonDefaults.shapes(),
+            colors = ButtonDefaults.filledTonalButtonColors(containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        ) {
+            Icon(MonicaIcons.Action.unarchive, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(restoreLabel)
+        }
+        if (onDelete != null) {
+            TextButton(
+                onClick = onDelete,
+                enabled = enabled,
+                shapes = ButtonDefaults.shapes(),
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
+            ) { Text(stringResource(Res.string.timeline_permanent_delete_title)) }
+        }
+        trailing?.invoke()
     }
 }
 
@@ -406,142 +357,56 @@ internal fun TrashProjectRow(
     val colors = MaterialTheme.colorScheme
     var expanded by remember(first.localPasswordProjectIdentity()) { mutableStateOf(false) }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = shape,
-        color = colors.surfaceContainerLow,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Surface(
-                    modifier = Modifier.size(40.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    color = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(MonicaIcons.Field.key, contentDescription = null, modifier = Modifier.size(20.dp))
+    val clock = rememberMonicaExpansionClock(expanded, reduceAnimations = !desktopMotionEnabled())
+    Surface(modifier = Modifier.fillMaxWidth(), shape = shape, color = colors.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth()) {
+            TrashRowLayout(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                identity = {
+                    TrashIdentity(first.title, detail, null, MonicaIcons.Field.key, colors.primaryContainer, colors.onPrimaryContainer)
+                },
+                actions = {
+                    TrashActions(stringResource(Res.string.ux_restore_project, members.size), enabled, onRestoreProject) {
+                        TextButton(onClick = { expanded = !expanded }, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(if (expanded) Res.string.collapse else Res.string.expand))
+                            Spacer(Modifier.width(4.dp))
+                            Icon(
+                                if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore,
+                                contentDescription = null, modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = first.title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) },
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = detail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                FilledTonalButton(
-                    onClick = onRestoreProject,
-                    enabled = enabled,
-                    shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = colors.primaryContainer,
-                        contentColor = colors.onPrimaryContainer,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                ) {
-                    Icon(MonicaIcons.Action.unarchive, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(Res.string.ux_restore_project, members.size), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                TextButton(onClick = { expanded = !expanded }) {
-                    Text(stringResource(if (expanded) Res.string.collapse else Res.string.expand), maxLines = 1, softWrap = false)
-                    Spacer(Modifier.width(4.dp))
-                    Icon(
-                        imageVector = if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            if (expanded) {
-                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.24f))
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val fontScale = LocalDensity.current.fontScale
-                    members.forEach { entry ->
-                        val accountLabel = entry.username.ifBlank { entry.website.ifBlank { entry.title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) } } }
-                        BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                            if (fontScale > 1.2f || maxWidth < 420.dp) {
-                                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(
-                                        text = accountLabel,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = colors.onSurface,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    ) {
-                                        TextButton(
-                                            onClick = { onRestoreMember(entry) },
-                                            enabled = enabled,
-                                        ) {
-                                            Text(stringResource(Res.string.migration_password_restore), maxLines = 1, softWrap = false)
-                                        }
-                                        TextButton(
-                                            onClick = { onDeleteMember(entry) },
-                                            enabled = enabled,
-                                            colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
-                                        ) {
-                                            Text(stringResource(Res.string.timeline_permanent_delete_title), maxLines = 1, softWrap = false)
-                                        }
-                                    }
-                                }
-                            } else {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Text(
-                                        text = accountLabel,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = colors.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    TextButton(
-                                        onClick = { onRestoreMember(entry) },
-                                        enabled = enabled,
-                                    ) {
-                                        Text(stringResource(Res.string.migration_password_restore), maxLines = 1, softWrap = false)
-                                    }
-                                    TextButton(
-                                        onClick = { onDeleteMember(entry) },
-                                        enabled = enabled,
-                                        colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
-                                    ) {
-                                        Text(stringResource(Res.string.timeline_permanent_delete_title), maxLines = 1, softWrap = false)
-                                    }
-                                }
+                },
+            )
+            MonicaExpandableBody(clock) {
+                Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    members.forEachIndexed { index, entry ->
+                        key(entry.id) {
+                            Surface(
+                                shape = connectedRowShape(first = index == 0, last = index == members.lastIndex, outer = 16.dp),
+                                color = colors.surfaceContainerHigh,
+                            ) {
+                                TrashRowLayout(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    identity = {
+                                        Text(
+                                            entry.username.ifBlank { entry.website.ifBlank { entry.title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) } } },
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            color = colors.onSurface,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
+                                    actions = {
+                                        TrashActions(
+                                            restoreLabel = stringResource(Res.string.migration_password_restore),
+                                            enabled = enabled && expanded,
+                                            onRestore = { onRestoreMember(entry) },
+                                            onDelete = { onDeleteMember(entry) },
+                                        )
+                                    },
+                                )
                             }
                         }
                     }

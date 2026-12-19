@@ -345,57 +345,20 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                         Modifier
                             .fillMaxSize()
                             .verticalScroll(resultScroll)
-                            .padding(horizontal = 28.dp, vertical = 22.dp),
+                            .padding(horizontal = 18.dp, vertical = 18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Column(
                             Modifier.widthIn(max = 720.dp).fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                GeneratorTypeSplitButton(
-                                    form.mode, menu, { menu = it }, { if (!busy) regenerate(true) },
-                                    { menu = false; form.mode = it },
-                                    reduceAnimations = state.reduceAnimations, generationEnabled = !busy,
-                                )
-                            }
+                            GeneratorTypeSplitButton(
+                                form.mode, menu, { menu = it }, { if (!busy) regenerate(true) },
+                                { menu = false; form.mode = it },
+                                reduceAnimations = state.reduceAnimations, generationEnabled = !busy,
+                            )
+                            Spacer(Modifier.height(4.dp))
                             resultContent(0f)
-                            if (form.mode !in setOf(GeneratorMode.SSH_KEY, GeneratorMode.GPG_KEY) && result.isNotEmpty()) {
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = DesktopExpressive.pane,
-                                    color = colors.surfaceContainerLow,
-                                ) {
-                                    FlowRow(
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        FilledTonalButton(
-                                            onClick = { draft = PasswordEntryDraft(password = result) },
-                                            shapes = ButtonDefaults.shapes(),
-                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                                        ) {
-                                            Icon(MonicaIcons.Action.add, null, Modifier.size(16.dp))
-                                            Spacer(Modifier.width(6.dp))
-                                            Text(stringResource(Res.string.generator_create_password))
-                                        }
-                                        FilledTonalButton(
-                                            onClick = { draft = PasswordEntryDraft(username = result) },
-                                            shapes = ButtonDefaults.shapes(),
-                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                                        ) {
-                                            Icon(MonicaIcons.Field.account, null, Modifier.size(16.dp))
-                                            Spacer(Modifier.width(6.dp))
-                                            Text(stringResource(Res.string.generator_create_username))
-                                        }
-                                    }
-                                }
-                            }
                             if (error != null) {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),

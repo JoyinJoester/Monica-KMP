@@ -75,10 +75,23 @@ class DesktopSettingsPageCoverageTest {
                 onNode(hasAnyAncestor(hasTestTag("desktop_master_list")) and hasText(label(SettingsPage.TRASH.label)) and hasClickAction())
                     .performScrollTo().performClick()
                 onNode(detail and hasText(note.title)).performScrollTo().assertIsDisplayed()
+                assertEquals(onNodeWithTag("settings-overview-toolbar").getUnclippedBoundsInRoot().bottom,
+                    onNodeWithTag("settings-detail-toolbar").getUnclippedBoundsInRoot().bottom)
                 capture("01-populated", "trash-flow")
                 action(label(Res.string.expand)).performScrollTo().performClick()
                 entries.forEach { onNode(detail and hasText(it.username)).performScrollTo().assertIsDisplayed() }
                 capture("02-project-members", "trash-flow")
+
+                val cancel = label(Res.string.attachment_move_dialog_cancel)
+                val delete = label(Res.string.timeline_permanent_delete_title)
+                action(label(Res.string.collapse)).performScrollTo().performClick()
+                entries.forEach { onNode(detail and hasText(it.username)).assertDoesNotExist() }
+                action(label(Res.string.expand)).performScrollTo().performClick()
+                onAllNodes(detail and hasText(delete) and hasClickAction()).onFirst().performScrollTo().performClick()
+                action(delete, dialog).assertIsDisplayed()
+                action(cancel, dialog).performClick()
+                assertEquals(entries.map { it.id }.toSet(), runBlocking { service.getAll().filter { it.isDeleted }.map { it.id }.toSet() })
+                entries.forEach { onNode(detail and hasText(it.username)).assertExists() }
 
                 val restore = runBlocking { getString(Res.string.ux_restore_project, entries.size) }
                 action(restore).performScrollTo().performClick()
@@ -89,8 +102,6 @@ class DesktopSettingsPageCoverageTest {
                 assertEquals(entries.associate { it.id to it.password }, restored)
                 assertTrue(deletedNote())
 
-                val cancel = label(Res.string.attachment_move_dialog_cancel)
-                val delete = label(Res.string.timeline_permanent_delete_title)
                 action(delete).performScrollTo().performClick()
                 action(delete, dialog).assertIsDisplayed()
                 onNode(isDialog()).capturePageDesign("trash-flow/03-permanent-delete")
