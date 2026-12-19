@@ -1,6 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
-import androidx.compose.animation.animateContentSize
+import com.monicapass.kmp.ui.components.monicaContentSizeMotion
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
@@ -105,11 +105,8 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
                     if (isDesktopUi || !accountsOnly) {
                         // Keep this container mounted when the path or status disappears. Only the
                         // measured height animates, so removed account data leaves composition immediately.
-                        val animateHeader = !reduceAnimations && com.monicapass.kmp.ui.materialMotionEnabled()
                         Column(
-                            modifier = Modifier.fillMaxWidth().testTag("cloud-browser-header").then(
-                                if (animateHeader) Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()) else Modifier,
-                            ),
+                            modifier = Modifier.fillMaxWidth().testTag("cloud-browser-header").monicaContentSizeMotion(reduceAnimations),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             if (state.path.isNotEmpty()) {

@@ -98,8 +98,28 @@ class MdbxTokenCollectionInteractionTest {
             onNodeWithTag("mdbx-token-stack").performClick()
             waitUntil(timeoutMillis = 20_000) { !state!!.busy && state!!.tokenStacks.size == 1 }
             val original = state!!.tokenStacks.single()
-            onNodeWithTag("mdbx-token-stack-${original.ids.first()}").performClick()
+            val toggle = onNodeWithTag("mdbx-token-stack-${original.ids.first()}")
+            val group = onNodeWithTag("mdbx-token-group-${original.ids.first()}")
             val last = original.ids.last()
+            fun groupHeight() = group.fetchSemanticsNode().boundsInRoot.height
+            val collapsed = groupHeight()
+            mainClock.autoAdvance = false
+            try {
+                toggle.performClick()
+                mainClock.advanceTimeBy(96)
+                val opening = groupHeight()
+                mainClock.advanceTimeBy(1000)
+                val expanded = groupHeight()
+                assertTrue(opening > collapsed && opening < expanded, "$collapsed -> $opening -> $expanded")
+                toggle.performClick()
+                mainClock.advanceTimeBy(80)
+                onNodeWithTag("mdbx-token-up-$last").assertDoesNotExist()
+                val closing = groupHeight()
+                assertTrue(closing > collapsed && closing < expanded, "$expanded -> $closing -> $collapsed")
+                mainClock.advanceTimeBy(1000)
+                assertEquals(collapsed, groupHeight())
+            } finally { mainClock.autoAdvance = true }
+            toggle.performClick()
             onNodeWithTag("mdbx-token-up-$last").performScrollTo().performClick()
             waitUntil(timeoutMillis = 20_000) { !state!!.busy && state!!.tokenStacks.single().ids.first() == last }
             capture("token-collection-zh")
@@ -226,6 +246,9 @@ class MdbxTokenCollectionInteractionTest {
                 waitUntil(timeoutMillis = 20_000) { !state!!.busy }
                 while (state!!.hasMore) { runOnIdle { state!!.more() }; waitUntil(timeoutMillis = 20_000) { !state!!.busy } }
                 runOnIdle { state!!.toggleToken(state!!.items.first()); state!!.selectAllTokens() }
+                val search = onNodeWithTag("mdbx-search").fetchSemanticsNode().boundsInRoot
+                val trash = onNodeWithTag("mdbx-token-trash-filter").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                assertTrue(trash.top >= search.bottom, "Token filters belong below the search field ($language)")
                 onNodeWithTag("mdbx-token-batch-favorite").assertIsDisplayed()
                 onNodeWithTag("mdbx-token-stack").assertIsDisplayed()
                 onNodeWithTag("mdbx-token-batch-trash").assertIsDisplayed()

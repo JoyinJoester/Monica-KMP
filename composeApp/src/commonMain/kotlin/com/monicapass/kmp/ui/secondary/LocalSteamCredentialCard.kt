@@ -1,9 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
+import com.monicapass.kmp.ui.components.monicaContentSizeMotion
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -14,7 +11,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.IntSize
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.isDesktopUi
@@ -99,9 +95,7 @@ private fun LocalSteamDetailValue(tag: String, label: String, value: String, sen
     val scope = rememberCoroutineScope()
     val hasValue = value.isNotBlank()
     val feedback = copiedMessage ?: stringResource(Res.string.copied_text, label)
-    Row(Modifier.fillMaxWidth().then(if (sensitive && !reduceMotion) Modifier.animateContentSize(
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow,
-            visibilityThreshold = IntSize.VisibilityThreshold), alignment = Alignment.TopStart) else Modifier).testTag("steam_${tag}_row"),
+    Row(Modifier.fillMaxWidth().monicaContentSizeMotion(!sensitive || reduceMotion).testTag("steam_${tag}_row"),
         verticalAlignment = if (sensitive) Alignment.Top else Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -3,6 +3,7 @@
 package com.monicapass.kmp.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
@@ -84,6 +85,19 @@ internal const val MONICA_EXPANSION_SPATIAL_STIFFNESS = 410f
 internal const val MONICA_EXPANSION_EXPRESSIVE_STIFFNESS = 420f
 internal const val MONICA_EXPANSION_EXPRESSIVE_DAMPING = 0.78f
 internal const val MONICA_EXPANSION_VISIBILITY_THRESHOLD = 0.001f
+
+/** Keep a single, top-anchored resize on the persistent parent. Removed children leave immediately. */
+@Composable
+internal fun Modifier.monicaContentSizeMotion(reduceAnimations: Boolean = false): Modifier {
+    if (reduceAnimations || !materialMotionEnabled()) return this
+    return animateContentSize(
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = MONICA_EXPANSION_SPATIAL_STIFFNESS,
+        ),
+        alignment = Alignment.TopStart,
+    )
+}
 
 /**
  * Reusable [Shape] backed by `androidx.graphics.shapes.Morph` + official [MaterialShapes].

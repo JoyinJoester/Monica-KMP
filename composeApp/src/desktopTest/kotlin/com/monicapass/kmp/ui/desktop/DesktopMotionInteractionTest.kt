@@ -8,7 +8,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.VaultLanguage
@@ -52,6 +54,31 @@ class DesktopMotionInteractionTest {
         mainClock.advanceTimeByFrame()
         assertEquals(0, topOfBlue(), "Ordinary editing must not replay entrance")
         onNodeWithText("draft update").assertExists()
+    }
+
+    @Test fun directionalEntranceMirrorsInRtlAndCannotReverseOnRecomposition() = withPage { controls ->
+        fun edges(): Pair<Int, Int> {
+            val image = onNodeWithTag("host").captureToImage().toPixelMap()
+            val blue = (0 until image.width).filter { image[it, 30].blue > .5f }
+            return blue.first() to image.width - 1 - blue.last()
+        }
+        mainClock.autoAdvance = false
+        runOnIdle { controls.rtl = true; controls.direction = 1; controls.route = "detail" }
+        mainClock.advanceTimeByFrame()
+        val start = edges()
+        assertTrue(start.first == 0 && start.second > 0, "RTL entry: $start")
+        runOnIdle { controls.direction = -1 }
+        mainClock.advanceTimeBy(64)
+        val middle = edges()
+        assertTrue(middle.first == 0 && middle.second in 1 until start.second, "RTL progress: $middle")
+        runOnIdle { controls.route = "back" }
+        mainClock.advanceTimeByFrame()
+        onNodeWithTag("detail").assertDoesNotExist()
+        val back = edges()
+        assertTrue(back.first > 0 && back.second == 0, "RTL return: $back")
+        runOnIdle { controls.motion = false }
+        mainClock.advanceTimeByFrame()
+        assertEquals(0 to 0, edges())
     }
 
     @Test fun reducedMotionSettlesMidTransitionAndDoesNotReplayWhenReenabled() = withPage { controls ->
@@ -183,6 +210,8 @@ class DesktopMotionInteractionTest {
     }
 
     private class Controls {
+        var direction by mutableIntStateOf(0)
+        var rtl by mutableStateOf(false)
         var route by mutableStateOf("old")
         var caption by mutableStateOf("synthetic draft")
         var motion by mutableStateOf(true)
@@ -194,8 +223,10 @@ class DesktopMotionInteractionTest {
         val controls = Controls()
         setContent { CompositionLocalProvider(LocalDesktopMotionEnabled provides controls.motion) { theme {
             Box(Modifier.fillMaxSize().background(Color.Black).testTag("host")) {
-                if (controls.unlocked) {
-                    val motion = rememberCurrentPageMotion(controls.route)
+                if (controls.unlocked) CompositionLocalProvider(
+                    LocalLayoutDirection provides if (controls.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                ) {
+                    val motion = rememberCurrentPageMotion(controls.route, direction = controls.direction)
                     key(controls.route) {
                         DisposableEffect(Unit) {
                             val route = controls.route

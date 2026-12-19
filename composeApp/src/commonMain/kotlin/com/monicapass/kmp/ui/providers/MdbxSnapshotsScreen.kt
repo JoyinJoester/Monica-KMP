@@ -1,6 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
-import androidx.compose.animation.animateContentSize
+import com.monicapass.kmp.ui.components.monicaContentSizeMotion
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,7 +23,6 @@ import com.monicapass.kmp.ui.components.DesktopToolbarAdd
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopTooltip
-import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -269,7 +268,7 @@ private fun SnapshotPane(nodes: List<MdbxSnapshotNode>, current: Boolean, modifi
                 fontWeight = FontWeight.SemiBold,
                 color = colors.primary,
             )
-            Box(Modifier.fillMaxWidth().then(if (reduceAnimations || !desktopMotionEnabled()) Modifier else Modifier.animateContentSize())) {
+            Box(Modifier.fillMaxWidth().monicaContentSizeMotion(reduceAnimations || !isDesktopUi)) {
                 if (folder != null) {
                     TextButton(
                         onClick = { folder = folders.parent(folder!!)?.id },

@@ -1,6 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
-import androidx.compose.foundation.hoverable
+import com.monicapass.kmp.ui.components.vaultRowFeedback
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
@@ -37,8 +37,8 @@ internal fun SendDesktopListRow(send: BitwardenSendItem, selected: Boolean, edit
         DesktopMenuAction(stringResource(Res.string.delete), destructive = true, enabled = editable, action = onDelete),
     )) {
         Card(
-            modifier = Modifier.fillMaxWidth().hoverable(interactions).testTag("send-row-${send.id}")
-                .desktopItemClickable(onClick = onOpen, onDoubleClick = if (editable) onEdit else null),
+            modifier = Modifier.fillMaxWidth().vaultRowFeedback(interactions).testTag("send-row-${send.id}")
+                .desktopItemClickable(desktopInteractionSource = interactions, onClick = onOpen, onDoubleClick = if (editable) onEdit else null),
             shape = vaultRowShape(selected),
             colors = CardDefaults.cardColors(containerColor = vaultRowColor(selected, hovered)),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -67,7 +67,11 @@ internal fun SendDesktopListRow(send: BitwardenSendItem, selected: Boolean, edit
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         Text(
                             stringResource(if (send.isTextType) Res.string.send_type_text else Res.string.send_type_file),
                             style = MaterialTheme.typography.bodySmall,

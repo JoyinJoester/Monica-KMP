@@ -3,7 +3,6 @@ package com.monicapass.kmp.ui.components
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
@@ -82,13 +81,12 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
     val hovered by hoverSource.collectIsHoveredAsState()
     val displayed = if (hidden && !reveal) maskedValue else value
     val copy = { scope.launch { clipboard.copySensitive(copyValue) }; Unit }
-    val sizeMotion = if (com.monicapass.kmp.ui.materialMotionEnabled()) Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()) else Modifier
     val rowBg = if (desktop && hovered) colors.surfaceContainerHigh.copy(alpha = 0.55f) else Color.Transparent
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .then(if (desktop) Modifier.clip(RoundedCornerShape(12.dp)).background(rowBg).hoverable(hoverSource).padding(horizontal = 6.dp, vertical = 4.dp) else Modifier)
-            .then(sizeMotion),
+            .monicaContentSizeMotion(),
     ) {
         val separate = maxWidth < 240.dp || LocalDensity.current.fontScale > 1.25f
         val actions: @Composable () -> Unit = {

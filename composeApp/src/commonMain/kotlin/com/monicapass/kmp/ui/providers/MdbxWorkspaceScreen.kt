@@ -34,7 +34,6 @@ import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.providers.mdbx.*
 import com.monicapass.kmp.ui.components.DesktopEmptyDetailPane
-import com.monicapass.kmp.ui.components.ExpressiveFilterChip
 import com.monicapass.kmp.ui.components.rowMarker
 import com.monicapass.kmp.ui.desktop.*
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -392,22 +391,14 @@ fun MdbxWorkspaceScreen(
                                         )
                                     }
                                     if (state.tokenCollection) {
-                                        FlowRow(
-                                            modifier = Modifier.fillMaxWidth().padding(top = if (isDesktopUi) 0.dp else 12.dp, bottom = 6.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                                            itemVerticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            ExpressiveFilterChip(
-                                                selected = state.trash,
-                                                onClick = state::toggleTrash,
-                                                enabled = !state.busy,
-                                                animated = !reduceAnimations,
-                                                leadingIcon = { Icon(MonicaIcons.Action.delete, null, Modifier.size(16.dp)) },
-                                                modifier = Modifier.testTag("mdbx-token-trash-filter"),
-                                                label = { Text(stringResource(Res.string.providers_trash)) },
-                                            )
-                                            if (!isDesktopUi) {
+                                        if (!isDesktopUi) {
+                                            FlowRow(
+                                                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                itemVerticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                MdbxTokenTrashFilter(state, reduceAnimations)
                                                 NativeToolChip(
                                                     label = stringResource(Res.string.mdbx_pc_title),
                                                     onClick = state::closeTokenCollection,

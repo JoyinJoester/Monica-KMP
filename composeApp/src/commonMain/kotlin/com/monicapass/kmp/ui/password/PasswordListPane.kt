@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.shape.CircleShape
@@ -436,7 +435,7 @@ internal fun PasswordListPane(
                         Surface(
                             shape = com.monicapass.kmp.ui.components.vaultRowShape(false),
                             color = com.monicapass.kmp.ui.components.vaultRowColor(false, hovered),
-                            modifier = Modifier.fillMaxWidth().hoverable(hoverSource).rowAction(onClick = openNative),
+                            modifier = Modifier.fillMaxWidth().rowAction(interactionSource = hoverSource, onClick = openNative),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
@@ -820,7 +819,7 @@ private fun PasswordSupplementalCard(
     val hoverSource = remember { MutableInteractionSource() }
     val hovered by hoverSource.collectIsHoveredAsState()
     Card(
-        modifier = Modifier.fillMaxWidth().hoverable(hoverSource).rowAction(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().rowAction(interactionSource = hoverSource, onClick = onClick),
         shape = if (desktop) com.monicapass.kmp.ui.components.vaultRowShape(false) else RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (desktop) com.monicapass.kmp.ui.components.vaultRowColor(false, hovered) else colors.surfaceContainer,

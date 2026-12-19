@@ -1,7 +1,7 @@
 package com.monicapass.kmp.ui.providers
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
+import com.monicapass.kmp.ui.components.monicaContentSizeMotion
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
@@ -47,7 +47,6 @@ import com.monicapass.kmp.ui.desktop.WorkspaceStatusRow
 import com.monicapass.kmp.ui.desktop.WorkspaceLocation
 import com.monicapass.kmp.ui.desktop.workspaceStatusRowHeight
 import com.monicapass.kmp.ui.icons.MonicaIcons
-import com.monicapass.kmp.ui.materialMotionEnabled
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -558,9 +557,7 @@ internal fun MdbxDesktopBreadcrumb(
     reduceAnimations: Boolean,
 ) {
     val colors = MaterialTheme.colorScheme
-    val pathMotion = if (reduceAnimations || !materialMotionEnabled()) Modifier
-    else Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())
-    Box(Modifier.fillMaxWidth().then(pathMotion)) {
+    Box(Modifier.fillMaxWidth().monicaContentSizeMotion(reduceAnimations)) {
         val currentFolder = state.folder
         val showTransfer = !state.identityRecovery &&
             (state.treeIntent != null || !state.trash && currentFolder != null && state.saved.any { it.location != state.connection?.location })

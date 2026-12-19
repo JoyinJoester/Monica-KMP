@@ -2,8 +2,11 @@ package com.monicapass.kmp.ui.navigation
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -27,6 +30,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -52,7 +56,10 @@ internal val DESKTOP_SIDEBAR_EXPAND_MIN_VIEWPORT = 1020.dp
 
 private val SidebarRowRadiusIdle = 10.dp
 private val SidebarRowRadiusSelected = 14.dp
+private val SidebarRowRadiusPressed = 8.dp
+private val SidebarRowRadiusSelectedPressed = 11.dp
 private val SidebarHeaderMinHeight = 52.dp
+private val SidebarFocusBorderWidth = 1.5.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -217,12 +224,13 @@ private fun SidebarDonePill(
     val colors = MaterialTheme.colorScheme
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
+    val focused by interactions.collectIsFocusedAsState()
     val pressed by interactions.collectIsPressedAsState()
     val motion = desktopMotionEnabled()
     val targetBg = when {
         !enabled -> colors.surfaceContainerHigh
-        pressed -> colors.primary.copy(alpha = 0.22f)
-        hovered -> colors.primaryContainer.copy(alpha = 0.90f)
+        pressed -> colors.onPrimaryContainer.copy(alpha = 0.14f).compositeOver(colors.primaryContainer)
+        hovered || focused -> colors.onPrimaryContainer.copy(alpha = 0.08f).compositeOver(colors.primaryContainer)
         else -> colors.primaryContainer
     }
     val bg by animateColorAsState(
@@ -230,13 +238,19 @@ private fun SidebarDonePill(
         animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
         label = "SidebarDoneBg",
     )
+    val pressScale = desktopFeedback(if (!enabled) 1f else if (pressed) 0.96f else 1f)
     Surface(
         shape = CircleShape,
         color = if (motion) bg else targetBg,
         contentColor = if (enabled) colors.onPrimaryContainer else colors.onSurfaceVariant,
+        border = if (focused && enabled) BorderStroke(SidebarFocusBorderWidth, colors.primary) else null,
         modifier = Modifier
             .testTag("dock_done")
             .heightIn(min = 30.dp)
+            .graphicsLayer {
+                scaleX = pressScale.value
+                scaleY = pressScale.value
+            }
             .clip(CircleShape)
             .clickable(
                 interactionSource = interactions,
@@ -292,13 +306,27 @@ private fun SidebarHeaderIconButton(
         animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
         label = "SidebarHeaderBtnBg",
     )
+    val targetTint = if (hovered || focused) colors.onSurface else colors.onSurfaceVariant
+    val animatedTint by animateColorAsState(
+        targetValue = targetTint,
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+        label = "SidebarHeaderBtnTint",
+    )
     val iconScale = desktopFeedback(if (!enabled) 1f else if (pressed) 0.90f else if (hovered) 1.06f else 1f)
+    val buttonShape = RoundedCornerShape(9.dp)
     DesktopTooltip(label, beside = tooltipBeside) {
         Box(
             modifier = modifier
                 .size(size)
-                .clip(RoundedCornerShape(9.dp))
+                .clip(buttonShape)
                 .background(if (motion) bg else targetBg)
+                .then(
+                    if (focused && enabled) {
+                        Modifier.border(SidebarFocusBorderWidth, colors.primary.copy(alpha = 0.85f), buttonShape)
+                    } else {
+                        Modifier
+                    },
+                )
                 .clickable(
                     interactionSource = interactions,
                     indication = null,
@@ -312,7 +340,7 @@ private fun SidebarHeaderIconButton(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (hovered || focused) colors.onSurface else colors.onSurfaceVariant,
+                tint = if (motion) animatedTint else targetTint,
                 modifier = Modifier
                     .size(iconSize)
                     .alpha(if (enabled) 1f else 0.38f)
@@ -347,6 +375,8 @@ internal fun DesktopSidebarItem(
 
     val targetContainer = when {
         isDragging -> colors.surfaceContainerHighest
+        selected && pressed -> colors.onSecondaryContainer.copy(alpha = 0.12f).compositeOver(colors.secondaryContainer)
+        selected && (hovered || focused) -> colors.onSecondaryContainer.copy(alpha = 0.08f).compositeOver(colors.secondaryContainer)
         selected -> colors.secondaryContainer
         pressed -> colors.surfaceContainerHighest
         hovered || focused -> colors.surfaceContainerHigh
@@ -360,27 +390,60 @@ internal fun DesktopSidebarItem(
     )
     val containerColor = if (motion) animatedContainer else targetContainer
 
-    val targetRadius = if (selected || isDragging) SidebarRowRadiusSelected else SidebarRowRadiusIdle
+    val targetRadius = when {
+        isDragging -> SidebarRowRadiusSelected
+        selected && pressed -> SidebarRowRadiusSelectedPressed
+        selected -> SidebarRowRadiusSelected
+        pressed -> SidebarRowRadiusPressed
+        else -> SidebarRowRadiusIdle
+    }
     val animatedRadius by animateDpAsState(
         targetValue = targetRadius,
-        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastSpatialSpec() else snap(),
         label = "SidebarItemRadius",
     )
     val itemShape = RoundedCornerShape(if (motion) animatedRadius else targetRadius)
 
-    val iconTint = when {
+    val targetIconTint = when {
         selected -> colors.onSecondaryContainer
         hovered || focused -> colors.onSurface
         else -> colors.onSurfaceVariant
     }
-    val labelColor = when {
+    val animatedIconTint by animateColorAsState(
+        targetValue = targetIconTint,
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+        label = "SidebarItemIconTint",
+    )
+    val iconTint = if (motion) animatedIconTint else targetIconTint
+
+    val targetLabelColor = when {
         selected -> colors.onSecondaryContainer
         hovered || focused -> colors.onSurface
         else -> colors.onSurface.copy(alpha = 0.86f)
     }
+    val animatedLabelColor by animateColorAsState(
+        targetValue = targetLabelColor,
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+        label = "SidebarItemLabelColor",
+    )
+    val labelColor = if (motion) animatedLabelColor else targetLabelColor
+
+    val targetMarkerProgress = if (selected && !editing) 1f else 0f
+    val animatedMarkerProgress by animateFloatAsState(
+        targetValue = targetMarkerProgress,
+        animationSpec = if (motion) MaterialTheme.motionScheme.fastSpatialSpec() else snap(),
+        label = "SidebarMarkerProgress",
+    )
+    val markerProgress = if (motion) animatedMarkerProgress else targetMarkerProgress
+
     val iconScale = desktopFeedback(
         target = if (!enabled) 1f else if (pressed) 0.92f else if (hovered) 1.07f else 1f,
     )
+    val focusBorder = if (focused && enabled) {
+        BorderStroke(SidebarFocusBorderWidth, colors.primary.copy(alpha = 0.85f))
+    } else {
+        null
+    }
     val tooltipText = if (!editing && shortcut != null) "$fullLabel · $shortcut" else fullLabel
 
     DesktopTooltip(tooltipText, beside = true) {
@@ -388,11 +451,12 @@ internal fun DesktopSidebarItem(
             Surface(
                 shape = itemShape,
                 color = containerColor,
+                border = focusBorder,
                 shadowElevation = if (isDragging) 6.dp else 0.dp,
                 modifier = modifier
                     .fillMaxWidth()
                     .graphicsLayer {
-                        if (isDragging) {
+                        if (isDragging && motion) {
                             scaleX = 1.02f
                             scaleY = 1.02f
                         }
@@ -412,8 +476,7 @@ internal fun DesktopSidebarItem(
                         .fillMaxWidth()
                         .heightIn(min = 38.dp)
                         .sidebarLeadingMarker(
-                            active = selected && !editing,
-                            focused = focused && !selected,
+                            progress = markerProgress,
                             accent = colors.primary,
                         )
                         .padding(
@@ -449,11 +512,12 @@ internal fun DesktopSidebarItem(
             Surface(
                 shape = itemShape,
                 color = containerColor,
+                border = focusBorder,
                 shadowElevation = if (isDragging) 6.dp else 0.dp,
                 modifier = modifier
                     .size(width = 44.dp, height = 38.dp)
                     .graphicsLayer {
-                        if (isDragging) {
+                        if (isDragging && motion) {
                             scaleX = 1.04f
                             scaleY = 1.04f
                         }
@@ -470,12 +534,7 @@ internal fun DesktopSidebarItem(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .sidebarLeadingMarker(
-                            active = false,
-                            focused = focused && !selected,
-                            accent = colors.primary,
-                        ),
+                        .fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -493,18 +552,18 @@ internal fun DesktopSidebarItem(
 }
 
 private fun Modifier.sidebarLeadingMarker(
-    active: Boolean,
-    focused: Boolean,
+    progress: Float,
     accent: Color,
 ): Modifier {
-    if (!active && !focused) return this
+    if (progress <= 0.01f) return this
     return drawBehind {
         val barWidth = 3.dp.toPx()
-        val barHeight = (if (active) 14.dp else 18.dp).toPx().coerceAtMost(size.height * 0.52f)
+        val maxHeight = 14.dp.toPx().coerceAtMost(size.height * 0.52f)
+        val barHeight = maxHeight * progress.coerceIn(0f, 1f)
         val inset = 3.dp.toPx()
         val x = if (layoutDirection == LayoutDirection.Ltr) inset else size.width - inset - barWidth
         drawRoundRect(
-            color = accent.copy(alpha = if (active) 0.92f else 0.70f),
+            color = accent.copy(alpha = 0.92f * progress.coerceIn(0f, 1f)),
             topLeft = Offset(x, (size.height - barHeight) / 2f),
             size = Size(barWidth, barHeight),
             cornerRadius = CornerRadius(barWidth / 2f),
@@ -567,6 +626,7 @@ internal fun DesktopSidebarHiddenDivider(
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
                     softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 HorizontalDivider(
                     modifier = Modifier.weight(1f),

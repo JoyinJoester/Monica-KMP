@@ -3,7 +3,7 @@ package com.monicapass.kmp.ui.password
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.hoverable
+import com.monicapass.kmp.ui.components.vaultRowFeedback
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.runtime.getValue
@@ -83,7 +83,7 @@ fun PasswordEntryCard(
     val hovered by hoverSource.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
     Card(
-        modifier = modifier.fillMaxWidth().hoverable(hoverSource).desktopItemClickable(onClick = onClick, onLongClick = onLongClick,
+        modifier = modifier.fillMaxWidth().vaultRowFeedback(hoverSource).desktopItemClickable(desktopInteractionSource = hoverSource, onClick = onClick, onLongClick = onLongClick,
             onDoubleClick = onDoubleClick, onModifiedClick = onModifiedClick),
         shape = shape,
         colors = CardDefaults.cardColors(

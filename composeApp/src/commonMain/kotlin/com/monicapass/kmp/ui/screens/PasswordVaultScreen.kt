@@ -394,7 +394,6 @@ fun PasswordVaultScreen(state: VaultAppState) {
     val passwordMotion = rememberCurrentPageMotion(passwordRouteKey, enabled = !state.reduceAnimations)
     if (isDesktopUi) com.monicapass.kmp.ui.providers.MonicaDatabaseUnlockDialog(state)
     val destinationMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(navigationDestination, !state.reduceAnimations)
-    val listMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(navigationDestination, !state.reduceAnimations)
     var listWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
     var aggregateListWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
     var sidebarCollapsed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -514,7 +513,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                             .background(paneColors.surface)
                                             .clipToBounds()
                                             .testTag(if (aggregate) "vault-master-pane" else "password-master-pane")
-                                            .then(listMotion)
+                                            .then(destinationMotion)
                                     } else {
                                         Modifier.fillMaxSize().background(paneColors.surface).clipToBounds()
                                     }

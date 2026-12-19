@@ -240,6 +240,10 @@ class LocalSteamDetailInteractionTest {
     private class FaultStorage(private val delegate: VaultStorage) : VaultStorage by delegate {
         @Volatile var failBefore = false
         override suspend fun write(data: ByteArray) { check(!failBefore); delegate.write(data) }
+        override suspend fun writeIfUnchanged(data: ByteArray, expected: ByteArray) {
+            check(!failBefore)
+            delegate.writeIfUnchanged(data, expected)
+        }
     }
     private class RecordingClipboard : SensitiveClipboard {
         val values = mutableListOf<String>()

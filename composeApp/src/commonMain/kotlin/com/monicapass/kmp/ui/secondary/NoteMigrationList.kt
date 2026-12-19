@@ -6,7 +6,7 @@ import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.hoverable
+import com.monicapass.kmp.ui.components.vaultRowFeedback
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -617,12 +617,12 @@ private fun MigratedNoteCard(item: VaultSecureItem, selected: Boolean, tile: Boo
     val interactions = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     DesktopItemContextMenu(contextActions) {
-    val click = Modifier.desktopItemClickable(onClick = { if (onDoubleClick != null) activation?.arm(item.id); onClick() },
+    val click = Modifier.desktopItemClickable(desktopInteractionSource = interactions, onClick = { if (onDoubleClick != null) activation?.arm(item.id); onClick() },
         onDoubleClick = if (activation == null) onDoubleClick else null, onModifiedClick = onModifiedClick)
     // Touch must consume the release after a stationary hold before the tap handler sees it.
     val gestures = if (isDesktopUi) dragModifier.then(click) else click.then(dragModifier)
     Card(
-        Modifier.fillMaxWidth().then(if (tile) Modifier.height(220.dp) else Modifier).hoverable(interactions).then(gestures),
+        Modifier.fillMaxWidth().then(if (tile) Modifier.height(220.dp) else Modifier).vaultRowFeedback(interactions).then(gestures),
         shape = if (isDesktopUi) DesktopExpressive.pane else RoundedCornerShape(16.dp),
         border = if (isDesktopUi) {
             if (active) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.55f))

@@ -216,10 +216,15 @@ class WalletCommonNameInteractionTest {
         @Volatile private var gate: CompletableDeferred<Unit>? = null
         fun begin(fail: Boolean) { this.fail = fail; entered = CompletableDeferred(); gate = CompletableDeferred() }
         fun release() { gate?.complete(Unit); gate = null }
-        override suspend fun write(data: ByteArray) {
+        override suspend fun write(data: ByteArray) = gatedWrite { delegate.write(data) }
+        override suspend fun writeIfUnchanged(data: ByteArray, expected: ByteArray) = gatedWrite {
+            delegate.writeIfUnchanged(data, expected)
+        }
+        private suspend fun gatedWrite(commit: suspend () -> Unit) {
             gate?.let { entered.complete(Unit); it.await() }
             if (fail) error("Synthetic name save failure")
-            delegate.write(data); writes.incrementAndGet()
+            commit()
+            writes.incrementAndGet()
         }
     }
 

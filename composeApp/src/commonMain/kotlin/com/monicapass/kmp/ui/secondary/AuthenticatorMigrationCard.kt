@@ -3,7 +3,7 @@ package com.monicapass.kmp.ui.secondary
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.hoverable
+import com.monicapass.kmp.ui.components.vaultRowFeedback
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -330,7 +330,7 @@ internal fun AuthenticatorMigratedCodeCard(
     val desktopActive = selected || (!desktopTile && isDesktopUi && focused)
     DesktopItemContextMenu(contextActions) {
     Surface(
-        modifier = modifier.fillMaxWidth().hoverable(cardInteractions).desktopItemClickable(
+        modifier = modifier.fillMaxWidth().vaultRowFeedback(cardInteractions, enabled).desktopItemClickable(desktopInteractionSource = cardInteractions,
             enabled = enabled,
             onClick = { onActivated(); when { selectionMode -> onSelect(); onOpen != null -> onOpen(); isDesktopUi -> copy(); preferences.authenticatorCardHideCodeByDefault -> revealed = !revealed; else -> copy() } },
             onDoubleClick = if (!selectionMode && !isDesktopUi) onEdit else null,

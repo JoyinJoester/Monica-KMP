@@ -2,7 +2,10 @@ package com.monicapass.kmp.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.toPixelMap
@@ -23,6 +26,37 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class SendDesktopInteractionTest {
+    @Test fun selectedSendKeepsKeyboardFocusVisibleAtLargeTextInBothDirections() {
+        for (direction in LayoutDirection.entries) runDesktopComposeUiTest(width = 240, height = 320) {
+            var opens = 0
+            val send = BitwardenSendItem("focus", "access", "key", 0, "Synthetic title",
+                textContent = "Synthetic body", deletionAtEpochMillis = 1_800_100_000_000L, disabled = true)
+            setContent {
+                MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.DARK) {
+                    CompositionLocalProvider(LocalDensity provides Density(1f, 1.6f), LocalLayoutDirection provides direction) {
+                        SendDesktopListRow(send, selected = true, editable = true,
+                            onOpen = { opens++ }, onEdit = { error("Unexpected edit") }, onDelete = {})
+                    }
+                } }
+            }
+            val row = onNodeWithTag("send-row-focus")
+            val bounds = row.getUnclippedBoundsInRoot()
+            val idle = row.captureToImage().toPixelMap()
+            val x = if (direction == LayoutDirection.Ltr) 2 else idle.width - 3
+            val y = idle.height / 2
+            row.requestFocus()
+            row.assertIsFocused()
+            val focused = row.captureToImage().toPixelMap()
+            assertNotEquals(idle[x, y], focused[x, y], "Missing leading focus mark: $direction")
+            assertEquals(bounds, row.getUnclippedBoundsInRoot())
+            capture("send-focus-$direction", row)
+            row.performKeyInput { pressKey(Key.Enter) }
+            // Allow the editable row's double-click window to close before counting activations.
+            mainClock.advanceTimeBy(600)
+            runOnIdle { assertEquals(1, opens) }
+        }
+    }
+
     @Test fun editDraftSurvivesPrivacySuspensionAndRequiresExplicitDiscard() {
         val previous = Locale.getDefault()
         try { runDesktopComposeUiTest(width = 1000, height = 1000) {
@@ -148,8 +182,8 @@ class SendDesktopInteractionTest {
         } } finally { Locale.setDefault(previous) }
     }
 
-    private fun ComposeUiTest.capture(name:String) {
-        val bitmap=onNode(isDialog()).captureToImage();val pixels=bitmap.toPixelMap()
+    private fun ComposeUiTest.capture(name: String, node: SemanticsNodeInteraction = onNode(isDialog())) {
+        val bitmap=node.captureToImage();val pixels=bitmap.toPixelMap()
         val image=BufferedImage(bitmap.width,bitmap.height,BufferedImage.TYPE_INT_ARGB)
         for(y in 0 until bitmap.height) for(x in 0 until bitmap.width) image.setRGB(x,y,pixels[x,y].toArgb())
         val dir=File(System.getProperty("monica.kmp.uiEvidenceDir"));dir.mkdirs()

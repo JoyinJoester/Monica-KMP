@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.navigation
 
-import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
@@ -171,20 +170,12 @@ internal fun DesktopDatabaseSwitcher(
         }
         // A new session must dispose the previous list immediately, even mid-transition.
         key(state.desktopSessionVersion, state.isUnlocked) {
-            AnimatedVisibility(
-                visible = expanded && state.isUnlocked,
-                enter = if (motion) expandVertically(MaterialTheme.motionScheme.defaultEffectsSpec(), Alignment.Top) +
-                    fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) else EnterTransition.None,
-                exit = if (motion) shrinkVertically(MaterialTheme.motionScheme.fastEffectsSpec(), Alignment.Top) +
-                    fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) else ExitTransition.None,
-            ) {
+            Box(Modifier.fillMaxWidth().monicaContentSizeMotion(!motion)) {
+                if (!expanded || !state.isUnlocked) return@Box
                 val select = databaseSelectionHandler(state, ::dismiss)
-                // Keep the outgoing layout during the fold, without keeping a second interactive list.
-                var lastOpenMode by remember { mutableStateOf(mode) }
-                if (expanded) SideEffect { lastOpenMode = mode }
                 DatabasePanel(
-                    state, tiles, key, enabled = enabled && expanded,
-                    sorting = (if (expanded) mode else lastOpenMode) == DatabasePanelMode.Sorting,
+                    state, tiles, key, enabled = enabled,
+                    sorting = mode == DatabasePanelMode.Sorting,
                     onSort = { onModeChange(if (it) DatabasePanelMode.Sorting else DatabasePanelMode.Browse) },
                     motion = motion,
                     onSelect = { source ->
@@ -233,8 +224,7 @@ private fun DatabasePanel(
         }.filter { filterTextMatches(it.title, query) }
     }
     val list = key(sorting) { rememberLazyListState() }
-    val resize = if (motion) Modifier.animateContentSize(MaterialTheme.motionScheme.defaultEffectsSpec()) else Modifier
-    BoxWithConstraints(Modifier.fillMaxWidth().testTag("sidebar-database-menu").then(resize)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("sidebar-database-menu")) {
         // Leave room for at least one navigation row and the pinned Settings action on short windows.
         Column(Modifier.heightIn(max = (maxHeight - 124.dp).coerceAtLeast(132.dp)).padding(horizontal = 5.dp)) {
             if (tiles.isNotEmpty()) {

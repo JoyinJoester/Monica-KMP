@@ -264,5 +264,5 @@ actual fun Modifier.desktopItemClickable(onClick: () -> Unit, onLongClick: (() -
             longClick.value?.invoke()
         }),
         onDoubleClick = if (immediate || onDoubleClick == null) null else ({ doubleClick.value?.invoke() }),
-    ).pointerHoverIcon(PointerIcon.Hand)
+    ).then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
 }

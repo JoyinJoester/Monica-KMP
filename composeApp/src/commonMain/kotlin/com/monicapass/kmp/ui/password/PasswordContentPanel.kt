@@ -3,8 +3,7 @@ package com.monicapass.kmp.ui.password
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.*
+import com.monicapass.kmp.ui.components.monicaContentSizeMotion
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -161,7 +160,5 @@ internal fun PasswordContentPanel(
 }
 
 @Composable
-internal fun Modifier.passwordContentSizeMotion(): Modifier = if (LocalPasswordReduceAnimations.current) this else animateContentSize(
-    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
-    alignment = Alignment.TopStart,
-)
+internal fun Modifier.passwordContentSizeMotion(): Modifier =
+    monicaContentSizeMotion(LocalPasswordReduceAnimations.current)

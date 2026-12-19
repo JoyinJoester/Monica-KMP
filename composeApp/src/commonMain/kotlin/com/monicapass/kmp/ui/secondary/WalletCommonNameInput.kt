@@ -1,6 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
-import androidx.compose.animation.AnimatedVisibility
+import com.monicapass.kmp.ui.components.monicaContentSizeMotion
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
@@ -89,19 +89,14 @@ internal fun WalletCommonNameInput(field: WalletMigrationField, state: VaultAppS
         var panelSize by remember { mutableStateOf(IntSize.Zero) }
         val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
         val clearance = with(LocalDensity.current) { 88.dp.toPx() }
-        LaunchedEffect(matches.isNotEmpty(), imeBottom, panelSize) {
-            if (matches.isNotEmpty() && panelSize.height > 0) {
+        LaunchedEffect(matches.isNotEmpty(), state.isUnlocked, imeBottom, panelSize) {
+            if (state.isUnlocked && matches.isNotEmpty() && panelSize.height > 0) {
                 delay(180)
                 bringIntoView.bringIntoView(Rect(0f, 0f, panelSize.width.toFloat(), panelSize.height + clearance))
             }
         }
-        val motion = com.monicapass.kmp.ui.materialMotionEnabled()
-        AnimatedVisibility(matches.isNotEmpty() && state.isUnlocked,
-            enter = if (motion) androidx.compose.animation.expandVertically(MaterialTheme.motionScheme.fastSpatialSpec()) +
-                androidx.compose.animation.fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) else androidx.compose.animation.EnterTransition.None,
-            exit = if (motion && state.isUnlocked) androidx.compose.animation.shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) +
-                androidx.compose.animation.fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) else androidx.compose.animation.ExitTransition.None,
-        ) {
+        Box(Modifier.fillMaxWidth().monicaContentSizeMotion(state.reduceAnimations || !state.isUnlocked)) {
+            if (matches.isEmpty() || !state.isUnlocked) return@Box
             Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).bringIntoViewRequester(bringIntoView)
                 .onSizeChanged { panelSize = it }.testTag("common_name_suggestions"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 matches.forEachIndexed { index, candidate ->

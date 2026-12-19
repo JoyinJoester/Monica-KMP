@@ -3,12 +3,13 @@ package com.monicapass.kmp.ui.desktop
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 internal val LocalDesktopMotionEnabled = staticCompositionLocalOf { true }
@@ -39,7 +40,10 @@ internal fun rememberDesktopEntrance(
     var firstComposition by remember { mutableStateOf(true) }
     val shouldAnimate = motion && (modal || !firstComposition)
     val spatialProgress = remember(routeKey) { Animatable(if (shouldAnimate) 0f else 1f) }
-    val effectsProgress = if (!modal && direction != 0) {
+    // Navigation intent belongs to this entrance; ordinary recomposition must not reverse it.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val slideDirection = remember(routeKey) { if (rtl) -direction else direction }
+    val effectsProgress = if (!modal && slideDirection != 0) {
         remember(routeKey) { Animatable(if (shouldAnimate) 0f else 1f) }
     } else null
     SideEffect { firstComposition = false }
@@ -51,7 +55,7 @@ internal fun rememberDesktopEntrance(
         if (motion) effectsProgress.animateTo(1f, effectsSpec)
         else effectsProgress.snapTo(1f)
     }
-    val slideSign = if (direction < 0) -1f else 1f
+    val slideSign = if (slideDirection < 0) -1f else 1f
     return Modifier.graphicsLayer {
         val spatialRemaining = if (motion) 1f - spatialProgress.value else 0f
         if (modal) {
@@ -70,11 +74,10 @@ internal fun rememberDesktopEntrance(
 /** Expressive pointer feedback; disabling motion settles immediately, including mid-animation. */
 @Composable
 internal fun desktopFeedback(target: Float, enabled: Boolean = true): State<Float> {
-    val motion = desktopMotionEnabled() && enabled
-    val animated = animateFloatAsState(
+    if (!enabled || !desktopMotionEnabled()) return rememberUpdatedState(target)
+    return animateFloatAsState(
         targetValue = target,
-        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "DesktopFeedback",
     )
-    return if (motion) animated else rememberUpdatedState(target)
 }

@@ -2,7 +2,7 @@ package com.monicapass.kmp.ui.providers
 
 import com.monicapass.kmp.ui.components.ActionStripItem
 
-import androidx.compose.animation.animateContentSize
+import com.monicapass.kmp.ui.components.monicaContentSizeMotion
 import com.monicapass.kmp.ui.components.connectedRowShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
@@ -2734,7 +2734,7 @@ private fun WebDavActionBar(
 ) {
     val writable = !state.busy && !state.writeFrozen
     FlowRow(
-        modifier = Modifier.fillMaxWidth().then(if (com.monicapass.kmp.ui.materialMotionEnabled()) Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()) else Modifier),
+        modifier = Modifier.fillMaxWidth().monicaContentSizeMotion(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

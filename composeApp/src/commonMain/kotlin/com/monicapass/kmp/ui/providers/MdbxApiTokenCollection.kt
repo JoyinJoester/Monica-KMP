@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.providers
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -27,16 +26,31 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.providers.mdbx.*
+import com.monicapass.kmp.ui.components.ExpressiveFilterChip
+import com.monicapass.kmp.ui.components.monicaContentSizeMotion
 import com.monicapass.kmp.ui.components.rowMarker
 import com.monicapass.kmp.ui.components.vaultRowColor
 import com.monicapass.kmp.ui.components.vaultSelectionMark
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
-import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
+import com.monicapass.kmp.ui.desktop.desktopFeedback
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun MdbxTokenTrashFilter(state: MdbxWorkspaceState, reduceAnimations: Boolean) {
+    ExpressiveFilterChip(
+        selected = state.trash,
+        onClick = state::toggleTrash,
+        enabled = !state.busy,
+        animated = !reduceAnimations,
+        leadingIcon = { Icon(MonicaIcons.Action.delete, null, Modifier.size(16.dp)) },
+        modifier = Modifier.testTag("mdbx-token-trash-filter"),
+        label = { Text(stringResource(Res.string.providers_trash)) },
+    )
+}
 
 /** Collection presentation never receives a token payload or custom-field value. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -68,7 +82,7 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
             tag = "mdbx-search",
         )
         FlowRow(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().monicaContentSizeMotion(reduceAnimations || !isDesktopUi),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
@@ -81,9 +95,7 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
                     containerColor = colors.surfaceContainerHigh,
                     contentColor = colors.onSurface,
                 ),
-                modifier = Modifier
-                    .then(if (reduceAnimations || !desktopMotionEnabled()) Modifier else Modifier.animateContentSize())
-                    .testTag("mdbx-token-folder-filter"),
+                modifier = Modifier.testTag("mdbx-token-folder-filter"),
             ) {
                 Icon(MonicaIcons.Action.folder, null, modifier = Modifier.size(16.dp), tint = colors.primary)
                 Spacer(Modifier.width(8.dp))
@@ -91,16 +103,28 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
                     state.tokenFolder?.let { folder ->
                         MdbxFolderIndex(state.folders).ancestors(folder.id).joinToString(" / ") { it.title }
                     } ?: stringResource(Res.string.mdbx_token_all_folders),
+                    modifier = Modifier.weight(1f, fill = false),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Icon(MonicaIcons.Action.expandMore, null, modifier = Modifier.size(16.dp))
             }
-            NativeBadgePill(
-                label = stringResource(Res.string.mdbx_token_loaded, tokens.size),
-                containerColor = colors.surfaceContainerLow,
-                contentColor = colors.onSurfaceVariant,
-            )
+            val loaded = stringResource(Res.string.mdbx_token_loaded, tokens.size)
+            if (isDesktopUi) {
+                MdbxTokenTrashFilter(state, reduceAnimations)
+                Text(
+                    text = loaded,
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            } else {
+                NativeBadgePill(
+                    label = loaded,
+                    containerColor = colors.surfaceContainerLow,
+                    contentColor = colors.onSurfaceVariant,
+                )
+            }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(
@@ -111,7 +135,10 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
             ) {
                 items(stacks, key = { "stack:${it.first.ids.first()}" }) { (stack, members) ->
                     var expanded by remember(stack.ids) { mutableStateOf(false) }
-                    Box(Modifier.fillMaxWidth().padding(bottom = if (expanded) 4.dp else 12.dp)) {
+                    val rotation = desktopFeedback(if (expanded) 180f else 0f, enabled = !reduceAnimations)
+                    Box(Modifier.fillMaxWidth().testTag("mdbx-token-group-${stack.ids.first()}")
+                        .monicaContentSizeMotion(reduceAnimations || !isDesktopUi)
+                        .padding(bottom = if (expanded) 4.dp else 12.dp)) {
                         if (!expanded) for (layer in 2 downTo 1) Surface(
                             Modifier.fillMaxWidth().height(70.dp).padding(top = (layer * 4).dp).graphicsLayer {
                                 scaleX = 1f - layer * .02f; translationY = (layer * 4).dp.toPx(); alpha = .7f - layer * .2f
@@ -129,7 +156,7 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
                                 ) {
                                     Text(stringResource(Res.string.mdbx_token_stack_count, members.size), fontWeight = FontWeight.SemiBold)
                                     Spacer(Modifier.width(4.dp))
-                                    Icon(if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null)
+                                    Icon(MonicaIcons.Action.expandMore, null, Modifier.graphicsLayer { rotationZ = rotation.value })
                                 }
                                 (if (expanded) members else members.take(1)).forEach { token ->
                                     key(token.id) {

@@ -343,6 +343,10 @@ class MigrationAuthenticatorGestureInteractionTest {
     private class FaultFileStorage(private val delegate: VaultStorage) : VaultStorage by delegate {
         @Volatile var failBeforeWrite = false
         override suspend fun write(data: ByteArray) { check(!failBeforeWrite) { FAILURE }; delegate.write(data) }
+        override suspend fun writeIfUnchanged(data: ByteArray, expected: ByteArray) {
+            check(!failBeforeWrite) { FAILURE }
+            delegate.writeIfUnchanged(data, expected)
+        }
     }
     private companion object {
         const val PASSWORD = "Authenticator-Gesture-Synthetic!"
