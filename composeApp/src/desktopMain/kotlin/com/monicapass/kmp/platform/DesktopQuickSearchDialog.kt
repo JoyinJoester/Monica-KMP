@@ -114,6 +114,7 @@ import com.monicapass.kmp.presentation.vaultTitleNeedsTransliteration
 import com.monicapass.kmp.providers.ProviderSearchIssue
 import com.monicapass.kmp.providers.ProviderSearchKind
 import com.monicapass.kmp.providers.ProviderSearchResult
+import com.monicapass.kmp.ui.providers.searchMetadata
 import com.monicapass.kmp.providers.ProviderSearchSource
 import com.monicapass.kmp.ui.TrackDesktopModal
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
@@ -1287,6 +1288,10 @@ private fun QuickSearchResultRow(
                     }
                 }
 
+                val metadata = result.searchMetadata()
+                if (metadata.isNotEmpty()) {
+                    Text(metadata, style = MaterialTheme.typography.bodySmall, color = metaColor)
+                }
                 if (result.username.isNotBlank() || result.website.isNotBlank()) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),

@@ -200,7 +200,7 @@ private fun MonicaMdbxRecord(app: VaultAppState, record: VaultAppState.NativeRec
         return
     }
     detail ?: return
-    val canManage = state.canWrite && detail.item.knownSchema() && !detail.item.deleted
+    val canManage = state.canWrite && detail.item.writeAllowed && detail.item.knownSchema() && !detail.item.deleted
     when {
         tokenEditor -> MdbxApiTokenEditor(state, detail, app, inMonica = true) { tokenEditor = false }
         editor -> MdbxObjectEditor(state, detail, inMonica = true) { editor = false }
@@ -218,7 +218,7 @@ private fun MonicaMdbxRecord(app: VaultAppState, record: VaultAppState.NativeRec
         title = { Text(stringResource(Res.string.providers_move)) },
         text = {
             LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(state.folders.filter { !it.deleted && it.id != detail.item.folderId }, key = { it.id }) { folder ->
+                items(state.folders.filter { !it.deleted && it.writeAllowed && it.id != detail.item.folderId }, key = { it.id }) { folder ->
                     NativeSelectableRow(
                         title = index.ancestors(folder.id).joinToString(" / ") { it.title },
                         subtitle = "",

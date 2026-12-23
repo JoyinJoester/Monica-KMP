@@ -24,9 +24,11 @@ import kotlin.test.*
 @OptIn(ExperimentalTestApi::class)
 class DesktopQuickSearchTest {
     @Test fun duplicateTitlesKeepTheirSourceAndEscapeDoesNotOpenAnotherRow() = runDesktopComposeUiTest(width = 540, height = 670) {
-        val rows = listOf("First", "Second").map {
-            ProviderSearchResult(ProviderSearchKind.KEEPASS, it, "same", "rev", it, "Example", "user", "example.test")
-        }
+        val rows = listOf(
+            ProviderSearchResult(ProviderSearchKind.KEEPASS, "First", "same", "rev", "First", "Example", "user", "example.test"),
+            ProviderSearchResult(ProviderSearchKind.MDBX, "Second", "same", "rev", "Second", "Example", "", "",
+                mdbxType = "note", readOnly = true),
+        )
         val opened = mutableListOf<String>()
         var dismissed = false
         setContent {
@@ -38,6 +40,7 @@ class DesktopQuickSearchTest {
             }
         }
         val query = onNodeWithTag("desktop_quick_query").assertIsFocused()
+        onNodeWithText("Read only", substring = true).assertIsDisplayed()
         onNodeWithTag("desktop_quick_search_dialog").capturePageDesign("quick-search-dark-150")
         onNodeWithTag("desktop_quick_shortcut_toggle").performClick()
         onNodeWithTag("desktop_quick_shortcut_input").assertIsFocused().performKeyInput { pressKey(Key.Escape) }
@@ -95,6 +98,7 @@ class DesktopQuickSearchTest {
                 onNodeWithTag("desktop_quick_query").assertDoesNotExist()
                 runOnIdle { app.unlock("synthetic-master") }
                 waitUntil(timeoutMillis = 15_000) { app.providers.searchComplete }
+                onNodeWithText("Read only", substring = true).assertDoesNotExist()
                 onNodeWithTag("desktop_quick_search_dialog").capturePageDesign("quick-search-light")
                 onNodeWithTag("desktop_quick_query").assertIsFocused().performKeyInput { pressKey(Key.Enter) }
                 waitUntil(timeoutMillis = 10_000) { app.requestedPasswordDetailId == "test" }

@@ -10,7 +10,8 @@ enum class ProviderSearchIssue { LOCKED, UNAVAILABLE, REAUTHENTICATE, PROTECTED 
 
 /** Only display summaries and opaque revision hashes survive a search. */
 data class ProviderSearchResult(val kind: ProviderSearchKind, val sourceId: String, val entryId: String,
-    val revision: String, val sourceName: String, val title: String, val username: String, val website: String) {
+    val revision: String, val sourceName: String, val title: String, val username: String, val website: String,
+    val mdbxType: String? = null, val readOnly: Boolean = false) {
     val identity: String get() = listOf(kind.name, sourceId, entryId).joinToString("") { "${it.length}:$it" }
     override fun toString() = "ProviderSearchResult(<summary>)"
 }
@@ -29,6 +30,17 @@ internal fun searchableLocalEntry(entry: VaultEntry) = !entry.isDeleted && !entr
 
 internal fun searchableBitwardenCipher(cipher: BitwardenVaultCipher) = cipher.deletedDate == null && cipher.reprompt == 0 &&
     cipher.readOnlyReason in setOf(null, BitwardenVaultReadOnlyReason.SERVER_READ_ONLY) && cipher.name.isNotBlank()
+
+internal fun ProviderConnections.canSearch(saved: SavedBitwardenConnection): Boolean {
+    val id = saved.account.providerIdentity()
+    return searchableBitwardenAccount(saved) && "bitwarden:$id" !in pendingWrites &&
+        bitwarden.singleOrNull { it.account.providerIdentity() == id } == saved
+}
+
+internal fun SavedBitwardenConnection.matchesSearchView(view: BitwardenVaultView) =
+    searchableBitwardenAccount(this) && searchableBitwardenAccount(copy(account = view.account)) &&
+        account.providerIdentity() == view.account.providerIdentity() &&
+        account.vaultKeyBase64 == view.account.vaultKeyBase64 && snapshot == view.snapshot
 
 internal fun searchableBitwardenAccount(saved: SavedBitwardenConnection) = !saved.account.requiresReauthentication &&
     !saved.account.serverDeleted && saved.account.securityOperationId == null && !saved.account.requiresReconciliation

@@ -24,6 +24,16 @@ class MdbxSecureFieldsTest {
             assertEquals(JsonPrimitive("new"), next[key])
         }
     }
+    @Test fun passkeyOnlyEditsDisplayMetadataAndPreservesOpaqueFields() {
+        val original = Json.parseToJsonElement("""{"kind":"passkey","rp_id":"example.test","credential_id":"synthetic","user_name":"a","vendor":{"counter":9007199254740993,"items":[false,null]}}""").jsonObject
+        val draft = assertNotNull(MdbxSecureFields.read(detail("passkey", original.toString())))
+        assertEquals(setOf("rp_name", "user_name", "user_display_name", "notes"), draft.values.keys)
+        val edited = Json.parseToJsonElement(draft.encode(draft.values + ("user_name" to "b"))).jsonObject
+        assertEquals(original + ("user_name" to JsonPrimitive("b")), edited)
+        assertFails { draft.encode(draft.values + ("rp_id" to "changed.test")) }
+        assertNull(MdbxSecureFields.read(detail("steam-mafile", original.toString())))
+    }
+
     @Test fun futureAndAmbiguousPayloadsNeverAcquireAnEditableProjection() {
         assertNull(MdbxSecureFields.read(detail("unknown", "{}")))
         assertFalse(detail("note", """{"item_data":"{}"}""", 2u).editablePayload())

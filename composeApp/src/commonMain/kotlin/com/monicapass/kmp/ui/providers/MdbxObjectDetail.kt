@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
+import com.monicapass.kmp.providers.ProviderSearchResult
 import com.monicapass.kmp.providers.mdbx.*
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
@@ -24,6 +25,12 @@ private val mdbxTypeLabels = mapOf(
 
 @Composable
 internal fun mdbxTypeLabel(type: String): String = mdbxTypeLabels[type]?.let { stringResource(it) } ?: type
+
+@Composable
+internal fun ProviderSearchResult.searchMetadata(): String = listOfNotNull(
+    mdbxType?.let { mdbxTypeLabel(it) },
+    if (readOnly) stringResource(Res.string.workspace_read_only) else null,
+).joinToString(" · ")
 
 internal fun mdbxTypeIcon(type: String): ImageVector = when (type) {
     "login" -> MonicaIcons.Field.key

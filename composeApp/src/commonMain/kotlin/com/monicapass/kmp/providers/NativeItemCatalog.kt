@@ -8,7 +8,8 @@ import kotlinx.coroutines.ensureActive
 
 internal enum class NativeItemPage { NOTES, WALLET, AUTHENTICATOR, PASSKEY, STEAM, VAULT_V2 }
 internal data class NativeItemSummary(val id: String, val title: String, val page: NativeItemPage,
-    val type: String? = null, val favorite: Boolean = false) {
+    val type: String? = null, val favorite: Boolean = false, val folderId: String? = null,
+    val readOnly: Boolean = false) {
     override fun toString() = "NativeItemSummary(<redacted>)"
 }
 /** The overview has one row per native object, including unknown types; child capabilities never duplicate it. */
@@ -73,7 +74,8 @@ internal suspend fun mdbxCatalogRows(engine: MdbxWorkspaceSession, revision: Mdb
         val entries = pages { engine.items(folder.id,revision,it) }; scanned += entries.size; check(scanned <= 100_000)
         for (item in entries) if (item.folderId == folder.id && item.schema == 1u && !item.deleted &&
             (page == NativeItemPage.VAULT_V2 || typedPage(item.type) == page))
-            result += NativeItemSummary(item.id,item.title,page,item.type,item.favorite)
+            result += NativeItemSummary(item.id, item.title, page, item.type, item.favorite, folder.id,
+                readOnly = !revision.writeAllowed || !folder.writeAllowed || !item.writeAllowed)
     }
     return result
 }

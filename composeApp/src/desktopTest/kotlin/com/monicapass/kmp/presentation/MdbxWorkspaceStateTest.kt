@@ -1,6 +1,7 @@
 package com.monicapass.kmp.presentation
 
 import com.monicapass.kmp.providers.mdbx.*
+import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.providers.SavedWebDavConnection
 import com.monicapass.kmp.providers.webdav.*
 import com.monicapass.kmp.vault.*
@@ -117,6 +118,87 @@ class MdbxWorkspaceStateTest {
             state.selectAllTokens()
             assertEquals(listOf(writable), state.selectedTokens)
         } finally { state.lock(true); vault.close() }
+    }
+
+    @Test fun bothSearchEntrancesOpenOnlyReviewedTypesAndRevokeIdenticalReopenedLibraries() = runBlocking<Unit> {
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        vault.create("local-master")
+        val first = MdbxFolder("first", "Restricted", null, false, writeAllowed = false)
+        val second = MdbxFolder("second", "Writable", null, false)
+        val types = listOf("login", "api-token", "note", "totp", "card", "billing-address", "document-ref",
+            "payment-account", "steam-mafile", "passkey")
+        val rows = types.map { MdbxItem(it, if (it == "note") first.id else second.id, it, "Same title", 1u, false,
+            writeAllowed = it != "card") }
+        val ignored = listOf(rows.first().copy(id = "future", schema = 2u), rows.first().copy(id = "deleted", deleted = true),
+            rows.first().copy(id = "unknown", type = "future"))
+        val rev = object : MdbxRevision {}
+        val opened = mutableListOf<String>()
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        var wait = false
+        val gateway = object : MdbxWorkspaceGateway by UnavailableMdbxWorkspaceGateway {
+            override val available = true
+            override fun session(location: String) = object : MdbxWorkspaceSession by SyncSession() {
+                override suspend fun folders(cursor: String?, expected: MdbxRevision?, deleted: Boolean) =
+                    if (cursor == null) MdbxPage(listOf(first), "next", rev) else MdbxPage(listOf(second), null, rev)
+                override suspend fun items(folder: String, expected: MdbxRevision, cursor: String?, deleted: Boolean) =
+                    MdbxPage((rows + ignored).filter { it.folderId == folder }, null, rev)
+                override suspend fun reveal(id: String, expected: MdbxRevision): MdbxDetail {
+                    opened += location
+                    if (wait) withContext(NonCancellable) { entered.complete(Unit); release.await() }
+                    return MdbxDetail(rows.single { it.id == id }, "{}")
+                }
+            }
+        }
+        val state = ProviderWorkspaceState(vault, this, UnavailableExchangeFileGateway, mdbxGateway = gateway)
+        suspend fun connect(path: String) {
+            state.mdbx.connect(SavedMdbxConnection(path, "Same name"), "fixture", null, false, false) {}
+            state.mdbx.awaitIdle()
+        }
+        suspend fun search(quick: Boolean) {
+            state.searchConnectedVaults(quick)
+            withTimeout(5000) { while (state.searchBusy) delay(5) }
+            assertEquals(types.toSet(), state.searchResults.map { it.mdbxType }.toSet())
+            assertEquals(setOf("note", "card", "steam-mafile"), state.searchResults.filter { it.readOnly }.map { it.entryId }.toSet())
+        }
+        try {
+            state.hydrate()
+            connect("A")
+            val initial = state.browserLoginValidity()
+            assertTrue(initial())
+            assertEquals("login", state.loginSources().single().summaries().single().id)
+            search(true)
+            val old = state.searchResults.first()
+            connect("A")
+            assertFalse(initial())
+            assertFalse(state.searchVisible)
+            connect("B")
+            search(false)
+            state.openSearchResult(old, { fail() }, { fail() })
+            assertTrue(opened.isEmpty())
+            for ((index, type) in types.withIndex()) {
+                search(index % 2 == 0)
+                val row = state.searchResults.single { it.mdbxType == type }
+                assertEquals("B", row.sourceId)
+                assertEquals("B", row.sourceName)
+                state.openSearchResult(row, { fail() }, {})
+                withTimeout(5000) { while (state.busy) delay(5) }
+                assertEquals(type, state.mdbx.detail?.item?.type)
+                assertEquals(type == "note", state.mdbx.policyReadOnly)
+                assertEquals(type !in setOf("note", "card"), state.mdbx.canWrite && state.mdbx.detail!!.item.writeAllowed)
+                state.mdbx.closeDetail()
+            }
+            assertEquals(List(types.size) { "B" }, opened)
+            search(true)
+            wait = true
+            state.openSearchResult(state.searchResults.first(), { fail() }, { fail() })
+            withTimeout(5000) { entered.await() }
+            state.mdbx.lock()
+            release.complete(Unit)
+            withTimeout(5000) { while (state.busy) delay(5) }
+            assertNull(state.mdbx.detail)
+            assertTrue(state.searchResults.isEmpty())
+        } finally { release.complete(Unit); state.lock(); vault.close() }
     }
 
     @Test fun reviewUsesCurrentBindingAndReceiptsAndLockRevokesLateResults() = withRemote { _, state, session ->

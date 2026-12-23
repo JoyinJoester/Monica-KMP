@@ -130,7 +130,9 @@ internal object MdbxSecureFields {
     }.getOrNull()
 }
 
-internal fun MdbxItem.knownSchema() = schema == 1u && (type in MdbxSecureFields.supportedTypes || type in setOf("api-token", "login", "steam-mafile", "passkey"))
+internal fun knownMdbxType(type: String?) = type in MdbxSecureFields.supportedTypes ||
+    type in setOf("api-token", "login", "steam-mafile", "passkey")
+internal fun MdbxItem.knownSchema() = schema == 1u && knownMdbxType(type)
 internal fun MdbxDetail.editablePayload(): Boolean = when (item.type) {
     "login" -> runCatching { MdbxLoginPayload.decode(this) }.isSuccess
     "steam-mafile" -> runCatching { MdbxSteamPayload.decode(this) }.isSuccess

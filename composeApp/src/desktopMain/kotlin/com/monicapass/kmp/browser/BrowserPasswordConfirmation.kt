@@ -40,6 +40,7 @@ internal class BrowserPasswordConfirmation(
         if (!started.compareAndSet(false, true)) return
         scope.launch {
             try {
+                checkCurrent()
                 val host = checkNotNull(document.url.toHttpUrlOrNull()).host
                 val site = PasskeySitePolicy.validateWebOrigin(document.origin, host, localDevelopment)
                 val candidates = vault.inspectCredentialSources(generation) { records, connections ->
@@ -48,11 +49,11 @@ internal class BrowserPasswordConfirmation(
                     }.toMutableList()
                     for (saved in connections.bitwarden) {
                         checkCurrent()
-                        if (!eligible(saved, connections)) continue
+                        if (!connections.canSearch(saved)) continue
                         try {
                             val view = bitwarden.inspectCached(saved.account, saved.snapshot)
                             checkCurrent()
-                            if (!searchableBitwardenAccount(saved.copy(account = view.account))) continue
+                            if (!saved.matchesSearchView(view)) continue
                             val hash = bitwardenSearchRevision(saved)
                             for (cipher in view.ciphers.filter(::matches)) {
                                 val id = java.util.UUID.randomUUID().toString()
@@ -70,7 +71,8 @@ internal class BrowserPasswordConfirmation(
                                 checkCurrent()
                                 val meta = try { source.siteFor(summary) }
                                 catch (e: CancellationException) { throw e } catch (_: Exception) { null }
-                                if (meta == null || !meta.second.any(::matchesNativeWebsite)) continue
+                                if (meta == null || meta.first.length !in 1..4096 || '\u0000' in meta.first ||
+                                    !meta.second.any(::matchesNativeWebsite)) continue
                                 val id = java.util.UUID.randomUUID().toString()
                                 found += Choice(summary.id, "", native = source) to PasskeyCandidate(id, meta.first, summary.title, host,
                                     "${source.kind.name} 路 ${source.name}")
@@ -81,6 +83,7 @@ internal class BrowserPasswordConfirmation(
                 }
                 synchronized(monitor) {
                     checkCurrent()
+                    check(candidates.all { it.first.native?.current?.invoke() != false })
                     candidates.forEach { (choice, summary) -> choices[summary.id] = choice }
                     mutable.value = CredentialConfirmationViewState(phase = CredentialConfirmationPhase.CHOOSE,
                         kind = PasskeyOperationKind.ASSERT, site = site, candidates = candidates.map { it.second })
@@ -106,7 +109,7 @@ internal class BrowserPasswordConfirmation(
                 vault.executeCredentialSourceRead(generation, password, ::checkCurrent, read = { records, connections ->
                     if (choice.native != null) {
                         val value = checkNotNull(choice.native.resolve(choice.entryId))
-                        check(value.urls.any(::matchesNativeWebsite) && value.username.isNotEmpty() && value.usable())
+                        check(value.urls.any(::matchesNativeWebsite) && value.username == account.account && value.usable())
                         Credential(value.username, value.password)
                     } else if (choice.sourceId == null) {
                         val entry = records.singleOrNull { it.id == choice.entryId && matches(it) } ?: error("Account unavailable")
@@ -114,9 +117,9 @@ internal class BrowserPasswordConfirmation(
                         Credential(entry.username, entry.password)
                     } else {
                         val saved = connections.bitwarden.singleOrNull { it.account.providerIdentity() == choice.sourceId } ?: error("Source unavailable")
-                        check(eligible(saved, connections) && bitwardenSearchRevision(saved) == choice.hash) { "Source changed" }
+                        check(connections.canSearch(saved) && bitwardenSearchRevision(saved) == choice.hash) { "Source changed" }
                         val view = bitwarden.inspectCached(saved.account, saved.snapshot)
-                        check(searchableBitwardenAccount(saved.copy(account = view.account)))
+                        check(saved.matchesSearchView(view))
                         val cipher = view.ciphers.singleOrNull { it.id == choice.entryId && matches(it) } ?: error("Account unavailable")
                         Credential(cipher.values.getValue("username"), cipher.values.getValue("password"))
                     }
@@ -136,8 +139,7 @@ internal class BrowserPasswordConfirmation(
     }
     fun refresh() { if (active.get() && (!callerCurrent() || !vault.isUnlocked || generation != vault.sessionGeneration)) close() }
     private fun checkCurrent() { check(active.get() && job.isActive && callerCurrent() && vault.isUnlocked && generation == vault.sessionGeneration) }
-    private fun matches(entry: VaultEntry): Boolean = !entry.isDeleted && !entry.isArchived && entry.loginType == VaultEntry.LOGIN_TYPE_PASSWORD &&
-        entry.keepassDatabaseId == null && entry.bitwardenVaultId == null && entry.mdbxDatabaseId == null &&
+    private fun matches(entry: VaultEntry): Boolean = searchableLocalEntry(entry) &&
         entry.username.length in 1..4096 && entry.password.length in 1..4096 && '\u0000' !in entry.username && '\u0000' !in entry.password &&
         runCatching {
             val rules = PasswordUrlRules.read(entry.customFields)
@@ -164,8 +166,6 @@ internal class BrowserPasswordConfirmation(
         return url.scheme == "https" && url.username.isEmpty() && url.password.isEmpty() &&
             "https://${url.host}" + (if (url.port == 443) "" else ":${url.port}") == document.origin
     }
-    private fun eligible(saved: SavedBitwardenConnection, connections: ProviderConnections) =
-        searchableBitwardenAccount(saved) && "bitwarden:${saved.account.providerIdentity()}" !in connections.pendingWrites
     private fun matches(cipher: BitwardenVaultCipher): Boolean = searchableBitwardenCipher(cipher) && cipher.type == 1 &&
         listOf(cipher.values["username"].orEmpty(), cipher.values["password"].orEmpty()).all { it.length in 1..4096 && '\u0000' !in it } &&
         cipher.uris.any { uri ->

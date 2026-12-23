@@ -72,10 +72,21 @@ Windows x64、JDK 25 上运行 `.\gradlew.bat :composeApp:desktopJar :mdbxNative
 
 本次覆盖本机 WsgiDAV 和合成数据。第三方托管服务、硬件授权 Power 正向写入及 Linux、macOS 互操作仍待单独验收。冲突保留供后续处理。
 
-### 5. 桌面跨入口一致性（依赖 2、3）
+### 5. 桌面跨入口一致性（已完成 Windows 本地验收）
 
 - 从 Main.kt 的 DesktopBrowserCredentials 追踪 BrowserNativeChannel 和 BrowserPasswordConfirmation，核对 ProviderWorkspaceState.loginSources 与 Bitwarden 独立缓存审核路径。统一快速搜索、主窗口和浏览器对可见来源、只读状态与旧会话撤销的判断。使用合成站点和隔离浏览器配置验证逐次确认、切库和取消。浏览器仅验收获授权的受支持类型。在工作区逐类检查登录、令牌、笔记、钱包、Steam、Passkey 的读取、编辑或明确只读原因，记录未支持项。
 - 运行 `.\gradlew.bat :composeApp:desktopTest --tests '*Browser*Test' --tests '*ProviderSearchStateTest' --tests '*Mdbx*Test'`。验收以错误来源零打开、锁定后无迟到结果、未知字段往返一致为准。回退撤下新增入口，保留原有确认与权限检查。
+
+#### Windows 验收记录（2026-12-24）
+
+主窗口跨库搜索与快速搜索共用 MDBX 目录摘要。重名库以位置区分，结果显示类型和已知只读状态。选中后重新核对库会话、修订、条目 ID、类型和所在文件夹，按目标文件夹与条目权限打开。未知类型与高版本对象保留原库摘要，跨库搜索排除这些对象。载荷在打开后才解析，格式不支持时详情只读。
+
+浏览器密码请求绑定发起时的工作区，切库、同一路径重开、后台或锁定会撤销旧选择。屏幕上保留的其他库索引仅用于导航。Bitwarden 独立检查已保存缓存，搜索、列表和浏览器共用账号身份、密钥、快照及待确认写入检查。需要再次验证的受保护条目不进入搜索与填充。浏览器仅向当前匹配站点提供经选择和确认的单个登录账号。
+
+- 在 Windows x64 上执行本节测试，加入桌面 JAR、原生 JVM 测试及 ProviderWorkspaceState、DesktopQuickSearch、NativeItemCatalog、PasswordFilterNativeInteraction、PasswordFilterProvider、DesktopGlobalFill 相关类。首轮把只读断言误用于可写的本地条目，修正后扩展回归 47 类 194 项通过，零跳过。原生 JVM 15 类 51 项复用 Gradle 已通过的增量结果。Android 共享编译、桌面弹窗边界检查、20 套资源的 14 个复用标签及占位符检查通过，区域资源按语言回退。
+- [工作区回归](../composeApp/src/desktopTest/kotlin/com/monicapass/kmp/presentation/MdbxWorkspaceStateTest.kt)覆盖两个同名库中相同 ID、重新打开、混合只读权限、分页和锁定后迟到的详情。合成夹具中错误来源打开 0 次。浅色宽窗和深色窄窗 150% 字号检查了快捷搜索、详情和失焦撤销。
+- 真实合成 MDBX-3 文件中，交替从两种搜索打开 10 条同名记录。登录、API 令牌、笔记、TOTP、银行卡、证件、账单地址、支付账户及 Passkey 显示字段共 9 类编辑后冷重开通过。Steam maFile 使用专用读取和会话更新流程，通用编辑器只读。10 个外层及 6 个嵌套扩展均保持一致，含超过 JavaScript 安全整数范围的值。Passkey 的 RP ID、凭证 ID 与密钥材料不作为通用编辑字段。
+- 隔离 Chromium 153.0.8010.12 访问合成 localhost 表单，使用仓库扩展脚本、独立临时主机名和指向测试运行时的启动器。4 次请求中逐次选择并确认 2 次，切换 MDBX 库和页面导航各撤销 1 次，表单提交 0 次。夹具驱动[确认控制器](../composeApp/src/desktopMain/kotlin/com/monicapass/kmp/browser/BrowserPasswordConfirmation.kt)，填充对象为合成本地登录。桌面确认界面单独通过 Compose 交互测试。真实账号、完整分发包前台联动、硬件认证及其他宿主未实测。
 
 ### 6. 宿主和互操作验收（依赖 4、5）
 

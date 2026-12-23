@@ -31,14 +31,14 @@ import javax.swing.WindowConstants
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 
-/** One owned confirmation at a time. Network threads never touch Swing or application UI state. */
+/** One owned confirmation at a time. Only the EDT creates and disposes the confirmation UI. */
 internal class DesktopBrowserCredentials(
     private val owner: Window, private val vault: SecureVaultService,
     private val state: () -> VaultAppState?, private val openMain: () -> Unit,
     private val localDevelopment: Boolean = false,
 ) : AutoCloseable {
     private class Request(val peer: BrowserNativePeer, val id: String, val document: BrowserDocumentIdentity,
-        val lease: BrowserDocumentLease, val generation: Long) {
+        val lease: BrowserDocumentLease, val generation: Long, val sourcesCurrent: () -> Boolean) {
         val live = AtomicBoolean(true)
         var controller: AutoCloseable? = null
         var dialog: JDialog? = null
@@ -89,10 +89,16 @@ internal class DesktopBrowserCredentials(
                     for (key in listOf("usernameId", "passwordId")) require(BrowserNativeProtocol.string(options, key).matches(Regex("[A-Za-z0-9_-]{16,128}")))
                     null
                 } else BrowserCredentialRequestDecoder.decode(request.toString().encodeToByteArray(), context, localDevelopment)
+                val sourcesCurrent: () -> Boolean = if (decoded == null) {
+                    val app = state()
+                    val valid = app?.providers?.browserLoginValidity()
+                    fun live() = app != null && app === state() && app.isUnlocked && valid?.invoke() == true
+                    ::live
+                } else ({ true })
                 val owned = synchronized(monitor) {
                     val history = seen.getOrPut(peer.id) { mutableSetOf() }
                     if (closed.get() || !peer.isCurrent() || pending != null || history.size >= 128 || !history.add(id)) null
-                    else Request(peer, id, context, BrowserDocumentLease(context, decoded?.timeoutMillis ?: 120_000), vault.sessionGeneration).also { pending = it }
+                    else Request(peer, id, context, BrowserDocumentLease(context, decoded?.timeoutMillis ?: 120_000), vault.sessionGeneration, sourcesCurrent).also { pending = it }
                 }
                 if (owned == null) { peer.send(result(id, error = "busy")); return }
                 onEdt {
@@ -103,7 +109,7 @@ internal class DesktopBrowserCredentials(
         }
     }
     private fun current(request: Request) = !closed.get() && request.live.get() && request.peer.isCurrent() &&
-        request.lease.isCurrent() && vault.sessionGeneration == request.generation
+        request.lease.isCurrent() && vault.sessionGeneration == request.generation && request.sourcesCurrent()
     private fun publish(request: Request, payload: JsonObject) {
         check(current(request) && vault.isUnlocked)
         check(request.peer.send(result(request.id, payload), { current(request) && vault.isUnlocked }, { complete(request) }))
@@ -127,9 +133,12 @@ internal class DesktopBrowserCredentials(
                 { response -> publish(request, BrowserNativeProtocol.json.parseToJsonElement(response.json).jsonObject) },
                 { abort() }, allowLocalhostDevelopment = localDevelopment)
         }
-        val fill = if (decoded == null) BrowserPasswordConfirmation(vault, scope, request.document,
-            { current(request) }, { publish(request, it) }, abort, localDevelopment,
-            nativeSources = { state()?.providers?.loginSources(includeBitwarden = false).orEmpty() }) else null
+        val fill = if (decoded == null) {
+            val sources = state()?.providers?.loginSources(includeBitwarden = false).orEmpty()
+            BrowserPasswordConfirmation(vault, scope, request.document,
+                { current(request) && sources.all { it.current() } }, { publish(request, it) }, abort, localDevelopment,
+                nativeSources = { sources })
+        } else null
         request.controller = fill
         val panel = ComposePanel()
         panel.setContent {

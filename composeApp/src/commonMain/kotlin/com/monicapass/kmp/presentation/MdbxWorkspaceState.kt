@@ -204,7 +204,8 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     var explicitlyReadOnly by mutableStateOf(false); private set
     val identityRecovery get() = unlocked && native?.readOnlyRecovery == true
     var upgradedFrom by mutableStateOf<String?>(null); private set
-    val policyReadOnly get() = !identityRecovery && (revision?.writeAllowed == false || folder?.writeAllowed == false)
+    val policyReadOnly get() = !identityRecovery && (revision?.writeAllowed == false || folder?.writeAllowed == false ||
+        detail?.item?.let { item -> folders.any { it.id == item.folderId && !it.writeAllowed } } == true)
     val canWrite get() = !identityRecovery && !policyReadOnly && unlocked && !recoveryBlocked && pendingOperations.none { !it.reviewed && it.status == "UNKNOWN" }
     val canCreate get() = canWrite && (newActionAllowed || pendingOperations.none { it.status == "UNKNOWN" })
 
@@ -367,14 +368,14 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         tokenCollection = false; tokenFolder = null; clearTokenSelection(); items = emptyList(); cursor = null; query = ""
         refresh()
     }
-    internal fun loginObservation(): List<Any?> = listOf(connection?.location, revision, busy, recoveryBlocked, pendingOperations.isEmpty())
-    internal fun nativeLoginSource(): com.monicapass.kmp.providers.NativeLoginSource? {
+    internal fun loginObservation(): List<Any?> = listOf(generation, connection?.location, revision, busy, recoveryBlocked, pendingOperations.isEmpty())
+    internal fun nativeLoginSource(ownerCurrent: () -> Boolean = { true }): com.monicapass.kmp.providers.NativeLoginSource? {
         val selected = connection ?: return null; val engine = native ?: return null; val rev = revision ?: return null
         val token = generation; val session = vault.sessionGeneration
-        fun current() = vault.isUnlocked && vault.sessionGeneration == session && foreground && !busy &&
+        fun current() = ownerCurrent() && vault.isUnlocked && vault.sessionGeneration == session && foreground && !busy &&
             !recoveryBlocked && pendingOperations.isEmpty() && connection == selected && token == generation && native === engine && revision === rev
         if (!current()) return null
-        return com.monicapass.kmp.providers.mdbxLoginSource(selected, engine, rev, ::current)
+        return com.monicapass.kmp.providers.mdbxLoginSource(selected.copy(name = selected.displayNameIn(saved)), engine, rev, ::current)
     }
     internal fun clientCredentialSource(): com.monicapass.kmp.providers.ClientCredentialSource? {
         val selected=connection ?: return null; val engine=native ?: return null; val rev=revision ?: return null
@@ -396,23 +397,21 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             { id,field -> values(id)[field.toInt()].second })
     }
 
-    internal fun nativeItemCatalog(opened: (Boolean) -> Unit): com.monicapass.kmp.providers.NativeItemCatalog? {
+    internal fun nativeItemCatalog(ownerCurrent: () -> Boolean = { true }, opened: (Boolean) -> Unit): com.monicapass.kmp.providers.NativeItemCatalog? {
         val selected = connection ?: return null; val engine = native ?: return null; val rev = revision ?: return null
         val token = generation; val gen = vault.sessionGeneration
-        fun current() = foreground && !busy && !recoveryBlocked && pendingOperations.isEmpty() && vault.isUnlocked &&
+        fun current() = ownerCurrent() && foreground && !busy && !recoveryBlocked && pendingOperations.isEmpty() && vault.isUnlocked &&
             vault.sessionGeneration == gen && generation == token && connection == selected && native === engine && revision === rev
         if (!current()) return null
-        return com.monicapass.kmp.providers.NativeItemCatalog("mdbx:" + selected.location, selected.name, ::current, { page ->
+        return com.monicapass.kmp.providers.NativeItemCatalog("mdbx:" + selected.location, selected.displayNameIn(saved), ::current, { page ->
             com.monicapass.kmp.providers.mdbxCatalogRows(engine,rev,page,::current)
         }, { row, inMonica, allowed ->
             val valid = com.monicapass.kmp.providers.mdbxCatalogRows(engine,rev,row.page,::current)
-            check(row in valid && current())
+            check(valid.singleOrNull { it.id == row.id } == row && knownMdbxType(row.type) && allowed() && current())
             val value = engine.reveal(row.id,rev)
-            currentCoroutineContext().ensureActive(); check(allowed() && current() && value.item.id == row.id && value.item.title == row.title &&
-                value.item.schema == 1u && !value.item.deleted && (row.page == com.monicapass.kmp.providers.NativeItemPage.VAULT_V2 ||
-                    com.monicapass.kmp.providers.typedPage(value.item.type) == row.page))
-            if (!inMonica) { retainedForPasswords = false; visible = true }
-            detail = value
+            check(value.item.id == row.id && value.item.title == row.title && value.item.type == row.type &&
+                value.item.folderId == row.folderId && value.item.knownSchema() && !value.item.deleted)
+            showExternalDetail(value, engine, rev, inMonica) { allowed() && current() }
             opened(inMonica)
         })
     }
@@ -421,7 +420,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     private var cursor: String? = null
     private var folderCursor: String? = null
     val hasMore get() = if (tokenCollection) tokenFolderIndex < tokenFolders.size else if (folder == null) folderCursor != null else cursor != null
-    private var generation = 0L
+    private var generation by mutableStateOf(0L)
     private var foreground = true
     private var retainedSelectionGeneration: Long? = null
     private var retainedForSteam = false
@@ -459,7 +458,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     }
     fun lock(clearSaved: Boolean = false) {
         loginTransfer.dismiss()
-        onTransferRevoked()
+        onSessionRevoked()
         remoteJob?.cancel(); remoteJob = null; remoteReport = null; remoteStatus = null; remoteSyncRunning = false; retryMillis = 5_000
         if (clearSaved) remoteAccounts = emptyList()
         retainedForPasswords = false; retainedForSteam = false
@@ -497,7 +496,53 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         val value = session.reveal(id, expected)
         check(current() && session === native && revision === expected && !value.item.deleted && value.item.id == id &&
             value.item.type == "login" && value.item.schema == 1u)
-        if (!inMonica) { retainedForPasswords = false; visible = true }
+        showExternalDetail(value, session, expected, inMonica, current)
+    }
+
+    // A cross-library selection must use its own folder policy, even from trash or a token stack.
+    private suspend fun showExternalDetail(value: MdbxDetail, engine: MdbxWorkspaceSession, rev: MdbxRevision,
+        inMonica: Boolean, current: () -> Boolean) {
+        suspend fun validate() {
+            currentCoroutineContext().ensureActive()
+            check(current() && native === engine && revision === rev)
+        }
+        validate()
+        val target = value.item.folderId
+        val known = if (trash && folder == null) emptyList() else folders
+        var next = if (known.isEmpty()) null else folderCursor
+        val loaded = known.toMutableList()
+        val seen = mutableSetOf<String?>()
+        while (loaded.none { it.id == target } && (loaded.isEmpty() || next != null)) {
+            check(seen.add(next) && loaded.size < 4096)
+            val page = engine.folders(next, rev)
+            validate()
+            loaded += page.items
+            next = page.cursor
+            if (next == null) break
+        }
+        val parent = loaded.single { it.id == target && !it.deleted }
+        val keepRoot = inMonica && folder == null
+        val page = if (keepRoot) null else engine.items(target, rev)
+        validate()
+        folders = loaded
+        folderCursor = next
+        if (page != null) {
+            folder = parent
+            items = page.items
+            cursor = page.cursor
+            query = ""
+        } else {
+            items = emptyList()
+            cursor = null
+        }
+        if (!inMonica) {
+            retainedForPasswords = false
+            visible = true
+        }
+        trash = false
+        tokenCollection = false
+        tokenFolder = null
+        clearTokenSelection()
         detail = value
     }
     private var retainedForPasswords = false
@@ -511,7 +556,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     internal fun closeLinkedReview() { if (!busy) linkedReview = null }
     internal fun reviewLinked(owner: MdbxDetail) {
         val expected = revision ?: return
-        if (owner !== detail || busy || trash || !canWrite) return
+        if (owner !== detail || busy || trash || !canWrite || !owner.item.writeAllowed) return
         run { token ->
             val rows = native!!.linkedContent(expected, owner); check(token)
             check(detail === owner && revision === expected); linkedReview = LinkedReview(owner, expected, rows)
@@ -632,7 +677,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     }
     internal val loginTransfer = LoginTransferState(vault, recovery, onLocalChanged) { _, action -> run { action() } }
 
-    internal var onTransferRevoked: () -> Unit = {}
+    internal var onSessionRevoked: () -> Unit = {}
 
     internal fun openLoginTransfer() {
         loginPort()?.let { loginTransfer.open(it) }
@@ -1155,7 +1200,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     internal class LoginProject(val group: String, val expected: MdbxRevision, val selected: MdbxDetail, val rows: List<MdbxDetail>)
     internal var loginProject by mutableStateOf<LoginProject?>(null); private set
     internal fun editProject(selected: MdbxDetail) {
-        if (selected !== detail || !canWrite || trash) return
+        if (selected !== detail || !canWrite || !selected.item.writeAllowed || trash) return
         val group = MdbxLoginPayload.groupId(selected) ?: return
         run { token ->
             val expected = revision ?: return@run

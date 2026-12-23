@@ -8,6 +8,8 @@ import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.providers.bitwarden.*
 import com.monicapass.kmp.providers.keepass.*
 import com.monicapass.kmp.providers.mdbx.MdbxAttachmentLimits
+import com.monicapass.kmp.providers.mdbx.knownMdbxType
+import com.monicapass.kmp.providers.mdbx.displayNameIn
 import com.monicapass.kmp.domain.VaultAttachment
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.providers.webdav.*
@@ -218,6 +220,7 @@ class ProviderWorkspaceState(
     var connections: ProviderConnections
         get() = savedConnections
         private set(value) {
+            if (savedConnections != value) connectionRevision++
             savedConnections = value
             otherAccounts = otherAccounts.filterValues { it.saved in value.bitwarden && it.key !in value.pendingWrites }
         }
@@ -269,8 +272,7 @@ class ProviderWorkspaceState(
             vaultGeneration != vault.sessionGeneration) return
         val id = view.account.providerIdentity()
         val saved = connections.bitwarden.singleOrNull { it.account.providerIdentity() == id } ?: return
-        if ("bitwarden:$id" in connections.pendingWrites || saved.snapshot != view.snapshot || !searchableBitwardenAccount(saved) ||
-            saved.account.vaultKeyBase64 != view.account.vaultKeyBase64 || !searchableBitwardenAccount(saved.copy(account = view.account))) return
+        if (!connections.canSearch(saved) || !saved.matchesSearchView(view)) return
         val index = BitwardenListIndex(saved, view)
         otherAccounts = otherAccounts + (index.key to index)
     }
@@ -296,8 +298,7 @@ class ProviderWorkspaceState(
         val saved = index.saved
         val view = bitwarden.restoreCached(saved.account, saved.snapshot)
         validate()
-        if (view.account.providerIdentity() != index.id || view.account.vaultKeyBase64 != saved.account.vaultKeyBase64 ||
-            view.snapshot != saved.snapshot || !searchableBitwardenAccount(saved.copy(account = view.account))) {
+        if (!saved.matchesSearchView(view)) {
             otherAccounts = otherAccounts - index.key
             throw BitwardenVaultException(BitwardenVaultError.IDENTITY_MISMATCH)
         }
@@ -442,7 +443,8 @@ class ProviderWorkspaceState(
     private var protectedAttachment: ProtectedAttachmentSelection? = null
     val editableKeePassCopyAvailable get() = local.supportsEditableCopies && localSelection != null && keepassWorkspace?.writable == false
     val bitwardenDetail get() = protectedDetail?.takeIf { it.id == bitwardenDetailId } ?: bitwardenView?.ciphers?.firstOrNull { it.id == bitwardenDetailId }
-    private var session = 0L
+    private var session by mutableStateOf(0L)
+    private var connectionRevision by mutableStateOf(0L)
     private var nativeSteamCachePublication: NativeSteamCachePublication? = null
     private var nativeSteamWriteOwner: NativeSteamWriteOwner? = null
     private var job: Job? = null
@@ -451,8 +453,8 @@ class ProviderWorkspaceState(
     private var refreshOwner = 0L
     private var detailRevision = 0L
     private var authRevision = 0L
-    private var unlocked = false
-    private var foreground = true
+    private var unlocked by mutableStateOf(false)
+    private var foreground by mutableStateOf(true)
     var protectedOperationPending by mutableStateOf(false)
         private set
     private var protectedOperationRevision = 0L
@@ -540,12 +542,13 @@ class ProviderWorkspaceState(
         private set
     var searchComplete by mutableStateOf(false)
         private set
-    private var searchMdbxSource: NativeLoginSource? = null
+    private class MdbxSearch(val catalog: NativeItemCatalog, val rows: Map<String, NativeItemSummary>)
+    private var searchMdbx: MdbxSearch? = null
     private var searchJob: Job? = null
     private var searchRevision = 0L
 
     fun clearSearch() {
-        searchMdbxSource = null; searchRevision++; searchJob?.cancel(); searchJob = null
+        searchMdbx = null; searchRevision++; searchJob?.cancel(); searchJob = null
         quickSearchVisible = false
         searchVisible = false; searchComplete = false
         searchBusy = false; searchResults = emptyList(); searchSources = emptyList()
@@ -591,7 +594,7 @@ class ProviderWorkspaceState(
                 val label = if (c.webDav.count { it.name == account.name } > 1) "${account.name} · ${account.account.username} · ${account.account.endpoint}" else account.name
                 SourceTile(ProviderSearchKind.KEEPASS, file.key, "$label · /${file.path.value}", activeSourceKey == file.key)
             } +
-            c.localMdbx.map { SourceTile(ProviderSearchKind.MDBX, "mdbx:${it.location}", it.name, mdbx.connection == it && mdbx.unlocked) } +
+            c.localMdbx.map { SourceTile(ProviderSearchKind.MDBX, "mdbx:${it.location}", it.displayNameIn(c.localMdbx), mdbx.connection == it && mdbx.unlocked) } +
             c.bitwarden.map {
                 val key = "bitwarden:${it.account.providerIdentity()}"
                 SourceTile(ProviderSearchKind.BITWARDEN, key, accountLabel(it.account),
@@ -790,9 +793,25 @@ class ProviderWorkspaceState(
         job?.join()
         check(done)
     }
+    /** Bind the entire browser picker, including local and independently inspected accounts. */
+    internal fun browserLoginValidity(): () -> Boolean {
+        val token = session
+        val revision = navigationRevision
+        val workspace = keepassWorkspace
+        val accounts = bitwardenLoginEpoch
+        val saved = connectionRevision
+        val database = mdbx.loginObservation()
+        val generation = vault.sessionGeneration
+        fun current() = vault.isUnlocked && vaultGeneration == generation && vault.sessionGeneration == generation &&
+            unlocked && foreground && !busy && token == session && revision == navigationRevision &&
+            keepassWorkspace === workspace && accounts == bitwardenLoginEpoch && saved == connectionRevision &&
+            database == mdbx.loginObservation()
+        return if (current()) ::current else ({ false })
+    }
+
     /** Native leases carry their own identity and are revoked on background, re-open or a new revision. */
     internal fun loginSources(includeBitwarden: Boolean = true): List<NativeLoginSource> {
-        if (!foreground || !unlocked || !vault.isUnlocked || busy) return emptyList()
+        if (!foreground || !unlocked || !vault.isUnlocked || vaultGeneration != vault.sessionGeneration || busy) return emptyList()
         val token = session; val gen = vault.sessionGeneration; val key = activeKey
         val revision = navigationRevision
         fun current() = revision == navigationRevision && token == session && foreground && unlocked && vault.isUnlocked && vault.sessionGeneration == gen &&
@@ -802,17 +821,14 @@ class ProviderWorkspaceState(
             if (engine != null && ws != null && current()) add(keepassLoginSource(activeSourceKey, localConnection?.let(::localLabel) ?: activeName, engine, ws) {
                 current() && keepass === engine && keepassWorkspace === ws
             })
-            mdbx.nativeLoginSource()?.let(::add)
+            mdbx.nativeLoginSource { token == session && revision == navigationRevision && foreground && unlocked }?.let(::add)
             val view = bitwardenView
             if (includeBitwarden && view != null && key == "bitwarden:${view.account.providerIdentity()}" && current()) {
                 val identity = view.account.providerIdentity()
                 val saved = connections.bitwarden.singleOrNull { it.account.providerIdentity() == identity }
-                if (saved != null && searchableBitwardenAccount(saved) && saved.snapshot == view.snapshot &&
-                    searchableBitwardenAccount(saved.copy(account = view.account))) {
+                if (saved != null && connections.canSearch(saved) && saved.matchesSearchView(view)) {
                     val epoch = bitwardenLoginEpoch
-                    fun eligible() = current() && bitwardenLoginEpoch == epoch && connections.bitwarden.singleOrNull { it.account.providerIdentity() == identity }?.let {
-                        searchableBitwardenAccount(it) && it.snapshot == bitwardenView?.snapshot
-                    } == true
+                    fun eligible() = current() && bitwardenLoginEpoch == epoch && connections.canSearch(saved)
                     fun ciphers() = if (eligible()) bitwardenView?.ciphers.orEmpty().filter { it.type == 1 && searchableBitwardenCipher(it) } else emptyList()
                     add(NativeLoginSource(ProviderSearchKind.BITWARDEN, identity, accountLabel(view.account), ::eligible, {
                         ciphers().map { it.loginSummary() }
@@ -868,7 +884,7 @@ class ProviderWorkspaceState(
             if(view!=null && key=="bitwarden:"+view.account.providerIdentity()) {
                 fun live()=current() && bitwardenView===view && bitwardenLoginEpoch==epoch && connections.bitwarden.singleOrNull {
                     it.account.providerIdentity()==view.account.providerIdentity()
-                }?.let { it.snapshot==view.snapshot && searchableBitwardenAccount(it) && searchableBitwardenAccount(it.copy(account=view.account)) }==true
+                }?.let { it.matchesSearchView(view) }==true
                 fun cipher(id:String)=view.ciphers.single { it.id==id && searchableBitwardenCipher(it) && it.type in setOf(1,2) }
                 add(ClientCredentialSource(key,activeName,::live,{
                     view.ciphers.filter { searchableBitwardenCipher(it) && it.type in setOf(1,2) }.map { ClientCredentialEntry(it.id,it.name) }
@@ -890,7 +906,7 @@ class ProviderWorkspaceState(
         if (!current()) return emptyList()
         return buildList {
             val activeAllowed = !writeFrozen && key !in connections.pendingWrites
-            if (activeAllowed) mdbx.nativeItemCatalog { inMonica -> if (!inMonica) visible = true }?.let(::add)
+            mdbx.nativeItemCatalog(ownerCurrent = ::current) { inMonica -> if (!inMonica) visible = true }?.let(::add)
             fun addLibrary(id: String, name: String, engine: NativeKeePassSession, ws: NativeKeePassWorkspace, target: OpenLocal? = null) {
                 fun live() = current() && if (target != null) retained(id) === target
                     else !writeFrozen && key !in connections.pendingWrites && keepass === engine && keepassWorkspace === ws
@@ -928,7 +944,7 @@ class ProviderWorkspaceState(
             if (activeAllowed && view != null && key == "bitwarden:" + view.account.providerIdentity()) {
                 fun live() = current() && !writeFrozen && key !in connections.pendingWrites && bitwardenView === view && bitwardenLoginEpoch == epoch &&
                     connections.bitwarden.singleOrNull { it.account.providerIdentity() == view.account.providerIdentity() }?.let {
-                        it.snapshot == view.snapshot && searchableBitwardenAccount(it) && searchableBitwardenAccount(it.copy(account = view.account))
+                        it.matchesSearchView(view)
                     } == true
                 if (live()) add(NativeItemCatalog(key,accountLabel(view.account),::live,{ target ->
                     if (target == NativeItemPage.VAULT_V2) view.ciphers.filter(::searchableBitwardenCipher).map { it.overviewSummary() }
@@ -952,6 +968,7 @@ class ProviderWorkspaceState(
         val attempt = searchRevision
         val token = session
         val native = keepassWorkspace
+        val catalog = mdbx.nativeItemCatalog(ownerCurrent = { token == session && foreground && unlocked }) {}
         val nativeKey = activeSourceKey
         val nativeName = activeName
         searchBusy = true
@@ -972,7 +989,7 @@ class ProviderWorkspaceState(
                 for (connection in saved.localKeePass) {
                     val key = "keepass:${connection.id}"
                     val target = retained(key)?.takeIf { it.saved == connection }
-                    val ws = target?.workspace ?: native?.takeIf { nativeKey == key && keepassWorkspace === it }
+                    val ws = target?.workspace ?: native?.takeIf { nativeKey == key && keepassWorkspace === it && localConnection == connection && !writeFrozen }
                     val label = localLabel(connection)
                     if (ws == null || key in saved.pendingWrites) {
                         issues += ProviderSearchSource(ProviderSearchKind.KEEPASS, key, label, ProviderSearchIssue.LOCKED)
@@ -982,46 +999,54 @@ class ProviderWorkspaceState(
                         if (target != null) validateLocal(target) else checkNotNull(keepass).validateRevision(ws.revision)
                         valid()
                         results += ws.entries.filterNot { it.recycled }.map {
-                            ProviderSearchResult(ProviderSearchKind.KEEPASS, key, it.id, ws.revision, label, it.title, it.userName, it.url)
+                            ProviderSearchResult(ProviderSearchKind.KEEPASS, key, it.id, ws.revision, label, it.title, it.userName, it.url,
+                                readOnly = !ws.writable || !it.writable)
                         }
                     } catch (cancelled: CancellationException) { throw cancelled }
                     catch (_: Exception) { issues += ProviderSearchSource(ProviderSearchKind.KEEPASS, key, label, ProviderSearchIssue.UNAVAILABLE) }
                 }
-                if (native != null && nativeKey.startsWith("remote:") && keepassWorkspace === native) {
+                if (native != null && (nativeKey.startsWith("remote:") || nativeKey.startsWith("cloud:")) &&
+                    keepassWorkspace === native && !writeFrozen && activeKey !in saved.pendingWrites) {
                     results += native.entries.filterNot { it.recycled }.map {
-                        ProviderSearchResult(ProviderSearchKind.KEEPASS, nativeKey, it.id, native.revision, nativeName, it.title, it.userName, it.url)
+                        ProviderSearchResult(ProviderSearchKind.KEEPASS, nativeKey, it.id, native.revision, nativeName, it.title, it.userName, it.url,
+                            readOnly = !native.writable || !it.writable)
                     }
                 }
-                val mdb = mdbx.nativeLoginSource()
+                var reviewedMdbx: MdbxSearch? = null
                 for (conn in saved.localMdbx) {
-                    if (mdb?.id != conn.location) issues += ProviderSearchSource(ProviderSearchKind.MDBX, conn.location, conn.name, ProviderSearchIssue.LOCKED)
+                    val label = conn.displayNameIn(saved.localMdbx)
+                    if (catalog == null || mdbx.connection != conn) issues += ProviderSearchSource(ProviderSearchKind.MDBX, conn.location, label, ProviderSearchIssue.LOCKED)
                     else {
                         try {
-                            val found = mdb.summaries(); valid()
-                            searchMdbxSource = mdb
-                            results += found.map { ProviderSearchResult(ProviderSearchKind.MDBX, conn.location, it.id, attempt.toString(), conn.name, it.title, "", "") }
+                            val found = catalog.rows(NativeItemPage.VAULT_V2).filter { knownMdbxType(it.type) }
+                            valid()
+                            reviewedMdbx = MdbxSearch(catalog, found.associateBy { it.id })
+                            results += found.map {
+                                ProviderSearchResult(ProviderSearchKind.MDBX, conn.location, it.id, attempt.toString(),
+                                    label, it.title, "", "", it.type, it.readOnly || it.type == "steam-mafile")
+                            }
                         } catch (cancelled: CancellationException) { throw cancelled }
-                        catch (_: Exception) { issues += ProviderSearchSource(ProviderSearchKind.MDBX, conn.location, conn.name, ProviderSearchIssue.UNAVAILABLE) }
+                        catch (_: Exception) { issues += ProviderSearchSource(ProviderSearchKind.MDBX, conn.location, label, ProviderSearchIssue.UNAVAILABLE) }
                     }
                 }
                 for (connection in saved.bitwarden) {
                     valid()
                     val id = connection.account.providerIdentity()
                     val name = "${connection.account.email} · ${connection.account.vaultUrl}"
-                    if (!searchableBitwardenAccount(connection) || "bitwarden:$id" in saved.pendingWrites) {
+                    if (!saved.canSearch(connection)) {
                         issues += ProviderSearchSource(ProviderSearchKind.BITWARDEN, id, name, ProviderSearchIssue.REAUTHENTICATE)
                         continue
                     }
                     try {
                         val view = bitwarden.inspectCached(connection.account, connection.snapshot); valid()
-                        if (!searchableBitwardenAccount(connection.copy(account = view.account))) {
+                        if (!connection.matchesSearchView(view)) {
                             issues += ProviderSearchSource(ProviderSearchKind.BITWARDEN, id, name, ProviderSearchIssue.REAUTHENTICATE)
                             continue
                         }
                         val revision = bitwardenSearchRevision(connection)
                         results += view.ciphers.filter(::searchableBitwardenCipher).map {
                             ProviderSearchResult(ProviderSearchKind.BITWARDEN, id, it.id, revision, name, it.name,
-                                it.values["username"].orEmpty(), it.uris.firstOrNull()?.uri.orEmpty())
+                                it.values["username"].orEmpty(), it.uris.firstOrNull()?.uri.orEmpty(), readOnly = !it.editable)
                         }
                         if (view.ciphers.any { it.deletedDate == null && !searchableBitwardenCipher(it) })
                             issues += ProviderSearchSource(ProviderSearchKind.BITWARDEN, id, name, ProviderSearchIssue.PROTECTED)
@@ -1031,6 +1056,8 @@ class ProviderWorkspaceState(
                 valid()
                 check(vault.getProviderConnections() == saved)
                 valid()
+                check(reviewedMdbx?.catalog?.current?.invoke() != false)
+                searchMdbx = reviewedMdbx
                 searchResults = results; searchSources = issues; searchComplete = true
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { if (attempt == searchRevision && token == session) { searchResults = emptyList(); problem = ProviderProblem.FAILED } }
@@ -1059,10 +1086,10 @@ class ProviderWorkspaceState(
             clearSearch()
             onOpened()
         }
-        val mdbSource = searchMdbxSource
+        val mdbSearch = searchMdbx
         val reviewedSearch = searchRevision
         val target = if (result.kind == ProviderSearchKind.KEEPASS) retained(result.sourceId) else null
-        run(freezeOnConflict = target == null) { token ->
+        run(freezeOnConflict = result.kind == ProviderSearchKind.KEEPASS && target == null) { token ->
             when (result.kind) {
                 ProviderSearchKind.LOCAL -> {
                     val entry = vault.getAll().singleOrNull { it.id == result.entryId && searchableLocalEntry(it) }
@@ -1078,26 +1105,32 @@ class ProviderWorkspaceState(
                     val current = vault.getProviderConnections()
                     val saved = current.bitwarden.singleOrNull { it.account.providerIdentity() == result.sourceId }
                         ?: throw BitwardenVaultException(BitwardenVaultError.CONFLICT)
-                    check(searchableBitwardenAccount(saved) && "bitwarden:${result.sourceId}" !in current.pendingWrites)
+                    check(current.canSearch(saved))
                     check(bitwardenSearchRevision(saved) == result.revision)
                     val view = bitwarden.restoreCached(saved.account, saved.snapshot); check(token)
                     check(vault.getProviderConnections() == current)
                     check(token)
-                    check(searchableBitwardenAccount(saved.copy(account = view.account)))
-                    check(view.ciphers.any { it.id == result.entryId && searchableBitwardenCipher(it) })
-                    check(view.account.providerIdentity() == result.sourceId && view.snapshot == saved.snapshot &&
-                        view.account.vaultKeyBase64 == saved.account.vaultKeyBase64)
+                    check(saved.matchesSearchView(view))
+                    check(view.ciphers.singleOrNull { it.id == result.entryId }?.let(::searchableBitwardenCipher) == true)
                     if (!stillFocused()) return@run
                     activateAccount(view, result.entryId)
                     finish()
                 }
                 ProviderSearchKind.MDBX -> {
-                    val source = mdbSource
-                    check(source != null && source.id == result.sourceId && source.current() && reviewedSearch.toString() == result.revision)
-                    mdbx.openLoginDetail(result.entryId) { stillFocused() && source.current() }
+                    val reviewed = checkNotNull(mdbSearch)
+                    check(reviewed.catalog.key == "mdbx:" + result.sourceId && reviewedSearch.toString() == result.revision)
+                    val row = reviewed.rows.getValue(result.entryId)
+                    check(mdbx.connection in vault.getProviderConnections().localMdbx)
+                    check(token)
+                    reviewed.catalog.open(row, allowed = ::stillFocused)
                     check(token); finish()
                 }
                 ProviderSearchKind.KEEPASS -> {
+                    val latest = vault.getProviderConnections()
+                    check(token)
+                    check((target?.key ?: activeKey) !in latest.pendingWrites)
+                    val local = target?.saved ?: localConnection
+                    if (result.sourceId.startsWith("keepass:")) check(local != null && local in latest.localKeePass)
                     if (target != null) validateLocal(target)
                     val native = target?.engine ?: keepass ?: throw KeePassProviderException(KeePassFailureCode.LOCKED)
                     val ws = target?.workspace ?: checkNotNull(keepassWorkspace)
@@ -1270,7 +1303,7 @@ class ProviderWorkspaceState(
         syncIssue = null; problem = null; activeName = ""; activeKey = ""; reviewReady = false
     }
 
-    private var vaultGeneration: Long? = null
+    private var vaultGeneration by mutableStateOf<Long?>(null)
     private fun check(token: Long) {
         if (!foreground || !unlocked || !vault.isUnlocked || token != session || vaultGeneration != vault.sessionGeneration) throw CancellationException("Provider session revoked")
     }
@@ -1862,7 +1895,10 @@ class ProviderWorkspaceState(
         run { if (usesMdbx) mdbx.withTransfer(action) else action() }
     }
     init {
-        mdbx.onTransferRevoked = { loginTransfer.revokeMdbx() }
+        mdbx.onSessionRevoked = {
+            loginTransfer.revokeMdbx()
+            if (searchVisible) clearSearch()
+        }
     }
 
     internal fun openLoginTransfer() {

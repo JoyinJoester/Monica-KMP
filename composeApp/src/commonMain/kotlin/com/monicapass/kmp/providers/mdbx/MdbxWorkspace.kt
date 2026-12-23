@@ -9,6 +9,9 @@ data class SavedMdbxConnection(val location: String, val name: String, val sourc
     val remoteSync: MdbxSyncBinding? = null) {
     override fun toString() = "SavedMdbxConnection(<redacted>)"
 }
+internal fun SavedMdbxConnection.displayNameIn(connections: List<SavedMdbxConnection>) =
+    if (connections.count { it.name == name } > 1) location else name
+
 interface MdbxRevision { val writeAllowed: Boolean get() = true; val frontierProof: String? get() = null; val vaultIdentity: String? get() = null }
 data class MdbxFolder(val id: String, val title: String, val parentId: String?, val deleted: Boolean, val writeAllowed: Boolean = true)
 @Serializable

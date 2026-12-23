@@ -867,8 +867,8 @@ private fun ConnectedVaultSearch(app: VaultAppState, onSource: (ProviderSearchSo
                     items(results, key = { it.identity }) { result ->
                         ProviderRow(
                             title = result.title,
-                            detail = listOf(result.sourceName.ifBlank { localName }, result.username, result.website).filter(String::isNotBlank).joinToString(" · "),
-                            icon = MonicaIcons.Navigation.passwords,
+                            detail = listOf(result.sourceName.ifBlank { localName }, result.searchMetadata(), result.username, result.website).filter(String::isNotBlank).joinToString(" · "),
+                            icon = result.mdbxType?.let(::mdbxTypeIcon) ?: MonicaIcons.Navigation.passwords,
                             onOpen = { state.openSearchResult(result, app::openLocalSearchResult, {}) },
                         )
                     }

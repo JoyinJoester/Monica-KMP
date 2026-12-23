@@ -1118,7 +1118,11 @@ internal fun MdbxInlineDetailPane(
                     }
                     if (!canEdit) {
                         NativeBadgePill(
-                            label = stringResource(Res.string.providers_read_only),
+                            label = stringResource(when {
+                                state.identityRecovery -> Res.string.mdbx_identity_read_only
+                                state.policyReadOnly || !detail.item.writeAllowed -> Res.string.mdbx_policy_read_only
+                                else -> Res.string.providers_read_only
+                            }),
                             containerColor = colors.tertiaryContainer,
                             contentColor = colors.onTertiaryContainer,
                         )
@@ -1131,7 +1135,7 @@ internal fun MdbxInlineDetailPane(
                     key(detail) { MdbxLoginDetail(state, detail, decoded) }
                     FilledTonalButton(
                         onClick = { state.reviewLinked(detail) },
-                        enabled = state.canWrite && !state.busy,
+                        enabled = canEdit && !state.busy,
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.testTag("mdbx-linked-open"),
                     ) {

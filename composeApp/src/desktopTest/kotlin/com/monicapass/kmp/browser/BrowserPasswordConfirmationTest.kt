@@ -1,6 +1,8 @@
 package com.monicapass.kmp.browser
 
 import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
+import com.monicapass.kmp.presentation.ProviderWorkspaceState
 import com.monicapass.kmp.domain.VaultCustomField
 import com.monicapass.kmp.domain.PasswordUrlRules
 import com.monicapass.kmp.domain.PasswordUrlRules.Mode
@@ -130,6 +132,58 @@ class BrowserPasswordConfirmationTest {
         attempt({ valid = false }, CredentialConfirmationPhase.CANCELLED); assertNull(delivered)
         valid = true; attempt({}, CredentialConfirmationPhase.SUCCESS)
         assertEquals("native-secret", delivered?.get("password")?.jsonPrimitive?.content)
+    } }
+
+    @Test fun switchingWorkspaceDuringCacheInspectionOrVerificationRevokesAllChoices() = runBlocking { fixture { vault, scope ->
+        val saved = provider("first.test")
+        vault.saveProviderConnections(ProviderConnections(bitwarden = listOf(saved)), vault.sessionGeneration, vault.getProviderConnections())
+        val workspace = ProviderWorkspaceState(vault, scope, UnavailableExchangeFileGateway)
+        workspace.hydrate()
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val backend = object : BitwardenVaultService by UnavailableBitwardenVaultService {
+            override suspend fun inspectCached(account: BitwardenVaultAccount, snapshot: BitwardenVaultSnapshot): BitwardenVaultView {
+                entered.complete(Unit)
+                withContext(NonCancellable) { release.await() }
+                return BitwardenVaultView(account, snapshot, emptyList(), emptyList())
+            }
+        }
+        try {
+            BrowserPasswordConfirmation(vault, scope, document, workspace.browserLoginValidity(), { fail() }, {}, bitwarden = backend).use { c ->
+                c.start()
+                withTimeout(5000) { entered.await() }
+                workspace.home()
+                release.complete(Unit)
+                assertTrue(await(c, CredentialConfirmationPhase.CANCELLED).candidates.isEmpty())
+            }
+            BrowserPasswordConfirmation(vault, scope, document, workspace.browserLoginValidity(), { fail() }, {}).use { c ->
+                c.start()
+                val row = await(c, CredentialConfirmationPhase.CHOOSE).candidates.single { it.sourceName != null }
+                c.select(row.id)
+                workspace.home()
+                c.refresh()
+                c.verify(password)
+                assertNull(await(c, CredentialConfirmationPhase.CANCELLED).account)
+            }
+        } finally { release.complete(Unit); workspace.lock() }
+    } }
+
+    @Test fun cacheFromAnotherAccountOrRevisionCannotSupplyCandidates() = runBlocking { fixture { vault, scope ->
+        val saved = provider("first.test")
+        val other = provider("second.test")
+        vault.saveProviderConnections(ProviderConnections(bitwarden = listOf(saved)), vault.sessionGeneration, vault.getProviderConnections())
+        val service = JvmBitwardenVaultService()
+        val view = service.inspectCached(saved.account, saved.snapshot)
+        for (changed in listOf(view.copy(account = other.account), view.copy(snapshot = other.snapshot),
+            view.copy(account = saved.account.copy(vaultKeyBase64 = "other-key")))) {
+            val backend = object : BitwardenVaultService by service {
+                override suspend fun inspectCached(account: BitwardenVaultAccount, snapshot: BitwardenVaultSnapshot) = changed
+            }
+            BrowserPasswordConfirmation(vault, scope, document, { true }, { fail() }, {}, bitwarden = backend).use { c ->
+                c.start()
+                assertEquals(listOf("account"), await(c, CredentialConfirmationPhase.CHOOSE).candidates.map { it.id })
+            }
+        }
     } }
 
     private class Storage : VaultStorage {
