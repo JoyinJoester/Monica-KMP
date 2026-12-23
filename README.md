@@ -6,6 +6,8 @@ Monica KMP 是 Monica 的 Kotlin Multiplatform 客户端，优先开发桌面工
 
 桌面端使用 [MDBX-3 原生引擎](mdbxNative/README.md)。打开并解锁 MDBX 库后，在更多菜单中配置 WebDAV、手动同步或解除同步绑定。解绑只停止当前本地库与该目标的同步，保留本地库、远端文件和账号。跨设备与升级验证范围见 [MDBX-3 验收记录](docs/verification/kmp-mdbx3-acceptance-20261217.md)。
 
+在桌面托盘选择“搜索已连接的保险库”可唤回主窗口。Windows 默认快捷键为 `Ctrl+Alt+K`，可在搜索窗内修改。可按来源筛选，输入关键词后用 ↑↓ 选择条目，Enter 打开，Esc 返回。锁定时先解锁，切出应用后搜索结果清空。全局填充保留独立的快捷键。
+
 ## 当前状态
 
 2026-11-25 修复 Windows 关闭到托盘后默认激活无法恢复主窗口：恢复同步 Compose 与原生窗口状态并保留最大化、模态确认与截图保护。55 项相关桌面回归、20 次生产托盘 listener 恢复和 8 次直接 EXE 最小化／恢复通过，Windows 分发包已更新；黑缩略图可能由截图保护产生，重复启动唤回与通用渲染卡死未在本次解决。见 [Windows 窗口恢复验证](docs/verification/windows-window-restore-20261125.md)。

@@ -41,6 +41,34 @@ class ProviderSearchStateTest {
         while (state.busy || state.searchBusy) delay(5)
     }
 
+    @Test fun quickSearchDropsOldRowsAndRevokesSelectionOnFocusLoss() = runBlocking {
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(), workerContext = Dispatchers.IO)
+        vault.create("synthetic-master")
+        vault.upsert(VaultEntry("id", "Example", "user", "secret"))
+        val state = ProviderWorkspaceState(vault, this, UnavailableExchangeFileGateway)
+        try {
+            state.hydrate()
+            state.searchConnectedVaults(quick = true); settle(state)
+            val previous = state.searchResults.single()
+            state.revokeQuickSearch()
+            assertFalse(state.quickSearchVisible)
+            assertTrue(state.searchResults.isEmpty())
+            state.searchConnectedVaults(quick = true); settle(state)
+            assertEquals(previous, state.searchResults.single())
+            state.openSearchResult(previous, { fail() }, { fail() })
+            assertTrue(state.quickSearchVisible)
+            state.openSearchResult(state.searchResults.single(), { fail() }, { fail() })
+            state.revokeQuickSearch()
+            settle(state)
+            assertFalse(state.searchVisible)
+            state.searchConnectedVaults(quick = true); settle(state)
+            var selected: String? = null
+            state.openSearchResult(state.searchResults.single(), { selected = it }, {}); settle(state)
+            assertEquals("id", selected)
+            assertFalse(state.quickSearchVisible)
+        } finally { state.lock(); vault.close() }
+    }
+
     @Test fun localSelectionRevalidatesEditsAndBackgroundRevokesResults() = runBlocking {
         val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(), workerContext = Dispatchers.IO)
         vault.create("synthetic-master")
@@ -125,11 +153,14 @@ class ProviderSearchStateTest {
         }
         val state = ProviderWorkspaceState(vault, this, UnavailableExchangeFileGateway, bitwarden = backend)
         try {
-            state.hydrate(); state.show(); state.searchConnectedVaults(); settle(state)
+            state.hydrate(); state.searchConnectedVaults(quick = true); settle(state)
+            assertFalse(state.visible)
             assertEquals(2, state.searchResults.map { it.identity }.toSet().size)
             assertEquals(2, state.searchSources.count { it.issue == ProviderSearchIssue.PROTECTED })
             val chosen = state.searchResults.single { it.sourceId == second.account.providerIdentity() }
             state.openSearchResult(chosen, { fail("Not local") }, {}); settle(state)
+            assertTrue(state.visible)
+            assertFalse(state.quickSearchVisible)
             assertEquals(second.account.vaultUrl, state.bitwardenView!!.account.vaultUrl)
             assertEquals("same-id", state.bitwardenDetailId)
             state.clearDetail()

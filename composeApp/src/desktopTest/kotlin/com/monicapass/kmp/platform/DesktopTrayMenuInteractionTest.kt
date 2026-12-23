@@ -47,13 +47,14 @@ class DesktopTrayMenuInteractionTest {
     @Test fun unsupportedSystemFillLeavesOnlyReachableLocalTrayActions() = runDesktopComposeUiTest(width = 208, height = 176) {
         val actions = mutableListOf<String>()
         setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
-            DesktopTrayMenu({ actions += "fill" }, { actions += "open" }, { actions += "lock" }, { actions += "exit" }, {}, fillSupported = false)
+            DesktopTrayMenu({ actions += "fill" }, { actions += "open" }, { actions += "lock" }, { actions += "exit" }, {}, fillSupported = false, onSearch = { actions += "search" })
         } } }
         onNodeWithTag("desktop_tray_fill").assertDoesNotExist()
         onNodeWithTag("desktop_tray_open").assertIsFocused().performKeyInput { pressKey(Key.Enter) }
+        onNodeWithTag("desktop_tray_search").assertIsDisplayed().performClick()
         onNodeWithTag("desktop_tray_lock").performClick()
         onNodeWithTag("desktop_tray_exit").performClick()
-        assertEquals(listOf("open", "lock", "exit"), actions)
+        assertEquals(listOf("open", "search", "lock", "exit"), actions)
     }
 
     @Test fun darkMenuSupportsArrowHomeEndTabEnterAndEscapeWithoutRunningOtherActions() = runDesktopComposeUiTest(width = 208, height = 176) {
@@ -125,7 +126,7 @@ class DesktopTrayMenuInteractionTest {
         val pixels = IntArray(bitmap.width * bitmap.height); bitmap.readPixels(pixels)
         val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
         image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)
-        val dir = File("C:/Users/joyins/Desktop/Monica-all/Monica-KMP/docs/design/20261124-compact-menus/compose").also { it.mkdirs() }
+        val dir = File("../docs/design/20261124-compact-menus/compose").also { it.mkdirs() }
         check(ImageIO.write(image, "png", File(dir, "tray-$name.png")))
     }
 

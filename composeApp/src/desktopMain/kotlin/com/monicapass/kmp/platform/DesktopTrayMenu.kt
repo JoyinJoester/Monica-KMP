@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,6 +42,7 @@ internal fun DesktopTrayMenu(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     fillSupported: Boolean = true,
+    onSearch: (() -> Unit)? = null,
 ) {
     val focus = remember { List(4) { FocusRequester() } }
     val focusManager = LocalFocusManager.current
@@ -64,6 +66,8 @@ internal fun DesktopTrayMenu(
                 onShowFill, Modifier.focusRequester(focus[0]).testTag("desktop_tray_fill"), emphasized = true)
             TrayMenuAction(stringResource(Res.string.global_fill_open_monica), Icons.AutoMirrored.Filled.OpenInNew,
                 onOpenMonica, Modifier.focusRequester(focus[1]).testTag("desktop_tray_open"))
+            if (onSearch != null) TrayMenuAction(stringResource(Res.string.providers_search_all), Icons.Default.Search,
+                onSearch, Modifier.testTag("desktop_tray_search"))
             TrayMenuAction(stringResource(Res.string.global_fill_lock), Icons.Default.Lock,
                 onLock, Modifier.focusRequester(focus[2]).testTag("desktop_tray_lock"))
             TrayMenuAction(stringResource(Res.string.global_fill_exit), Icons.AutoMirrored.Filled.ExitToApp,

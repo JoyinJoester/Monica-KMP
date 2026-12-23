@@ -123,10 +123,16 @@ class DesktopGlobalFillController(
     private val shortcutMutex = Mutex()
     private val shortcutStore = DesktopGlobalFillPreferences(File(dataDirectory, "global-fill-shortcut.txt"))
     private val hotkey = WindowsGlobalHotkey(::showFill)
+    private val searchHotkey = WindowsGlobalHotkey(::showQuickSearch)
+    private val searchStore = DesktopGlobalFillPreferences(File(dataDirectory, "quick-search-shortcut.txt"))
+    private var searchRequested by mutableStateOf(false)
+    private var searchShortcut by mutableStateOf<String?>(null)
+    private var searchShortcutBusy by mutableStateOf(false)
+    private var searchStatus by mutableStateOf(GlobalFillMessage.NONE)
     private val tray = DesktopFillTray(onShowFill = ::showFill, onOpenMonica = { onEdt { dismiss(); onOpenMain() } },
         onLock = { onEdt { dismiss(); onLock() } }, onExit = { onEdt { dismiss(); onExit() } },
         onInteractionStart = { captureTrayTarget() }, onShowMenu = if (com.sun.jna.Platform.isWindows()) null else ::showTrayMenu,
-        fillSupported = com.sun.jna.Platform.isWindows())
+        onSearch = ::showQuickSearch, fillSupported = com.sun.jna.Platform.isWindows())
     private var popup: JDialog? = null
     private var popupFocus: WindowAdapter? = null
     private var uiUnlocked by mutableStateOf(false)
@@ -157,6 +163,16 @@ class DesktopGlobalFillController(
                         registeredShortcut = result.shortcut?.canonicalLabel
                         shortcutLabel = registeredShortcut ?: GlobalFillShortcut.DEFAULT.canonicalLabel
                         status = shortcutStatus(result.status)
+                        refreshTrayLabels()
+                    }
+                }
+                // Register fill first so an existing custom binding always wins.
+                val search = withContext(Dispatchers.IO) { searchStore.read() } ?: checkNotNull(GlobalFillShortcut.parse("Ctrl+Alt+K"))
+                val registration = searchHotkey.update(search).await()
+                onEdt {
+                    if (!closed.get()) {
+                        searchShortcut = registration.shortcut?.canonicalLabel
+                        searchStatus = shortcutStatus(registration.status)
                         refreshTrayLabels()
                     }
                 }
@@ -258,7 +274,7 @@ class DesktopGlobalFillController(
                             // Keep the pre-menu descriptor and its original expiry. Recapturing
                             // here would target our own popup, and dismiss() would revoke it.
                             if (current()) { closePopup(); showPicker(target, anchor = anchor) }
-                        }, onOpenMonica = { action(onOpenMain) }, onLock = { action(onLock) },
+                        }, onSearch = { action(::showQuickSearch) }, onOpenMonica = { action(onOpenMain) }, onLock = { action(onLock) },
                             onExit = { action(onExit) }, onDismiss = { if (current()) dismiss() },
                             modifier = Modifier.background(popupColor), fillSupported = com.sun.jna.Platform.isWindows())
                     }
@@ -490,6 +506,68 @@ class DesktopGlobalFillController(
         }
     }
 
+    internal fun showQuickSearch() = onEdt {
+        if (closed.get()) return@onEdt
+        dismiss()
+        onOpenMain()
+        if (owner.ownedWindows.none { it is Dialog && it.isVisible }) searchRequested = true
+    }
+
+    internal fun revokeQuickSearch() {
+        searchRequested = false
+        stateProvider()?.providers?.revokeQuickSearch()
+    }
+
+    @Composable
+    internal fun QuickSearchHost(app: VaultAppState) {
+        val providers = app.providers
+        val depth = com.monicapass.kmp.ui.LocalModalDepth.current
+        LaunchedEffect(searchRequested, app.isBusy) {
+            if (!searchRequested || app.isBusy) return@LaunchedEffect
+            // Restored editors and modal owners register during the first frame.
+            withFrameNanos { }
+            if (!searchRequested) return@LaunchedEffect
+            searchRequested = false
+            if ((depth?.intValue ?: 0) == 0 && app.canReceiveDesktopDrop && !app.isQuickSetupVisible &&
+                !app.desktopWorkspace.hasUnsavedChanges && !app.desktopWorkspace.leaveConfirmationVisible &&
+                !app.desktopCloseBlocked && !app.desktopSecurityTool.isOpenFor(app.isUnlocked, app.desktopSessionVersion) &&
+                !providers.searchVisible && !providers.mdbx.busy && !providers.cloud.busy &&
+                owner.ownedWindows.none { it is Dialog && it.isVisible }) {
+                providers.searchConnectedVaults(quick = true)
+            }
+        }
+        if (providers.quickSearchVisible) DesktopQuickSearchDialog(
+            results = providers.searchResults, sources = providers.searchSources, busy = providers.searchBusy,
+            failed = !providers.searchBusy && !providers.searchComplete,
+            shortcut = searchShortcut, shortcutBusy = searchShortcutBusy, shortcutMessage = searchStatus,
+            onShortcut = if (com.sun.jna.Platform.isWindows()) ::changeSearchShortcut else null,
+            onOpen = { providers.openSearchResult(it, app::openLocalSearchResult, {}) },
+            onDismiss = providers::clearSearch,
+        )
+    }
+
+    private fun changeSearchShortcut(text: String) {
+        val shortcut = GlobalFillShortcut.parse(text) ?: run { searchStatus = GlobalFillMessage.SHORTCUT_INVALID; return }
+        if (closed.get() || searchShortcutBusy) return
+        searchShortcutBusy = true
+        scope.launch {
+            try {
+                shortcutMutex.withLock {
+                    val result = searchHotkey.update(shortcut).await()
+                    val saved = result.status == GlobalHotkeyUpdateStatus.SUCCESS && withContext(Dispatchers.IO) { searchStore.write(shortcut) }
+                    onEdt {
+                        if (!closed.get()) {
+                            searchShortcut = result.shortcut?.canonicalLabel
+                            searchStatus = if (result.status == GlobalHotkeyUpdateStatus.SUCCESS && !saved)
+                                GlobalFillMessage.SHORTCUT_SAVE_FAILED else shortcutStatus(result.status)
+                            refreshTrayLabels()
+                        }
+                    }
+                }
+            } finally { onEdt { searchShortcutBusy = false } }
+        }
+    }
+
     private fun changeShortcut(text: String) {
         val shortcut = GlobalFillShortcut.parse(text) ?: run { status = GlobalFillMessage.SHORTCUT_INVALID; return }
         if (closed.get() || shortcutBusy) return
@@ -516,6 +594,7 @@ class DesktopGlobalFillController(
         scope.launch {
             val labels = runCatching { DesktopFillTrayLabels(tooltip = "Monica · $shortcutLabel",
                 showFill = getString(Res.string.global_fill_title), openMonica = getString(Res.string.global_fill_open_monica),
+                search = getString(Res.string.providers_search_all) + searchShortcut?.let { "  ($it)" }.orEmpty(),
                 lock = getString(Res.string.global_fill_lock), exit = getString(Res.string.global_fill_exit)) }.getOrDefault(DesktopFillTrayLabels())
             onEdt { if (!closed.get()) tray.updateLabels(labels) }
         }
@@ -539,7 +618,7 @@ class DesktopGlobalFillController(
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         activation.incrementAndGet(); session.update(false, Long.MIN_VALUE)
-        engine.cancel(); hotkey.close(); tray.close(); scope.cancel()
+        engine.cancel(); hotkey.close(); searchHotkey.close(); tray.close(); scope.cancel()
         onEdt { closePopup() }
         Thread({ engine.close() }, "Monica-global-fill-cleanup").apply { isDaemon = true; start() }
     }

@@ -104,6 +104,7 @@ fun App(
     mdbxGateway: com.monicapass.kmp.providers.mdbx.MdbxWorkspaceGateway = com.monicapass.kmp.providers.mdbx.UnavailableMdbxWorkspaceGateway,
     cloudGateway: com.monicapass.kmp.providers.cloud.CloudGateway = com.monicapass.kmp.providers.cloud.UnavailableCloudGateway,
     desktopRequestHost: @Composable () -> Unit = {},
+    desktopSearchHost: @Composable (VaultAppState) -> Unit = {},
     folderBackupGateway: com.monicapass.kmp.providers.backup.FolderBackupGateway = com.monicapass.kmp.providers.backup.NoFolderBackupGateway,
 ) {
     val scope = rememberCoroutineScope()
@@ -217,6 +218,7 @@ fun App(
                 com.monicapass.kmp.ui.desktop.RegisterDesktopCommand(com.monicapass.kmp.ui.desktop.DesktopCommand.LOCK, state.isUnlocked) { state.lock() }
                 com.monicapass.kmp.ui.desktop.DesktopShortcutHelpHost(enabled = state.isUnlocked && appResumed && !privacyShieldVisible) {
                 com.monicapass.kmp.ui.ModalWorkspace { backdrop ->
+                if (desktopWorkspaceEnabled && state.isUnlocked && appResumed && !privacyShieldVisible) desktopSearchHost(state)
                 Surface(modifier = Modifier.fillMaxSize().then(backdrop)) {
                     when {
                         privacyShieldVisible && state.isUnlocked -> Box(Modifier.fillMaxSize())

@@ -18,6 +18,7 @@ data class DesktopFillTrayLabels(
     val openMonica: String = "Open Monica",
     val lock: String = "Lock",
     val exit: String = "Exit",
+    val search: String = "Search connected vaults",
 )
 
 /** AWT tray callbacks carry no accounts or values; all authentication/target checks belong to the caller. */
@@ -32,18 +33,20 @@ class DesktopFillTray internal constructor(
     onShowMenu: ((Point) -> Unit)? = null,
     private val menuAnchor: (Point) -> Point = ::desktopTrayClickPosition,
     private val fillSupported: Boolean = true,
+    onSearch: (() -> Unit)? = null,
 ) : AutoCloseable {
     constructor(labels: DesktopFillTrayLabels = DesktopFillTrayLabels(), onShowFill: () -> Unit,
                 onOpenMonica: () -> Unit, onLock: () -> Unit, onExit: () -> Unit,
-                onInteractionStart: () -> Unit = {}, onShowMenu: ((Point) -> Unit)? = null, fillSupported: Boolean = true) :
-        this(labels, onShowFill, onOpenMonica, onLock, onExit, onInteractionStart, AwtDesktopFillTrayBackend, onShowMenu, fillSupported = fillSupported)
+                onInteractionStart: () -> Unit = {}, onShowMenu: ((Point) -> Unit)? = null, fillSupported: Boolean = true,
+                onSearch: (() -> Unit)? = null) :
+        this(labels, onShowFill, onOpenMonica, onLock, onExit, onInteractionStart, AwtDesktopFillTrayBackend, onShowMenu, fillSupported = fillSupported, onSearch = onSearch)
 
-    private enum class Action { SHOW_FILL, OPEN, LOCK, EXIT }
+    private enum class Action { SHOW_FILL, OPEN, SEARCH, LOCK, EXIT }
     private data class Callbacks(val showFill: () -> Unit, val open: () -> Unit, val lock: () -> Unit,
-                                 val exit: () -> Unit, val interactionStart: () -> Unit, val showMenu: ((Point) -> Unit)?)
+                                 val exit: () -> Unit, val interactionStart: () -> Unit, val showMenu: ((Point) -> Unit)?, val search: (() -> Unit)?)
     private val closed = AtomicBoolean(false)
     private val started = AtomicBoolean(false)
-    @Volatile private var callbacks: Callbacks? = Callbacks(onShowFill, onOpenMonica, onLock, onExit, onInteractionStart, onShowMenu)
+    @Volatile private var callbacks: Callbacks? = Callbacks(onShowFill, onOpenMonica, onLock, onExit, onInteractionStart, onShowMenu, onSearch)
     private val customMenu = onShowMenu != null
     @Volatile private var labels = labels
     private var icon: TrayIcon? = null
@@ -56,7 +59,8 @@ class DesktopFillTray internal constructor(
         if (!backend.isSupported()) return@onEdt false
         runCatching {
             val popup = if (customMenu) null else PopupMenu().apply {
-                listOf(Action.SHOW_FILL, Action.OPEN, Action.LOCK, Action.EXIT).forEach { action ->
+                Action.entries.forEach { action ->
+                    if (action == Action.SEARCH && callbacks?.search == null) return@forEach
                     if (action == Action.SHOW_FILL && !fillSupported) return@forEach
                     if (action == Action.LOCK) addSeparator()
                     val item = MenuItem(labelFor(action))
@@ -127,6 +131,7 @@ class DesktopFillTray internal constructor(
             when (action) {
                 Action.SHOW_FILL -> if (fillSupported) current.showFill() else current.open()
                 Action.OPEN -> current.open()
+                Action.SEARCH -> current.search?.invoke()
                 Action.LOCK -> current.lock()
                 Action.EXIT -> current.exit()
             }
@@ -135,6 +140,7 @@ class DesktopFillTray internal constructor(
     private fun labelFor(action: Action) = when (action) {
         Action.SHOW_FILL -> labels.showFill
         Action.OPEN -> labels.openMonica
+        Action.SEARCH -> labels.search
         Action.LOCK -> labels.lock
         Action.EXIT -> labels.exit
     }

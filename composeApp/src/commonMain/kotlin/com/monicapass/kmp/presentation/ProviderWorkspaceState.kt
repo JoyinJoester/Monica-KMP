@@ -536,6 +536,8 @@ class ProviderWorkspaceState(
         private set
     var searchVisible by mutableStateOf(false)
         private set
+    internal var quickSearchVisible by mutableStateOf(false)
+        private set
     var searchComplete by mutableStateOf(false)
         private set
     private var searchMdbxSource: NativeLoginSource? = null
@@ -544,6 +546,7 @@ class ProviderWorkspaceState(
 
     fun clearSearch() {
         searchMdbxSource = null; searchRevision++; searchJob?.cancel(); searchJob = null
+        quickSearchVisible = false
         searchVisible = false; searchComplete = false
         searchBusy = false; searchResults = emptyList(); searchSources = emptyList()
     }
@@ -939,11 +942,12 @@ class ProviderWorkspaceState(
         }
     }
 
-    fun searchConnectedVaults() {
+    fun searchConnectedVaults(quick: Boolean = false) {
         if (!foreground || !unlocked || !vault.isUnlocked || busy) return
         clearSearch()
         stopBitwardenPageRefresh()
         cancelProtectedOperation()
+        quickSearchVisible = quick
         searchVisible = true
         val attempt = searchRevision
         val token = session
@@ -1003,7 +1007,7 @@ class ProviderWorkspaceState(
                 for (connection in saved.bitwarden) {
                     valid()
                     val id = connection.account.providerIdentity()
-                    val name = "${connection.account.email} 路 ${connection.account.vaultUrl}"
+                    val name = "${connection.account.email} · ${connection.account.vaultUrl}"
                     if (!searchableBitwardenAccount(connection) || "bitwarden:$id" in saved.pendingWrites) {
                         issues += ProviderSearchSource(ProviderSearchKind.BITWARDEN, id, name, ProviderSearchIssue.REAUTHENTICATE)
                         continue
@@ -1034,8 +1038,27 @@ class ProviderWorkspaceState(
         }
     }
 
+    private var searchFocusVersion = 0L
+    internal fun revokeQuickSearch() {
+        searchFocusVersion++
+        if (quickSearchVisible) clearSearch()
+    }
+
     fun openSearchResult(result: ProviderSearchResult, onLocal: (String) -> Unit, onOpened: () -> Unit) {
-        if (result !in searchResults || searchBusy || busy) return
+        if (searchResults.none { it === result } || searchBusy || busy) return
+        val quick = quickSearchVisible
+        val focus = searchFocusVersion
+        fun stillFocused() = !quick || searchFocusVersion == focus
+        fun finish() {
+            if (quick) {
+                if (cloud.visible) cloud.hide()
+                if (result.kind != ProviderSearchKind.MDBX && mdbx.visible) mdbx.hide()
+                settingsConnections = null
+                visible = result.kind != ProviderSearchKind.LOCAL
+            }
+            clearSearch()
+            onOpened()
+        }
         val mdbSource = searchMdbxSource
         val reviewedSearch = searchRevision
         val target = if (result.kind == ProviderSearchKind.KEEPASS) retained(result.sourceId) else null
@@ -1046,7 +1069,10 @@ class ProviderWorkspaceState(
                         ?: throw KeePassProviderException(KeePassFailureCode.CONFLICT)
                     if (localSearchRevision(entry) != result.revision) throw KeePassProviderException(KeePassFailureCode.CONFLICT)
                     check(token)
-                    clearSearch(); settingsConnections = null; visible = false; onLocal(entry.id); onOpened()
+                    if (!stillFocused()) return@run
+                    settingsConnections = null; visible = false
+                    onLocal(entry.id)
+                    finish()
                 }
                 ProviderSearchKind.BITWARDEN -> {
                     val current = vault.getProviderConnections()
@@ -1061,14 +1087,15 @@ class ProviderWorkspaceState(
                     check(view.ciphers.any { it.id == result.entryId && searchableBitwardenCipher(it) })
                     check(view.account.providerIdentity() == result.sourceId && view.snapshot == saved.snapshot &&
                         view.account.vaultKeyBase64 == saved.account.vaultKeyBase64)
+                    if (!stillFocused()) return@run
                     activateAccount(view, result.entryId)
-                    clearSearch(); onOpened()
+                    finish()
                 }
                 ProviderSearchKind.MDBX -> {
                     val source = mdbSource
                     check(source != null && source.id == result.sourceId && source.current() && reviewedSearch.toString() == result.revision)
-                    mdbx.openLoginDetail(result.entryId, current = source.current)
-                    check(token); clearSearch(); onOpened()
+                    mdbx.openLoginDetail(result.entryId) { stillFocused() && source.current() }
+                    check(token); finish()
                 }
                 ProviderSearchKind.KEEPASS -> {
                     if (target != null) validateLocal(target)
@@ -1077,11 +1104,12 @@ class ProviderWorkspaceState(
                     check((target != null || activeSourceKey == result.sourceId) && ws.revision == result.revision)
                     val detail = native.checkedEntry(result.entryId, result.revision); check(token)
                     check(!detail.entry.recycled && detail.entry.id == result.entryId && detail.sourceRevision == result.revision)
+                    if (!stillFocused()) return@run
                     if (target != null) {
                         check(retained(result.sourceId) === target)
                         activateLocal(target)
                     } else check(keepass === native && keepassWorkspace === ws)
-                    keepassDetail = detail; page = ProviderPage.KEEPASS; clearSearch(); onOpened()
+                    keepassDetail = detail; page = ProviderPage.KEEPASS; finish()
                 }
             }
         }

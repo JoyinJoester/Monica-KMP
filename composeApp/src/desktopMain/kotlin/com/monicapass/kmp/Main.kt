@@ -206,7 +206,10 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
         DisposableEffect(window) {
             val observer = DesktopAppFocusObserver(window) { focused ->
                 privacyShieldVisible = !focused
-                if (!focused) fillController.rememberExternalTarget()
+                if (!focused) {
+                    fillController.revokeQuickSearch()
+                    fillController.rememberExternalTarget()
+                }
             }
             observer.attach()
             onDispose { observer.close() }
@@ -264,6 +267,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
             sendReceiverFactory = remember(fileGateway) {
                 com.monicapass.kmp.send.receiver.DesktopSendReceiverFactory(fileGateway, File(defaultAppDirectory(), "send-receiver-staging"))
             },
+            desktopSearchHost = { fillController.QuickSearchHost(it) },
             desktopRequestHost = { com.monicapass.kmp.ui.settings.AgentRequestHost(loginBridge) },
             privacyShieldVisible = privacyShieldVisible,
             appResumed = !privacyShieldVisible && !windowState.isMinimized,

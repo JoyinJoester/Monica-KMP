@@ -239,8 +239,10 @@ class DesktopShortcutInteractionTest {
                 onNode(hasText("Search settings…") and hasSetTextAction()).assertIsFocused()
                 runOnIdle { state.openSettingsPage("SECURITY_ANALYSIS") }
                 waitUntil(timeoutMillis = 10_000) { state.settingsDetailVisible }
-                runOnIdle { assertFalse(router.isAvailable(DesktopCommand.SEARCH)) }
+                // Security analysis owns Ctrl+F while the settings overview is behind it.
+                runOnIdle { assertTrue(router.isAvailable(DesktopCommand.SEARCH)) }
                 key(Key.F)
+                onNodeWithTag("security_search").assertIsFocused()
                 val slots = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
                 key(slots[state.visibleDestinations.indexOf(VaultDestination.PASSWORDS)])
                 assertEquals(VaultDestination.PASSWORDS, state.currentDestination)

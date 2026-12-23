@@ -27,10 +27,16 @@
 
 本机 HTTP 服务分别返回未来、超过一小时、过期和无效的日期。客户端按服务端时间计算等待间隔，最长一小时。四次操作对应三次 GET、一次 PUT。双 Windows 原生会话使用内存 WebDAV，真实服务待验收。
 
-### 2. 快速搜索与窗口唤回（独立，可与 1、3 并行）
+### 2. 快速搜索与窗口唤回（已完成 Windows 本地验收）
 
 - 在 Main.kt 和 DesktopGlobalFillController.kt 中沿用 WindowsGlobalHotkey.kt 的注册机制，在 Windows 的 DesktopFillTray.kt 原生菜单及 Unix 的 DesktopTrayMenu.kt Compose 菜单中增加快速搜索动作，复用 ProviderWorkspaceState.searchConnectedVaults 和 openSearchResult。托盘和可配置快捷键共用唤回逻辑，保留现有填充快捷键。锁定只进入解锁页，解锁后重新发起查询。模态编辑与未保存内容优先，失焦和锁定撤销结果。
 - 运行 `.\gradlew.bat :composeApp:desktopTest --tests '*DesktopFillTrayTest' --tests '*DesktopTrayMenuInteractionTest' --tests '*DesktopMainWindowRestorerTest' --tests '*WindowsGlobalHotkeyTest' --tests '*ProviderSearchStateTest' --tests '*DesktopShortcutInteractionTest'`。补测同名跨库条目、陈旧结果、快捷键冲突、键盘返回。Windows 隔离实例实测最小化和托盘唤回，选中后定位原库且无自动输入。回退时注销新增热键，沿用原托盘和页面搜索。
+
+#### Windows 验收记录（2026-12-23）
+
+运行上面的测试，并加入 `DesktopQuickSearchTest`、`DesktopGlobalFill*Test` 和 `ProviderWorkspaceStateTest`。10 个测试类共 60 项通过，零跳过。真实 Windows SystemTray 中触发隔离实例的搜索菜单监听器，从隐藏且最小化的窗口恢复。浅色宽窗中，解锁前无搜索框，解锁后重新查询，Enter 定位合成条目，未保存草稿阻止再次打开。深色窄窗 150% 字号验证快捷键编辑、返回搜索框、同名来源选择及 Esc 关闭。状态测试覆盖同值旧结果、失焦撤销与同 ID 跨账号选择。
+
+Windows 原生注册探针用 Ctrl+Alt+Shift+F23/F24 验证并存、冲突保留原键、替换、禁用及释放，共 9 项通过。未注入输入，未实按默认快捷键。Unix 菜单在 Windows Compose 测试中验证，宿主实测留到第 6 阶段。
 
 ### 3. 文件识别、升级与只读检查（独立，可与 1、2 并行）
 

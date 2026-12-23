@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 
-private val LocalModalDepth = staticCompositionLocalOf<MutableIntState?> { null }
+internal val LocalModalDepth = staticCompositionLocalOf<MutableIntState?> { null }
 
 @Composable
 internal fun ModalWorkspace(content: @Composable (Modifier) -> Unit) {

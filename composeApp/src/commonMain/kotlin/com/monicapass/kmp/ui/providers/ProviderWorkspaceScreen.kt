@@ -685,7 +685,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
         }
     }
     VaultMaintenanceDialogs(state)
-    if (state.searchVisible) ConnectedVaultSearch(app, onSource = { source ->
+    if (state.searchVisible && !state.quickSearchVisible) ConnectedVaultSearch(app, onSource = { source ->
         state.clearSearch()
         when (source.kind) {
             ProviderSearchKind.KEEPASS -> connectionDialog = state.savedKeePassDialog(source.sourceId)

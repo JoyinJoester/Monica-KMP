@@ -17,7 +17,7 @@ class DesktopFillTrayTest {
         val backend = Backend(true)
         val actions = mutableListOf<String>()
         val tray = DesktopFillTray(DesktopFillTrayLabels(), { actions += "fill" }, { actions += "open" },
-            {}, {}, {}, backend)
+            {}, {}, {}, backend, onSearch = { actions += "search" })
         try {
             assertTrue(tray.start())
             val icon = assertNotNull(backend.icon)
@@ -29,7 +29,11 @@ class DesktopFillTrayTest {
                 val fill = icon.popupMenu.getItem(0)
                 fill.actionListeners.forEach { it.actionPerformed(ActionEvent(fill, ActionEvent.ACTION_PERFORMED, "explicit-fill")) }
             }
-            assertEquals(listOf("open", "fill"), actions)
+            EventQueue.invokeAndWait {
+                val search = icon.popupMenu.getItem(2)
+                search.actionListeners.forEach { it.actionPerformed(ActionEvent(search, ActionEvent.ACTION_PERFORMED, "search")) }
+            }
+            assertEquals(listOf("open", "fill", "search"), actions)
         } finally { tray.close() }
     }
 
