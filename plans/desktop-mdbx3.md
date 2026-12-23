@@ -1,0 +1,55 @@
+# Monica KMP 桌面主线与 MDBX-3
+
+从 2026-12-23 起，KMP 优先交付 Windows 桌面工作流，Linux 和 macOS 按宿主分别验收。移动产品由原生工程推进。现有 KMP Android 继续作为共享代码的兼容目标。桌面端首先解决用户怎样找到条目、判断当前库、控制同步和恢复数据。
+
+## 已有能力与边界
+
+基线为 [022e42b](https://github.com/JoyinJoester/Monica-KMP/commit/022e42bcf8640fd48df67b785a45bb6d5a233eee)。托盘、窗口恢复、页面搜索、跨库搜索、浏览器桥接和 Windows 全局填充均已有入口。全局填充会涉及向外部程序输入，独立快速搜索只负责定位并打开条目。社区版的 [桌面集成和 MDBX 健康页](https://github.com/Monica-Pass/Monica-by-Avalonia) 可作工作流参考。
+
+[原生模块](../mdbxNative/README.md)固定 MDBX-3、schema 17。文件代际、对象 schema、API 能力和同步协议分别判断。同步代码中的 Mdbx2 名称沿用既有协议，切勿据此切换文件格式或改写远端目录。[12 月 17 日实测](../docs/verification/kmp-mdbx3-acceptance-20261217.md)覆盖双 Windows 原生会话、模拟 WebDAV、Sky/Multi 收敛、历史与附件和指定迁移夹具。真实云、Power 授权设备正向写入、旧客户端互操作和其他宿主需要各自的证据。[11 月 29 日的设计](../docs/verification/kmp-mdbx-future-sync-boundary-20261129.md)讨论未来 v4。
+
+## 执行与验收
+
+以下各步均从仓库根目录运行，Windows 使用 JDK 25 和 `.\gradlew.bat`，Unix 使用 `./gradlew`。按仓库约定在 main 单独提交通过验证的改动，核对远端提交。共用代码另跑 `.\gradlew.bat :composeApp:compileAndroidMain`。界面改动补齐 composeResources 的全部语言，运行 `python scripts/check-desktop-modal-boundary.py`，并检查浅色宽窗、深色窄窗 150% 字号及锁定。仅用隔离的合成数据，测试日志与截图留在本地。每步回退时保留其他步骤的代码，保留用户库、同步检查点、原始备份和操作回执。涉及持久格式时须先验证旧版本能否读取，无法读取则停写并从独立副本恢复。
+
+### 1. 管理 WebDAV 绑定与限流（已完成 Windows 本地验收）
+
+- 入口为 MdbxRemoteSyncPanel.kt、MdbxWorkspaceState.kt 和 JvmWebDavClient.kt。已绑定库允许在账号丢失后解绑。展示实际生效目标并请求确认，保存和解绑时核对打开弹窗时的连接、会话和持久化配置，成功后取消排队请求。原账号丢失时须手动选择替代账号。识别数字和 HTTP 日期两种 Retry-After，限流期间避免重复写入。
+- 运行 `.\gradlew.bat :composeApp:desktopTest --tests '*MdbxWorkspaceStateTest' --tests '*MdbxDesktopLayoutInteractionTest' --tests '*WebDavClientTest' --tests '*MdbxWebDavTransportTest' --tests '*NativeMdbxRemoteSyncTest'`。取消、锁定、过期确认、失去账号、解绑重开及重新绑定均须有断言，服务端收到的请求数符合预期。回退后空绑定仍按本地库打开。
+
+#### Windows 验收记录（2026-12-23）
+
+在 Windows x64 上使用隔离的合成库。桌面 36 个测试类共 166 项、原生 JVM 15 个测试类共 51 项全部通过，零跳过。复跑沿用同一轮原生结果，重复测试只计一次。桌面 JAR、KMP Android 共享代码编译、桌面弹窗边界和 20 套语言资源检查通过。
+
+复跑命令为 `.\gradlew.bat :composeApp:desktopJar :composeApp:compileAndroidMain :mdbxNative:test :composeApp:desktopTest --tests '*Mdbx*Test' --tests '*WebDavClientTest' --tests '*ProviderConnectionPersistenceTest' --tests '*WorkspaceStatusInteractionTest'`。
+
+浅色宽窗中，原账号缺失且仅剩另一个账号时，保存按钮保持禁用，手动选择账号并改写草稿后，解绑确认仍显示原路径。深色窄窗使用 150% 字号，账号列表为空时仍能取消和确认解绑。确认后同步操作消失，本地库可继续编辑。锁定再重开同一库后，旧弹窗的保存和解绑请求均被拒绝。
+
+本机 HTTP 服务分别返回未来、超过一小时、过期和无效的日期。客户端按服务端时间计算等待间隔，最长一小时。四次操作对应三次 GET、一次 PUT。双 Windows 原生会话使用内存 WebDAV，真实服务待验收。
+
+### 2. 快速搜索与窗口唤回（独立，可与 1、3 并行）
+
+- 在 Main.kt 和 DesktopGlobalFillController.kt 中沿用 WindowsGlobalHotkey.kt 的注册机制，在 Windows 的 DesktopFillTray.kt 原生菜单及 Unix 的 DesktopTrayMenu.kt Compose 菜单中增加快速搜索动作，复用 ProviderWorkspaceState.searchConnectedVaults 和 openSearchResult。托盘和可配置快捷键共用唤回逻辑，保留现有填充快捷键。锁定只进入解锁页，解锁后重新发起查询。模态编辑与未保存内容优先，失焦和锁定撤销结果。
+- 运行 `.\gradlew.bat :composeApp:desktopTest --tests '*DesktopFillTrayTest' --tests '*DesktopTrayMenuInteractionTest' --tests '*DesktopMainWindowRestorerTest' --tests '*WindowsGlobalHotkeyTest' --tests '*ProviderSearchStateTest' --tests '*DesktopShortcutInteractionTest'`。补测同名跨库条目、陈旧结果、快捷键冲突、键盘返回。Windows 隔离实例实测最小化和托盘唤回，选中后定位原库且无自动输入。回退时注销新增热键，沿用原托盘和页面搜索。
+
+### 3. 文件识别、升级与只读检查（独立，可与 1、2 并行）
+
+- 先在 mdbxNative 的 NativeMdbxSession、MdbxNativeRuntime 与 DesktopMdbxWorkspaceGateway.kt 核对可披露的格式和能力。补齐工作区打开前后的升级提示、恢复副本位置和只读原因。区分已密封的 MDBX-2 schema 16/17、旧版未密封、MDBX-1、下载副本和未知高版本。沿用已认证升级路径，旧版迁移先在独立副本完成。未知关键扩展沿用拒绝打开策略。已打开的受支持库内，未知对象仅显示安全摘要，原生权限不足时禁用写入。
+- 运行 `.\gradlew.bat :mdbxNative:test :composeApp:desktopTest --tests '*MdbxWorkspaceInteractionTest' --tests '*MdbxDurableWorkspaceStateTest' --tests '*MdbxCompletePackageTest'`。逐夹具核对错误口令、源文件、备份独立重开、快照附件、未知字段与撤销。回退保留升级前原件，禁止对已升级库执行原地降级。
+
+### 4. 同步冲突与恢复（依赖 1、3）
+
+- 从 NativeMdbxRemoteSync.kt、Mdbx2RemoteSyncCoordinator.kt 和 MdbxSyncState.kt 的计数与检查点追溯受阻原因。工作区区分本地已保存、远端待确认、冲突和缺块，允许核对来源后重试读取。先确认远端版本与本地回执，再决定能否继续。独立测试命名空间验证受支持 WebDAV 服务，记录服务版本和条件创建语义。
+- 运行 `.\gradlew.bat :composeApp:desktopTest --tests '*Mdbx2RemoteSyncCoordinatorTest' --tests '*NativeMdbxRemoteSyncTest' --tests '*MdbxWebDavTransportTest' --tests '*MdbxSnapshotInteractionTest'`。两端离线分叉、同名目标、丢失上传响应、缺块、服务重启与重新授权后均能复核；未知结果不得重放业务写入。回退暂停自动同步，保留检查点与原始密文。
+
+### 5. 桌面跨入口一致性（依赖 2、3）
+
+- 从 Main.kt 的 DesktopBrowserCredentials 追踪 BrowserNativeChannel 和 BrowserPasswordConfirmation，核对 ProviderWorkspaceState.loginSources 与 Bitwarden 独立缓存审核路径。统一快速搜索、主窗口和浏览器对可见来源、只读状态与旧会话撤销的判断。使用合成站点和隔离浏览器配置验证逐次确认、切库和取消。浏览器仅验收获授权的受支持类型。在工作区逐类检查登录、令牌、笔记、钱包、Steam、Passkey 的读取、编辑或明确只读原因，记录未支持项。
+- 运行 `.\gradlew.bat :composeApp:desktopTest --tests '*Browser*Test' --tests '*ProviderSearchStateTest' --tests '*Mdbx*Test'`。验收以错误来源零打开、锁定后无迟到结果、未知字段往返一致为准。回退撤下新增入口，保留原有确认与权限检查。
+
+### 6. 宿主和互操作验收（依赖 4、5）
+
+- Windows x64、Linux 与 macOS 分别记录宿主、架构、原生库来源、测试数和已知限制。运行 `.\gradlew.bat :mdbxNative:test :composeApp:desktopTest :composeApp:createDistributable`，按宿主替换启动脚本。使用隔离数据目录实测分发包冷启动、托盘、退出、丢失系统密钥存储、完整导出与独立恢复。
+- 用受支持原生客户端交换合成库，分别记录 Sky、Multi、Power 正向授权与拒绝结果、旧端拒读、附件字节和未知字段。缺少设备、服务或宿主时保留待验收项。回退只取用经过相同格式兼容验证的构建，保留新旧库副本。
+
+并行时按文件归属串行合并共用入口及翻译。阶段拆分或跳过时，在本页记录依据、替代验证和依赖变化，完成后链接对应测试记录。

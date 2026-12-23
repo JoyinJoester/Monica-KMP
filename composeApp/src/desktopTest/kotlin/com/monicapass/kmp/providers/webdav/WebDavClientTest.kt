@@ -4,6 +4,9 @@ import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
 import java.net.URI
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -219,6 +222,31 @@ class WebDavClientTest {
             assertEquals(WebDavErrorKind.RATE_LIMITED, limited.kind)
             assertEquals(12_000L, limited.retryAfterMillis)
             assertEquals(2, dav.requests.size)
+        }
+    }
+
+    @Test fun httpDateRetryAfterIsBoundedForReadsAndUncertainWrites() = runBlocking {
+        LoopbackDav().use { dav ->
+            val now = ZonedDateTime.now(ZoneOffset.UTC)
+            fun date(seconds: Long) = now.plusSeconds(seconds).format(DateTimeFormatter.RFC_1123_DATE_TIME)
+            val client = dav.client()
+            try {
+                fun throttle(value: String) {
+                    dav.responder = { DavReply(503, headers = mapOf("Retry-After" to value)) }
+                }
+                val path = WebDavPath("limited.mdbx")
+                throttle(date(120))
+                val limited = assertFailsWith<WebDavException> { client.read(path) }
+                assertTrue(requireNotNull(limited.retryAfterMillis) in 110_000L..120_000L)
+                throttle(date(7200))
+                val write = assertIs<WebDavWriteResult.Uncertain>(client.create(path, byteArrayOf(1)))
+                assertEquals(3_600_000L, write.retryAfterMillis)
+                throttle(date(-30))
+                assertEquals(0L, assertFailsWith<WebDavException> { client.read(path) }.retryAfterMillis)
+                throttle("invalid")
+                assertEquals(null, assertFailsWith<WebDavException> { client.read(path) }.retryAfterMillis)
+                assertEquals(listOf("GET", "PUT", "GET", "GET"), dav.requests.map { it.method })
+            } finally { client.close() }
         }
     }
 

@@ -5,4 +5,6 @@
     <string name="mdbx_remote_copy_hint">Pobierz zaszyfrowaną bazę do nowego pliku lokalnego i odblokuj ją, aby otrzymać zmiany. Istniejące pliki zostaną zachowane.</string>
     <string name="mdbx_remote_auto">Synchronizuj automatycznie, gdy sejf jest otwarty i odblokowany</string>
     <string name="mdbx_remote_report">Wysłane %1$d · Odebrane %2$d · Bloki %3$d · Konflikty %4$d · Zablokowane strumienie %5$d</string>
+    <string name="mdbx_remote_disconnect">Odłącz synchronizację</string>
+    <string name="mdbx_remote_disconnect_hint">Zatrzymać synchronizację tego sejfu z WebDAV? Lokalny sejf, pliki zdalne i konto WebDAV zostaną zachowane.</string>
 </resources>

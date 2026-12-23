@@ -5,4 +5,6 @@
     <string name="mdbx_remote_copy_hint">暗号化されたベースを新しいローカルファイルに保存し、ロック解除後に変更を受信します。既存のファイルは保持されます。</string>
     <string name="mdbx_remote_auto">開いてロック解除している間は自動同期</string>
     <string name="mdbx_remote_report">送信 %1$d · 受信 %2$d · 添付データ %3$d · 競合 %4$d · 停止中のストリーム %5$d</string>
+    <string name="mdbx_remote_disconnect">同期を解除</string>
+    <string name="mdbx_remote_disconnect_hint">この保管庫と WebDAV の同期を解除しますか？ローカルの保管庫、リモートのファイル、WebDAV アカウントは保持されます。</string>
 </resources>

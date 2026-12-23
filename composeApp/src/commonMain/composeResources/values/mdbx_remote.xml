@@ -5,4 +5,6 @@
     <string name="mdbx_remote_copy_hint">Download an encrypted base to a new local file, then unlock it to receive changes. Existing local files are preserved.</string>
     <string name="mdbx_remote_auto">Sync automatically while open and unlocked</string>
     <string name="mdbx_remote_report">Sent %1$d · Received %2$d · Blobs %3$d · Conflicts %4$d · Blocked streams %5$d</string>
+    <string name="mdbx_remote_disconnect">Disconnect sync</string>
+    <string name="mdbx_remote_disconnect_hint">Stop syncing this vault with WebDAV? The local vault, remote files and WebDAV account will be kept.</string>
 </resources>

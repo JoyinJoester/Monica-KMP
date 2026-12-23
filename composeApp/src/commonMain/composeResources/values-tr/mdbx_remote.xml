@@ -5,4 +5,6 @@
     <string name="mdbx_remote_copy_hint">Şifreli temel kopyayı yeni bir yerel dosyaya indirin ve değişiklikleri almak için kilidini açın. Mevcut dosyalar korunur.</string>
     <string name="mdbx_remote_auto">Kasa açık ve kilidi çözülmüşken otomatik eşitle</string>
     <string name="mdbx_remote_report">Gönderilen %1$d · Alınan %2$d · Blok %3$d · Çakışma %4$d · Engellenen akış %5$d</string>
+    <string name="mdbx_remote_disconnect">Eşitleme bağlantısını kes</string>
+    <string name="mdbx_remote_disconnect_hint">Bu kasanın WebDAV ile eşitlenmesi durdurulsun mu? Yerel kasa, uzak dosyalar ve WebDAV hesabı korunur.</string>
 </resources>

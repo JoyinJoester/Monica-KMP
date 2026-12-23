@@ -5,4 +5,6 @@
     <string name="mdbx_remote_copy_hint">Téléchargez la base chiffrée dans un nouveau fichier local, puis déverrouillez-la pour recevoir les modifications. Les fichiers existants sont conservés.</string>
     <string name="mdbx_remote_auto">Synchroniser automatiquement tant que le coffre est ouvert et déverrouillé</string>
     <string name="mdbx_remote_report">Envoyés %1$d · Reçus %2$d · Blocs %3$d · Conflits %4$d · Flux bloqués %5$d</string>
+    <string name="mdbx_remote_disconnect">Dissocier le coffre</string>
+    <string name="mdbx_remote_disconnect_hint">Arrêter la synchronisation de ce coffre avec WebDAV ? Le coffre local, les fichiers distants et le compte WebDAV seront conservés.</string>
 </resources>

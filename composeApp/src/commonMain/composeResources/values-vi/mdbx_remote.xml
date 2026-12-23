@@ -5,4 +5,6 @@
     <string name="mdbx_remote_copy_hint">Tải bản cơ sở được mã hóa vào tệp cục bộ mới, rồi mở khóa để nhận thay đổi. Các tệp hiện có được giữ nguyên.</string>
     <string name="mdbx_remote_auto">Tự động đồng bộ khi kho đang mở và đã mở khóa</string>
     <string name="mdbx_remote_report">Đã gửi %1$d · Đã nhận %2$d · Khối %3$d · Xung đột %4$d · Luồng bị chặn %5$d</string>
+    <string name="mdbx_remote_disconnect">Ngắt đồng bộ</string>
+    <string name="mdbx_remote_disconnect_hint">Dừng đồng bộ kho này với WebDAV? Kho cục bộ, các tệp từ xa và tài khoản WebDAV sẽ được giữ lại.</string>
 </resources>

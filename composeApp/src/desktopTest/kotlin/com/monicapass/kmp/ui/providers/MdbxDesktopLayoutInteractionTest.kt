@@ -17,7 +17,9 @@ import com.monicapass.kmp.exchange.DesktopExchangeFileGateway
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.presentation.VaultThemeMode
+import com.monicapass.kmp.providers.SavedWebDavConnection
 import com.monicapass.kmp.providers.mdbx.*
+import com.monicapass.kmp.providers.webdav.WebDavAccount
 import com.monicapass.kmp.ui.*
 import com.monicapass.kmp.ui.desktop.DesktopCommandHost
 import com.monicapass.kmp.ui.platform.LocalAppResumed
@@ -40,7 +42,13 @@ class MdbxDesktopLayoutInteractionTest {
         val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
         runBlocking { vault.create("synthetic-local-master") }
         val root = Files.createTempDirectory("mdbx-desktop-layout-")
-        val connection = SavedMdbxConnection(root.resolve("layout.mdbx").toString(), "Synthetic workspace")
+        val binding = MdbxSyncBinding("original", "vaults/synthetic-original.mdbx", automatic = false)
+        val connection = SavedMdbxConnection(root.resolve("layout.mdbx").toString(), "Synthetic workspace", remoteSync = binding)
+        if (!compact) runBlocking {
+            val account = SavedWebDavConnection("other", "Other server", WebDavAccount("https://example.invalid/dav", "user", "fixture"))
+            val before = vault.getProviderConnections()
+            vault.saveProviderConnections(before.copy(webDav = listOf(account)), vault.sessionGeneration, before)
+        }
         val gateway = testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         var state: MdbxWorkspaceState? = null
         var focused by mutableStateOf(true)
@@ -75,6 +83,31 @@ class MdbxDesktopLayoutInteractionTest {
                 onNodeWithTag("mdbx-complete-backup").performScrollTo().assertIsDisplayed()
                 onNodeWithTag("mdbx-remote-config").performScrollTo().assertIsDisplayed().performClick()
                 onNode(isDialog()).assertIsDisplayed()
+                if (compact) {
+                    onNodeWithTag("mdbx-remote-confirm").assertDoesNotExist()
+                } else {
+                    onNodeWithTag("mdbx-remote-confirm").assertIsNotEnabled()
+                    onNodeWithText("Other server").performClick()
+                    onNodeWithTag("mdbx-remote-path").performTextReplacement("vaults/edited.mdbx")
+                    onNodeWithTag("mdbx-remote-confirm").assertIsEnabled()
+                }
+                onNodeWithTag("mdbx-remote-disconnect").performScrollTo().performClick()
+                onNodeWithText(binding.path).performScrollTo().assertIsDisplayed()
+                onNodeWithText("vaults/edited.mdbx").assertDoesNotExist()
+                onNodeWithText("Other server").assertDoesNotExist()
+                capture(if (compact) "disconnect-compact" else "disconnect-wide", onNode(isDialog()))
+                onNodeWithText("Cancel").performClick()
+                assertEquals(binding, state!!.connection?.remoteSync)
+                onNodeWithTag("mdbx-remote-disconnect").performScrollTo().performClick()
+                onNodeWithTag("mdbx-remote-disconnect-confirm").assertIsEnabled().performClick()
+                waitUntil(timeoutMillis = 10_000) { !state!!.busy && state!!.connection?.remoteSync == null }
+                assertTrue(state!!.unlocked)
+                onNode(isDialog()).assertDoesNotExist()
+                onNodeWithTag("mdbx-status-sync").assertDoesNotExist()
+                onNodeWithTag("mdbx-more").performClick()
+                onNodeWithTag("mdbx-remote-now").assertDoesNotExist()
+                onNodeWithTag("mdbx-remote-config").performScrollTo().performClick()
+                onNodeWithTag("mdbx-remote-disconnect").assertDoesNotExist()
                 onNodeWithText("Cancel").performClick()
                 onNode(isDialog()).assertDoesNotExist()
                 onNodeWithTag("mdbx-more").performClick()
@@ -152,8 +185,8 @@ class MdbxDesktopLayoutInteractionTest {
         }
     }
 
-    private fun ComposeUiTest.capture(name: String) {
-        val pixels = onNodeWithTag("mdbx-layout-test-host").captureToImage().toPixelMap()
+    private fun ComposeUiTest.capture(name: String, node: SemanticsNodeInteraction = onNodeWithTag("mdbx-layout-test-host")) {
+        val pixels = node.captureToImage().toPixelMap()
         val image = BufferedImage(pixels.width, pixels.height, BufferedImage.TYPE_INT_ARGB)
         for (y in 0 until pixels.height) for (x in 0 until pixels.width) image.setRGB(x, y, pixels[x, y].toArgb())
         val directory = File(requireNotNull(System.getProperty("monica.kmp.uiEvidenceDir")), "mdbx-desktop").apply { mkdirs() }

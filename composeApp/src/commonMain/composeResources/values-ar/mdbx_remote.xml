@@ -5,4 +5,6 @@
     <string name="mdbx_remote_copy_hint">نزّل النسخة الأساسية المشفّرة في ملف محلي جديد، ثم افتح قفلها لتلقّي التغييرات. تُحفظ الملفات الموجودة.</string>
     <string name="mdbx_remote_auto">المزامنة تلقائيًا ما دامت الخزنة مفتوحة وغير مقفلة</string>
     <string name="mdbx_remote_report">مُرسل %1$d · مُستلم %2$d · كتل %3$d · تعارضات %4$d · تدفقات محظورة %5$d</string>
+    <string name="mdbx_remote_disconnect">فصل المزامنة</string>
+    <string name="mdbx_remote_disconnect_hint">هل تريد إيقاف مزامنة هذه الخزنة مع WebDAV؟ سيُحتفظ بالخزنة المحلية والملفات البعيدة وحساب WebDAV.</string>
 </resources>

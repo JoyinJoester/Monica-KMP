@@ -5,4 +5,6 @@
     <string name="mdbx_remote_copy_hint">Die verschlüsselte Basis als neue lokale Datei speichern und entsperren, um Änderungen zu empfangen. Vorhandene Dateien bleiben erhalten.</string>
     <string name="mdbx_remote_auto">Automatisch synchronisieren, solange der Tresor offen und entsperrt ist</string>
     <string name="mdbx_remote_report">Gesendet %1$d · Empfangen %2$d · Datenblöcke %3$d · Konflikte %4$d · Blockierte Datenströme %5$d</string>
+    <string name="mdbx_remote_disconnect">Synchronisierung trennen</string>
+    <string name="mdbx_remote_disconnect_hint">Diesen Tresor nicht mehr mit WebDAV synchronisieren? Der lokale Tresor, die Dateien auf dem Server und das WebDAV-Konto bleiben erhalten.</string>
 </resources>

@@ -2,7 +2,9 @@
 
 [桌面客户端访问](docs/desktop-cli-mcp.md)：在「设置 → 客户端访问」连接仓库、分发模型代理配置或授权密码库访问。
 
-Monica KMP 是独立的 Kotlin Multiplatform 客户端，以 Monica Android 的功能和界面为对照。当前面向 **Android、Windows 与 Linux Desktop JVM**，另有尚未测试的 macOS 桌面适配，包含 Monica 本地功能；Android 与 Windows 均已组装 KeePass、WebDAV 与 Bitwarden 连接工作区；平台文件访问能力不同。原版 Android 工程不作为本项目的构建依赖，也不会被本项目修改。
+Monica KMP 是 Monica 的 Kotlin Multiplatform 客户端，优先开发桌面工作流。Windows 与 Linux 已有分发验证记录，macOS 适配仍待实机验收。移动产品走原生开发，仓库保留现有 KMP Android 目标。功能优先级和分平台验收见[桌面与 MDBX-3 计划](plans/desktop-mdbx3.md)。
+
+桌面端使用 [MDBX-3 原生引擎](mdbxNative/README.md)。打开并解锁 MDBX 库后，在更多菜单中配置 WebDAV、手动同步或解除同步绑定。解绑只停止当前本地库与该目标的同步，保留本地库、远端文件和账号。跨设备与升级验证范围见 [MDBX-3 验收记录](docs/verification/kmp-mdbx3-acceptance-20261217.md)。
 
 ## 当前状态
 

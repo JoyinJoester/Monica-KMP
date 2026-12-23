@@ -5,4 +5,6 @@
     <string name="mdbx_remote_copy_hint">Скачайте зашифрованную базу в новый локальный файл и разблокируйте его для получения изменений. Существующие файлы сохраняются.</string>
     <string name="mdbx_remote_auto">Синхронизировать автоматически, пока хранилище открыто и разблокировано</string>
     <string name="mdbx_remote_report">Отправлено %1$d · Получено %2$d · Блоки %3$d · Конфликты %4$d · Заблокированные потоки %5$d</string>
+    <string name="mdbx_remote_disconnect">Отключить синхронизацию</string>
+    <string name="mdbx_remote_disconnect_hint">Остановить синхронизацию этого хранилища с WebDAV? Локальное хранилище, файлы на сервере и учётная запись WebDAV сохранятся.</string>
 </resources>

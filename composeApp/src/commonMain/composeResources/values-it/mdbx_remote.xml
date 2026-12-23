@@ -5,4 +5,6 @@
     <string name="mdbx_remote_copy_hint">Scarica la base cifrata in un nuovo file locale, poi sbloccala per ricevere le modifiche. I file esistenti vengono conservati.</string>
     <string name="mdbx_remote_auto">Sincronizza automaticamente mentre la cassaforte è aperta e sbloccata</string>
     <string name="mdbx_remote_report">Inviati %1$d · Ricevuti %2$d · Blocchi %3$d · Conflitti %4$d · Flussi bloccati %5$d</string>
+    <string name="mdbx_remote_disconnect">Scollega sincronizzazione</string>
+    <string name="mdbx_remote_disconnect_hint">Interrompere la sincronizzazione di questa cassaforte con WebDAV? La cassaforte locale, i file remoti e l’account WebDAV verranno conservati.</string>
 </resources>

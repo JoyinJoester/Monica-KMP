@@ -9,43 +9,139 @@ import org.junit.Test
 import kotlin.test.*
 
 class MdbxWorkspaceStateTest {
-    @Test fun manualFlushRespectsAccountCooldownAndLockCancelsDelayedRetry() = runBlocking<Unit> {
+    private class SyncSession : MdbxWorkspaceSession {
+        private val revision = object : MdbxRevision {}
+        val times = mutableListOf<Long>()
+        var rateLimited = false
+        override suspend fun open(password: String, key: ByteArray?, create: Boolean, glitter: Boolean) = revision
+        override suspend fun folders(cursor: String?, expected: MdbxRevision?, deleted: Boolean) =
+            MdbxPage<MdbxFolder>(emptyList(), null, revision)
+        override suspend fun items(folder: String, expected: MdbxRevision, cursor: String?, deleted: Boolean) = error("unused")
+        override suspend fun reveal(id: String, expected: MdbxRevision) = error("unused")
+        override suspend fun write(expected: MdbxRevision, change: MdbxChange) = error("unused")
+        override suspend fun synchronizeRemote(account: SavedWebDavConnection, path: String): MdbxSyncSummary {
+            times += System.nanoTime()
+            if (rateLimited) throw WebDavException(WebDavErrorKind.RATE_LIMITED, "limited", 429, 300)
+            return MdbxSyncSummary(1, 0, 0, 0, 0)
+        }
+        override fun lock() {}
+    }
+
+    private fun withRemote(block: suspend (SecureVaultService, MdbxWorkspaceState, SyncSession) -> Unit) = runBlocking<Unit> {
         val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
         vault.create("local-master")
         val account = SavedWebDavConnection("dav", "DAV", WebDavAccount("https://example.invalid/dav", "user", "fixture"))
         val before = vault.getProviderConnections()
         vault.saveProviderConnections(before.copy(webDav = listOf(account)), vault.sessionGeneration, before)
-        val revision = object : MdbxRevision {}
-        val times = mutableListOf<Long>()
-        val session = object : MdbxWorkspaceSession {
-            override suspend fun open(password: String, key: ByteArray?, create: Boolean, glitter: Boolean) = revision
-            override suspend fun folders(cursor: String?, expected: MdbxRevision?, deleted: Boolean) = MdbxPage<MdbxFolder>(emptyList(), null, revision)
-            override suspend fun items(folder: String, expected: MdbxRevision, cursor: String?, deleted: Boolean) = error("unused")
-            override suspend fun reveal(id: String, expected: MdbxRevision) = error("unused")
-            override suspend fun write(expected: MdbxRevision, change: MdbxChange) = error("unused")
-            override suspend fun synchronizeRemote(account: SavedWebDavConnection, path: String): MdbxSyncSummary {
-                times += System.nanoTime()
-                throw WebDavException(WebDavErrorKind.RATE_LIMITED, "limited", 429, 300)
-            }
-            override fun lock() {}
-        }
+        val session = SyncSession()
         val gateway = object : MdbxWorkspaceGateway by UnavailableMdbxWorkspaceGateway {
             override val available = true
+            override val remoteSyncAvailable = true
             override fun session(location: String) = session
         }
         val state = MdbxWorkspaceState(vault, this, gateway)
         try {
             val binding = MdbxSyncBinding(account.id, "test.mdbx", automatic = false)
             state.connect(SavedMdbxConnection("path", "name", remoteSync = binding), "password", null, false, false) {}
-            withTimeout(5_000) { while (state.busy) yield() }
-            state.flushRemote()
-            withTimeout(5_000) { while (!state.remoteSyncFailed) delay(5) }
-            repeat(3) { state.flushRemote() }
-            withTimeout(5_000) { while (times.size < 2) delay(5) }
-            assertTrue(times[1] - times[0] >= 300_000_000L)
-            state.flushRemote(); yield(); state.lock(true); delay(400)
-            assertEquals(2, times.size)
+            state.awaitIdle()
+            block(vault, state, session)
         } finally { state.lock(true); vault.close() }
+    }
+
+    private suspend fun MdbxWorkspaceState.awaitIdle() = withTimeout(5_000) { while (busy) delay(5) }
+
+    @Test fun manualFlushRespectsAccountCooldownAndLockCancelsDelayedRetry() = withRemote { _, state, session ->
+        session.rateLimited = true
+        val times = session.times
+        state.flushRemote()
+        withTimeout(5_000) { while (!state.remoteSyncFailed) delay(5) }
+        repeat(3) { state.flushRemote() }
+        withTimeout(5_000) { while (times.size < 2) delay(5) }
+        assertTrue(times[1] - times[0] >= 300_000_000L)
+        state.flushRemote(); yield(); state.lock(true); delay(400)
+        assertEquals(2, times.size)
+    }
+
+    @Test fun disconnectCancelsQueuedSyncPreservesOtherBindingsAndSurvivesReopen() = withRemote { vault, state, session ->
+        val original = assertNotNull(state.connection)
+        val before = vault.getProviderConnections()
+        val other = original.copy(location = "other")
+        val both = before.copy(localMdbx = listOf(original, other), defaultLoginSource = "mdbx:path")
+        vault.saveProviderConnections(both, vault.sessionGeneration, before)
+        state.flushRemote()
+        withTimeout(5_000) { while (state.remoteReport == null || state.busy) delay(5) }
+        state.remoteEditorActive = true
+        state.flushRemote()
+        yield()
+        state.disconnectRemote(original)
+        state.awaitIdle()
+        state.remoteEditorActive = false
+        state.flushRemote()
+        delay(600)
+        assertEquals(1, session.times.size)
+        assertTrue(state.unlocked)
+        assertNull(state.remoteReport)
+        val detached = original.copy(remoteSync = null)
+        assertEquals(detached, state.connection)
+        assertEquals(listOf(detached, other), state.saved)
+        state.lock(true)
+        vault.lock()
+        assertIs<VaultOpenResult.Success>(vault.unlock("local-master"))
+        assertEquals(both.copy(localMdbx = listOf(detached, other)), vault.getProviderConnections())
+        state.connect(original, "password", null, false, false) {}
+        state.awaitIdle()
+        assertEquals(detached, state.connection)
+        state.configureRemote("dav", "test.mdbx", automatic = false)
+        withTimeout(5_000) { while (session.times.size < 2 || state.busy) delay(5) }
+        assertEquals(original, state.connection)
+        state.disconnectRemote(original)
+        state.awaitIdle()
+        assertEquals(MdbxProblem.CHANGED, state.problem)
+        assertEquals(original, state.connection)
+    }
+
+    @Test fun concurrentRebindRejectsOldConfirmationAndQueuedUpload() = withRemote { vault, state, session ->
+        val original = assertNotNull(state.connection)
+        val before = vault.getProviderConnections()
+        val changed = original.copy(remoteSync = MdbxSyncBinding("dav", "changed.mdbx"))
+        val updated = before.copy(localMdbx = listOf(changed))
+        vault.saveProviderConnections(updated, vault.sessionGeneration, before)
+        state.disconnectRemote(original)
+        state.awaitIdle()
+        assertEquals(MdbxProblem.CHANGED, state.problem)
+        assertEquals(updated, vault.getProviderConnections())
+        state.flushRemote()
+        withTimeout(5_000) { while (!state.remoteSyncFailed || state.busy) delay(5) }
+        assertEquals(MdbxProblem.CHANGED, state.problem)
+        assertTrue(session.times.isEmpty())
+    }
+
+    @Test fun oldDialogCannotReconfigureOrDisconnectAnIdenticalReopenedConnection() = withRemote { vault, state, session ->
+        val original = assertNotNull(state.connection)
+        val before = vault.getProviderConnections()
+        state.lock(true)
+        state.connect(original, "password", null, false, false) {}
+        state.awaitIdle()
+        assertEquals(original, state.connection)
+        assertNotSame(original, state.connection)
+        state.configureRemote("dav", "stale.mdbx", automatic = true, expected = original)
+        state.awaitIdle()
+        assertEquals(MdbxProblem.CHANGED, state.problem)
+        state.disconnectRemote(original)
+        state.awaitIdle()
+        assertEquals(MdbxProblem.CHANGED, state.problem)
+        assertEquals(before, vault.getProviderConnections())
+        assertTrue(session.times.isEmpty())
+    }
+
+    @Test fun lockRevokesDisconnectConfirmation() = withRemote { vault, state, _ ->
+        val expected = assertNotNull(state.connection)
+        val before = vault.getProviderConnections()
+        state.disconnectRemote(expected)
+        state.lock(true)
+        yield()
+        assertNull(state.connection)
+        assertEquals(before, vault.getProviderConnections())
     }
 
     @Test fun lateNativeOpenAfterLockCannotPersistConnectionOrRestoreTitles() = runBlocking {

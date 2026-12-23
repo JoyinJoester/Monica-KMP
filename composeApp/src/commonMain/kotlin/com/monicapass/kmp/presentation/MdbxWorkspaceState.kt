@@ -22,6 +22,9 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     var remoteReport by mutableStateOf<MdbxSyncSummary?>(null); private set
     var remoteSyncFailed by mutableStateOf(false); private set
     var remoteSyncRunning by mutableStateOf(false); private set
+    internal val remoteActionsEnabled get() = !busy && !remoteBlocked
+    private val remoteBlocked get() = identityRecovery || recoveryBlocked || pendingOperations.isNotEmpty() ||
+        treeIntent != null || passkeyIntent != null
     internal var remoteEditorActive = false
     private var remoteJob: Job? = null
     private var retryMillis = 5_000L
@@ -45,19 +48,46 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             } finally { bytes.fill(0) }
         } finally { client.close() }
     }
-    fun configureRemote(accountId: String, path: String, automatic: Boolean) = run { token ->
-        val current = connection ?: return@run
-        require(com.monicapass.kmp.providers.webdav.WebDavPath(path).name.endsWith(".mdbx", true))
-        val generation = vault.sessionGeneration; val c = vault.getProviderConnections(); check(token)
-        require(c.webDav.any { it.id == accountId } && c.localMdbx.single { it.location == current.location } == current)
-        val next = current.copy(remoteSync = MdbxSyncBinding(accountId, path, automatic))
-        val savedConfig = vault.saveProviderConnections(c.copy(localMdbx = c.localMdbx.map { if (it == current) next else it }), generation, c)
-        check(token); connection = next; saved = savedConfig.localMdbx; onConnections(savedConfig)
-        val changedTarget = current.remoteSync?.let { it.path != path || it.webDavId != accountId } ?: true
-        if (changedTarget) { remoteReport = null; remoteSyncFailed = false }
-        if (automatic || changedTarget) scheduleRemote(0, force = true)
-        else { remoteJob?.cancel(); remoteJob = null }
+    fun configureRemote(accountId: String, path: String, automatic: Boolean, expected: SavedMdbxConnection? = connection) {
+        if (expected != null) updateRemote(expected, MdbxSyncBinding(accountId, path, automatic))
     }
+
+    fun disconnectRemote(expected: SavedMdbxConnection) {
+        if (expected.remoteSync != null) updateRemote(expected, null)
+    }
+
+    private fun updateRemote(expected: SavedMdbxConnection, binding: MdbxSyncBinding?) = run { token ->
+        if (!unlocked || remoteBlocked) return@run
+        val vaultGeneration = vault.sessionGeneration
+        val connections = vault.getProviderConnections()
+        check(token)
+        if (connection !== expected || connections.localMdbx.singleOrNull { it.location == expected.location } != expected) {
+            throw MdbxWorkspaceException(MdbxProblem.CHANGED)
+        }
+        if (binding != null) {
+            require(com.monicapass.kmp.providers.webdav.WebDavPath(binding.path).name.endsWith(".mdbx", true))
+            require(connections.webDav.any { it.id == binding.webDavId })
+        }
+        val next = expected.copy(remoteSync = binding)
+        val updated = connections.copy(localMdbx = connections.localMdbx.map { if (it == expected) next else it })
+        val committed = vault.saveProviderConnections(updated, vaultGeneration, connections)
+        check(token)
+        remoteJob?.cancel()
+        remoteJob = null
+        val previous = expected.remoteSync
+        val changedTarget = previous?.path != binding?.path || previous?.webDavId != binding?.webDavId
+        if (changedTarget) {
+            remoteReport = null
+            remoteSyncFailed = false
+            retryMillis = 5_000
+        }
+        connection = next
+        saved = committed.localMdbx
+        remoteAccounts = committed.webDav.map { it.id to it.name }
+        onConnections(committed)
+        if (binding != null && (binding.automatic || changedTarget)) scheduleRemote(0, force = true)
+    }
+
     fun flushRemote() { scheduleRemote(0, force = true) }
     private fun scheduleRemote(wait: Long, force: Boolean = false) {
         val active = connection ?: return
@@ -72,13 +102,17 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             // A manual sync or a new edit can replace the scheduled job, but not the server's deadline.
             remoteCooldowns[config.webDavId]?.let { delay(-it.elapsedNow()) }
             while (token == generation && foreground && (busy || remoteEditorActive)) delay(500)
-            if (token != generation || !foreground || !vault.isUnlocked || connection != active || recoveryBlocked ||
-                pendingOperations.isNotEmpty() || treeIntent != null || passkeyIntent != null) return@launch
+            if (token != generation || !foreground || !vault.isUnlocked || connection != active || remoteBlocked) return@launch
             remoteJob = null
             this@MdbxWorkspaceState.run { owned ->
                 remoteSyncRunning = true; remoteSyncFailed = false
                 try {
-                    val account = vault.getProviderConnections().webDav.single { it.id == config.webDavId }; check(owned)
+                    val connections = vault.getProviderConnections()
+                    check(owned)
+                    if (connections.localMdbx.singleOrNull { it.location == active.location } != active) {
+                        throw MdbxWorkspaceException(MdbxProblem.CHANGED)
+                    }
+                    val account = connections.webDav.single { it.id == config.webDavId }
                     val result = native!!.synchronizeRemote(account, config.path); check(owned)
                     remoteCooldowns.remove(config.webDavId)
                     remoteReport = result; retryMillis = 5_000

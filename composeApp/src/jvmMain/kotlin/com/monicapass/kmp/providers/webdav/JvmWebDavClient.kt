@@ -231,7 +231,7 @@ class JvmWebDavClient internal constructor(
                                 if (declared >= 0 && it.body != null && declared != bytes.size.toLong()) {
                                     throw WebDavException(WebDavErrorKind.INVALID_RESPONSE, "Incomplete WebDAV response")
                                 }
-                                DavResponse(it.code, it.header("ETag"), it.header("Retry-After"), bytes)
+                                DavResponse(it.code, it.header("ETag"), it.retryDelayMillis(), bytes)
                             }
                             outgoing?.fill(0)
                             if (continuation.isActive) continuation.resume(result) { _, value, _ -> value.bytes.fill(0) }
@@ -255,7 +255,16 @@ class JvmWebDavClient internal constructor(
             ?: WebDavException(WebDavErrorKind.NETWORK, "WebDAV connection failed")
     }
 
-    private data class DavResponse(val code: Int, val etag: String?, val retryAfter: String?, val bytes: ByteArray) {
+    private fun Response.retryDelayMillis(): Long? {
+        val value = header("Retry-After") ?: return null
+        value.toLongOrNull()?.let { return it.coerceIn(0, 3600) * 1000 }
+        val deadline = headers.getDate("Retry-After") ?: return null
+        // Compute the interval on the server clock when possible, then wait on a monotonic clock.
+        val reference = headers.getDate("Date")?.time ?: receivedResponseAtMillis
+        return (deadline.time - reference).coerceIn(0L, 3_600_000L)
+    }
+
+    private data class DavResponse(val code: Int, val etag: String?, val retryMillis: Long?, val bytes: ByteArray) {
         fun revision() = WebDavRevision(etag, sha256(bytes), bytes.size.toLong())
         fun errorKind(): WebDavErrorKind = when {
             code in setOf(401, 403) -> WebDavErrorKind.AUTH_REQUIRED
@@ -265,7 +274,6 @@ class JvmWebDavClient internal constructor(
             code in 300..399 -> WebDavErrorKind.UNSAFE_TARGET
             else -> WebDavErrorKind.NETWORK
         }
-        private val retryMillis get() = retryAfter?.toLongOrNull()?.coerceIn(0, 3600)?.times(1000)
         fun failure() = WebDavException(errorKind(), "WebDAV request failed (HTTP $code)", code, retryMillis)
         fun uncertain() = WebDavWriteResult.Uncertain(errorKind(), code, retryMillis)
     }

@@ -5,4 +5,6 @@
     <string name="mdbx_remote_copy_hint">Unduh salinan dasar terenkripsi ke berkas lokal baru, lalu buka kuncinya untuk menerima perubahan. Berkas yang sudah ada tetap tersimpan.</string>
     <string name="mdbx_remote_auto">Sinkronkan otomatis saat brankas terbuka dan tidak terkunci</string>
     <string name="mdbx_remote_report">Terkirim %1$d · Diterima %2$d · Blok %3$d · Konflik %4$d · Aliran terblokir %5$d</string>
+    <string name="mdbx_remote_disconnect">Putuskan sinkronisasi</string>
+    <string name="mdbx_remote_disconnect_hint">Hentikan sinkronisasi brankas ini dengan WebDAV? Brankas lokal, berkas jarak jauh, dan akun WebDAV akan tetap disimpan.</string>
 </resources>

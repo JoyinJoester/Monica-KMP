@@ -9,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.providers.mdbx.SavedMdbxConnection
@@ -20,9 +22,10 @@ import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-internal fun mdbxRemoteSyncActionEnabled(state: MdbxWorkspaceState): Boolean =
-    !state.busy && !state.recoveryBlocked && state.pendingOperations.isEmpty() &&
-        state.treeIntent == null && state.passkeyIntent == null
+internal fun mdbxRemoteSyncActionEnabled(state: MdbxWorkspaceState): Boolean = state.remoteActionsEnabled
+
+private fun MdbxWorkspaceState.disconnectableConnection(): SavedMdbxConnection? =
+    connection?.takeIf { unlocked && !identityRecovery && !explicitlyReadOnly && it.remoteSync != null }
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -94,29 +97,68 @@ internal fun MdbxRemoteSyncDialog(
     onDismiss: () -> Unit,
     importReady: (SavedMdbxConnection) -> Unit,
 ) {
-    val binding = state.connection?.remoteSync
+    val connection = state.connection
+    val binding = connection?.remoteSync
+    val boundConnection = state.disconnectableConnection()
     val enabled = mdbxRemoteSyncActionEnabled(state)
     val colors = MaterialTheme.colorScheme
     val accounts = state.remoteAccounts
-    var accountId by remember(binding, accounts) { mutableStateOf(binding?.webDavId?.takeIf { id -> accounts.any { it.first == id } } ?: accounts.singleOrNull()?.first) }
-    var path by remember(binding) { mutableStateOf(binding?.path.orEmpty()) }
-    var auto by remember(binding) { mutableStateOf(binding?.automatic ?: true) }
+    var accountId by remember(connection?.location, binding, accounts) {
+        val selected = if (binding == null) accounts.singleOrNull()?.first
+        else binding.webDavId.takeIf { id -> accounts.any { it.first == id } }
+        mutableStateOf(selected)
+    }
+    var path by remember(connection?.location, binding) { mutableStateOf(binding?.path.orEmpty()) }
+    var auto by remember(connection?.location, binding) { mutableStateOf(binding?.automatic ?: true) }
+    var pendingDisconnect by remember(boundConnection) { mutableStateOf<SavedMdbxConnection?>(null) }
+    val confirmTarget = pendingDisconnect?.takeIf { it === boundConnection }
     val valid = path.length <= 2048 && path == path.trim() && runCatching { WebDavPath(path).name.endsWith(".mdbx", true) }.getOrDefault(false)
+
+    if (confirmTarget != null) {
+        val confirmBinding = confirmTarget.remoteSync!!
+        MdbxRemoteDisconnectConfirmDialog(
+            vaultName = confirmTarget.name,
+            boundAccountLabel = accounts.firstOrNull { it.first == confirmBinding.webDavId }?.second,
+            boundPath = confirmBinding.path,
+            enabled = enabled,
+            onCancel = { pendingDisconnect = null },
+            onConfirm = {
+                val current = state.disconnectableConnection()
+                pendingDisconnect = null
+                if (mdbxRemoteSyncActionEnabled(state) && current === confirmTarget) {
+                    state.disconnectRemote(confirmTarget)
+                    onDismiss()
+                }
+            },
+        )
+        return
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = DesktopExpressive.dialog,
         containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
         title = { Text("WebDAV · " + stringResource(Res.string.mdbx_sync_status_label)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 if (accounts.isEmpty()) {
                     Text(stringResource(Res.string.keepass_webdav_not_configured), style = MaterialTheme.typography.bodyMedium)
-                    FilledTonalButton(onClick = { onDismiss(); state.hide() }, shapes = ButtonDefaults.shapes()) {
+                    FilledTonalButton(
+                        onClick = { onDismiss(); state.hide() },
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.heightIn(min = 40.dp),
+                    ) {
                         Text(stringResource(Res.string.providers_title))
                     }
                 } else {
-                    Text(stringResource(if (state.unlocked) Res.string.mdbx_remote_publish_hint else Res.string.mdbx_remote_copy_hint),
-                        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    Text(
+                        stringResource(if (state.unlocked) Res.string.mdbx_remote_publish_hint else Res.string.mdbx_remote_copy_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                    )
                     Text(stringResource(Res.string.providers_saved), style = MaterialTheme.typography.labelLarge, color = colors.primary)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         accounts.forEach { (id, label) ->
@@ -140,10 +182,41 @@ internal fun MdbxRemoteSyncDialog(
                         shape = RoundedCornerShape(16.dp),
                         color = colors.surfaceContainerLow,
                     ) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
                             Text(stringResource(Res.string.mdbx_remote_auto), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             Switch(auto, { auto = it })
                         }
+                    }
+                }
+                if (boundConnection != null) {
+                    val boundBinding = boundConnection.remoteSync!!
+                    val boundAccountLabel = accounts.firstOrNull { it.first == boundBinding.webDavId }?.second
+                    HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.28f))
+                    if (accountId != boundBinding.webDavId || path != boundBinding.path) {
+                        MdbxRemoteBindingTargetCard(
+                            vaultName = boundConnection.name,
+                            boundAccountLabel = boundAccountLabel,
+                            boundPath = boundBinding.path,
+                        )
+                    }
+                    FilledTonalButton(
+                        onClick = { pendingDisconnect = boundConnection },
+                        enabled = enabled,
+                        shapes = ButtonDefaults.shapes(),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = colors.errorContainer,
+                            contentColor = colors.onErrorContainer,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("mdbx-remote-disconnect"),
+                    ) {
+                        Icon(MonicaIcons.Action.linkOff, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(Res.string.mdbx_remote_disconnect))
                     }
                 }
             }
@@ -155,11 +228,139 @@ internal fun MdbxRemoteSyncDialog(
                 shapes = ButtonDefaults.shapes(),
                 onClick = {
                     val id = accountId ?: return@Button
+                    if (state.connection !== connection || !state.remoteActionsEnabled) return@Button
                     onDismiss()
-                    if (state.unlocked) state.configureRemote(id, path, auto) else state.importRemote(id, path, auto, importReady)
+                    if (connection != null) state.configureRemote(id, path, auto, connection)
+                    else state.importRemote(id, path, auto, importReady)
                 },
                 modifier = Modifier.testTag("mdbx-remote-confirm"),
             ) { Text(stringResource(Res.string.confirm)) }
         },
     )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun MdbxRemoteDisconnectConfirmDialog(
+    vaultName: String,
+    boundAccountLabel: String?,
+    boundPath: String,
+    enabled: Boolean,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onCancel,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
+        title = { Text(stringResource(Res.string.mdbx_remote_disconnect)) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.mdbx_remote_disconnect_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+                MdbxRemoteBindingTargetCard(
+                    vaultName = vaultName,
+                    boundAccountLabel = boundAccountLabel,
+                    boundPath = boundPath,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancel) {
+                Text(stringResource(Res.string.providers_cancel))
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = enabled,
+                shapes = ButtonDefaults.shapes(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.error,
+                    contentColor = colors.onError,
+                ),
+                onClick = onConfirm,
+                modifier = Modifier.testTag("mdbx-remote-disconnect-confirm"),
+            ) {
+                Icon(MonicaIcons.Action.linkOff, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(Res.string.confirm))
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MdbxRemoteBindingTargetCard(
+    vaultName: String,
+    boundAccountLabel: String?,
+    boundPath: String,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = if (isDesktopUi) DesktopExpressive.banner else RoundedCornerShape(16.dp),
+        color = colors.surfaceContainerLow,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (vaultName.isNotBlank() || !boundAccountLabel.isNullOrBlank()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (vaultName.isNotBlank()) {
+                        Text(
+                            text = vaultName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onSurface,
+                        )
+                    }
+                    if (!boundAccountLabel.isNullOrBlank()) {
+                        NativeBadgePill(
+                            label = boundAccountLabel,
+                            containerColor = colors.surfaceContainerHigh,
+                            contentColor = colors.onSurfaceVariant,
+                            icon = MonicaIcons.Action.sync,
+                        )
+                    }
+                }
+            }
+            Text(
+                text = stringResource(Res.string.keepass_remote_path),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = MonicaIcons.Action.folder,
+                    contentDescription = null,
+                    modifier = Modifier.padding(top = 2.dp).size(16.dp),
+                    tint = colors.primary,
+                )
+                Text(
+                    text = boundPath,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontFamily = FontFamily.Monospace,
+                    color = colors.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
 }
