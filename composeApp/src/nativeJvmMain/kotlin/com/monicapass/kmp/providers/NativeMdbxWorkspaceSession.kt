@@ -6,7 +6,7 @@ import java.nio.file.Path
 import java.util.UUID
 import kotlinx.coroutines.*
 import uniffi.mdbx_ffi.MdbxWriteCommand
-private class Revision(val native: NativeMdbxRevision) : MdbxRevision { override val frontierProof get() = native.frontierProof; override val vaultIdentity get() = native.vaultId }
+private class Revision(val native: NativeMdbxRevision) : MdbxRevision { override val writeAllowed get() = native.writeAllowed; override val frontierProof get() = native.frontierProof; override val vaultIdentity get() = native.vaultId }
 private fun MdbxRevision.native() = (this as? Revision)?.native ?: throw MdbxWorkspaceException(MdbxProblem.CHANGED)
 open class NativeMdbxWorkspaceSession(private val path: Path, private val access: NativeMdbxJournalAccess, private val exporter: (suspend (Path) -> String?)? = null) : MdbxWorkspaceSession {
     private lateinit var native: NativeMdbxSession
@@ -61,6 +61,7 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
         val destination = (target as? NativeMdbxWorkspaceSession)?.takeUnless { it.readOnlyRecovery }?.native ?: throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
         saved(native.retireTree(expected.native(), plan.root, plan.info.digest, plan.retireId, destination, to.native()))
     }
+    protected open val allowSealedUpgrade = true
     protected open fun recoverySource(): Path = path
 
     final override suspend fun openRecoveryReader(password: String, key: ByteArray?): MdbxRevision = call(read = true) {
@@ -76,7 +77,8 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
         val journals = access.journalFactory()
         val id = if (create || incomingBootstrap != null) access.deviceId() else access.identityForOpening()
         readOnlyRecovery = id == null
-        native = if (id != null) NativeMdbxSession(path, id, journalFactory = journals, portableCredential = ::nativePortableCredential)
+        native = if (id != null) NativeMdbxSession(path, id, journalFactory = journals, portableCredential = ::nativePortableCredential,
+            allowSealedUpgrade = allowSealedUpgrade)
             else NativeMdbxSession(path, "read-only-recovery", recoveryReader = true)
         val bootstrap = incomingBootstrap
         require(bootstrap == null || !create)
@@ -94,7 +96,7 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
         result.operationId?.let { MdbxPendingOperation(it, requireNotNull(result.proof), result.commitId, "COMMITTED", result.recoveryPath) }, result.noOp)
     override suspend fun folders(cursor: String?, expected: MdbxRevision?, deleted: Boolean) = call(read = true) {
         val page = native.collections(cursor, expected?.native(), deleted)
-        MdbxPage(page.items.map { MdbxFolder(it.id, it.title, it.parentId, it.deleted) }, page.cursor, Revision(page.revision))
+        MdbxPage(page.items.map { MdbxFolder(it.id, it.title, it.parentId, it.deleted, it.writeAllowed) }, page.cursor, Revision(page.revision))
     }
     override suspend fun items(folder: String, expected: MdbxRevision, cursor: String?, deleted: Boolean) = call(read = true) {
         val page = native.objects(folder, expected.native(), cursor, deleted)
@@ -279,7 +281,7 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
     }
     override fun lock() { if (::native.isInitialized) native.lock() }
     internal suspend fun closeAndWait() { if (::native.isInitialized) native.close() }
-    private fun item(item: NativeMdbxObject) = MdbxItem(item.id, item.collectionId, item.type, item.title, item.schemaVersion, item.deleted)
+    private fun item(item: NativeMdbxObject) = MdbxItem(item.id, item.collectionId, item.type, item.title, item.schemaVersion, item.deleted, writeAllowed = item.writeAllowed)
     // New operations are denied in recovery unless explicitly reviewed as read-only.
     private suspend fun <T> call(read: Boolean = false, block: suspend () -> T): T = try {
         if (readOnlyRecovery && !read) throw MdbxWorkspaceException(MdbxProblem.RECOVERY)

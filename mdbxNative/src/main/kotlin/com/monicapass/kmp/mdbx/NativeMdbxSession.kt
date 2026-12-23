@@ -21,6 +21,7 @@ class NativeMdbxRevision internal constructor(
     internal val generation: Long,
     val vaultId: String,
     branches: List<MdbxBranchInfo>,
+    val writeAllowed: Boolean = true,
 ) {
     private val saved = branches.map { it.copy() }
     /** Stable across reopening the same vault; names/titles and secrets are excluded. */
@@ -36,11 +37,11 @@ class NativeMdbxRevision internal constructor(
     override fun toString() = "NativeMdbxRevision(<redacted>)"
 }
 
-data class NativeMdbxCollection(val id: String, val title: String, val parentId: String?, val deleted: Boolean) {
+data class NativeMdbxCollection(val id: String, val title: String, val parentId: String?, val deleted: Boolean, val writeAllowed: Boolean = true) {
     override fun toString() = "NativeMdbxCollection(<redacted>)"
 }
 data class NativeMdbxObject(val id: String, val collectionId: String, val type: String, val title: String,
-    val schemaVersion: UInt, val head: String, val deleted: Boolean) {
+    val schemaVersion: UInt, val head: String, val deleted: Boolean, val writeAllowed: Boolean = true) {
     override fun toString() = "NativeMdbxObject(<redacted>)"
 }
 data class NativeMdbxPage<T>(val items: List<T>, val cursor: String?, val revision: NativeMdbxRevision)
@@ -68,7 +69,8 @@ data class NativeMdbxWriteReceipt(val revision: NativeMdbxRevision, val recovery
  * A native transaction already entered before lock may finish; its result cannot be published.
  */
 class NativeMdbxSession(path: Path, private val deviceId: String, private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val portableCredential: ((String, Boolean) -> String)? = null, private val journalFactory: ((String) -> NativeMdbxJournal)? = null, private val recoveryReader: Boolean = false) {
+    private val portableCredential: ((String, Boolean) -> String)? = null, private val journalFactory: ((String) -> NativeMdbxJournal)? = null, private val recoveryReader: Boolean = false,
+    private val allowSealedUpgrade: Boolean = true) {
     private class Opened(val vault: MdbxVault, val identity: Any, val vaultId: String)
     private val target = path.toAbsolutePath().normalize()
     private val mutex = Mutex()
@@ -129,7 +131,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                         identity() // Reject hardlinked SQLite paths before opening a separate WAL.
                         val migration = inspectVaultMigration(target.toString())
                         if (!migration.initialized || migration.unknownCriticalExtensions) fail(NativeMdbxFailure.UNSUPPORTED)
-                        if (migration.requiresUpgrade && (recoveryReader || downloadedDigest != null ||
+                        if (migration.requiresUpgrade && (!allowSealedUpgrade || recoveryReader || downloadedDigest != null ||
                                 migration.formatVersion != "MDBX-2" || migration.schemaVersion !in setOf(16u, 17u)))
                             fail(NativeMdbxFailure.MIGRATION_REQUIRED)
                         if (!kmpAllowsOpen(target.toString(), migration.requiresUpgrade, MdbxNativeRuntime.allowGlitter))
@@ -185,18 +187,19 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
     suspend fun collections(cursor: String? = null, expected: NativeMdbxRevision? = null, deleted: Boolean = false): NativeMdbxPage<NativeMdbxCollection> =
         read(expected) { current, revision ->
             val page = if (deleted) current.vault.listDeletedCollectionSummaries(100u, cursor) else current.vault.listCollectionSummaries(100u, cursor)
-            NativeMdbxPage(page.items.map { NativeMdbxCollection(it.collectionId, it.title, it.groupId, it.deleted) }, page.nextCursor, revision)
+            NativeMdbxPage(page.items.map { NativeMdbxCollection(it.collectionId, it.title, it.groupId, it.deleted,
+                allowsWrite(current.vault, MdbxTigaScope(MdbxTigaScopeType.PROJECT, it.collectionId))) }, page.nextCursor, revision)
         }
 
     suspend fun objects(collectionId: String, expected: NativeMdbxRevision, cursor: String? = null, deleted: Boolean = false): NativeMdbxPage<NativeMdbxObject> =
         read(expected) { current, revision ->
             val page = if (deleted) current.vault.listDeletedObjectSummaries(collectionId, null, 100u, cursor)
                 else current.vault.listObjectSummaries(collectionId, null, 100u, cursor)
-            NativeMdbxPage(page.items.map(::summary), page.nextCursor, revision)
+            NativeMdbxPage(page.items.map { summary(current.vault, it) }, page.nextCursor, revision)
         }
 
     suspend fun objectSummary(id: String, expected: NativeMdbxRevision): NativeMdbxObject = read(expected) { current, _ ->
-        summary(current.vault.getObjectSummary(id) ?: fail(NativeMdbxFailure.CHANGED))
+        summary(current.vault, current.vault.getObjectSummary(id) ?: fail(NativeMdbxFailure.CHANGED))
     }
 
     /** Copy is a separate native capability from displaying an already revealed value. */
@@ -235,7 +238,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             cursor = page.nextCursor
             if (cursor != null && (page.items.isEmpty() || !seen.add(cursor))) fail(NativeMdbxFailure.CHANGED)
         } while (cursor != null)
-        NativeMdbxDisclosure(summary(item), record.payloadJson, attachments.map {
+        NativeMdbxDisclosure(summary(current.vault, item), record.payloadJson, attachments.map {
             // The engine retains originalSize on replacement; storedSize is the
             // current authenticated plaintext length (ciphertext lives in chunks).
             NativeMdbxAttachment(it.attachmentId, id, item.collectionId, it.fileName, it.mediaType, it.storedSize, it.contentHash)
@@ -247,7 +250,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             val page = if (deleted) current.vault.listDeletedObjectSummaries(collectionId, "api-token", 100u, cursor)
                 else current.vault.listObjectSummaries(collectionId, "api-token", 100u, cursor)
             NativeMdbxPage(page.items.map {
-                NativeMdbxTokenSummary(summary(it), NativeMdbxTokenMetadataStore.favoriteAssignments(current.vault, it.objectId, it.collectionId).isNotEmpty())
+                NativeMdbxTokenSummary(summary(current.vault, it), NativeMdbxTokenMetadataStore.favoriteAssignments(current.vault, it.objectId, it.collectionId).isNotEmpty())
             }, page.nextCursor, revision)
         }
 
@@ -257,7 +260,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         return read(expected) { current, _ -> saved.map { id ->
             val item = current.vault.getObjectSummary(id) ?: fail(NativeMdbxFailure.CHANGED)
             if (item.objectTypeId != "api-token") fail(NativeMdbxFailure.CHANGED)
-            NativeMdbxTokenSummary(summary(item), NativeMdbxTokenMetadataStore.favoriteAssignments(current.vault, id, item.collectionId).isNotEmpty())
+            NativeMdbxTokenSummary(summary(current.vault, item), NativeMdbxTokenMetadataStore.favoriteAssignments(current.vault, id, item.collectionId).isNotEmpty())
         } }
     }
 
@@ -268,7 +271,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         val commands = read(expected) { current, _ -> buildList {
             for (target in saved) {
                 val actual = current.vault.getObjectSummary(target.id) ?: fail(NativeMdbxFailure.CHANGED)
-                if (summary(actual) != target || actual.objectTypeId != "api-token") fail(NativeMdbxFailure.CHANGED)
+                if (summary(current.vault, actual) != target || actual.objectTypeId != "api-token") fail(NativeMdbxFailure.CHANGED)
                 if (favorite != null) {
                     if (actual.deleted) fail(NativeMdbxFailure.CHANGED)
                     addAll(NativeMdbxTokenMetadataStore.favoriteCommands(target.id, target.collectionId,
@@ -305,7 +308,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             val policy = current.vault.resolveTigaPolicy(MdbxTigaScope(MdbxTigaScopeType.PROJECT, destination))
             moving.map { target ->
                 val actual = current.vault.getObjectSummary(target.id) ?: fail(NativeMdbxFailure.CHANGED)
-                if (summary(actual) != target || actual.deleted || actual.objectTypeId != "api-token" || actual.payloadSchemaVersion != 1u)
+                if (summary(current.vault, actual) != target || actual.deleted || actual.objectTypeId != "api-token" || actual.payloadSchemaVersion != 1u)
                     fail(NativeMdbxFailure.CHANGED)
                 if (current.vault.resolveTigaPolicy(MdbxTigaScope(MdbxTigaScopeType.ENTRY, target.id)) != policy)
                     fail(NativeMdbxFailure.POLICY)
@@ -821,6 +824,21 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         }
     }
 
+    // Preview only. Authorizing a disclosure here would renew the session and append audit events.
+    private fun allowsWrite(vault: MdbxVault, scope: MdbxTigaScope): Boolean {
+        if (recoveryReader) return false
+        return try {
+            val method = vault.activeSessionInfo()?.unlockMethod ?: return false
+            val combined = method == MdbxUnlockMethodType.PASSWORD_SECURITY_KEY
+            val policy = vault.resolveTigaPolicy(scope)
+            policy.minimumDeviceAssurance != MdbxDeviceAssurance.TRUSTED_HARDWARE &&
+                !policy.screenCaptureProtectionRequired &&
+                policy.minimumAuthFactors <= (if (combined) 2u else 1u) &&
+                (!policy.securityKeyRequired || combined || method == MdbxUnlockMethodType.SECURITY_KEY) &&
+                vault.readSessionRemainingSecs(scope) > 0uL
+        } catch (_: MdbxFfiException) { false }
+    }
+
     private fun isNoOp(current: Opened, commands: List<MdbxWriteCommand>): Boolean = commands.all { command -> when (command) {
         is MdbxWriteCommand.UpdateEntry -> {
             val summary = current.vault.getObjectSummary(command.entryId)
@@ -866,7 +884,8 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         }
     }
 
-    private fun revision(current: Opened, token: Long) = NativeMdbxRevision(owner, token, current.vaultId, current.vault.listBranches())
+    private fun revision(current: Opened, token: Long) = NativeMdbxRevision(owner, token, current.vaultId, current.vault.listBranches(),
+        allowsWrite(current.vault, MdbxTigaScope(MdbxTigaScopeType.VAULT, null)))
     private fun validate(current: Opened, revision: NativeMdbxRevision, token: Long) {
         checkGeneration(token)
         if (revision.owner !== owner || revision.generation != token || revision.vaultId != current.vaultId) fail(NativeMdbxFailure.CHANGED)
@@ -875,28 +894,10 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
     }
     private fun checkGeneration(token: Long) { if (generation.get() != token) fail(NativeMdbxFailure.LOCKED) }
     private fun checkIdentity(current: Opened) { if (identity() != current.identity) { lock(); fail(NativeMdbxFailure.CHANGED) } }
-    private fun identity(): Any {
-        checkPath(target)
-        val attrs = Files.readAttributes(target, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-        if (!attrs.isRegularFile) fail(NativeMdbxFailure.INVALID_PATH)
-        // SQLite associates WAL/SHM and external blobs with the pathname. A hard
-        // link to the DB alone must never become a second writable database.
-        if (System.getProperty("os.name").startsWith("Windows")) return windowsFileIdentity(target, requireSingleLink = true)
-        return try {
-            if ((Files.getAttribute(target, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() != 1L) fail(NativeMdbxFailure.INVALID_PATH)
-            attrs.fileKey() ?: listOf(Files.getAttribute(target, "unix:dev", NOFOLLOW_LINKS), Files.getAttribute(target, "unix:ino", NOFOLLOW_LINKS))
-        } catch (_: Exception) { fail(NativeMdbxFailure.INVALID_PATH) }
-    }
-    private fun checkPath(path: Path) {
-        var part: Path? = path
-        while (part != null) {
-            val attrs = Files.readAttributes(part, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-            if (attrs.isSymbolicLink || attrs.isOther) fail(NativeMdbxFailure.INVALID_PATH)
-            part = part.parent
-        }
-    }
-    private fun summary(item: MdbxObjectSummary) = NativeMdbxObject(item.objectId, item.collectionId, item.objectTypeId,
-        item.title, item.payloadSchemaVersion, item.headCommitId, item.deleted)
+    private fun identity() = checkedFileIdentity(target)
+    private fun summary(vault: MdbxVault, item: MdbxObjectSummary) = NativeMdbxObject(item.objectId, item.collectionId, item.objectTypeId,
+        item.title, item.payloadSchemaVersion, item.headCommitId, item.deleted,
+        allowsWrite(vault, MdbxTigaScope(MdbxTigaScopeType.ENTRY, item.objectId)))
 
     private fun copyCommand(command: MdbxWriteCommand): MdbxWriteCommand = when (command) {
         is MdbxWriteCommand.CreateProject -> command.copy()
@@ -917,6 +918,27 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         else -> fail(NativeMdbxFailure.UNSUPPORTED)
     }
     companion object {
+        fun checkedFileIdentity(target: Path): Any {
+            checkPath(target)
+            val attrs = Files.readAttributes(target, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+            if (!attrs.isRegularFile) fail(NativeMdbxFailure.INVALID_PATH)
+            // SQLite associates WAL/SHM and external blobs with the pathname. A hard
+            // link to the DB alone must never become a second writable database.
+            if (System.getProperty("os.name").startsWith("Windows")) return windowsFileIdentity(target, requireSingleLink = true)
+            return try {
+                if ((Files.getAttribute(target, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() != 1L) fail(NativeMdbxFailure.INVALID_PATH)
+                attrs.fileKey() ?: listOf(Files.getAttribute(target, "unix:dev", NOFOLLOW_LINKS), Files.getAttribute(target, "unix:ino", NOFOLLOW_LINKS))
+            } catch (_: Exception) { fail(NativeMdbxFailure.INVALID_PATH) }
+        }
+        private fun checkPath(path: Path) {
+            var part: Path? = path
+            while (part != null) {
+                val attrs = Files.readAttributes(part, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                if (attrs.isSymbolicLink || attrs.isOther) fail(NativeMdbxFailure.INVALID_PATH)
+                part = part.parent
+            }
+        }
+
         private val processIdentity = UUID.randomUUID().toString()
         private val retirement = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
         private fun fail(reason: NativeMdbxFailure): Nothing = throw NativeMdbxException(reason)

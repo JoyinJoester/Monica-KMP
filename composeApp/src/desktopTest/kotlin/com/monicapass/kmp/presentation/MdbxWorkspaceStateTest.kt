@@ -50,6 +50,69 @@ class MdbxWorkspaceStateTest {
 
     private suspend fun MdbxWorkspaceState.awaitIdle() = withTimeout(5_000) { while (busy) delay(5) }
 
+    @Test fun unknownAndRestrictedRowsCannotEnterWriteBatchesOrRevealUnknownPayloads() = runBlocking<Unit> {
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        vault.create("local-master")
+        val revision = object : MdbxRevision {}
+        var folder = MdbxFolder("folder", "Folder", null, false)
+        val allowed = MdbxItem("allowed", folder.id, "api-token", "Allowed", 1u, false)
+        val restricted = allowed.copy(id = "restricted", writeAllowed = false)
+        val future = allowed.copy(id = "future", schema = 2u)
+        val page = MdbxPage(listOf(allowed, restricted, future), null, revision)
+        val other = MdbxFolder("other", "Other", null, false)
+        val writable = allowed.copy(id = "writable", folderId = other.id)
+        val session = object : MdbxWorkspaceSession by SyncSession() {
+            override suspend fun folders(cursor: String?, expected: MdbxRevision?, deleted: Boolean) =
+                MdbxPage(listOf(folder, other), null, revision)
+            override suspend fun items(folder: String, expected: MdbxRevision, cursor: String?, deleted: Boolean) = page
+            override suspend fun apiTokens(folder: String, expected: MdbxRevision, cursor: String?, deleted: Boolean) =
+                if (folder == other.id) MdbxPage(listOf(writable), null, revision) else page
+        }
+        val gateway = object : MdbxWorkspaceGateway by UnavailableMdbxWorkspaceGateway {
+            override val available = true
+            override fun session(location: String) = session
+        }
+        val state = MdbxWorkspaceState(vault, this, gateway)
+        try {
+            state.connect(SavedMdbxConnection("path", "test"), "password", null, false, false) {}
+            state.awaitIdle()
+            state.select(folder)
+            state.awaitIdle()
+            assertEquals(page.items, state.items)
+            state.reveal(future)
+            state.trashItem(restricted) { fail() }
+            state.trashItem(future) { fail() }
+            assertFalse(state.busy)
+            state.showTokenCollection()
+            state.awaitIdle()
+            state.selectAllTokens()
+            assertEquals(listOf(allowed), state.selectedTokens)
+            folder = folder.copy(writeAllowed = false)
+            state.refresh()
+            state.awaitIdle()
+            assertTrue(state.policyReadOnly)
+            assertFalse(state.canCreate)
+            state.selectAllTokens()
+            assertTrue(state.selectedTokens.isEmpty())
+            state.closeTokenCollection()
+            state.awaitIdle()
+            state.root()
+            state.showTokenCollection()
+            state.awaitIdle()
+            assertTrue(state.canWrite)
+            assertEquals(page.items, state.visibleTokens)
+            state.toggleToken(allowed)
+            assertTrue(state.selectedTokens.isEmpty())
+            state.selectAllTokens()
+            assertTrue(state.selectedTokens.isEmpty())
+            state.more()
+            state.awaitIdle()
+            assertEquals(page.items + writable, state.visibleTokens)
+            state.selectAllTokens()
+            assertEquals(listOf(writable), state.selectedTokens)
+        } finally { state.lock(true); vault.close() }
+    }
+
     @Test fun manualFlushRespectsAccountCooldownAndLockCancelsDelayedRetry() = withRemote { _, state, session ->
         session.rateLimited = true
         val times = session.times

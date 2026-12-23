@@ -49,4 +49,13 @@
     <string name="mdbx_private_working_copy">Disimpan di brankas kerja pribadi. Sumber eksternal yang dipilih bersifat hanya-baca; ekspor versi baru yang lengkap untuk mempublikasikan perubahan Anda.</string>
     <string name="mdbx_complete_backup">Ekspor cadangan MDBX lengkap</string>
     <string name="mdbx_complete_backup_saved">Database lengkap dan cadangan lampiran telah diekspor.</string>
+    <string name="mdbx_original_path">Berkas asli: %1$s</string>
+    <string name="mdbx_upgrade_copy">Tingkatkan salinan terpisah ke MDBX-3 dan buka salinan itu</string>
+    <string name="mdbx_sealed">Tersegel</string>
+    <string name="mdbx_unsealed">Belum disegel</string>
+    <string name="mdbx_downloaded">Salinan unduhan</string>
+    <string name="mdbx_unsupported_format">Format, skema, atau ekstensi kritis tidak didukung</string>
+    <string name="mdbx_policy_read_only">Hanya baca sesuai kebijakan basis data saat ini</string>
+    <string name="mdbx_upgraded_path">Salinan yang ditingkatkan: %1$s</string>
+    <string name="mdbx_download_current">Unduh salinan MDBX-3 untuk membuka brankas ini.</string>
 </resources>

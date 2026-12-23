@@ -301,7 +301,7 @@ fun MdbxWorkspaceScreen(
                     val showCompactSyncError = isDesktopUi && !desktopStatusBarVisible && state.remoteSyncFailed
                     val hasBanners = if (isDesktopUi) {
                         state.problem != null || state.identityRecovery || state.pendingOperations.isNotEmpty() ||
-                            state.passkeyIntent != null || showCompactSyncError
+                            state.passkeyIntent != null || showCompactSyncError || state.upgradedFrom != null || state.policyReadOnly
                     } else {
                         state.problem != null || state.identityRecovery || state.pendingOperations.isNotEmpty() ||
                             state.copiedSteam || state.recoveryPath != null || state.exportedBackup != null || state.passkeyIntent != null
@@ -312,6 +312,12 @@ fun MdbxWorkspaceScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             state.problem?.let { MdbxError(it) }
+                            state.upgradedFrom?.let { path ->
+                                MdbxFormatNotice("MDBX-3 · 17", stringResource(Res.string.mdbx_upgraded_path, state.connection!!.location), path, false, null)
+                            }
+                            if (state.policyReadOnly) {
+                                NativeStatusBanner(stringResource(Res.string.mdbx_policy_read_only), NativeBannerTone.WARNING, icon = MonicaIcons.Field.security)
+                            }
                             if (state.identityRecovery) {
                                 NativeStatusBanner(
                                     text = stringResource(if (state.explicitlyReadOnly) Res.string.providers_read_only else Res.string.mdbx_identity_read_only),
@@ -568,7 +574,7 @@ fun MdbxWorkspaceScreen(
                                                                 if (folder.deleted) state.reviewFolder(folder, MdbxFolderAction.RESTORE)
                                                                 else state.select(folder)
                                                             },
-                                                            trailing = if (!state.identityRecovery) {
+                                                            trailing = if (state.canWrite && folder.writeAllowed) {
                                                                 { MdbxFolderActions(state, folder) }
                                                             } else null,
                                                         )
@@ -579,12 +585,16 @@ fun MdbxWorkspaceScreen(
                                                         val isSelected = state.detail?.item?.id == item.id
                                                         NativeSelectableRow(
                                                             title = item.title,
-                                                            subtitle = mdbxTypeLabel(item.type),
+                                                            subtitle = when {
+                                                                !item.knownSchema() -> stringResource(Res.string.mdbx_pc_native_record) + " · " + stringResource(Res.string.providers_read_only)
+                                                                !item.writeAllowed && !state.identityRecovery -> stringResource(Res.string.mdbx_policy_read_only)
+                                                                else -> mdbxTypeLabel(item.type)
+                                                            },
                                                             icon = mdbxTypeIcon(item.type),
                                                             selected = isSelected,
-                                                            enabled = !state.busy,
+                                                            enabled = !state.busy && item.knownSchema(),
                                                             onClick = { state.reveal(item) },
-                                                            trailing = if (!state.identityRecovery) {
+                                                            trailing = if (state.canWrite && item.writeAllowed) {
                                                                 {
                                                                     if (isDesktopUi) {
                                                                         MdbxDesktopRowActionButton(
@@ -1049,7 +1059,7 @@ internal fun MdbxInlineDetailPane(
     val token = remember(detail) { if (detail.item.type == "api-token" && detail.item.schema == 1u) MdbxApiTokenPayload.decode(detail.payload) else null }
     val structured = remember(detail) { MdbxSecureFields.read(detail) }
     val tokenEditable = token != null && detail.tokenMetadata?.let { MdbxApiTokenMetadata.valid(it.payload) } == true
-    val canEdit = !state.identityRecovery && !detail.item.deleted && !state.trash && (decoded != null || tokenEditable || structured != null)
+    val canEdit = state.canWrite && detail.item.writeAllowed && !detail.item.deleted && !state.trash && (decoded != null || tokenEditable || structured != null)
     val folderPath = remember(detail.item.folderId, folderIndex) {
         folderIndex.ancestors(detail.item.folderId).joinToString(" / ") { it.title }
     }
@@ -1142,7 +1152,7 @@ internal fun MdbxInlineDetailPane(
                     }
                 }
 
-                if (!state.identityRecovery && detail.item.type == "steam-mafile" && detail.item.schema == 1u && !detail.item.deleted) {
+                if (state.canWrite && detail.item.writeAllowed && detail.item.type == "steam-mafile" && detail.item.schema == 1u && !detail.item.deleted) {
                     NativeDetailSectionCard(
                         title = stringResource(Res.string.nav_steam),
                         icon = MonicaIcons.Navigation.steam,
@@ -1185,7 +1195,7 @@ internal fun MdbxInlineDetailPane(
                         detail.attachments.forEach { attachment ->
                             Surface(
                                 onClick = { onPreviewAttachment(attachment) },
-                                enabled = !state.busy && !state.identityRecovery,
+                                enabled = !state.busy && state.canWrite && detail.item.writeAllowed,
                                 shape = RoundedCornerShape(14.dp),
                                 color = colors.surfaceContainer,
                                 modifier = Modifier.fillMaxWidth().testTag("mdbx-attachment-${attachment.id}"),
@@ -1228,11 +1238,11 @@ internal fun MdbxInlineDetailPane(
                 }
             } else null,
             secondaryActions = listOfNotNull(
-                if (onMoveRecord != null) ActionStripItem(MonicaIcons.Action.folder,
+                if (canEdit && onMoveRecord != null) ActionStripItem(MonicaIcons.Action.folder,
                     stringResource(Res.string.providers_move), onMoveRecord, enabled = !state.busy) else null,
-                if (onTrashRecord != null) ActionStripItem(MonicaIcons.Action.delete,
+                if (canEdit && onTrashRecord != null) ActionStripItem(MonicaIcons.Action.delete,
                     stringResource(Res.string.providers_trash), onTrashRecord, tint = colors.error, enabled = !state.busy) else null,
-                if (onMoveRecord == null && onTrashRecord == null) ActionStripItem(MonicaIcons.Action.clear,
+                if (!canEdit || onMoveRecord == null && onTrashRecord == null) ActionStripItem(MonicaIcons.Action.clear,
                     stringResource(Res.string.providers_close), state::closeDetail) else null,
             ),
         )
@@ -1334,7 +1344,19 @@ internal fun MdbxConnectDialog(state: MdbxWorkspaceState, value: SavedMdbxConnec
     var passwordVisible by remember { mutableStateOf(false) }
     var key by remember { mutableStateOf<ByteArray?>(null) }
     var glitter by remember { mutableStateOf(false) }
-    var reader by remember { mutableStateOf(false) }
+    var reader by remember(value) { mutableStateOf(false) }
+    var checking by remember(value, create) { mutableStateOf(!create && isDesktopUi) }
+    var review by remember(value) { mutableStateOf<MdbxFormatReview?>(null) }
+    var approved by remember(value) { mutableStateOf(false) }
+    LaunchedEffect(value, create) {
+        if (checking) {
+            review = state.inspect(value)
+            checking = false
+        }
+    }
+    val migration = review?.takeIf { it.needsUpgrade }
+    val downloaded = value.remoteSync?.bootstrapDigest != null
+    val blocked = review?.kind == MdbxFileKind.UNSUPPORTED || migration != null && downloaded
     DisposableEffect(Unit) { onDispose { key?.fill(0); key = null; password = "" } }
     val colors = MaterialTheme.colorScheme
     AlertDialog(
@@ -1359,7 +1381,28 @@ internal fun MdbxConnectDialog(state: MdbxWorkspaceState, value: SavedMdbxConnec
         text = {
             Column(Modifier.widthIn(max = 560.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 state.problem?.let { MdbxError(it) }
-                if (!create && value.remoteSync?.bootstrapDigest == null) {
+                if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
+                review?.let { format ->
+                    val version = when (format.kind) {
+                        MdbxFileKind.CURRENT -> "MDBX-3"
+                        MdbxFileKind.LEGACY_V1 -> "MDBX-1"
+                        MdbxFileKind.SEALED_V2 -> "MDBX-2 · " + stringResource(Res.string.mdbx_sealed)
+                        MdbxFileKind.UNSEALED_V2 -> "MDBX-2 · " + stringResource(Res.string.mdbx_unsealed)
+                        MdbxFileKind.UNSUPPORTED -> "MDBX"
+                    }
+                    val message = when {
+                        format.kind == MdbxFileKind.UNSUPPORTED -> stringResource(Res.string.mdbx_unsupported_format)
+                        blocked -> stringResource(Res.string.mdbx_download_current)
+                        migration != null -> stringResource(Res.string.mdbx_pc_migration)
+                        else -> null
+                    }
+                    val prefix = if (downloaded) stringResource(Res.string.mdbx_downloaded) + " · " else ""
+                    MdbxFormatNotice(prefix + version + format.schema?.let { " · $it" }.orEmpty(), message,
+                        value.location.takeIf { migration != null }, approved,
+                        if (migration != null && !blocked) { checked -> if (!state.busy) approved = checked } else null,
+                        blocked = blocked)
+                }
+                if (!create && !checking && !blocked && migration == null && !downloaded) {
                     FilterChip(
                         selected = reader,
                         onClick = { reader = !reader },
@@ -1428,10 +1471,12 @@ internal fun MdbxConnectDialog(state: MdbxWorkspaceState, value: SavedMdbxConnec
         confirmButton = {
             Button(
                 onClick = {
-                    if (reader) state.connectReadOnly(value, password, key, onDismiss)
+                    if (migration != null && approved) state.connectUpgradedCopy(value, migration, password, key, onDismiss)
+                    else if (reader) state.connectReadOnly(value, password, key, onDismiss)
                     else state.connect(value, password, key, create, glitter, onDismiss)
                 },
-                enabled = !state.busy && (password.isNotEmpty() || !create && key != null) && (!glitter || key != null),
+                enabled = !state.busy && !checking && !blocked && (migration == null || approved) &&
+                    (password.isNotEmpty() || !create && key != null) && (!glitter || key != null),
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.testTag("mdbx-connect-confirm"),
             ) {

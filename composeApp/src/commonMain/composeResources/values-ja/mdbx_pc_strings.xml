@@ -50,4 +50,13 @@
     <string name="mdbx_private_working_copy">アプリ内の作業用保管庫に保存しました。選択した外部ファイルは読み取り専用です。変更を公開するには、新しい完全版をエクスポートしてください。</string>
     <string name="mdbx_complete_backup">MDBX の完全バックアップをエクスポート</string>
     <string name="mdbx_complete_backup_saved">データベースと添付ファイルの完全バックアップをエクスポートしました。</string>
+    <string name="mdbx_original_path">元のファイル：%1$s</string>
+    <string name="mdbx_upgrade_copy">別のコピーを MDBX-3 にアップグレードして開く</string>
+    <string name="mdbx_sealed">封印済み</string>
+    <string name="mdbx_unsealed">未封印</string>
+    <string name="mdbx_downloaded">ダウンロードしたコピー</string>
+    <string name="mdbx_unsupported_format">形式、スキーマ、または重要な拡張機能が未対応です</string>
+    <string name="mdbx_policy_read_only">現在のデータベースポリシーにより読み取り専用です</string>
+    <string name="mdbx_upgraded_path">アップグレードしたコピー：%1$s</string>
+    <string name="mdbx_download_current">この保管庫を開くには、MDBX-3 形式のコピーをダウンロードしてください。</string>
 </resources>

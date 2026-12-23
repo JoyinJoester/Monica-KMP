@@ -9,12 +9,12 @@ data class SavedMdbxConnection(val location: String, val name: String, val sourc
     val remoteSync: MdbxSyncBinding? = null) {
     override fun toString() = "SavedMdbxConnection(<redacted>)"
 }
-interface MdbxRevision { val frontierProof: String? get() = null; val vaultIdentity: String? get() = null }
-data class MdbxFolder(val id: String, val title: String, val parentId: String?, val deleted: Boolean)
+interface MdbxRevision { val writeAllowed: Boolean get() = true; val frontierProof: String? get() = null; val vaultIdentity: String? get() = null }
+data class MdbxFolder(val id: String, val title: String, val parentId: String?, val deleted: Boolean, val writeAllowed: Boolean = true)
 @Serializable
 data class MdbxSyncBinding(val webDavId: String, val path: String, val automatic: Boolean = true, val bootstrapDigest: String? = null)
 data class MdbxSyncSummary(val sent: Int, val received: Int, val blobs: Int, val conflicts: Int, val blocked: Int)
-data class MdbxItem(val id: String, val folderId: String, val type: String, val title: String, val schema: UInt, val deleted: Boolean, val favorite: Boolean = false)
+data class MdbxItem(val id: String, val folderId: String, val type: String, val title: String, val schema: UInt, val deleted: Boolean, val favorite: Boolean = false, val writeAllowed: Boolean = true)
 
 @Serializable
 data class MdbxTokenStack(val source: String, val ids: List<String>) {
@@ -102,7 +102,16 @@ interface MdbxWorkspaceSession {
     suspend fun changeSnapshot(expected: MdbxRevision, action: MdbxSnapshotAction, value: String): MdbxWriteResult = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     fun lock()
 }
+enum class MdbxFileKind { CURRENT, SEALED_V2, UNSEALED_V2, LEGACY_V1, UNSUPPORTED }
+
+class MdbxFormatReview(val kind: MdbxFileKind, val schema: UInt? = null, internal val sourceToken: Any? = null) {
+    val needsUpgrade get() = kind == MdbxFileKind.SEALED_V2 || kind == MdbxFileKind.UNSEALED_V2 || kind == MdbxFileKind.LEGACY_V1
+}
+
 interface MdbxWorkspaceGateway {
+    suspend fun inspect(value: SavedMdbxConnection): MdbxFormatReview? = null
+    suspend fun upgradeCopy(value: SavedMdbxConnection, review: MdbxFormatReview, password: String, key: ByteArray?): SavedMdbxConnection =
+        throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     val available: Boolean
     val remoteSyncAvailable: Boolean get() = false
     suspend fun saveDownloadedBootstrap(name: String, bytes: ByteArray): SavedMdbxConnection? = null

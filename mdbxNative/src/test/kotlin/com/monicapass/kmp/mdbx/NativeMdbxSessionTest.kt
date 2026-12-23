@@ -111,6 +111,8 @@ class NativeMdbxSessionTest {
         val session = journaledSession(path, "standard-device")
         try {
             val rev = session.open(password)
+            assertFalse(rev.writeAllowed)
+            assertFalse(session.collections(expected = rev).items.single { it.id == project }.writeAllowed)
             repeat(2) {
                 val create = MdbxWriteCommand.CreateEntry(UUID.randomUUID().toString(), project, "login", "Denied", "{}")
                 assertEquals(NativeMdbxFailure.POLICY, assertFailsWith<NativeMdbxException> {

@@ -50,4 +50,13 @@
     <string name="mdbx_private_working_copy">Сохранено в рабочем хранилище приложения. Выбранный внешний источник доступен только для чтения. Для публикации изменений экспортируйте новую полную версию.</string>
     <string name="mdbx_complete_backup">Экспорт полной резервной копии MDBX</string>
     <string name="mdbx_complete_backup_saved">Экспортирована полная копия базы данных и вложений.</string>
+    <string name="mdbx_original_path">Исходный файл: %1$s</string>
+    <string name="mdbx_upgrade_copy">Обновить отдельную копию до MDBX-3 и открыть её</string>
+    <string name="mdbx_sealed">Запечатана</string>
+    <string name="mdbx_unsealed">Без печати</string>
+    <string name="mdbx_downloaded">Скачанная копия</string>
+    <string name="mdbx_unsupported_format">Неподдерживаемый формат, схема или критическое расширение</string>
+    <string name="mdbx_policy_read_only">Только чтение согласно текущей политике базы данных</string>
+    <string name="mdbx_upgraded_path">Обновлённая копия: %1$s</string>
+    <string name="mdbx_download_current">Чтобы открыть это хранилище, скачайте копию в формате MDBX-3.</string>
 </resources>

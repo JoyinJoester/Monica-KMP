@@ -38,10 +38,20 @@
 
 Windows 原生注册探针用 Ctrl+Alt+Shift+F23/F24 验证并存、冲突保留原键、替换、禁用及释放，共 9 项通过。未注入输入，未实按默认快捷键。Unix 菜单在 Windows Compose 测试中验证，宿主实测留到第 6 阶段。
 
-### 3. 文件识别、升级与只读检查（独立，可与 1、2 并行）
+### 3. 文件识别、升级与只读检查（已完成 Windows 本地验收）
 
 - 先在 mdbxNative 的 NativeMdbxSession、MdbxNativeRuntime 与 DesktopMdbxWorkspaceGateway.kt 核对可披露的格式和能力。补齐工作区打开前后的升级提示、恢复副本位置和只读原因。区分已密封的 MDBX-2 schema 16/17、旧版未密封、MDBX-1、下载副本和未知高版本。沿用已认证升级路径，旧版迁移先在独立副本完成。未知关键扩展沿用拒绝打开策略。已打开的受支持库内，未知对象仅显示安全摘要，原生权限不足时禁用写入。
 - 运行 `.\gradlew.bat :mdbxNative:test :composeApp:desktopTest --tests '*MdbxWorkspaceInteractionTest' --tests '*MdbxDurableWorkspaceStateTest' --tests '*MdbxCompletePackageTest'`。逐夹具核对错误口令、源文件、备份独立重开、快照附件、未知字段与撤销。回退保留升级前原件，禁止对已升级库执行原地降级。
+
+#### Windows 验收记录（2026-12-23）
+
+桌面端只在用户确认后升级本地独立副本。复制时核对文件身份、大小、修改时间和 WAL，使用 SQLite 在线备份并校验外置密文块。原生引擎认证工作副本、生成完整备份，工作区重开成功后才登记新路径。原件与原同步绑定保留，新副本需另行设置同步。
+
+在 Windows x64 上运行 `.\gradlew.bat :composeApp:desktopJar :mdbxNative:test :composeApp:desktopTest --tests '*Mdbx*Test'`，并包含第 2 阶段的搜索和托盘测试。桌面 44 个测试类共 175 项、原生 JVM 15 个测试类共 51 项通过，零跳过。原生结果沿用本轮增量构建。补充混合权限文件夹分页断言后，单独复跑 `MdbxWorkspaceStateTest` 的 10 项全部通过，重复项只计一次。单独运行 `.\gradlew.bat :composeApp:compileAndroidMain` 编译通过。桌面弹窗边界和 20 套语言资源的键及占位符检查通过。
+
+- 合成文件探针识别 MDBX-1、未密封 MDBX-2、密封 MDBX-2 schema 16 和 17、MDBX-3，拒绝未来格式、过高 schema 和未知关键扩展。8 个文件检查前后字节一致。未密封库和 schema 16 使用格式识别夹具，完整认证升级验证覆盖 MDBX-1 和密封 MDBX-2 schema 17。
+- 浅色宽窗中，下载旧库提示获取 MDBX-3 副本并禁用打开。深色窄窗 150% 字号下，MDBX-1 勾选后才允许升级，锁定清除路径提示，重开新库后附件内容与夹具一致。密封 MDBX-2 拒绝原地打开、错误口令和换源确认，成功升级后独立重开，原件字节一致。
+- 原生只读查询为界面提供库、文件夹和条目权限，写入时仍执行原生授权。测试覆盖受限设备拒写、未知对象摘要、刷新后权限收紧及跨文件夹全选过滤。Power 硬件正向授权、真实远端和其他宿主仍按后续阶段验收。
 
 ### 4. 同步冲突与恢复（依赖 1、3）
 

@@ -49,4 +49,13 @@
     <string name="mdbx_private_working_copy">Guardado no cofre de trabalho privado. A fonte externa selecionada é de leitura apenas; exporte uma nova versão completa para publicar as suas alterações.</string>
     <string name="mdbx_complete_backup">Exportar cópia de segurança MDBX completa</string>
     <string name="mdbx_complete_backup_saved">Foi exportado um backup completo da base de dados e dos anexos.</string>
+    <string name="mdbx_original_path">Ficheiro original: %1$s</string>
+    <string name="mdbx_upgrade_copy">Atualizar uma cópia separada para MDBX-3 e abri-la</string>
+    <string name="mdbx_sealed">Selada</string>
+    <string name="mdbx_unsealed">Sem selo</string>
+    <string name="mdbx_downloaded">Cópia transferida</string>
+    <string name="mdbx_unsupported_format">Formato, esquema ou extensão crítica sem suporte</string>
+    <string name="mdbx_policy_read_only">Apenas leitura segundo a política atual da base de dados</string>
+    <string name="mdbx_upgraded_path">Cópia atualizada: %1$s</string>
+    <string name="mdbx_download_current">Transfira uma cópia em formato MDBX-3 para abrir este cofre.</string>
 </resources>

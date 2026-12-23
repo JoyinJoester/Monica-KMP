@@ -49,4 +49,13 @@
     <string name="mdbx_private_working_copy">تم الحفظ في قبو العمل الخاص. المصدر الخارجي المحدد للقراءة فقط؛ قم بتصدير نسخة جديدة كاملة لنشر تغييراتك.</string>
     <string name="mdbx_complete_backup">تصدير النسخة الاحتياطية الكاملة لـ MDBX</string>
     <string name="mdbx_complete_backup_saved">تم تصدير نسخة احتياطية كاملة لقاعدة البيانات والمرفقات.</string>
+    <string name="mdbx_original_path">الملف الأصلي: %1$s</string>
+    <string name="mdbx_upgrade_copy">ترقية نسخة منفصلة إلى MDBX-3 وفتحها</string>
+    <string name="mdbx_sealed">مختومة</string>
+    <string name="mdbx_unsealed">غير مختومة</string>
+    <string name="mdbx_downloaded">نسخة تم تنزيلها</string>
+    <string name="mdbx_unsupported_format">تنسيق أو مخطط أو امتداد حرج غير مدعوم</string>
+    <string name="mdbx_policy_read_only">للقراءة فقط بموجب سياسة قاعدة البيانات الحالية</string>
+    <string name="mdbx_upgraded_path">النسخة التي تمت ترقيتها: %1$s</string>
+    <string name="mdbx_download_current">نزّل نسخة بتنسيق MDBX-3 لفتح هذه الخزنة.</string>
 </resources>

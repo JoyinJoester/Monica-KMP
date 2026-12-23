@@ -50,4 +50,13 @@
     <string name="mdbx_private_working_copy">Đã lưu vào kho làm việc riêng của ứng dụng. Nguồn bên ngoài đã chọn chỉ có thể đọc; hãy xuất phiên bản đầy đủ mới để công bố thay đổi.</string>
     <string name="mdbx_complete_backup">Xuất bản sao lưu MDBX đầy đủ</string>
     <string name="mdbx_complete_backup_saved">Đã xuất bản sao lưu đầy đủ gồm cơ sở dữ liệu và tệp đính kèm.</string>
+    <string name="mdbx_original_path">Tệp gốc: %1$s</string>
+    <string name="mdbx_upgrade_copy">Nâng cấp một bản sao riêng lên MDBX-3 và mở bản sao đó</string>
+    <string name="mdbx_sealed">Đã niêm phong</string>
+    <string name="mdbx_unsealed">Chưa niêm phong</string>
+    <string name="mdbx_downloaded">Bản sao đã tải xuống</string>
+    <string name="mdbx_unsupported_format">Định dạng, lược đồ hoặc phần mở rộng thiết yếu không được hỗ trợ</string>
+    <string name="mdbx_policy_read_only">Chỉ đọc theo chính sách cơ sở dữ liệu hiện tại</string>
+    <string name="mdbx_upgraded_path">Bản sao đã nâng cấp: %1$s</string>
+    <string name="mdbx_download_current">Tải bản sao định dạng MDBX-3 để mở kho này.</string>
 </resources>

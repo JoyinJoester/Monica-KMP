@@ -169,7 +169,9 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     var newActionAllowed by mutableStateOf(false); private set
     var explicitlyReadOnly by mutableStateOf(false); private set
     val identityRecovery get() = unlocked && native?.readOnlyRecovery == true
-    val canWrite get() = !identityRecovery && unlocked && !recoveryBlocked && pendingOperations.none { !it.reviewed && it.status == "UNKNOWN" }
+    var upgradedFrom by mutableStateOf<String?>(null); private set
+    val policyReadOnly get() = !identityRecovery && (revision?.writeAllowed == false || folder?.writeAllowed == false)
+    val canWrite get() = !identityRecovery && !policyReadOnly && unlocked && !recoveryBlocked && pendingOperations.none { !it.reviewed && it.status == "UNKNOWN" }
     val canCreate get() = canWrite && (newActionAllowed || pendingOperations.none { it.status == "UNKNOWN" })
 
     fun authorizeNewAction(operations: List<MdbxPendingOperation>) {
@@ -232,15 +234,17 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     val visibleTokens get() = items.filter { it.type == "api-token" && it.title.contains(query, true) }
     val selectedTokens get() = visibleTokens.filter { it.id in tokenSelection }
     fun clearTokenSelection() { tokenSelection = emptySet(); tokenReview = null; tokenObservation++ }
+    internal fun canSelectToken(item: MdbxItem) = canWrite && item.writeAllowed && item.knownSchema() &&
+        tokenFolders.any { it.id == item.folderId && it.writeAllowed }
     fun toggleToken(value: MdbxItem) {
-        if (!tokenCollection || busy || value !in visibleTokens) return
+        if (!tokenCollection || busy || !canSelectToken(value) || value !in visibleTokens) return
         tokenReview = null; tokenObservation++
         tokenSelection = if (value.id in tokenSelection) tokenSelection - value.id
             else if (tokenSelection.size < 32) tokenSelection + value.id else tokenSelection
     }
     fun selectAllTokens() {
         if (!tokenCollection || busy) return
-        tokenReview = null; tokenObservation++; tokenSelection = visibleTokens.take(32).map { it.id }.toSet()
+        tokenReview = null; tokenObservation++; tokenSelection = visibleTokens.filter(::canSelectToken).take(32).map { it.id }.toSet()
     }
     fun reviewTokenDeletion() {
         val expected = revision ?: return
@@ -253,7 +257,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         tokenReview = MdbxTokenReview(expected, tokenObservation, selectedTokens.toList(), false, moving = true)
     }
     fun confirmTokenMove(value: MdbxTokenReview, destination: MdbxFolder) {
-        if (!tokenReviewCurrent(value) || !value.moving || trash || destination !in folders ||
+        if (!tokenReviewCurrent(value) || !value.moving || trash || destination !in folders || !destination.writeAllowed ||
             value.targets.all { it.folderId == destination.id }) return
         run { token ->
             check(tokenReviewCurrent(value))
@@ -264,7 +268,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         }
     }
     fun tokenReviewCurrent(value: MdbxTokenReview) = tokenReview === value && value.revision === revision &&
-        value.observation == tokenObservation && value.targets == selectedTokens && value.restore == trash && unlocked && foreground
+        value.observation == tokenObservation && value.targets == selectedTokens && value.restore == trash && canWrite && foreground
     fun dismissTokenReview() { tokenReview = null }
     fun confirmTokenDeletion(value: MdbxTokenReview) {
         if (!tokenReviewCurrent(value) || value.moving) return
@@ -278,7 +282,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     }
     fun favoriteTokens() {
         val targets = selectedTokens.toList(); val expected = revision ?: return
-        if (busy || trash || targets.isEmpty()) return
+        if (busy || trash || !canWrite || targets.isEmpty()) return
         val observation = tokenObservation
         run { token ->
             check(observation == tokenObservation && targets == selectedTokens)
@@ -426,6 +430,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         clearTokenSelection(); tokenCollection = false; tokenFolder = null; tokenStacks = emptyList(); tokenFolders = emptyList(); tokenFolderIndex = 0
         snapshots = null; snapshotPreview = null; snapshotReviewRevision = null; snapshotCursor = null
         revision = null; folders = emptyList(); items = emptyList(); folder = null; detail = null
+        upgradedFrom = null
         explicitlyReadOnly = false; exportedBackup = null; lastCommittedOperation = null; committedRefreshPending = null; pendingOperations = emptyList(); recoveryBlocked = false; newActionAllowed = false
         connection = null; localSteamSources = null; copiedSteam = false; history = null; historyCursor = null; cursor = null; folderCursor = null; query = ""; busy = false; selectionPending = false; recoveryPath = null; trash = false
         if (clearSaved) { saved = emptyList(); visible = false }
@@ -858,18 +863,39 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         connectInternal(value,password,key,create,glitter,false,onOpened)
     fun connectReadOnly(value: SavedMdbxConnection, password: String, key: ByteArray?, onOpened: () -> Unit) =
         connectInternal(value,password,key,false,false,true,onOpened)
-    private fun connectInternal(value: SavedMdbxConnection, password: String, key: ByteArray?, create: Boolean, glitter: Boolean, reader: Boolean, onOpened: () -> Unit) {
-        if (busy) return
+    internal suspend fun inspect(value: SavedMdbxConnection): MdbxFormatReview? {
+        val token = generation
+        return try {
+            gateway.inspect(value).also { check(token) }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { MdbxFormatReview(MdbxFileKind.UNSUPPORTED) }
+    }
+    internal fun connectUpgradedCopy(value: SavedMdbxConnection, review: MdbxFormatReview, password: String, key: ByteArray?, onOpened: () -> Unit) =
+        connectInternal(value, password, key, false, false, false, onOpened, review)
+
+    private fun connectInternal(source: SavedMdbxConnection, password: String, key: ByteArray?, create: Boolean, glitter: Boolean,
+        reader: Boolean, onOpened: () -> Unit, upgrade: MdbxFormatReview? = null) {
+        if (busy || !foreground || !vault.isUnlocked) return
         lock()
         val keyCopy = key?.copyOf()
         run { token ->
             val vaultGeneration = vault.sessionGeneration
-            val session = gateway.session(value.location)
-            native = session
             try {
+                val value = if (upgrade == null) source else {
+                    check(upgrade.needsUpgrade && source.remoteSync?.bootstrapDigest == null)
+                    val savedSource = vault.getProviderConnections().localMdbx.singleOrNull { it.location == source.location }
+                    check(token)
+                    val reviewed = savedSource ?: source
+                    val copy = gateway.upgradeCopy(reviewed, upgrade, password, keyCopy)
+                    check(token)
+                    check(copy.location != source.location && copy.remoteSync == null && copy.sourceIdentity == null)
+                    copy
+                }
+                val session = gateway.session(value.location)
+                native = session
                 value.remoteSync?.bootstrapDigest?.let { session.checkDownloadedBootstrap(it); check(token) }
                 val known = vault.getProviderConnections().localMdbx.singleOrNull { it.location == value.location }; check(token)
-                if (known != null && value.remoteSync?.bootstrapDigest != null) throw MdbxWorkspaceException(MdbxProblem.CHANGED)
+                if (known != null && (upgrade != null || value.remoteSync?.bootstrapDigest != null)) throw MdbxWorkspaceException(MdbxProblem.CHANGED)
                 val opened = if (reader) session.openRecoveryReader(password,keyCopy) else session.open(password, keyCopy, create, glitter); check(token)
                 val actualIdentity = session.sourceIdentity(); check(token)
                 val expectedIdentity = known?.sourceIdentity ?: value.sourceIdentity
@@ -877,7 +903,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                 val initialBinding = if (known != null) known.remoteSync else value.remoteSync
                 val boundConnection = value.copy(sourceIdentity = actualIdentity, remoteSync = initialBinding?.copy(bootstrapDigest = null))
                 if (session.readOnlyRecovery) {
-                    check(!create && initialBinding?.bootstrapDigest == null)
+                    check(upgrade == null && !create && initialBinding?.bootstrapDigest == null)
                     val page = session.folders(expected = opened); check(token)
                     // Do not register connections, acknowledge journals, start sync or transfer anything.
                     explicitlyReadOnly = reader; recoveryBlocked = true; connection = known ?: boundConnection
@@ -901,6 +927,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                 val list = current.localMdbx.filterNot { it.location == value.location } + boundConnection
                 val next = current.copy(localMdbx = list)
                 val committed = vault.saveProviderConnections(next, vaultGeneration, expected = current); check(token); onConnections(committed)
+                upgradedFrom = source.location.takeIf { upgrade != null }
                 saved = list; connection = boundConnection; revision = page.revision; folders = page.items; folderCursor = page.cursor
                 pendingOperations = pending
                 passkeyIntent = vault.mdbxPasskeyTransfer(); treeIntent = vault.pendingMdbxTree(); check(token)
@@ -908,7 +935,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                 remoteAccounts = committed.webDav.map { it.id to it.name }
                 onOpened()
                 if (initialBinding?.bootstrapDigest != null) scheduleRemote(0, force = true) else scheduleRemote(750)
-            } catch (error: Throwable) { session.lock(); throw error }
+            } catch (error: Throwable) { if (token == generation) native?.lock(); throw error }
             finally { keyCopy?.fill(0) }
         }
     }
@@ -951,7 +978,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         }
     }
     fun reveal(value: MdbxItem) {
-        if (value !in items || busy) return
+        if (value !in items || busy || !value.knownSchema()) return
         run { token -> val result = native!!.reveal(value.id, revision!!); check(token); detail = result }
     }
     internal class FolderReview(val folder: MdbxFolder, val action: MdbxFolderAction, val options: List<MdbxFolder>,
@@ -960,7 +987,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     internal fun dismissFolderReview() { if (!busy) folderReview = null }
     internal fun reviewFolder(target: MdbxFolder, action: MdbxFolderAction) {
         val expected = revision ?: return
-        if (!canWrite || target !in folders || target.deleted != (action == MdbxFolderAction.RESTORE)) return
+        if (!canWrite || !target.writeAllowed || target !in folders || target.deleted != (action == MdbxFolderAction.RESTORE)) return
         run { token ->
             val options = mutableListOf<MdbxFolder>(); val cursors = mutableSetOf<String>(); var next: String? = null
             if (action == MdbxFolderAction.MOVE || action == MdbxFolderAction.RESTORE) do {
@@ -978,7 +1005,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                     if (!seen.add(at)) return@filter false
                     at = (byId[at] ?: return@filter false).parentId
                 }
-                !item.deleted
+                !item.deleted && item.writeAllowed
             }
             folderReview = FolderReview(target, action, eligible, expected, token)
         }
@@ -1136,18 +1163,19 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             MdbxTokenMetadata(metadata, favorite)), onSaved)
     }
     fun trashItem(item: MdbxItem, onSaved: () -> Unit) {
-        if (item !in items || !item.knownSchema() || !canWrite) return
+        if (item !in items || !item.knownSchema() || !item.writeAllowed || !canWrite) return
         change(MdbxChange.Trash(item, trash), onSaved)
     }
     internal fun manageSelectedRecord(original: MdbxDetail, destination: MdbxFolder?, onSaved: () -> Unit) {
-        if (busy || !canWrite || trash || original !== detail || original.item.deleted || !original.item.knownSchema()) return
+        if (busy || !canWrite || trash || original !== detail || original.item.deleted || !original.item.writeAllowed || !original.item.knownSchema()) return
         val operation = if (destination == null) MdbxChange.Trash(original.item, restore = false) else {
-            if (destination !in folders || destination.deleted || destination.id == original.item.folderId) return
+            if (destination !in folders || !destination.writeAllowed || destination.deleted || destination.id == original.item.folderId) return
             MdbxChange.Move(original.item, destination.id)
         }
         change(operation, onSaved)
     }
     private fun change(value: MdbxChange, onSaved: () -> Unit) = run { token ->
+        if (!canWrite || value is MdbxChange.Entry && value.id != null && detail?.item?.writeAllowed == false) return@run
         val result = native!!.write(revision!!, value); check(token)
         recordSaved(result, token)
         history = null; historyCursor = null; revision = result.revision; recoveryPath = result.recoveryPath; detail = null
@@ -1163,22 +1191,25 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         folderReview = null
         val page = session.folders(deleted = folder == null && trash && !tokenCollection); check(token)
         folders = page.items; folderCursor = page.cursor; revision = page.revision
+        val selectedId = folder?.id
+        val seen = mutableSetOf<String>()
+        while (folderCursor != null && (tokenCollection || selectedId != null && folders.none { it.id == selectedId })) {
+            val next = folderCursor!!
+            if (!seen.add(next) || folders.size >= 2048) throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+            val more = session.folders(next, revision); check(token)
+            if (more.items.isEmpty()) throw MdbxWorkspaceException(MdbxProblem.CHANGED)
+            folders = (folders + more.items).distinctBy { it.id }; folderCursor = more.cursor
+            if (folders.size > 2048) throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+        }
+        folder = folders.firstOrNull { it.id == selectedId }
         if (tokenCollection) {
-            val seen = mutableSetOf<String>()
-            while (folderCursor != null) {
-                val next = folderCursor!!
-                if (!seen.add(next) || folders.size >= 2048) throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
-                val more = session.folders(next, revision); check(token)
-                if (more.items.isEmpty()) throw MdbxWorkspaceException(MdbxProblem.CHANGED)
-                folders = (folders + more.items).distinctBy { it.id }; folderCursor = more.cursor
-                if (folders.size > 2048) throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
-            }
             tokenFolders = tokenFolder?.let { target -> folders.filter { it.id == target.id } } ?: folders
             tokenFolderIndex = 0; cursor = null; items = emptyList(); detail = null; tokenPageCursors.clear()
             loadTokenPage(token, append = false)
             committedRefreshPending = null
             return
         }
+        if (selectedId != null && folder == null) { items = emptyList(); cursor = null }
         val currentFolder = folder
         if (currentFolder != null) {
             val entries = session.items(currentFolder.id, page.revision, deleted = trash); check(token)

@@ -49,4 +49,13 @@
     <string name="mdbx_private_working_copy">保存在私人工作保管库中。所选的外部源是只读的；导出完整的新版本以发布您的更改。</string>
     <string name="mdbx_complete_backup">导出完整的MDBX备份</string>
     <string name="mdbx_complete_backup_saved">导出了完整的数据库和附件备份。</string>
+    <string name="mdbx_original_path">原檔：%1$s</string>
+    <string name="mdbx_upgrade_copy">另複一份，升為 MDBX-3 而啟之</string>
+    <string name="mdbx_sealed">已封</string>
+    <string name="mdbx_unsealed">未封</string>
+    <string name="mdbx_downloaded">已下載之副本</string>
+    <string name="mdbx_unsupported_format">此格式、架構或必要擴充未獲支援</string>
+    <string name="mdbx_policy_read_only">依此庫之規，惟可讀取</string>
+    <string name="mdbx_upgraded_path">已升版之副本：%1$s</string>
+    <string name="mdbx_download_current">請下載 MDBX-3 副本以啟此庫。</string>
 </resources>

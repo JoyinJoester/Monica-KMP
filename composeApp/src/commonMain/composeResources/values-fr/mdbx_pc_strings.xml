@@ -49,4 +49,13 @@
     <string name="mdbx_private_working_copy">Enregistré dans le coffre-fort de travail privé. La source externe sélectionnée est en lecture seule ; exportez une nouvelle version complète pour publier vos modifications.</string>
     <string name="mdbx_complete_backup">Exporter la sauvegarde MDBX complète</string>
     <string name="mdbx_complete_backup_saved">Une sauvegarde complète de la base de données et des pièces jointes a été exportée.</string>
+    <string name="mdbx_original_path">Fichier original : %1$s</string>
+    <string name="mdbx_upgrade_copy">Mettre à niveau une copie distincte vers MDBX-3 et ouvrir cette copie</string>
+    <string name="mdbx_sealed">Scellée</string>
+    <string name="mdbx_unsealed">Non scellée</string>
+    <string name="mdbx_downloaded">Copie téléchargée</string>
+    <string name="mdbx_unsupported_format">Format, schéma ou extension critique non pris en charge</string>
+    <string name="mdbx_policy_read_only">Lecture seule selon les règles actuelles de la base</string>
+    <string name="mdbx_upgraded_path">Copie mise à niveau : %1$s</string>
+    <string name="mdbx_download_current">Téléchargez une copie au format MDBX-3 pour ouvrir ce coffre.</string>
 </resources>

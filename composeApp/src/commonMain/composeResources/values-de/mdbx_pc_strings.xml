@@ -49,4 +49,13 @@
     <string name="mdbx_private_working_copy">Im privaten Arbeitstresor gespeichert. Die ausgewählte externe Quelle ist schreibgeschützt; Exportieren Sie eine komplett neue Version, um Ihre Änderungen zu veröffentlichen.</string>
     <string name="mdbx_complete_backup">Komplettes MDBX-Backup exportieren</string>
     <string name="mdbx_complete_backup_saved">Eine vollständige Datenbank- und Anhangsicherung wurde exportiert.</string>
+    <string name="mdbx_original_path">Originaldatei: %1$s</string>
+    <string name="mdbx_upgrade_copy">Separate Kopie auf MDBX-3 aktualisieren und öffnen</string>
+    <string name="mdbx_sealed">Versiegelt</string>
+    <string name="mdbx_unsealed">Nicht versiegelt</string>
+    <string name="mdbx_downloaded">Heruntergeladene Kopie</string>
+    <string name="mdbx_unsupported_format">Format, Schema oder kritische Erweiterung nicht unterstützt</string>
+    <string name="mdbx_policy_read_only">Schreibgeschützt gemäß aktueller Datenbankrichtlinie</string>
+    <string name="mdbx_upgraded_path">Aktualisierte Kopie: %1$s</string>
+    <string name="mdbx_download_current">Lade eine MDBX-3-Kopie herunter, um diesen Tresor zu öffnen.</string>
 </resources>

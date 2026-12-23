@@ -50,4 +50,13 @@
     <string name="mdbx_private_working_copy">Saved in the private working vault. The selected external source is read-only; export a complete new version to publish your changes.</string>
     <string name="mdbx_complete_backup">Export complete MDBX backup</string>
     <string name="mdbx_complete_backup_saved">A complete database and attachment backup was exported.</string>
+    <string name="mdbx_original_path">Original file: %1$s</string>
+    <string name="mdbx_upgrade_copy">Upgrade a separate copy to MDBX-3 and open it</string>
+    <string name="mdbx_sealed">Sealed</string>
+    <string name="mdbx_unsealed">Unsealed</string>
+    <string name="mdbx_downloaded">Downloaded copy</string>
+    <string name="mdbx_unsupported_format">Unsupported format, schema or critical extension</string>
+    <string name="mdbx_policy_read_only">Read-only under the current database policy</string>
+    <string name="mdbx_upgraded_path">Upgraded copy: %1$s</string>
+    <string name="mdbx_download_current">Download an MDBX-3 copy to open this vault.</string>
 </resources>

@@ -49,4 +49,13 @@
     <string name="mdbx_private_working_copy">Özel çalışma kasasına kaydedildi. Seçilen harici kaynak salt okunurdur; Değişikliklerinizi yayınlamak için tamamen yeni bir sürümü dışa aktarın.</string>
     <string name="mdbx_complete_backup">MDBX yedeklemesinin tamamını dışa aktarın</string>
     <string name="mdbx_complete_backup_saved">Tam bir veritabanı ve ek yedeği dışa aktarıldı.</string>
+    <string name="mdbx_original_path">Özgün dosya: %1$s</string>
+    <string name="mdbx_upgrade_copy">Ayrı bir kopyayı MDBX-3 sürümüne yükselt ve aç</string>
+    <string name="mdbx_sealed">Mühürlü</string>
+    <string name="mdbx_unsealed">Mühürsüz</string>
+    <string name="mdbx_downloaded">İndirilen kopya</string>
+    <string name="mdbx_unsupported_format">Desteklenmeyen biçim, şema veya kritik uzantı</string>
+    <string name="mdbx_policy_read_only">Geçerli veritabanı ilkesi gereği salt okunur</string>
+    <string name="mdbx_upgraded_path">Yükseltilen kopya: %1$s</string>
+    <string name="mdbx_download_current">Bu kasayı açmak için MDBX-3 biçiminde bir kopya indirin.</string>
 </resources>

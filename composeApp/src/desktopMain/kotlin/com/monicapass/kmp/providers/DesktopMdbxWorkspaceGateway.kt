@@ -59,9 +59,23 @@ class DesktopMdbxWorkspaceGateway(private val files: DesktopExchangeFileGateway,
     }
     private fun importDirectory(path: Path) = path.resolveSibling(path.fileName.toString() + ".monica-import")
 
+    override suspend fun inspect(value: SavedMdbxConnection): MdbxFormatReview = withContext(Dispatchers.IO) {
+        val path = Path.of(value.location).toAbsolutePath().normalize()
+        val imported = Files.notExists(path, NOFOLLOW_LINKS) && Files.exists(importDirectory(path), NOFOLLOW_LINKS)
+        val review = inspectDesktopMdbx(if (imported) importDirectory(path).resolve("package/vault.mdbx") else path)
+        if (imported && review.needsUpgrade) MdbxFormatReview(MdbxFileKind.UNSUPPORTED) else review
+    }
+
+    override suspend fun upgradeCopy(value: SavedMdbxConnection, review: MdbxFormatReview, password: String, key: ByteArray?): SavedMdbxConnection {
+        if (!review.needsUpgrade || value.remoteSync?.bootstrapDigest != null) throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+        val device = access.identityForOpening() ?: throw MdbxWorkspaceException(MdbxProblem.RECOVERY)
+        return withContext(Dispatchers.IO) { upgradeDesktopMdbx(value, review, device, password, key) }
+    }
+
     override fun session(location: String): MdbxWorkspaceSession {
         val path = Path.of(location).toAbsolutePath().normalize()
         return object : NativeMdbxWorkspaceSession(path, access, ::exportPackage) {
+            override val allowSealedUpgrade = false
             override fun recoverySource(): Path {
                 if (Files.notExists(path, NOFOLLOW_LINKS) && Files.exists(importDirectory(path), NOFOLLOW_LINKS))
                     throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
@@ -73,7 +87,7 @@ class DesktopMdbxWorkspaceGateway(private val files: DesktopExchangeFileGateway,
                 else if (!Files.exists(path, NOFOLLOW_LINKS) && Files.exists(staging, NOFOLLOW_LINKS)) {
                     val incoming = staging.resolve("package/vault.mdbx")
                     val identity = access.identityForOpening() ?: throw MdbxWorkspaceException(MdbxProblem.RECOVERY)
-                    val source = NativeMdbxSession(incoming, identity, journalFactory = access.journalFactory())
+                    val source = NativeMdbxSession(incoming, identity, journalFactory = access.journalFactory(), allowSealedUpgrade = false)
                     try { source.copyComplete(source.open(password, key), path, true) } finally { source.close() }
                 }
                 return super.open(password, key, create, glitter)

@@ -209,7 +209,7 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
                 Text(stringResource(Res.string.mdbx_token_selected, state.tokenSelection.size), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(state::clearTokenSelection, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-selection-exit")) { Text(stringResource(Res.string.mdbx_token_exit_selection)) }
-                    TextButton(state::selectAllTokens, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-select-all")) { Text(stringResource(Res.string.mdbx_token_select_all)) }
+                    TextButton(state::selectAllTokens, enabled = !state.busy && tokens.any(state::canSelectToken), modifier = Modifier.testTag("mdbx-token-select-all")) { Text(stringResource(Res.string.mdbx_token_select_all)) }
                     if (!state.trash) {
                         TextButton(state::favoriteTokens, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-batch-favorite")) { Text(stringResource(Res.string.favorite)) }
                         TextButton({ state.stackTokens() }, enabled = state.tokenSelection.size >= 2 && !state.busy,
@@ -272,7 +272,7 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
                     if (review.moving) {
                         Text(stringResource(Res.string.mdbx_token_move_scope), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            state.folders.filter { folder -> review.targets.any { it.folderId != folder.id } }.forEach { folder ->
+                            state.folders.filter { folder -> folder.writeAllowed && review.targets.any { it.folderId != folder.id } }.forEach { folder ->
                                 val isSelected = destination == folder
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
@@ -312,6 +312,8 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
 private fun MdbxTokenRow(state: MdbxWorkspaceState, item: MdbxItem) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
+    val selectable = !state.busy && state.canSelectToken(item)
+    val readable = !state.busy && item.knownSchema() && (state.tokenSelection.isEmpty() || selectable)
     val checked = item.id in state.tokenSelection
     val active = checked || state.detail?.item?.id == item.id
     val colors = MaterialTheme.colorScheme
@@ -322,11 +324,11 @@ private fun MdbxTokenRow(state: MdbxWorkspaceState, item: MdbxItem) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .testTag("mdbx-token-row-${item.id}")
-            .rowMarker(interactions, !state.busy)
+            .rowMarker(interactions, readable)
             .combinedClickable(
                 interactionSource = interactions,
                 indication = null,
-                enabled = !state.busy,
+                enabled = readable,
                 onClick = { if (state.tokenSelection.isEmpty()) state.reveal(item) else state.toggleToken(item) },
                 onLongClick = { state.toggleToken(item) },
             ),
@@ -341,12 +343,17 @@ private fun MdbxTokenRow(state: MdbxWorkspaceState, item: MdbxItem) {
             Checkbox(
                 checked = checked,
                 onCheckedChange = { state.toggleToken(item) },
-                enabled = !state.busy,
+                enabled = selectable,
                 modifier = Modifier.testTag("mdbx-token-select-${item.id}"),
             )
             Column(Modifier.weight(1f).padding(start = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(state.folders.find { it.id == item.folderId }?.title.orEmpty(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val subtitle = when {
+                    !item.knownSchema() -> stringResource(Res.string.providers_read_only)
+                    !state.canSelectToken(item) && !state.identityRecovery -> stringResource(Res.string.mdbx_policy_read_only)
+                    else -> state.folders.find { it.id == item.folderId }?.title.orEmpty()
+                }
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (item.favorite) {
                 Icon(
