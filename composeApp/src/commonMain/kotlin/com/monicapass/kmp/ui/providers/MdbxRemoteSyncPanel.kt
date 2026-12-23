@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.MdbxWorkspaceState
 import com.monicapass.kmp.providers.mdbx.SavedMdbxConnection
+import com.monicapass.kmp.providers.mdbx.MdbxSyncStatus
 import com.monicapass.kmp.providers.webdav.WebDavPath
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
@@ -21,6 +22,28 @@ import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun mdbxRemoteMessage(state: MdbxWorkspaceState, includeCounts: Boolean = false): String {
+    if (state.remoteSyncRunning) return stringResource(Res.string.sync_status_syncing_short)
+    val report = state.remoteReport
+    val counts = report?.let {
+        stringResource(Res.string.mdbx_remote_report, it.sent, it.received, it.blobs, it.conflicts, it.blocked)
+    }
+    val status = when (state.remoteStatus) {
+        MdbxSyncStatus.LOCAL_SAVED -> stringResource(Res.string.mdbx_sync_local_saved)
+        MdbxSyncStatus.UNCONFIRMED -> stringResource(Res.string.mdbx_sync_unconfirmed)
+        MdbxSyncStatus.CONFLICT -> stringResource(Res.string.sync_status_conflict_full)
+        MdbxSyncStatus.MISSING_BLOB -> stringResource(Res.string.mdbx_sync_missing_blob)
+        MdbxSyncStatus.BLOCKED -> stringResource(Res.string.mdbx_sync_blocked)
+        MdbxSyncStatus.AUTH_REQUIRED -> stringResource(Res.string.webdav_error_auth_failed)
+        MdbxSyncStatus.UNAVAILABLE -> stringResource(Res.string.sync_status_failed_short)
+        MdbxSyncStatus.VERIFIED -> stringResource(Res.string.mdbx_sync_verified)
+        MdbxSyncStatus.PENDING -> stringResource(Res.string.sync_status_pending_short)
+        null -> return counts ?: stringResource(Res.string.sync_status_pending_short)
+    }
+    return if (includeCounts && counts != null) "$status\n$counts" else status
+}
 
 internal fun mdbxRemoteSyncActionEnabled(state: MdbxWorkspaceState): Boolean = state.remoteActionsEnabled
 
@@ -56,28 +79,12 @@ internal fun MdbxRemoteSyncPanel(state: MdbxWorkspaceState, importReady: (SavedM
                 emphasized = true,
                 modifier = Modifier.testTag("mdbx-remote-now"),
             )
-            when {
-                state.remoteSyncRunning -> NativeBadgePill(
-                    label = stringResource(Res.string.sync_status_syncing_short),
-                    containerColor = colors.secondaryContainer,
-                    contentColor = colors.onSecondaryContainer,
-                )
-                state.remoteSyncFailed -> NativeBadgePill(
-                    label = stringResource(Res.string.sync_status_failed_short),
-                    containerColor = colors.errorContainer,
-                    contentColor = colors.onErrorContainer,
-                )
-                state.remoteReport != null -> state.remoteReport?.let {
-                    NativeBadgePill(
-                        label = stringResource(Res.string.mdbx_remote_report, it.sent, it.received, it.blobs, it.conflicts, it.blocked),
-                        containerColor = colors.surfaceContainerHigh,
-                        contentColor = colors.onSurfaceVariant,
-                    )
-                }
-                binding.automatic -> NativeBadgePill(
-                    label = stringResource(Res.string.sync_status_pending_short),
-                    containerColor = colors.surfaceContainerHigh,
-                    contentColor = colors.onSurfaceVariant,
+            if (state.remoteSyncRunning || state.remoteStatus != null || state.remoteReport != null || binding.automatic) {
+                val warning = state.remoteSyncFailed && !state.remoteSyncRunning
+                NativeBadgePill(
+                    label = mdbxRemoteMessage(state),
+                    containerColor = if (warning) colors.errorContainer else colors.surfaceContainerHigh,
+                    contentColor = if (warning) colors.onErrorContainer else colors.onSurfaceVariant,
                 )
             }
         }
@@ -196,13 +203,15 @@ internal fun MdbxRemoteSyncDialog(
                     val boundBinding = boundConnection.remoteSync!!
                     val boundAccountLabel = accounts.firstOrNull { it.first == boundBinding.webDavId }?.second
                     HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.28f))
-                    if (accountId != boundBinding.webDavId || path != boundBinding.path) {
-                        MdbxRemoteBindingTargetCard(
-                            vaultName = boundConnection.name,
-                            boundAccountLabel = boundAccountLabel,
-                            boundPath = boundBinding.path,
-                        )
-                    }
+                    MdbxSyncReviewCard(
+                        vaultName = boundConnection.name,
+                        accountName = boundAccountLabel,
+                        path = boundBinding.path,
+                        status = mdbxRemoteMessage(state, includeCounts = true),
+                        warning = state.remoteSyncFailed && !state.remoteSyncRunning,
+                        enabled = enabled && boundAccountLabel != null,
+                        onCheck = { state.recheckRemote(boundConnection) },
+                    )
                     FilledTonalButton(
                         onClick = { pendingDisconnect = boundConnection },
                         enabled = enabled,

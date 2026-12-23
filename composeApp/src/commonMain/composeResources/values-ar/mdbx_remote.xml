@@ -7,4 +7,10 @@
     <string name="mdbx_remote_report">مُرسل %1$d · مُستلم %2$d · كتل %3$d · تعارضات %4$d · تدفقات محظورة %5$d</string>
     <string name="mdbx_remote_disconnect">فصل المزامنة</string>
     <string name="mdbx_remote_disconnect_hint">هل تريد إيقاف مزامنة هذه الخزنة مع WebDAV؟ سيُحتفظ بالخزنة المحلية والملفات البعيدة وحساب WebDAV.</string>
+    <string name="mdbx_sync_recheck">تحقّق من الملفات البعيدة (للقراءة فقط)</string>
+    <string name="mdbx_sync_local_saved">تم الحفظ محليًا · في انتظار الرفع</string>
+    <string name="mdbx_sync_unconfirmed">في انتظار تأكيد الرفع</string>
+    <string name="mdbx_sync_missing_blob">هناك جزء مفقود من أحد المرفقات</string>
+    <string name="mdbx_sync_blocked">في انتظار بيانات المزامنة المفقودة</string>
+    <string name="mdbx_sync_verified">تم التحقق من الملفات البعيدة · زامن للمتابعة</string>
 </resources>

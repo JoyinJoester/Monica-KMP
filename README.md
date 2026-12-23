@@ -4,7 +4,7 @@
 
 Monica KMP 是 Monica 的 Kotlin Multiplatform 客户端，优先开发桌面工作流。Windows 与 Linux 已有分发验证记录，macOS 适配仍待实机验收。移动产品走原生开发，仓库保留现有 KMP Android 目标。功能优先级和分平台验收见[桌面与 MDBX-3 计划](plans/desktop-mdbx3.md)。
 
-桌面端使用 [MDBX-3 原生引擎](mdbxNative/README.md)。打开并解锁 MDBX 库后，在更多菜单中配置 WebDAV、手动同步或解除同步绑定。解绑只停止当前本地库与该目标的同步，保留本地库、远端文件和账号。跨设备与升级验证范围见 [MDBX-3 验收记录](docs/verification/kmp-mdbx3-acceptance-20261217.md)。
+桌面端使用 [MDBX-3 原生引擎](mdbxNative/README.md)。解锁 MDBX 库后，可以在“更多”中配置 WebDAV、手动同步或解绑。遇到上传结果待确认、冲突或附件缺块时，打开“WebDAV · 同步”，核对当前库、账号和远端路径，选择“只读核对远端文件”。复核只检查已生效的绑定。确认可继续后，选择“立即同步”应用增量或补齐附件。解绑会保留本地库、远端文件和账号。跨设备与升级验证范围见 [MDBX-3 验收记录](docs/verification/kmp-mdbx3-acceptance-20261217.md)。
 
 在桌面托盘选择“搜索已连接的保险库”可唤回主窗口。Windows 默认快捷键为 `Ctrl+Alt+K`，可在搜索窗内修改。可按来源筛选，输入关键词后用 ↑↓ 选择条目，Enter 打开，Esc 返回。锁定时先解锁，切出应用后搜索结果清空。全局填充保留独立的快捷键。
 

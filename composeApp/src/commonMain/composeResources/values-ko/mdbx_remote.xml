@@ -7,4 +7,10 @@
     <string name="mdbx_remote_report">보냄 %1$d · 받음 %2$d · 첨부 데이터 %3$d · 충돌 %4$d · 차단된 스트림 %5$d</string>
     <string name="mdbx_remote_disconnect">동기화 연결 해제</string>
     <string name="mdbx_remote_disconnect_hint">이 보관함과 WebDAV의 동기화를 중지할까요? 로컬 보관함, 원격 파일 및 WebDAV 계정은 유지됩니다.</string>
+    <string name="mdbx_sync_recheck">원격 파일 확인(읽기 전용)</string>
+    <string name="mdbx_sync_local_saved">로컬에 저장됨 · 업로드 대기 중</string>
+    <string name="mdbx_sync_unconfirmed">업로드 확인 대기 중</string>
+    <string name="mdbx_sync_missing_blob">첨부 파일 블록이 누락되었습니다</string>
+    <string name="mdbx_sync_blocked">누락된 동기화 데이터를 기다리는 중</string>
+    <string name="mdbx_sync_verified">원격 파일 확인 완료 · 동기화하여 계속하세요</string>
 </resources>

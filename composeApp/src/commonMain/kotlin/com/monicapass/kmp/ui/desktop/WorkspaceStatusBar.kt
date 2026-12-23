@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Dp
 import com.monicapass.kmp.domain.analyzePasswordSecurity
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.providers.mdbxRemoteMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -62,14 +63,12 @@ internal fun workspaceStatusFits(width: Dp, fontScale: Float) =
 @Composable
 internal fun mdbxStatusMessage(state: MdbxWorkspaceState): String? {
     if (!state.unlocked) return null
-    val report = state.remoteReport
     return when {
-        state.remoteSyncFailed -> stringResource(Res.string.sync_status_failed_short)
-        state.remoteSyncRunning -> stringResource(Res.string.sync_status_syncing_short)
+        state.remoteSyncRunning || state.remoteStatus != null -> mdbxRemoteMessage(state)
         state.exportedBackup != null -> stringResource(Res.string.mdbx_complete_backup_saved)
         state.copiedSteam -> stringResource(Res.string.mdbx_pc_copy_done)
         state.recoveryPath != null -> stringResource(Res.string.mdbx_pc_recovery_saved)
-        report != null -> stringResource(Res.string.mdbx_remote_report, report.sent, report.received, report.blobs, report.conflicts, report.blocked)
+        state.remoteReport != null -> mdbxRemoteMessage(state)
         else -> null
     }
 }

@@ -1,5 +1,6 @@
 package com.monicapass.kmp.mdbx
 
+import java.io.File
 import uniffi.mdbx_ffi.*
 
 /** A short-lived, ciphertext-only operation surface; no JNI vault handle escapes to the transport. */
@@ -8,10 +9,15 @@ class NativeMdbxSyncScope internal constructor(private val vault: MdbxVault, pri
     internal fun expire() { valid = false }
     private inline fun <T> use(f: MdbxVault.() -> T): T { check(valid); authorize(); return vault.f() }
     fun identifiers() = use { info().let { it.vaultId to it.deviceId } }
+    fun hasUnresolvedConflicts() = use { listUnresolvedConflictSummaries(null, 1u, null).items.isNotEmpty() }
     fun incrementalSyncCheckpoint() = use { incrementalSyncCheckpoint() }
     fun createIncrementalSyncBootstrap(destination: String) = use { createIncrementalSyncBootstrap(destination) }
     fun exportIncrementalSyncSegment(destination: String, base: MdbxIncrementalSyncCheckpoint,
-        resume: MdbxIncrementalSyncResume?, pageSize: UInt) = use { exportIncrementalSyncSegment(destination, base, resume, pageSize) }
+        resume: MdbxIncrementalSyncResume?, pageSize: UInt) = use {
+        // The native no-clobber rename uses Win32 paths. Keep the original path in the checkpoint.
+        val target = if (File.separatorChar == '\\') File(destination).toPath().windowsApiPath() else destination
+        exportIncrementalSyncSegment(target, base, resume, pageSize)
+    }
     fun inspectIncrementalSyncSegment(source: String) = use { inspectIncrementalSyncSegment(source) }
     fun applyIncrementalSyncSegment(source: String, expectedBase: MdbxIncrementalSyncCheckpoint, expectedResume: MdbxIncrementalSyncResume?) =
         use { applyIncrementalSyncSegment(source, expectedBase, expectedResume) }

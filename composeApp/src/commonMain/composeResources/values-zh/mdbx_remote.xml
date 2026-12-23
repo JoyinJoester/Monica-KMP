@@ -7,4 +7,10 @@
     <string name="mdbx_remote_report">发送 %1$d · 接收 %2$d · 附件块 %3$d · 冲突 %4$d · 受阻数据流 %5$d</string>
     <string name="mdbx_remote_disconnect">解除同步绑定</string>
     <string name="mdbx_remote_disconnect_hint">停止将此库与 WebDAV 同步？本地库、远端文件和 WebDAV 账号都会保留。</string>
+    <string name="mdbx_sync_recheck">只读核对远端文件</string>
+    <string name="mdbx_sync_local_saved">本地已保存 · 等待上传</string>
+    <string name="mdbx_sync_unconfirmed">上传结果待确认</string>
+    <string name="mdbx_sync_missing_blob">缺少附件数据块</string>
+    <string name="mdbx_sync_blocked">等待补齐同步数据</string>
+    <string name="mdbx_sync_verified">已核对远端文件 · 可继续同步</string>
 </resources>

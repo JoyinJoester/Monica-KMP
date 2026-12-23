@@ -8,6 +8,8 @@ import uniffi.mdbx_ffi.MdbxIncrementalSyncCheckpoint
 import uniffi.mdbx_ffi.MdbxIncrementalSyncResume
 import com.monicapass.kmp.mdbx.NativeMdbxSyncScope
 import com.monicapass.kmp.mdbx.NativeMdbxSession
+import com.monicapass.kmp.providers.mdbx.MdbxSyncException
+import com.monicapass.kmp.providers.mdbx.MdbxSyncStatus
 
 internal interface Mdbx2SyncSessionProvider {
     suspend fun <T> withSession(
@@ -158,7 +160,11 @@ internal class NativeMdbx2SyncEngine(
     }
 
     override suspend fun inspectSegment(source: File): Mdbx2SegmentInfo = read { vault ->
-        vault.inspectIncrementalSyncSegment(source.absolutePath).toEngineInfo()
+        try {
+            vault.inspectIncrementalSyncSegment(source.absolutePath).toEngineInfo()
+        } catch (_: MdbxFfiException.SyncProtocol) {
+            throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
+        }
     }
 
     override suspend fun applySegment(

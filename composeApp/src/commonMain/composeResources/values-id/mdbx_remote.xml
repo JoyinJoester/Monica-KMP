@@ -7,4 +7,10 @@
     <string name="mdbx_remote_report">Terkirim %1$d · Diterima %2$d · Blok %3$d · Konflik %4$d · Aliran terblokir %5$d</string>
     <string name="mdbx_remote_disconnect">Putuskan sinkronisasi</string>
     <string name="mdbx_remote_disconnect_hint">Hentikan sinkronisasi brankas ini dengan WebDAV? Brankas lokal, berkas jarak jauh, dan akun WebDAV akan tetap disimpan.</string>
+    <string name="mdbx_sync_recheck">Periksa berkas jarak jauh (hanya baca)</string>
+    <string name="mdbx_sync_local_saved">Tersimpan lokal · Menunggu unggahan</string>
+    <string name="mdbx_sync_unconfirmed">Menunggu konfirmasi unggahan</string>
+    <string name="mdbx_sync_missing_blob">Satu blok lampiran hilang</string>
+    <string name="mdbx_sync_blocked">Menunggu data sinkronisasi yang hilang</string>
+    <string name="mdbx_sync_verified">Berkas jarak jauh telah diperiksa · Sinkronkan untuk melanjutkan</string>
 </resources>

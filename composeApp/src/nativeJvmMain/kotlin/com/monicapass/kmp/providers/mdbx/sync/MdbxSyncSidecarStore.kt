@@ -28,7 +28,8 @@ data class MdbxSyncSidecarBlob(
     val blobId: String,
     val totalSize: Long,
     val uploaded: Boolean = false,
-    val downloaded: Boolean = false
+    val downloaded: Boolean = false,
+    val versionSha256: String? = null
 )
 
 @Serializable

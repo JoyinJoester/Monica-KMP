@@ -13,6 +13,11 @@ class MdbxWorkspaceStateTest {
         private val revision = object : MdbxRevision {}
         val times = mutableListOf<Long>()
         var rateLimited = false
+        var unconfirmed = false
+        var review: suspend () -> MdbxSyncStatus = { MdbxSyncStatus.VERIFIED }
+        var receipts = emptyList<MdbxPendingOperation>()
+        override suspend fun pendingOperations() = receipts
+        override suspend fun reviewRemote(account: SavedWebDavConnection, path: String) = review()
         override suspend fun open(password: String, key: ByteArray?, create: Boolean, glitter: Boolean) = revision
         override suspend fun folders(cursor: String?, expected: MdbxRevision?, deleted: Boolean) =
             MdbxPage<MdbxFolder>(emptyList(), null, revision)
@@ -21,6 +26,7 @@ class MdbxWorkspaceStateTest {
         override suspend fun write(expected: MdbxRevision, change: MdbxChange) = error("unused")
         override suspend fun synchronizeRemote(account: SavedWebDavConnection, path: String): MdbxSyncSummary {
             times += System.nanoTime()
+            if (unconfirmed) throw MdbxSyncException(MdbxSyncStatus.UNCONFIRMED, 800)
             if (rateLimited) throw WebDavException(WebDavErrorKind.RATE_LIMITED, "limited", 429, 300)
             return MdbxSyncSummary(1, 0, 0, 0, 0)
         }
@@ -111,6 +117,69 @@ class MdbxWorkspaceStateTest {
             state.selectAllTokens()
             assertEquals(listOf(writable), state.selectedTokens)
         } finally { state.lock(true); vault.close() }
+    }
+
+    @Test fun reviewUsesCurrentBindingAndReceiptsAndLockRevokesLateResults() = withRemote { _, state, session ->
+        val active = assertNotNull(state.connection)
+        state.remoteEditorActive = true
+        var reviews = 0
+        session.review = { reviews++; MdbxSyncStatus.MISSING_BLOB }
+        state.recheckRemote(active.copy())
+        yield()
+        assertEquals(0, reviews)
+        state.recheckRemote(active)
+        withTimeout(5_000) { while (state.remoteStatus != MdbxSyncStatus.MISSING_BLOB || state.busy) delay(5) }
+        assertTrue(state.remoteSyncFailed)
+        assertTrue(session.times.isEmpty())
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        session.review = {
+            started.complete(Unit)
+            withContext(NonCancellable) { release.await() }
+            MdbxSyncStatus.VERIFIED
+        }
+        state.recheckRemote(active)
+        withTimeout(5_000) { started.await() }
+        state.lock()
+        release.complete(Unit)
+        yield()
+        assertNull(state.remoteStatus)
+        assertNull(state.remoteReport)
+        assertTrue(session.times.isEmpty())
+    }
+
+    @Test fun newlyDiscoveredUnknownReceiptBlocksReviewAndPublication() = withRemote { _, state, session ->
+        val active = assertNotNull(state.connection)
+        session.review = { fail("review must wait for local receipts") }
+        session.receipts = listOf(MdbxPendingOperation("fixture", "proof", null, "UNKNOWN", "fixture-recovery"))
+        state.recheckRemote(active)
+        withTimeout(5_000) { while (state.pendingOperations.isEmpty() || state.busy) delay(5) }
+        assertFalse(state.remoteActionsEnabled)
+        state.flushRemote()
+        yield()
+        assertTrue(session.times.isEmpty())
+        assertNull(state.remoteStatus)
+    }
+
+    @Test fun unconfirmedUploadStopsAutomaticPublicationAndReadOnlyReviewRespectsCooldown() = withRemote { _, state, session ->
+        session.unconfirmed = true
+        state.configureRemote("dav", "test.mdbx", automatic = true)
+        withTimeout(5_000) { while (state.remoteStatus != MdbxSyncStatus.UNCONFIRMED || state.busy) delay(5) }
+        state.refresh()
+        state.awaitIdle()
+        delay(1_050)
+        assertEquals(1, session.times.size)
+        state.flushRemote()
+        withTimeout(5_000) { while (session.times.size < 2 || state.busy) delay(5) }
+        val started = session.times.last()
+        session.review = {
+            assertTrue(System.nanoTime() - started >= 800_000_000L)
+            MdbxSyncStatus.VERIFIED
+        }
+        state.recheckRemote(assertNotNull(state.connection))
+        withTimeout(5_000) { while (state.remoteStatus != MdbxSyncStatus.VERIFIED || state.busy) delay(5) }
+        assertEquals(2, session.times.size)
+        assertNull(state.remoteReport)
     }
 
     @Test fun manualFlushRespectsAccountCooldownAndLockCancelsDelayedRetry() = withRemote { _, state, session ->

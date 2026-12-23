@@ -23,6 +23,9 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
         com.monicapass.kmp.providers.mdbx.sync.nativeRemoteSync(native, access, account, path, checkNotNull(incomingBootstrap), registrationOnly = true)
         incomingBootstrap = null
     }
+    override suspend fun reviewRemote(account: SavedWebDavConnection, path: String) = call {
+        checkNotNull(com.monicapass.kmp.providers.mdbx.sync.nativeRemoteSync(native, access, account, path, reviewOnly = true).status)
+    }
     override suspend fun synchronizeRemote(account: SavedWebDavConnection, path: String) = call {
         com.monicapass.kmp.providers.mdbx.sync.nativeRemoteSync(native, access, account, path, incomingBootstrap)
             .also { incomingBootstrap = null }
@@ -286,6 +289,9 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
     private suspend fun <T> call(read: Boolean = false, block: suspend () -> T): T = try {
         if (readOnlyRecovery && !read) throw MdbxWorkspaceException(MdbxProblem.RECOVERY)
         block()
+    }
+    catch (failure: com.monicapass.kmp.providers.mdbx.sync.UnconfirmedUpload) {
+        throw MdbxSyncException(MdbxSyncStatus.UNCONFIRMED, failure.retryAfterMillis)
     }
     catch (error: NativeMdbxException) { throw MdbxWorkspaceException(when (error.reason) {
         NativeMdbxFailure.LOCKED -> MdbxProblem.LOCKED

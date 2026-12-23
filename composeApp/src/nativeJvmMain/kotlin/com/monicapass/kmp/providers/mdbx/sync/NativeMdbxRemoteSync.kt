@@ -3,18 +3,23 @@ package com.monicapass.kmp.providers.mdbx.sync
 import com.monicapass.kmp.mdbx.*
 import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.providers.mdbx.MdbxSyncSummary
+import com.monicapass.kmp.providers.mdbx.MdbxSyncStatus
+import com.monicapass.kmp.providers.mdbx.MdbxSyncException
 import com.monicapass.kmp.providers.webdav.*
 import java.io.*
 import java.nio.channels.FileChannel
 import java.nio.file.*
 import java.util.UUID
 import kotlinx.coroutines.*
+import uniffi.mdbx_ffi.createPortableBackup
+import uniffi.mdbx_ffi.mdbxRuntimeManifest
 
 /** Coordinates one local source, account environment and remote path; never stores WebDAV credentials here. */
 internal suspend fun nativeRemoteSync(native: NativeMdbxSession, access: NativeMdbxJournalAccess,
     saved: SavedWebDavConnection, remote: String, bootstrapProof: String? = null,
-    registrationOnly: Boolean = false, clientFactory: (WebDavAccount) -> WebDavClient = ::createWebDavClient): MdbxSyncSummary = withContext(Dispatchers.IO) {
-    require(!registrationOnly || bootstrapProof != null)
+    registrationOnly: Boolean = false, reviewOnly: Boolean = false,
+    clientFactory: (WebDavAccount) -> WebDavClient = ::createWebDavClient): MdbxSyncSummary = withContext(Dispatchers.IO) {
+    require(!registrationOnly || bootstrapProof != null && !reviewOnly)
     val origin = native.currentSourceIdentity()
     val route = MdbxRemoteSyncPaths.normalizePath(remote)
     require(route == remote && route.endsWith(".mdbx", ignoreCase = true))
@@ -33,23 +38,64 @@ internal suspend fun nativeRemoteSync(native: NativeMdbxSession, access: NativeM
                     override suspend fun <T> withSession(databaseId: Long, block: suspend (Mdbx2SyncEngine) -> T) = block(engine)
                 }, store)
                 val transport = MdbxWebDavTransport(client) { native.withSyncCiphertext(origin) { it.identifiers() } }
-                if (store.read(1).exportCheckpoint == null) {
+                val state = store.read(1)
+                if (state.exportCheckpoint != null) {
+                    require(state.vaultId == vaultId)
+                    val digest = state.bootstrapSha256
+                    if (digest == null) {
+                        val legacyDigest = verifyLegacyBase(root, transport, route, vaultId)
+                        if (!reviewOnly) store.write(1, state.copy(bootstrapSha256 = legacyDigest))
+                    } else if (!reviewOnly && transport.verifyObject(route, digest) == null) {
+                        throw MdbxSyncException(MdbxSyncStatus.BLOCKED)
+                    }
+                }
+                if (reviewOnly) {
+                    val status = coordinator.review(1, route, transport)
+                    val conflicts = native.withSyncCiphertext(origin) { it.hasUnresolvedConflicts() }
+                    return@withContext MdbxSyncSummary(0, 0, 0, 0, 0, if (conflicts) MdbxSyncStatus.CONFLICT else status)
+                }
+                if (state.exportCheckpoint == null) {
                     if (bootstrapProof != null) {
                         // Only a new download, checked before native open, may adopt a remote bootstrap.
-                        native.withSyncCiphertext(origin) { it.identifiers() }
-                        val remoteFile = client.read(WebDavPath(route), WebDavClient.DEFAULT_MAX_FILE_BYTES)
-                        try { check(providerSha256(remoteFile.bytes) == bootstrapProof) } finally { remoteFile.bytes.fill(0) }
-                        native.withSyncCiphertext(origin) { it.identifiers() }
-                        coordinator.registerDownloadedBootstrap(1, route)
+                        if (transport.verifyObject(route, bootstrapProof) == null) {
+                            throw MdbxSyncException(MdbxSyncStatus.BLOCKED)
+                        }
+                        coordinator.registerDownloadedBootstrap(1, route, bootstrapProof)
                     } else coordinator.publishBootstrap(1, route, transport)
                 }
                 if (registrationOnly) return@withContext MdbxSyncSummary(0, 0, 0, 0, 0)
                 val result = coordinator.synchronize(1, route, transport)
+                val status = when {
+                    result.conflicts > 0 || native.withSyncCiphertext(origin) { it.hasUnresolvedConflicts() } -> MdbxSyncStatus.CONFLICT
+                    result.blockedStreams > 0 -> MdbxSyncStatus.BLOCKED
+                    engine.checkpoint().commitInventory != result.syncedCommitInventory -> MdbxSyncStatus.LOCAL_SAVED
+                    else -> null
+                }
                 MdbxSyncSummary(result.uploadedSegments, result.downloadedSegments,
-                    result.uploadedBlobs + result.downloadedBlobs, result.conflicts, result.blockedStreams)
+                    result.uploadedBlobs + result.downloadedBlobs, result.conflicts, result.blockedStreams, status)
             }
         }
     } finally { client.close() }
+}
+
+// Older checkpoints lack a base digest. Verify the immutable base belongs to this vault before pinning it.
+private suspend fun verifyLegacyBase(root: Path, transport: MdbxWebDavTransport, route: String, vaultId: String): String {
+    val directory = Files.createTempDirectory(root, "check-base-")
+    val base = directory.resolve("base.mdbx")
+    val copy = directory.resolve("copy.mdbx")
+    try {
+        transport.readTo(route, base.toFile())
+        val digest = MdbxRemoteSyncPaths.sha256Hex(base.toFile())
+        val info = try { createPortableBackup(base.toString(), copy.toString()) }
+        catch (_: uniffi.mdbx_ffi.MdbxFfiException) { throw MdbxSyncException(MdbxSyncStatus.CONFLICT) }
+        val manifest = mdbxRuntimeManifest()
+        if (info.vaultId != vaultId || info.formatVersion != manifest.writableStorageFormat ||
+            info.schemaVersion != manifest.currentSchemaVersion) throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
+        return digest
+    } finally {
+        Files.list(directory).use { paths -> paths.forEach { Files.deleteIfExists(it) } }
+        Files.deleteIfExists(directory)
+    }
 }
 
 /** Each bounded frame is bound to this profile, source, endpoint, random write ID, count and position. */

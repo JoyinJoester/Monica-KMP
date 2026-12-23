@@ -1,11 +1,19 @@
 package com.monicapass.kmp.providers.mdbx.sync
 
 import com.monicapass.kmp.providers.providerSha256
+import com.monicapass.kmp.providers.mdbx.MdbxSyncException
+import com.monicapass.kmp.providers.mdbx.MdbxSyncStatus
 import com.monicapass.kmp.providers.webdav.*
 import java.io.File
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+
+internal class UnconfirmedUpload(
+    kind: WebDavErrorKind = WebDavErrorKind.NETWORK,
+    httpStatus: Int? = null,
+    retryAfterMillis: Long? = null,
+) : WebDavException(kind, "Pending immutable upload", httpStatus, retryAfterMillis)
 
 /** Only immutable objects. No replace, move or delete is exposed to the coordinator. */
 internal class MdbxWebDavTransport(private val client: WebDavClient, private val authorize: suspend () -> Unit) : MdbxRemoteTransport {
@@ -36,8 +44,20 @@ internal class MdbxWebDavTransport(private val client: WebDavClient, private val
         }.also { require(it.map { row -> row.path }.toSet().size == it.size) }
     }
     override suspend fun stat(path: String): MdbxRemoteObject? {
-        val file = checked(path); return try { list(file.parent.value).singleOrNull { it.path == file.value } }
-        catch (e: WebDavException) { if (e.kind == WebDavErrorKind.NOT_FOUND) null else throw e }
+        val file = checked(path)
+        val entries = try {
+            list(file.parent.value)
+        } catch (error: WebDavException) {
+            if (error.kind == WebDavErrorKind.NOT_FOUND) return null
+            throw error
+        }
+        // If-None-Match covers only one filename. Another digest at this same
+        // sequence must stop a resumed upload before we create a second branch.
+        val sequence = MdbxRemoteSyncPaths.segmentSequence(file.name)
+        if (sequence != null && entries.any { entry ->
+                entry.path != file.value && MdbxRemoteSyncPaths.segmentSequence(entry.path.substringAfterLast('/')) == sequence
+            }) throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
+        return entries.singleOrNull { it.path == file.value }
     }
     override suspend fun ensureDirectory(path: String) {
         var dir = WebDavPath.Root
@@ -47,7 +67,7 @@ internal class MdbxWebDavTransport(private val client: WebDavClient, private val
                 guard(); try { client.createDirectory(dir); guard() } catch (e: WebDavException) {
                     if ((e.kind != WebDavErrorKind.CONFLICT && e.httpStatus != 405) || stat(dir.value)?.isDirectory != true) throw e
                 }
-            } else require(current.isDirectory)
+            } else if (!current.isDirectory) throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
         }
     }
     override suspend fun readTo(path: String, destination: File) {
@@ -58,24 +78,62 @@ internal class MdbxWebDavTransport(private val client: WebDavClient, private val
             destination.outputStream().use { it.write(read.bytes); it.fd.sync() }
         } finally { read.bytes.fill(0) }
     }
+    suspend fun verifyObject(path: String, digest: String, size: Long? = null): WebDavRevision? {
+        val file = checked(path)
+        // Small files can have shorter bodies than a 401 or 404 response from the server.
+        val limit = if (size == null) WebDavClient.DEFAULT_MAX_FILE_BYTES else {
+            require(size in 1..WebDavClient.DEFAULT_MAX_FILE_BYTES.toLong())
+            maxOf(size.toInt(), 64 * 1024)
+        }
+        val read = try {
+            readOnceMoreIfThrottled { client.read(file, limit) }
+        } catch (error: WebDavException) {
+            when (error.kind) {
+                WebDavErrorKind.NOT_FOUND -> { guard(); return null }
+                WebDavErrorKind.TOO_LARGE -> throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
+                else -> throw error
+            }
+        }
+        try {
+            guard()
+            consume(read.bytes.size.toLong())
+            if (read.revision.sha256 != digest || providerSha256(read.bytes) != digest ||
+                size != null && read.bytes.size.toLong() != size) throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
+            return read.revision
+        } finally { read.bytes.fill(0) }
+    }
+
     override suspend fun writeFrom(path: String, source: File, mode: MdbxRemoteWriteMode, expectedVersion: String?): MdbxRemoteObject {
         require(mode == MdbxRemoteWriteMode.CREATE_ONLY && expectedVersion == null)
-        val f = checked(path); guard(); val size = source.length(); consume(size)
-        val bytes = source.readBytes(); require(bytes.size.toLong() == size)
+        val file = checked(path)
+        guard()
+        val size = source.length()
+        consume(size)
+        val bytes = source.readBytes()
         try {
+            require(bytes.size.toLong() == size)
             val digest = providerSha256(bytes)
-            if (stat(f.value) == null) {
-                guard()
-                val result = client.create(f, bytes)
-                if (result is WebDavWriteResult.Uncertain && (result.httpStatus == 429 || result.httpStatus == 503)) {
-                    throw WebDavException(result.reason, "WebDAV upload throttled", result.httpStatus, result.retryAfterMillis)
-                }
+            val existing = stat(file.value)
+            if (existing != null && (existing.isDirectory || existing.sizeBytes?.let { it != size } == true)) {
+                throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
             }
-            val read = readOnceMoreIfThrottled { client.read(f, size.toInt().coerceAtLeast(1)) }
-            try { guard(); consume(read.bytes.size.toLong()); require(read.bytes.size == bytes.size &&
-                read.revision.sha256 == digest && providerSha256(read.bytes) == digest)
-            } finally { read.bytes.fill(0) }
-            return MdbxRemoteObject(f.value, false, size, read.revision.etag)
+            val revision = try {
+                if (existing == null) {
+                    guard()
+                    val result = client.create(file, bytes)
+                    if (result is WebDavWriteResult.Uncertain && (result.httpStatus == 429 || result.httpStatus == 503)) {
+                        throw UnconfirmedUpload(result.reason, result.httpStatus, result.retryAfterMillis)
+                    }
+                }
+                verifyObject(path, digest, size)
+            } catch (error: WebDavException) {
+                if (error is UnconfirmedUpload) throw error
+                if (error.kind == WebDavErrorKind.NETWORK || error.kind == WebDavErrorKind.RATE_LIMITED) {
+                    throw UnconfirmedUpload(error.kind, error.httpStatus, error.retryAfterMillis)
+                }
+                throw error
+            } ?: throw UnconfirmedUpload()
+            return MdbxRemoteObject(file.value, false, size, revision.etag)
         } finally { bytes.fill(0) }
     }
 }

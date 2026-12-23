@@ -13,7 +13,21 @@ interface MdbxRevision { val writeAllowed: Boolean get() = true; val frontierPro
 data class MdbxFolder(val id: String, val title: String, val parentId: String?, val deleted: Boolean, val writeAllowed: Boolean = true)
 @Serializable
 data class MdbxSyncBinding(val webDavId: String, val path: String, val automatic: Boolean = true, val bootstrapDigest: String? = null)
-data class MdbxSyncSummary(val sent: Int, val received: Int, val blobs: Int, val conflicts: Int, val blocked: Int)
+enum class MdbxSyncStatus(val warning: Boolean = false) {
+    PENDING, LOCAL_SAVED, VERIFIED,
+    UNCONFIRMED(true), CONFLICT(true), MISSING_BLOB(true), BLOCKED(true), AUTH_REQUIRED(true), UNAVAILABLE(true),
+}
+
+class MdbxSyncException(val status: MdbxSyncStatus, val retryAfterMillis: Long? = null) : Exception(status.name)
+
+data class MdbxSyncSummary(
+    val sent: Int, val received: Int, val blobs: Int, val conflicts: Int, val blocked: Int,
+    val status: MdbxSyncStatus? = when {
+        conflicts > 0 -> MdbxSyncStatus.CONFLICT
+        blocked > 0 -> MdbxSyncStatus.BLOCKED
+        else -> null
+    },
+)
 data class MdbxItem(val id: String, val folderId: String, val type: String, val title: String, val schema: UInt, val deleted: Boolean, val favorite: Boolean = false, val writeAllowed: Boolean = true)
 
 @Serializable
@@ -62,6 +76,8 @@ interface MdbxWorkspaceSession {
     val remoteSyncAvailable: Boolean get() = false
     suspend fun checkDownloadedBootstrap(digest: String) { throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED) }
     suspend fun registerDownloadedRemote(account: com.monicapass.kmp.providers.SavedWebDavConnection, path: String): Unit =
+        throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+    suspend fun reviewRemote(account: com.monicapass.kmp.providers.SavedWebDavConnection, path: String): MdbxSyncStatus =
         throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     suspend fun synchronizeRemote(account: com.monicapass.kmp.providers.SavedWebDavConnection, path: String): MdbxSyncSummary =
         throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)

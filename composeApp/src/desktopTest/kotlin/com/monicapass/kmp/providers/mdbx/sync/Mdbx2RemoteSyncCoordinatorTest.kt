@@ -1,5 +1,8 @@
 package com.monicapass.kmp.providers.mdbx.sync
 
+import com.monicapass.kmp.providers.mdbx.MdbxSyncStatus
+import com.monicapass.kmp.providers.mdbx.MdbxSyncException
+import com.monicapass.kmp.providers.webdav.*
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -10,8 +13,176 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.test.assertFailsWith
 
 class Mdbx2RemoteSyncCoordinatorTest {
+
+    @Test fun reviewSurvivesLostReplyRestartMissingBlobsAndReauthorizationWithoutWrites() = runBlocking<Unit> {
+        val root = tempDirectory("mdbx-review")
+        val engine = FakeEngine("vault-a", "device-a")
+        val dao = FakeStateDao()
+        val state = MdbxSyncStateStore(dao)
+        val route = "vaults/source.mdbx"
+        val dav = object : DirectoryDav() {
+            var authorized = true
+            var dropSegmentReply = true
+            override suspend fun read(file: WebDavPath, maxBytes: Int): WebDavRead {
+                if (!authorized) throw WebDavException(WebDavErrorKind.AUTH_REQUIRED, "Authentication required")
+                return super.read(file, maxBytes)
+            }
+            override suspend fun create(file: WebDavPath, bytes: ByteArray): WebDavWriteResult {
+                val result = super.create(file, bytes)
+                if (dropSegmentReply && file.name.endsWith(".mdbxsync")) {
+                    dropSegmentReply = false
+                    throw WebDavException(WebDavErrorKind.NETWORK, "Reply lost")
+                }
+                return result
+            }
+        }
+        fun transport() = MdbxWebDavTransport(dav) {}
+        suspend fun review() = coordinator(root, engine, dao).review(1, route, transport())
+        try {
+            val sync = coordinator(root, engine, dao)
+            assertEquals(MdbxSyncStatus.LOCAL_SAVED, review())
+            sync.publishBootstrap(1, route, transport())
+            engine.advance("c1")
+            assertEquals(MdbxSyncStatus.LOCAL_SAVED, review())
+            assertFailsWith<UnconfirmedUpload> { sync.synchronize(1, route, transport()) }
+            val frozen = state.read(1)
+            assertNotNull(frozen.pendingSegment)
+            val creates = dav.creates
+            val directories = dav.directories.toSet()
+            val segment = dav.objects.keys.single { it.name.endsWith(".mdbxsync") }
+            val original = dav.objects.getValue(segment)
+            dav.authorized = false
+            assertEquals(WebDavErrorKind.AUTH_REQUIRED, assertFailsWith<WebDavException> { review() }.kind)
+            dav.authorized = true
+            dav.objects.remove(segment)
+            assertEquals(MdbxSyncStatus.UNCONFIRMED, review())
+            val alternate = segment.parent.child("0000000000-" + "f".repeat(64) + ".mdbxsync")
+            dav.objects[alternate] = original
+            assertEquals(MdbxSyncStatus.CONFLICT, assertFailsWith<MdbxSyncException> { review() }.status)
+            assertEquals(MdbxSyncStatus.CONFLICT, assertFailsWith<MdbxSyncException> {
+                sync.synchronize(1, route, transport())
+            }.status)
+            assertEquals(creates, dav.creates)
+            assertEquals(frozen, state.read(1))
+            dav.objects.remove(alternate)
+            dav.objects[segment] = ByteArray(original.size)
+            assertEquals(MdbxSyncStatus.CONFLICT, assertFailsWith<MdbxSyncException> { review() }.status)
+            dav.objects[segment] = original
+            assertEquals(MdbxSyncStatus.VERIFIED, review())
+            assertEquals(frozen, state.read(1))
+            assertEquals(directories, dav.directories)
+            assertEquals(creates, dav.creates)
+            coordinator(root, engine, dao).synchronize(1, route, transport())
+            assertEquals(creates, dav.creates)
+            assertEquals(null, state.read(1).pendingSegment)
+            val saved = state.read(1)
+            dav.objects.remove(segment)
+            assertEquals(MdbxSyncStatus.BLOCKED, review())
+            dav.objects[segment] = original
+            val ciphertext = "fixture-ciphertext".encodeToByteArray()
+            val blob = engine.addAvailableBlob(ciphertext)
+            engine.expectBlob(blob, ciphertext.size.toULong())
+            assertEquals(MdbxSyncStatus.MISSING_BLOB, review())
+            dav.objects[WebDavPath(MdbxRemoteSyncPaths.blobPath(route, blob))] = ciphertext
+            assertEquals(MdbxSyncStatus.VERIFIED, review())
+            assertTrue(!engine.hasBlob(blob, ciphertext.size.toULong()))
+            assertEquals(saved, state.read(1))
+            assertEquals(creates, dav.creates)
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test fun reviewChecksLocalBaseEvenIfRemoteAcceptedTheUpload() = runBlocking<Unit> {
+        val root = tempDirectory("mdbx-review-base")
+        try {
+            val engine = FakeEngine("vault-a", "source")
+            val dao = FakeStateDao()
+            val route = "backup.mdbx"
+            val dav = object : DirectoryDav() {
+                override suspend fun create(file: WebDavPath, bytes: ByteArray): WebDavWriteResult {
+                    super.create(file, bytes)
+                    throw WebDavException(WebDavErrorKind.NETWORK, "Lost reply")
+                }
+            }
+            val sync = coordinator(root, engine, dao)
+            val transport = MdbxWebDavTransport(dav) {}
+            assertFailsWith<UnconfirmedUpload> { sync.publishBootstrap(1, route, transport) }
+            val frozen = MdbxSyncStateStore(dao).read(1)
+            val pending = checkNotNull(frozen.pendingBootstrap)
+            val file = File(File(root, engine.deviceId), pending.name)
+            val original = file.readBytes()
+            file.writeBytes(ByteArray(original.size))
+            assertEquals(MdbxSyncStatus.CONFLICT, assertFailsWith<MdbxSyncException> {
+                sync.review(1, route, transport)
+            }.status)
+            file.writeBytes(original)
+            assertEquals(MdbxSyncStatus.VERIFIED, sync.review(1, route, transport))
+            assertEquals(frozen, MdbxSyncStateStore(dao).read(1))
+            assertEquals(1, dav.creates)
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test fun baseOnlyAttachmentCanBeCheckedAndRepairedWithoutANewCommit() = runBlocking<Unit> {
+        val root = tempDirectory("mdbx-base-only-blob")
+        try {
+            val engine = FakeEngine("vault-a", "source")
+            val ciphertext = "attachment-in-base".encodeToByteArray()
+            val blob = engine.addAvailableBlob(ciphertext)
+            val dao = FakeStateDao()
+            val route = "base.mdbx"
+            val path = WebDavPath(MdbxRemoteSyncPaths.blobPath(route, blob))
+            val dav = DirectoryDav()
+            val transport = MdbxWebDavTransport(dav) {}
+            val sync = coordinator(root, engine, dao)
+            sync.publishBootstrap(1, route, transport)
+            val uploaded = sync.synchronize(1, route, transport)
+            assertEquals(0, uploaded.uploadedSegments)
+            assertEquals(1, uploaded.uploadedBlobs)
+            val frozen = MdbxSyncStateStore(dao).read(1)
+            val creates = dav.creates
+            dav.objects[path] = ByteArray(ciphertext.size)
+            assertEquals(MdbxSyncStatus.CONFLICT, assertFailsWith<MdbxSyncException> {
+                sync.review(1, route, transport)
+            }.status)
+            assertEquals(MdbxSyncStatus.CONFLICT, assertFailsWith<MdbxSyncException> {
+                sync.synchronize(1, route, transport)
+            }.status)
+            dav.objects.remove(path)
+            assertEquals(MdbxSyncStatus.MISSING_BLOB, sync.review(1, route, transport))
+            assertEquals(frozen, MdbxSyncStateStore(dao).read(1))
+            assertEquals(creates, dav.creates)
+            assertEquals(1, sync.synchronize(1, route, transport).uploadedBlobs)
+            assertTrue(ciphertext.contentEquals(dav.objects.getValue(path)))
+            assertEquals(MdbxSyncStatus.VERIFIED, sync.review(1, route, transport))
+            assertEquals(0, dav.replaces)
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test fun duplicateUnseenSequenceBlocksBothVersionsButOtherStreamsAdvance() = runBlocking<Unit> {
+        val root = tempDirectory("mdbx-duplicate-segment")
+        try {
+            val receiver = FakeEngine("vault-a", "receiver")
+            val dao = FakeStateDao()
+            val sync = coordinator(root, receiver, dao)
+            val route = "source.mdbx"
+            val transport = MemoryTransport()
+            sync.registerDownloadedBootstrap(1, route)
+            publishFixtureSegment(root, transport, route, "fork", "c0", "a")
+            publishFixtureSegment(root, transport, route, "fork", "c0", "b")
+            publishFixtureSegment(root, transport, route, "other", "c0", "c")
+            val report = sync.synchronize(1, route, transport)
+            assertEquals(1, report.conflicts)
+            assertEquals(1, report.blockedStreams)
+            assertEquals(1, report.appliedCommits)
+            assertEquals("c", receiver.checkpoint().commitInventory)
+            assertTrue(transport.segmentReads.keys.none { "/fork/" in it })
+            val streams = MdbxSyncStateStore(dao).read(1).remoteStreams
+            assertEquals(0L, streams.single { it.streamId.startsWith("fork/") }.nextSequence)
+            assertEquals(1L, streams.single { it.streamId.startsWith("other/") }.nextSequence)
+        } finally { root.deleteRecursively() }
+    }
 
     @Test
     fun localEditWithMissingRemoteBlobRecoversBeforePublication() = runBlocking {

@@ -7,4 +7,10 @@
     <string name="mdbx_remote_report">Enviados %1$d · Recebidos %2$d · Blocos %3$d · Conflitos %4$d · Fluxos bloqueados %5$d</string>
     <string name="mdbx_remote_disconnect">Desassociar sincronização</string>
     <string name="mdbx_remote_disconnect_hint">Parar de sincronizar este cofre com o WebDAV? O cofre local, os ficheiros remotos e a conta WebDAV serão mantidos.</string>
+    <string name="mdbx_sync_recheck">Verificar ficheiros remotos (só de leitura)</string>
+    <string name="mdbx_sync_local_saved">Guardado localmente · A aguardar envio</string>
+    <string name="mdbx_sync_unconfirmed">A aguardar confirmação do envio</string>
+    <string name="mdbx_sync_missing_blob">Falta um bloco de um anexo</string>
+    <string name="mdbx_sync_blocked">A aguardar os dados de sincronização em falta</string>
+    <string name="mdbx_sync_verified">Ficheiros remotos verificados · Sincronize para continuar</string>
 </resources>

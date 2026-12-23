@@ -7,4 +7,10 @@
     <string name="mdbx_remote_report">送信 %1$d · 受信 %2$d · 添付データ %3$d · 競合 %4$d · 停止中のストリーム %5$d</string>
     <string name="mdbx_remote_disconnect">同期を解除</string>
     <string name="mdbx_remote_disconnect_hint">この保管庫と WebDAV の同期を解除しますか？ローカルの保管庫、リモートのファイル、WebDAV アカウントは保持されます。</string>
+    <string name="mdbx_sync_recheck">リモートファイルを確認（読み取り専用）</string>
+    <string name="mdbx_sync_local_saved">ローカルに保存済み · アップロード待ち</string>
+    <string name="mdbx_sync_unconfirmed">アップロードの確認待ち</string>
+    <string name="mdbx_sync_missing_blob">添付ファイルのブロックが不足しています</string>
+    <string name="mdbx_sync_blocked">不足している同期データを待っています</string>
+    <string name="mdbx_sync_verified">リモートファイルを確認済み · 同期して続行してください</string>
 </resources>

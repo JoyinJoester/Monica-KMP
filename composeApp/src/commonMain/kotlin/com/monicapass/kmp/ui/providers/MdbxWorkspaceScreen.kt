@@ -330,7 +330,7 @@ fun MdbxWorkspaceScreen(
                             if (state.passkeyIntent != null) MdbxPasskeyRecovery(state)
                             if (showCompactSyncError) {
                                 NativeStatusBanner(
-                                    text = "WebDAV · " + stringResource(Res.string.sync_status_failed_short),
+                                    text = "WebDAV · " + mdbxRemoteMessage(state),
                                     tone = NativeBannerTone.ERROR,
                                     icon = MonicaIcons.Field.warning,
                                     modifier = Modifier.testTag("mdbx-remote-sync-error"),

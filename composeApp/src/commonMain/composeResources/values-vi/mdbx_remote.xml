@@ -7,4 +7,10 @@
     <string name="mdbx_remote_report">Đã gửi %1$d · Đã nhận %2$d · Khối %3$d · Xung đột %4$d · Luồng bị chặn %5$d</string>
     <string name="mdbx_remote_disconnect">Ngắt đồng bộ</string>
     <string name="mdbx_remote_disconnect_hint">Dừng đồng bộ kho này với WebDAV? Kho cục bộ, các tệp từ xa và tài khoản WebDAV sẽ được giữ lại.</string>
+    <string name="mdbx_sync_recheck">Kiểm tra tệp từ xa (chỉ đọc)</string>
+    <string name="mdbx_sync_local_saved">Đã lưu cục bộ · Đang chờ tải lên</string>
+    <string name="mdbx_sync_unconfirmed">Đang chờ xác nhận tải lên</string>
+    <string name="mdbx_sync_missing_blob">Thiếu một khối dữ liệu đính kèm</string>
+    <string name="mdbx_sync_blocked">Đang chờ dữ liệu đồng bộ còn thiếu</string>
+    <string name="mdbx_sync_verified">Đã kiểm tra tệp từ xa · Đồng bộ để tiếp tục</string>
 </resources>

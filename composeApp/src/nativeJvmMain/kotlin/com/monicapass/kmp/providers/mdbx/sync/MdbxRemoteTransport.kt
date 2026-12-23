@@ -54,6 +54,10 @@ data class MdbxRemoteObject(
 object MdbxRemoteSyncPaths {
     private const val SYNC_SUFFIX = ".sync"
     private const val SEGMENT_SUFFIX = ".mdbxsync"
+    private val segmentName = Regex("""([0-9]+)-[a-fA-F0-9]{64}\.mdbxsync""")
+
+    internal fun segmentSequence(name: String): Long? =
+        segmentName.matchEntire(name)?.groupValues?.get(1)?.toLongOrNull()
 
     fun syncRoot(remoteVaultPath: String): String = normalizePath(remoteVaultPath) + SYNC_SUFFIX
 

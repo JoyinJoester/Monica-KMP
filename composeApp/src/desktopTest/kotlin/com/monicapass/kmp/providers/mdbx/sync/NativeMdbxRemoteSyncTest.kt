@@ -3,6 +3,8 @@ package com.monicapass.kmp.providers.mdbx.sync
 import com.monicapass.kmp.mdbx.*
 import com.monicapass.kmp.platform.SecureSecretStore
 import com.monicapass.kmp.providers.*
+import com.monicapass.kmp.providers.mdbx.MdbxSyncException
+import com.monicapass.kmp.providers.mdbx.MdbxSyncStatus
 import com.monicapass.kmp.providers.webdav.*
 import com.monicapass.kmp.vault.*
 import java.nio.file.Files
@@ -43,7 +45,9 @@ class NativeMdbxRemoteSyncTest {
         val root = Files.createTempDirectory("mdbx-real-sync")
         val local = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
         assertIs<VaultCreateResult.Success>(local.create(password))
-        val a = NativeMdbxJournalAccess(local, root.resolve("install-a"), store())
+        // Exercise Windows paths beyond MAX_PATH during export, restart and read-back.
+        val installation = if (sky) root.resolve("install-" + "a".repeat(125)) else root.resolve("install-a")
+        val a = NativeMdbxJournalAccess(local, installation, store())
         val b = NativeMdbxJournalAccess(local, root.resolve("install-b"), store())
         val src = root.resolve("a.mdbx"); val dst = root.resolve("b.mdbx")
         val sender = NativeMdbxSession(src, a.deviceId(), journalFactory = a.journalFactory())
@@ -68,6 +72,9 @@ class NativeMdbxRemoteSyncTest {
             } else sender.create(password, key)
             assertFailsWith<WebDavException> { nativeRemoteSync(sender, a, account, route) { dav } }
             val original = checkNotNull(dav.objects[WebDavPath(route)]).copyOf()
+            val uploads = dav.creates
+            assertEquals(MdbxSyncStatus.VERIFIED, nativeRemoteSync(sender, a, account, route, reviewOnly = true) { dav }.status)
+            assertEquals(uploads, dav.creates)
             val folder = id(); val entry = id()
             val receipt = sender.write(rev, listOf(MdbxWriteCommand.CreateProject(folder, "Sync folder"),
                 MdbxWriteCommand.CreateEntry(entry, folder, "login", "First", payload)),
@@ -120,6 +127,70 @@ class NativeMdbxRemoteSyncTest {
             assertContentEquals(original, dav.objects[WebDavPath(route)])
             assertEquals(0, dav.replaces)
         } finally { receiver.close(); sender.close(); local.close(); attachment.fill(0) }
+    }
+
+    @Test fun divergentEditsRemainVisibleAndReplacedBaseStopsPublication() = runBlocking<Unit> {
+        val root = Files.createTempDirectory("mdbx-offline-edits")
+        val local = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        local.create(password)
+        val a = NativeMdbxJournalAccess(local, root.resolve("install-a"), store())
+        val b = NativeMdbxJournalAccess(local, root.resolve("install-b"), store())
+        val path = root.resolve("b.mdbx")
+        val sender = NativeMdbxSession(root.resolve("a.mdbx"), a.deviceId(), journalFactory = a.journalFactory())
+        var receiver = NativeMdbxSession(path, b.deviceId(), journalFactory = b.journalFactory())
+        val dav = DirectoryDav()
+        val folder = id()
+        val entry = id()
+        try {
+            val start = sender.create(password)
+            sender.accept(sender.write(start, listOf(MdbxWriteCommand.CreateProject(folder, "Work"),
+                MdbxWriteCommand.CreateEntry(entry, folder, "login", "Original", "{}"))))
+            nativeRemoteSync(sender, a, account, route) { dav }
+            val base = dav.objects.getValue(WebDavPath(route))
+            val digest = providerSha256(base)
+            Files.write(path, base, StandardOpenOption.CREATE_NEW)
+            receiver.open(password, downloadedDigest = digest)
+            nativeRemoteSync(receiver, b, account, route, digest, registrationOnly = true) { dav }
+            suspend fun edit(device: NativeMdbxSession, label: String) {
+                device.accept(device.write(device.collections().revision, listOf(
+                    MdbxWriteCommand.UpdateEntry(entry, folder, "login", label, """{"field":"$label"}"""))))
+            }
+            edit(sender, "Offline A")
+            edit(receiver, "Offline B")
+            val before = dav.creates
+            dav.objects[WebDavPath(route)] = ByteArray(base.size)
+            for (review in listOf(true, false)) {
+                val failure = assertFailsWith<MdbxSyncException> {
+                    nativeRemoteSync(sender, a, account, route, reviewOnly = review) { dav }
+                }
+                assertEquals(MdbxSyncStatus.CONFLICT, failure.status)
+            }
+            dav.objects[WebDavPath(route)] = base
+            assertEquals(MdbxSyncStatus.LOCAL_SAVED, nativeRemoteSync(sender, a, account, route, reviewOnly = true) { dav }.status)
+            assertEquals(before, dav.creates)
+            assertTrue(nativeRemoteSync(sender, a, account, route) { dav }.sent > 0)
+            val tip = dav.objects.keys.single { it.name.endsWith(".mdbxsync") }
+            val segment = dav.objects.getValue(tip)
+            dav.objects[tip] = segment.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() }
+            for (review in listOf(true, false)) {
+                val failure = assertFailsWith<MdbxSyncException> {
+                    nativeRemoteSync(sender, a, account, route, reviewOnly = review) { dav }
+                }
+                assertEquals(MdbxSyncStatus.CONFLICT, failure.status)
+            }
+            dav.objects[tip] = segment
+            val result = nativeRemoteSync(receiver, b, account, route) { dav }
+            assertTrue(result.conflicts > 0, result.toString())
+            assertEquals(MdbxSyncStatus.CONFLICT, result.status)
+            val writes = dav.creates
+            receiver.close()
+            receiver = NativeMdbxSession(path, b.deviceId(), journalFactory = b.journalFactory())
+            receiver.open(password)
+            assertEquals(MdbxSyncStatus.CONFLICT, nativeRemoteSync(receiver, b, account, route, reviewOnly = true) { dav }.status)
+            assertEquals(writes, dav.creates)
+            assertEquals(0, dav.replaces)
+            assertEquals(digest, providerSha256(dav.objects.getValue(WebDavPath(route))))
+        } finally { receiver.close(); sender.close(); local.close() }
     }
 
     @Test fun lockedSourceMismatchedPhysicalSourceAndGlitterDoNotExposeCiphertextScope() = runBlocking<Unit> {

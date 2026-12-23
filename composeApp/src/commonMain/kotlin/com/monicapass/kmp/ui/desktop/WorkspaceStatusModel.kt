@@ -3,6 +3,7 @@ package com.monicapass.kmp.ui.desktop
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.providers.backup.BackupStatus
 import com.monicapass.kmp.providers.mdbx.MdbxProblem
+import com.monicapass.kmp.providers.mdbx.MdbxSyncStatus
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 
@@ -51,10 +52,15 @@ internal fun workspaceActivities(app: VaultAppState): List<WorkspaceActivity> = 
         WorkspacePhase.QUEUED, p.connections.bitwardenOutbox.size))
     if (m.visible || m.remoteSyncRunning || m.remoteSyncFailed) add(WorkspaceActivity("mdbx", Res.string.mdbx_pc_title, when {
         m.problem == MdbxProblem.SAVED_REFRESH -> WorkspacePhase.REFRESH
-        m.problem == MdbxProblem.CHANGED || (m.remoteReport?.conflicts ?: 0) > 0 -> WorkspacePhase.CONFLICT
-        m.remoteSyncFailed || m.problem != null -> WorkspacePhase.FAILED
-        m.recoveryBlocked || m.pendingOperations.isNotEmpty() || (m.remoteReport?.blocked ?: 0) > 0 -> WorkspacePhase.PENDING
+        m.problem == MdbxProblem.CHANGED -> WorkspacePhase.CONFLICT
+        m.problem != null -> WorkspacePhase.FAILED
+        m.recoveryBlocked || m.pendingOperations.isNotEmpty() -> WorkspacePhase.PENDING
         m.remoteSyncRunning -> WorkspacePhase.SYNCING
+        m.remoteStatus == MdbxSyncStatus.CONFLICT -> WorkspacePhase.CONFLICT
+        m.remoteStatus == MdbxSyncStatus.UNCONFIRMED || m.remoteStatus == MdbxSyncStatus.BLOCKED -> WorkspacePhase.PENDING
+        m.remoteSyncFailed -> WorkspacePhase.FAILED
+        m.remoteStatus == MdbxSyncStatus.LOCAL_SAVED -> WorkspacePhase.QUEUED
+        m.remoteStatus != null -> WorkspacePhase.PENDING
         m.busy -> WorkspacePhase.RUNNING
         m.explicitlyReadOnly || m.identityRecovery -> WorkspacePhase.READ_ONLY
         m.remoteReport != null -> WorkspacePhase.COMPLETE

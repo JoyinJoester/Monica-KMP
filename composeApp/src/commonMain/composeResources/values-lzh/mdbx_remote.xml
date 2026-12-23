@@ -7,4 +7,10 @@
     <string name="mdbx_remote_report">發 %1$d · 收 %2$d · 檔塊 %3$d · 歧異 %4$d · 受阻之流 %5$d</string>
     <string name="mdbx_remote_disconnect">解同步之繫</string>
     <string name="mdbx_remote_disconnect_hint">欲止此庫與 WebDAV 同步乎？本機之庫、遠端之檔及 WebDAV 帳戶皆留存。</string>
+    <string name="mdbx_sync_recheck">唯讀覆核遠端檔</string>
+    <string name="mdbx_sync_local_saved">已存本機 · 待上載</string>
+    <string name="mdbx_sync_unconfirmed">上載待驗</string>
+    <string name="mdbx_sync_missing_blob">附件缺塊</string>
+    <string name="mdbx_sync_blocked">待補同步所缺之數據</string>
+    <string name="mdbx_sync_verified">遠檔已核 · 請同步以續</string>
 </resources>

@@ -67,7 +67,8 @@ data class MdbxRemoteStreamState(
     val checkpoint: MdbxSyncCheckpointState,
     val resume: MdbxSyncResumeState? = null,
     val lastAppliedDigestHex: String? = null,
-    val blockedReason: String? = null
+    val blockedReason: String? = null,
+    val lastAppliedVersionSha256: String? = null
 )
 
 @Serializable
@@ -94,7 +95,8 @@ data class MdbxSyncStateSnapshot(
     // Safe published/received commit inventory, independent of read-audit deltas.
     // Optional for cursors written by older versions; the transport checkpoint
     // remains authoritative for what still needs transferring.
-    val syncedCommitInventory: String? = null
+    val syncedCommitInventory: String? = null,
+    val bootstrapSha256: String? = null
 )
 
 @Serializable

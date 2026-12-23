@@ -7,4 +7,10 @@
     <string name="mdbx_remote_report">Gönderilen %1$d · Alınan %2$d · Blok %3$d · Çakışma %4$d · Engellenen akış %5$d</string>
     <string name="mdbx_remote_disconnect">Eşitleme bağlantısını kes</string>
     <string name="mdbx_remote_disconnect_hint">Bu kasanın WebDAV ile eşitlenmesi durdurulsun mu? Yerel kasa, uzak dosyalar ve WebDAV hesabı korunur.</string>
+    <string name="mdbx_sync_recheck">Uzak dosyaları denetle (salt okunur)</string>
+    <string name="mdbx_sync_local_saved">Yerel olarak kaydedildi · Yükleme bekleniyor</string>
+    <string name="mdbx_sync_unconfirmed">Yükleme onayı bekleniyor</string>
+    <string name="mdbx_sync_missing_blob">Bir ek bloğu eksik</string>
+    <string name="mdbx_sync_blocked">Eksik eşitleme verileri bekleniyor</string>
+    <string name="mdbx_sync_verified">Uzak dosyalar denetlendi · Devam etmek için eşitleyin</string>
 </resources>

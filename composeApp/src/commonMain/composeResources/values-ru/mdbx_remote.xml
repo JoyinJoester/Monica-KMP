@@ -7,4 +7,10 @@
     <string name="mdbx_remote_report">Отправлено %1$d · Получено %2$d · Блоки %3$d · Конфликты %4$d · Заблокированные потоки %5$d</string>
     <string name="mdbx_remote_disconnect">Отключить синхронизацию</string>
     <string name="mdbx_remote_disconnect_hint">Остановить синхронизацию этого хранилища с WebDAV? Локальное хранилище, файлы на сервере и учётная запись WebDAV сохранятся.</string>
+    <string name="mdbx_sync_recheck">Проверить удалённые файлы (только чтение)</string>
+    <string name="mdbx_sync_local_saved">Сохранено локально · Ожидает отправки</string>
+    <string name="mdbx_sync_unconfirmed">Ожидается подтверждение отправки</string>
+    <string name="mdbx_sync_missing_blob">Отсутствует блок вложения</string>
+    <string name="mdbx_sync_blocked">Ожидание недостающих данных синхронизации</string>
+    <string name="mdbx_sync_verified">Удалённые файлы проверены · Запустите синхронизацию</string>
 </resources>

@@ -1,6 +1,8 @@
 package com.monicapass.kmp.providers.mdbx.sync
 
 import com.monicapass.kmp.presentation.MemoryDav
+import com.monicapass.kmp.providers.mdbx.MdbxSyncException
+import com.monicapass.kmp.providers.mdbx.MdbxSyncStatus
 import com.monicapass.kmp.providers.webdav.*
 import java.nio.file.Files
 import kotlinx.coroutines.*
@@ -46,7 +48,7 @@ class MdbxWebDavTransportTest {
                 assertEquals("fixture", file.readText())
                 dav.requests.clear()
                 dav.responder = { if (it.method == "PUT") DavReply(503, headers = mapOf("Retry-After" to "60")) else null }
-                val failure = assertFailsWith<WebDavException> { MdbxWebDavTransport(client) {}.writeFrom("new.mdbx", file) }
+                val failure = assertFailsWith<UnconfirmedUpload> { MdbxWebDavTransport(client) {}.writeFrom("new.mdbx", file) }
                 assertEquals(60_000L, failure.retryAfterMillis)
                 assertEquals(listOf("PROPFIND", "PUT"), dav.requests.map { it.method })
             } finally { client.close(); file.delete() }
@@ -83,7 +85,10 @@ class MdbxWebDavTransportTest {
         assertEquals(3, transport.writeFrom(key, file).sizeBytes)
         transport.writeFrom(key, file); assertEquals(1, dav.creates)
         file.writeBytes(byteArrayOf(5, 8, 14))
-        assertFails { transport.writeFrom(key, file) }
+        assertEquals(MdbxSyncStatus.CONFLICT, assertFailsWith<MdbxSyncException> { transport.writeFrom(key, file) }.status)
+        file.writeBytes(byteArrayOf(5))
+        assertEquals(MdbxSyncStatus.CONFLICT, assertFailsWith<MdbxSyncException> { transport.writeFrom(key, file) }.status)
+        assertEquals(MdbxSyncStatus.CONFLICT, assertFailsWith<MdbxSyncException> { transport.writeFrom("vaults/path", file) }.status)
         assertFails { transport.writeFrom(key, file, MdbxRemoteWriteMode.REPLACE) }
         assertContentEquals(byteArrayOf(5, 8, 13), dav.objects[WebDavPath(key)])
         assertEquals(1, dav.creates); assertEquals(0, dav.replaces)

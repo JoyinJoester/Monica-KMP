@@ -1,8 +1,13 @@
 package com.monicapass.kmp.providers.mdbx.sync
 
+import com.monicapass.kmp.providers.providerSha256
+import com.monicapass.kmp.providers.mdbx.MdbxSyncException
+import com.monicapass.kmp.providers.mdbx.MdbxSyncStatus
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
@@ -11,7 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Android transport coordinator for the Rust-owned MDBX2 incremental format.
+ * Shared transport coordinator for the Rust-owned incremental sync protocol.
  *
  * It never writes engine tables. Checkpoints advance only after immutable
  * remote publication or an atomic Rust apply has completed.
@@ -80,10 +85,7 @@ internal class Mdbx2RemoteSyncCoordinator(
                     stateStore.write(databaseId, previous.copy(pendingBootstrap = it))
                 }
             }
-            require(pending.vaultId == engine.vaultId && pending.name.matches(Regex("bootstrap-$databaseId-[a-f0-9-]{36}\\.mdbx")))
-            val bootstrapFile = File(rootDirectory, pending.name)
-            check(bootstrapFile.canonicalFile.parentFile == rootDirectory.canonicalFile && bootstrapFile.length() == pending.size &&
-                MdbxRemoteSyncPaths.sha256Hex(bootstrapFile) == pending.sha256)
+            val bootstrapFile = pendingBootstrapFile(databaseId, engine, pending)
             var done = false
             try {
                 val bootstrap = Mdbx2BootstrapInfo(pending.vaultId, pending.checkpoint, pending.size.toULong())
@@ -102,6 +104,7 @@ internal class Mdbx2RemoteSyncCoordinator(
                     MdbxSyncStateSnapshot(
                         vaultId = engine.vaultId,
                         bootstrapCheckpoint = bootstrap.checkpoint,
+                        bootstrapSha256 = pending.sha256,
                         exportCheckpoint = bootstrap.checkpoint,
                         syncedCommitInventory = bootstrap.checkpoint.commitInventory
                     )
@@ -118,9 +121,20 @@ internal class Mdbx2RemoteSyncCoordinator(
         }
     }
 
+    private fun pendingBootstrapFile(databaseId: Long, engine: Mdbx2SyncEngine, pending: MdbxPendingBootstrap): File {
+        require(pending.vaultId == engine.vaultId && pending.name.matches(Regex("bootstrap-$databaseId-[a-f0-9-]{36}\\.mdbx")))
+        val file = File(rootDirectory, pending.name)
+        if (!Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS) || file.length() != pending.size) {
+            throw MdbxSyncException(MdbxSyncStatus.BLOCKED)
+        }
+        if (MdbxRemoteSyncPaths.sha256Hex(file) != pending.sha256) throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
+        return file
+    }
+
     suspend fun registerDownloadedBootstrap(
         databaseId: Long,
-        remoteVaultPath: String
+        remoteVaultPath: String,
+        bootstrapSha256: String? = null
     ): MdbxSyncStateSnapshot =
         lock(databaseId) {
             sessions.withSession(databaseId) { engine ->
@@ -128,6 +142,7 @@ internal class Mdbx2RemoteSyncCoordinator(
                 MdbxSyncStateSnapshot(
                     vaultId = engine.vaultId,
                     bootstrapCheckpoint = checkpoint,
+                    bootstrapSha256 = bootstrapSha256,
                     exportCheckpoint = checkpoint,
                     syncedCommitInventory = checkpoint.commitInventory
                 ).also {
@@ -217,6 +232,81 @@ internal class Mdbx2RemoteSyncCoordinator(
         }
     }
 
+    // Read only. Neither receipts nor cursors are acknowledged until a normal sync.
+    suspend fun review(databaseId: Long, route: String, transport: MdbxWebDavTransport): MdbxSyncStatus = lock(databaseId) {
+        sessions.withSession(databaseId) { engine ->
+            val state = stateStore.read(databaseId)
+            val base = state.exportCheckpoint
+            if (base == null) {
+                val pending = state.pendingBootstrap
+                if (pending == null) {
+                    return@withSession if (transport.stat(route) == null) MdbxSyncStatus.LOCAL_SAVED else MdbxSyncStatus.CONFLICT
+                }
+                pendingBootstrapFile(databaseId, engine, pending)
+                return@withSession if (transport.verifyObject(route, pending.sha256, pending.size) == null) {
+                    MdbxSyncStatus.UNCONFIRMED
+                } else MdbxSyncStatus.VERIFIED
+            }
+            require(state.vaultId == engine.vaultId)
+            if (state.bootstrapSha256 != null && transport.verifyObject(route, state.bootstrapSha256) == null) {
+                return@withSession MdbxSyncStatus.BLOCKED
+            }
+            val pending = state.pendingSegment
+            if (pending != null) {
+                val (file, info) = restorePendingSegment(engine, pending, base)
+                val remote = MdbxRemoteSyncPaths.segmentPath(route, info.sourceDeviceId, info.transferId,
+                    info.segmentIndex, info.payloadSha256Hex)
+                if (transport.stat(remote)?.isDirectory == true) throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
+                if (transport.verifyObject(remote, MdbxRemoteSyncPaths.sha256Hex(file), file.length()) == null) {
+                    return@withSession MdbxSyncStatus.UNCONFIRMED
+                }
+            }
+            val localChanges = engine.checkpoint().commitInventory != (state.syncedCommitInventory ?: base.commitInventory)
+            val missing = hasMissingRemoteBlob(engine, route, transport, localChanges && pending == null)
+            if (missing) return@withSession MdbxSyncStatus.MISSING_BLOB
+
+            var incoming = false
+            for (listing in listRemoteStreams(route, transport, engine, state, reviewOnly = true)) {
+                listing.problem?.let { return@withSession it }
+                val expected = listing.known?.nextSequence ?: 0L
+                val unseen = listing.files.filter { it.sequence >= expected }
+                if (unseen.withIndex().any { (index, file) -> file.sequence != expected + index } ||
+                    listing.known?.blockedReason?.startsWith("waiting for ") == true ||
+                    unseen.isEmpty() && listing.known?.blockedReason?.startsWith("missing segment ") == true
+                ) return@withSession MdbxSyncStatus.BLOCKED
+                if (unseen.isNotEmpty()) incoming = true
+            }
+            when {
+                pending != null -> MdbxSyncStatus.VERIFIED
+                localChanges -> MdbxSyncStatus.LOCAL_SAVED
+                incoming -> MdbxSyncStatus.PENDING
+                else -> MdbxSyncStatus.VERIFIED
+            }
+        }
+    }
+
+    private suspend fun hasMissingRemoteBlob(
+        engine: Mdbx2SyncEngine,
+        route: String,
+        transport: MdbxWebDavTransport,
+        unpublished: Boolean
+    ): Boolean {
+        var cursor: String? = null
+        do {
+            val page = engine.listBlobReferences(cursor, BLOB_PAGE_SIZE)
+            for (blob in page.items) {
+                val size = blob.totalSize
+                val path = MdbxRemoteSyncPaths.blobPath(route, blob.blobId)
+                if (transport.verifyObject(path, blob.blobId, size?.toLong()) != null) continue
+                // A new attachment can exist only on this device until its first publication.
+                if (!unpublished || size == null || blob.availability != Mdbx2BlobAvailability.AVAILABLE ||
+                    !engine.hasBlob(blob.blobId, size)) return true
+            }
+            cursor = page.nextCursor
+        } while (cursor != null)
+        return false
+    }
+
     private suspend fun publishLocalSegments(
         databaseId: Long,
         remoteVaultPath: String,
@@ -233,6 +323,12 @@ internal class Mdbx2RemoteSyncCoordinator(
             val base = state.exportCheckpoint
                 ?: throw IllegalStateException("MDBX2 export checkpoint is missing")
             if (current == base && state.pendingSegment == null) {
+                // The portable base contains references only. A first publication or a
+                // missing remote block can require an upload even with no new commits.
+                if (uploadedSegments == 0) {
+                    uploadedBlobs += uploadReferencedBlobs(databaseId, remoteVaultPath, transport, engine,
+                        state.generationId ?: INITIAL_GENERATION_ID, verifiedBlobs)
+                }
                 return PublicationResult(state, uploadedSegments, uploadedBlobs)
             }
 
@@ -255,7 +351,7 @@ internal class Mdbx2RemoteSyncCoordinator(
                 generationId = info.transferId,
                 verifiedThisSync = verifiedBlobs
             )
-            if (info.commitCount > 0u || info.deltaCount > 0u) {
+            val published = if (info.commitCount > 0u || info.deltaCount > 0u) {
                 val remotePath = MdbxRemoteSyncPaths.segmentPath(
                     remoteVaultPath = remoteVaultPath,
                     deviceId = info.sourceDeviceId,
@@ -264,13 +360,8 @@ internal class Mdbx2RemoteSyncCoordinator(
                     digestHex = info.payloadSha256Hex
                 )
                 transport.ensureDirectory(parentPath(remotePath))
-                transport.writeFrom(
-                    path = remotePath,
-                    source = pendingFile,
-                    mode = MdbxRemoteWriteMode.CREATE_ONLY
-                )
-                uploadedSegments += 1
-            }
+                transport.writeFrom(remotePath, pendingFile, MdbxRemoteWriteMode.CREATE_ONLY)
+            } else null
             state = state.copy(
                 generationId = info.transferId,
                 exportCheckpoint = info.result,
@@ -278,7 +369,8 @@ internal class Mdbx2RemoteSyncCoordinator(
                 exportResume = info.nextResume,
                 pendingSegment = null
             )
-            if (info.commitCount > 0u || info.deltaCount > 0u) {
+            if (published != null) {
+                uploadedSegments += 1
                 // A successfully published local segment is already present
                 // locally. Acknowledge its contiguous stream, but still receive
                 // unknown historical streams after reopening a bootstrap.
@@ -294,7 +386,8 @@ internal class Mdbx2RemoteSyncCoordinator(
                         nextSequence = info.segmentIndex.toLong() + 1,
                         checkpoint = info.result,
                         resume = info.nextResume,
-                        lastAppliedDigestHex = info.payloadSha256Hex
+                        lastAppliedDigestHex = info.payloadSha256Hex,
+                        lastAppliedVersionSha256 = published.versionDigest()
                     ))
                 }
             }
@@ -310,23 +403,7 @@ internal class Mdbx2RemoteSyncCoordinator(
         state: MdbxSyncStateSnapshot,
         base: MdbxSyncCheckpointState
     ): Pair<File, Mdbx2SegmentInfo> {
-        val pending = state.pendingSegment
-        if (pending != null) {
-            val file = requirePendingFile(pending.path)
-            if (!file.isFile || file.length() != pending.fileSizeBytes) {
-                throw IOException("MDBX2 pending segment file is missing or truncated")
-            }
-            val info = engine.inspectSegment(file)
-            require(info.vaultId == pending.vaultId &&
-                info.sourceDeviceId == pending.sourceDeviceId &&
-                info.transferId == pending.transferId &&
-                info.segmentIndex.toLong() == pending.streamSequence &&
-                info.payloadSha256Hex == pending.payloadSha256Hex &&
-                info.base == pending.base && info.base == base && info.result == pending.result &&
-                info.nextResume == pending.nextResume
-            ) { "MDBX2 pending segment state does not match its authenticated file" }
-            return file to info
-        }
+        state.pendingSegment?.let { return restorePendingSegment(engine, it, base) }
         val destination = File(
             pendingDirectory,
             "segment-$databaseId-${UUID.randomUUID()}.mdbxsync"
@@ -358,7 +435,7 @@ internal class Mdbx2RemoteSyncCoordinator(
                 val totalSize = reference.totalSize
                     ?: throw IOException("MDBX2 Blob ${reference.blobId} has no size")
                 if (reference.availability != Mdbx2BlobAvailability.AVAILABLE) {
-                    throw IOException("MDBX2 Blob ${reference.blobId} is unavailable locally")
+                    throw MdbxSyncException(MdbxSyncStatus.MISSING_BLOB)
                 }
                 if (verifiedThisSync[reference.blobId] == totalSize) return@forEach
                 val remotePath = MdbxRemoteSyncPaths.blobPath(remoteVaultPath, reference.blobId)
@@ -367,27 +444,29 @@ internal class Mdbx2RemoteSyncCoordinator(
                     if (existing.isDirectory ||
                         existing.sizeBytes?.let { it != totalSize.toLong() } == true
                     ) {
-                        throw IOException("MDBX2 remote Blob metadata mismatch: ${reference.blobId}")
+                        throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
                     }
                     val cached = sidecar.blobs.firstOrNull { blob ->
                         blob.blobId == reference.blobId &&
                             blob.totalSize == totalSize.toLong() &&
                             blob.uploaded
                     }
-                    if (cached != null) {
+                    val version = existing.versionDigest()
+                    if (version != null && cached?.versionSha256 == version) {
                         verifiedThisSync[reference.blobId] = totalSize
                         return@forEach
                     }
                     val verification = File.createTempFile("blob-verify-$databaseId-", ".bin", blobDirectory)
                     try {
                         transport.readTo(remotePath, verification)
-                        require(verification.length() == totalSize.toLong() &&
-                            MdbxRemoteSyncPaths.sha256Hex(verification) == reference.blobId
-                        ) { "MDBX2 remote Blob digest mismatch: ${reference.blobId}" }
+                        if (verification.length() != totalSize.toLong() ||
+                            MdbxRemoteSyncPaths.sha256Hex(verification) != reference.blobId
+                        ) throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
                         sidecar = sidecar.withVerifiedBlob(
                             blobId = reference.blobId,
                             totalSize = totalSize.toLong(),
-                            downloaded = false
+                            downloaded = false,
+                            versionSha256 = version
                         )
                         sidecarStore.write(sidecarFile(databaseId), sidecar)
                         verifiedThisSync[reference.blobId] = totalSize
@@ -400,11 +479,12 @@ internal class Mdbx2RemoteSyncCoordinator(
                 try {
                     writeLocalBlobToFile(engine, reference.blobId, totalSize, temporary)
                     transport.ensureDirectory(parentPath(remotePath))
-                    transport.writeFrom(remotePath, temporary, MdbxRemoteWriteMode.CREATE_ONLY)
+                    val uploadedFile = transport.writeFrom(remotePath, temporary, MdbxRemoteWriteMode.CREATE_ONLY)
                     sidecar = sidecar.withVerifiedBlob(
                         blobId = reference.blobId,
                         totalSize = totalSize.toLong(),
-                        downloaded = false
+                        downloaded = false,
+                        versionSha256 = uploadedFile.versionDigest()
                     )
                     sidecarStore.write(sidecarFile(databaseId), sidecar)
                     verifiedThisSync[reference.blobId] = totalSize
@@ -455,9 +535,7 @@ internal class Mdbx2RemoteSyncCoordinator(
         engine: Mdbx2SyncEngine,
         initialState: MdbxSyncStateSnapshot
     ): ReceiveResult {
-        var remaining = listRemoteSegments(remoteVaultPath, transport, initialState.remoteStreams.associate { it.streamId to it.nextSequence })
-            .groupBy { it.streamKey }.toSortedMap()
-            .mapValues { (_, files) -> files.sortedBy(RemoteSegmentDescriptor::sequence) }
+        val listings = listRemoteStreams(remoteVaultPath, transport, engine, initialState, reviewOnly = false)
         var state = initialState
         var syncedCommitInventory = initialState.syncedCommitInventory
             ?: requireNotNull(initialState.exportCheckpoint).commitInventory
@@ -466,7 +544,27 @@ internal class Mdbx2RemoteSyncCoordinator(
         var appliedCommits = 0
         var skippedCommits = 0
         var conflicts = 0
+        var remaining = linkedMapOf<String, List<RemoteSegmentDescriptor>>()
+        val streams = initialState.remoteStreams.associateBy { it.streamId }.toMutableMap()
+        for ((known, files, problem) in listings) {
+            if (problem != null) {
+                // Never pick an arbitrary winner when two names claim the same sequence.
+                val stream = known ?: files.first().initialStreamState(initialState.bootstrapCheckpoint)
+                val reason = if (problem == MdbxSyncStatus.CONFLICT) {
+                    conflicts++
+                    CONFLICTING_SEGMENT
+                } else MISSING_TIP
+                streams[stream.streamId] = stream.copy(blockedReason = reason)
+                continue
+            }
+            if (known != null) {
+                val resolved = known.blockedReason == MISSING_TIP || known.blockedReason?.startsWith(CONFLICTING_SEGMENT) == true
+                streams[known.streamId] = if (resolved) known.copy(blockedReason = null) else known
+            }
+            if (files.isNotEmpty()) remaining[files.first().streamKey] = files
+        }
 
+        state = state.copy(remoteStreams = streams.values.sortedBy { it.streamId })
         var appliedRevision = 0
         val downloaded = mutableMapOf<String, CachedRemoteSegment>()
         try {
@@ -480,19 +578,7 @@ internal class Mdbx2RemoteSyncCoordinator(
                     var stream = state.remoteStreams.firstOrNull { it.streamId == streamKey }
                     for (descriptor in ordered) {
                         val expectedSequence = stream?.nextSequence ?: 0L
-                        if (descriptor.sequence < expectedSequence) {
-                            if (stream != null &&
-                                descriptor.sequence == expectedSequence - 1L &&
-                                stream.lastAppliedDigestHex != null &&
-                                !stream.lastAppliedDigestHex.equals(descriptor.digestHex, ignoreCase = true)
-                            ) {
-                                stream = stream.copy(blockedReason = "conflicting digest for segment ${descriptor.sequence}")
-                                state = state.withRemoteStream(stream)
-                                stateStore.write(databaseId, state)
-                                break
-                            }
-                            continue
-                        }
+                        if (descriptor.sequence < expectedSequence) continue
                         if (descriptor.sequence > expectedSequence) {
                             stream = (stream ?: descriptor.initialStreamState(initialState.bootstrapCheckpoint)).copy(
                                 blockedReason = "missing segment $expectedSequence"
@@ -504,15 +590,8 @@ internal class Mdbx2RemoteSyncCoordinator(
                         val cached = downloaded[descriptor.path] ?: run {
                             val temporary = File.createTempFile("segment-receive-$databaseId-", ".mdbxsync", incomingDirectory)
                             try {
-                                transport.readTo(descriptor.path, temporary)
+                                val info = readSegment(transport, engine, descriptor, temporary)
                                 downloadedSegments += 1
-                                val info = engine.inspectSegment(temporary)
-                                require(info.vaultId == engine.vaultId) { "MDBX2 remote segment belongs to another vault" }
-                                require(info.sourceDeviceId == descriptor.deviceId &&
-                                    info.transferId == descriptor.generationId &&
-                                    info.segmentIndex.toLong() == descriptor.sequence &&
-                                    info.payloadSha256Hex.equals(descriptor.digestHex, ignoreCase = true)
-                                ) { "MDBX2 remote segment path does not match its authenticated metadata" }
                                 CachedRemoteSegment(temporary, info).also { downloaded[descriptor.path] = it }
                             } catch (error: Throwable) {
                                 temporary.delete()
@@ -567,6 +646,7 @@ internal class Mdbx2RemoteSyncCoordinator(
                             checkpoint = apply.result,
                             resume = apply.nextResume,
                             lastAppliedDigestHex = descriptor.digestHex,
+                            lastAppliedVersionSha256 = descriptor.remote.versionDigest(),
                             blockedReason = null
                         )
                         // Do not acknowledge the remote cursor until every
@@ -631,23 +711,20 @@ internal class Mdbx2RemoteSyncCoordinator(
                 }
                 val remotePath = MdbxRemoteSyncPaths.blobPath(remoteVaultPath, reference.blobId)
                 val remote = transport.stat(remotePath)
-                    ?: throw IOException("MDBX2 remote Blob is missing: ${reference.blobId}")
+                    ?: throw MdbxSyncException(MdbxSyncStatus.MISSING_BLOB)
+                if (remote.isDirectory) throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
                 val remoteSize = remote.sizeBytes
                     ?: throw IOException("MDBX2 remote Blob has no bounded size: ${reference.blobId}")
                 require(remoteSize in 1..MAX_REMOTE_BLOB_BYTES) {
                     "MDBX2 remote Blob exceeds the transfer limit"
                 }
-                require(localSize == null || remoteSize == localSize.toLong()) {
-                    "MDBX2 remote Blob size mismatch"
-                }
+                if (localSize != null && remoteSize != localSize.toLong()) throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
                 val totalSize = remoteSize.toULong()
                 val temporary = File.createTempFile("blob-download-$databaseId-", ".bin", blobDirectory)
                 try {
                     transport.readTo(remotePath, temporary)
-                    require(temporary.length() == totalSize.toLong()) { "MDBX2 downloaded Blob size mismatch" }
-                    require(MdbxRemoteSyncPaths.sha256Hex(temporary) == reference.blobId) {
-                        "MDBX2 downloaded Blob digest mismatch"
-                    }
+                    if (temporary.length() != totalSize.toLong()) throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
+                    if (MdbxRemoteSyncPaths.sha256Hex(temporary) != reference.blobId) throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
                     val existingTransfer = state.blobTransfers.firstOrNull {
                         it.blobId == reference.blobId && it.direction == DIRECTION_DOWNLOAD
                     }
@@ -709,7 +786,8 @@ internal class Mdbx2RemoteSyncCoordinator(
                     ).withVerifiedBlob(
                         blobId = reference.blobId,
                         totalSize = totalSize.toLong(),
-                        downloaded = true
+                        downloaded = true,
+                        versionSha256 = remote.versionDigest()
                     )
                     sidecarStore.write(sidecarFile(databaseId), sidecar)
                     state = state.removeBlobTransfer(reference.blobId, DIRECTION_DOWNLOAD)
@@ -724,6 +802,54 @@ internal class Mdbx2RemoteSyncCoordinator(
         return BlobDownloadResult(state, downloaded)
     }
 
+    private suspend fun readSegment(
+        transport: MdbxRemoteTransport,
+        engine: Mdbx2SyncEngine,
+        descriptor: RemoteSegmentDescriptor,
+        file: File
+    ): Mdbx2SegmentInfo {
+        transport.readTo(descriptor.path, file)
+        val info = engine.inspectSegment(file)
+        if (info.vaultId != engine.vaultId || info.sourceDeviceId != descriptor.deviceId ||
+            info.transferId != descriptor.generationId || info.segmentIndex.toLong() != descriptor.sequence ||
+            !info.payloadSha256Hex.equals(descriptor.digestHex, ignoreCase = true)
+        ) throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
+        return info
+    }
+
+    private suspend fun listRemoteStreams(
+        route: String,
+        transport: MdbxRemoteTransport,
+        engine: Mdbx2SyncEngine,
+        state: MdbxSyncStateSnapshot,
+        reviewOnly: Boolean
+    ): List<StreamListing> {
+        val known = state.remoteStreams.associateBy { it.streamId }
+        val listed = listRemoteSegments(route, transport, known.mapValues { it.value.nextSequence }).groupBy { it.streamKey }
+        return (known.keys + listed.keys).sorted().map { key ->
+            val stream = known[key]
+            val files = listed[key].orEmpty().sortedBy { it.sequence }
+            if (files.zipWithNext().any { (a, b) -> a.sequence == b.sequence }) {
+                return@map StreamListing(stream, files, MdbxSyncStatus.CONFLICT)
+            }
+            val digest = stream?.lastAppliedDigestHex ?: return@map StreamListing(stream, files, null)
+            val last = files.firstOrNull { it.sequence == stream.nextSequence - 1 }
+                ?: return@map StreamListing(stream, files, MdbxSyncStatus.BLOCKED)
+            if (!digest.equals(last.digestHex, ignoreCase = true)) {
+                return@map StreamListing(stream, files, MdbxSyncStatus.CONFLICT)
+            }
+            val version = last.remote.versionDigest()
+            if (reviewOnly || version == null || version != stream.lastAppliedVersionSha256) {
+                val file = File.createTempFile("check-segment-", SEGMENT_SUFFIX, rootDirectory)
+                try {
+                    val info = readSegment(transport, engine, last, file)
+                    if (info.result != stream.checkpoint) return@map StreamListing(stream, files, MdbxSyncStatus.CONFLICT)
+                } finally { file.delete() }
+            }
+            StreamListing(stream.copy(lastAppliedVersionSha256 = version), files, null)
+        }
+    }
+
     private suspend fun listRemoteSegments(
         remoteVaultPath: String,
         transport: MdbxRemoteTransport,
@@ -736,7 +862,6 @@ internal class Mdbx2RemoteSyncCoordinator(
                     // Retain the last applied segment to detect a changed digest, plus every unseen segment.
                     val streamKey = device.path.substringAfterLast('/') + "/" + generation.path.substringAfterLast('/')
                     val firstRelevant = (nextSequence[streamKey] ?: 0L).coerceAtLeast(1L) - 1
-                    // Both transports return an empty list for a missing directory.
                     transport.list("${generation.path}/$SEGMENTS_DIRECTORY")
                         .asSequence()
                         .filterNot(MdbxRemoteObject::isDirectory)
@@ -754,16 +879,13 @@ internal class Mdbx2RemoteSyncCoordinator(
         remote: MdbxRemoteObject
     ): RemoteSegmentDescriptor? {
         val name = remote.path.substringAfterLast('/')
-        if (!name.endsWith(SEGMENT_SUFFIX)) return null
-        val sequence = name.substringBefore('-').toLongOrNull() ?: return null
-        if (sequence < 0L) return null
-        val digest = name.substringAfter('-', "").removeSuffix(SEGMENT_SUFFIX)
-        if (digest.length != 64 || digest.any { it.lowercase() !in "0123456789abcdef" }) return null
+        val sequence = MdbxRemoteSyncPaths.segmentSequence(name) ?: return null
+        val digest = name.substringAfter('-').removeSuffix(SEGMENT_SUFFIX)
         return RemoteSegmentDescriptor(
             deviceId = device.path.substringAfterLast('/'),
             generationId = generation.path.substringAfterLast('/'),
             sequence = sequence,
-            path = remote.path,
+            remote = remote,
             digestHex = digest
         )
     }
@@ -817,12 +939,22 @@ internal class Mdbx2RemoteSyncCoordinator(
             ?: throw IllegalStateException("MDBX2 stream checkpoint is not initialized")
     )
 
-    private fun requirePendingFile(path: String): File {
-        val candidate = File(path).canonicalFile
-        require(candidate.parentFile == pendingDirectory.canonicalFile) {
-            "MDBX2 pending segment escaped its app-private directory"
+    private suspend fun restorePendingSegment(
+        engine: Mdbx2SyncEngine,
+        pending: MdbxPendingSegmentState,
+        base: MdbxSyncCheckpointState
+    ): Pair<File, Mdbx2SegmentInfo> {
+        val file = File(pending.path)
+        require(Files.isDirectory(pendingDirectory.toPath(), LinkOption.NOFOLLOW_LINKS) &&
+            file.canonicalFile.parentFile == pendingDirectory.canonicalFile)
+        if (!Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS) || file.length() != pending.fileSizeBytes) {
+            throw MdbxSyncException(MdbxSyncStatus.BLOCKED)
         }
-        return candidate
+        val info = engine.inspectSegment(file)
+        if (info.vaultId != engine.vaultId || info.base != base || info.toPendingState(file) != pending) {
+            throw MdbxSyncException(MdbxSyncStatus.CONFLICT)
+        }
+        return file to info
     }
 
     private fun ensureLocalDirectories() {
@@ -872,17 +1004,24 @@ internal class Mdbx2RemoteSyncCoordinator(
         )
     }
 
+    private suspend fun MdbxRemoteObject.versionDigest(): String? {
+        val token = versionToken?.takeUnless { it.isBlank() || it.startsWith("W/") } ?: return null
+        return providerSha256(token.encodeToByteArray())
+    }
+
     private fun MdbxSyncSidecarManifest.withVerifiedBlob(
         blobId: String,
         totalSize: Long,
-        downloaded: Boolean
+        downloaded: Boolean,
+        versionSha256: String?
     ): MdbxSyncSidecarManifest {
         val previous = blobs.firstOrNull { it.blobId == blobId }
         val next = MdbxSyncSidecarBlob(
             blobId = blobId,
             totalSize = totalSize,
             uploaded = true,
-            downloaded = downloaded || previous?.downloaded == true
+            downloaded = downloaded || previous?.downloaded == true,
+            versionSha256 = versionSha256
         )
         return copy(
             blobs = (blobs.filterNot { it.blobId == blobId } + next)
@@ -947,11 +1086,18 @@ internal class Mdbx2RemoteSyncCoordinator(
         val deviceId: String,
         val generationId: String,
         val sequence: Long,
-        val path: String,
+        val remote: MdbxRemoteObject,
         val digestHex: String
     ) {
+        val path: String get() = remote.path
         val streamKey: String get() = "$deviceId/$generationId"
     }
+
+    private data class StreamListing(
+        val known: MdbxRemoteStreamState?,
+        val files: List<RemoteSegmentDescriptor>,
+        val problem: MdbxSyncStatus?
+    )
 
     private data class CachedRemoteSegment(
         val file: File,
@@ -962,6 +1108,8 @@ internal class Mdbx2RemoteSyncCoordinator(
     companion object {
         private const val SEGMENT_SUFFIX = ".mdbxsync"
         private const val SEGMENTS_DIRECTORY = "segments"
+        private const val CONFLICTING_SEGMENT = "conflicting digest for segment"
+        private const val MISSING_TIP = "missing last applied segment"
         private const val DIRECTION_DOWNLOAD = "download"
         private const val INITIAL_GENERATION_ID = "bootstrap"
         private const val MAX_SEGMENTS_PER_SYNC = 10_000

@@ -19,6 +19,8 @@ import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.providers.SavedWebDavConnection
 import com.monicapass.kmp.providers.mdbx.*
+import com.monicapass.kmp.providers.webdav.DavReply
+import com.monicapass.kmp.providers.webdav.LoopbackDav
 import com.monicapass.kmp.providers.webdav.WebDavAccount
 import com.monicapass.kmp.ui.*
 import com.monicapass.kmp.ui.desktop.DesktopCommandHost
@@ -38,16 +40,23 @@ class MdbxDesktopLayoutInteractionTest {
 
     @Test fun compactLargeTextBackKeepsFolderAndFocusLossRemovesDetail() = workspace(compact = true)
 
-    private fun workspace(compact: Boolean) {
+    @Test fun remoteReviewChecksBoundAccountAndPathWhileEditingThenDisappearsOnLock() {
+        LoopbackDav().use { workspace(compact = false, dav = it) }
+    }
+
+    private fun workspace(compact: Boolean, dav: LoopbackDav? = null) {
         val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
         runBlocking { vault.create("synthetic-local-master") }
         val root = Files.createTempDirectory("mdbx-desktop-layout-")
         val binding = MdbxSyncBinding("original", "vaults/synthetic-original.mdbx", automatic = false)
         val connection = SavedMdbxConnection(root.resolve("layout.mdbx").toString(), "Synthetic workspace", remoteSync = binding)
         if (!compact) runBlocking {
-            val account = SavedWebDavConnection("other", "Other server", WebDavAccount("https://example.invalid/dav", "user", "fixture"))
+            val other = SavedWebDavConnection("other", "Other server", WebDavAccount("https://example.invalid/dav", "user", "fixture"))
+            val bound = dav?.let {
+                SavedWebDavConnection(binding.webDavId, "Original server", WebDavAccount(it.endpoint, "user", "fixture", allowInsecureHttp = true))
+            }
             val before = vault.getProviderConnections()
-            vault.saveProviderConnections(before.copy(webDav = listOf(account)), vault.sessionGeneration, before)
+            vault.saveProviderConnections(before.copy(webDav = listOfNotNull(other, bound)), vault.sessionGeneration, before)
         }
         val gateway = testMdbxGateway(DesktopExchangeFileGateway(JPanel()))
         var state: MdbxWorkspaceState? = null
@@ -83,11 +92,36 @@ class MdbxDesktopLayoutInteractionTest {
                 onNodeWithTag("mdbx-complete-backup").performScrollTo().assertIsDisplayed()
                 onNodeWithTag("mdbx-remote-config").performScrollTo().assertIsDisplayed().performClick()
                 onNode(isDialog()).assertIsDisplayed()
+                val check = onNodeWithTag("mdbx-sync-recheck")
+                if (dav != null) {
+                    onNodeWithText("Other server").performClick()
+                    onNodeWithTag("mdbx-remote-path").performTextReplacement("elsewhere/edited.mdbx")
+                    dav.responder = { DavReply(401) }
+                    check.performScrollTo().assertIsEnabled().performClick()
+                    waitUntil(timeoutMillis = 10_000) { !state!!.busy && state!!.remoteStatus == MdbxSyncStatus.AUTH_REQUIRED }
+                    onNodeWithText(binding.path).performScrollTo().assertIsDisplayed()
+                    onNode(hasText("Authentication failed.", substring = true) and hasAnyAncestor(isDialog())).performScrollTo().assertIsDisplayed()
+                    capture("sync-review-auth", onNode(isDialog()))
+                    dav.responder = null
+                    check.performScrollTo().assertIsEnabled().performClick()
+                    waitUntil(timeoutMillis = 10_000) { !state!!.busy && state!!.remoteStatus == MdbxSyncStatus.LOCAL_SAVED }
+                    onNode(hasText("Saved locally", substring = true) and hasAnyAncestor(isDialog())).performScrollTo().assertIsDisplayed()
+                    assertEquals(binding, state!!.connection?.remoteSync)
+                    assertEquals(listOf("PROPFIND", "PROPFIND"), dav.requests.map { it.method })
+                    assertTrue(dav.requests.all { it.rawPath == "/dav/vaults/" })
+                    runOnIdle { focused = false }
+                    waitUntil(timeoutMillis = 10_000) { !state!!.unlocked }
+                    check.assertDoesNotExist()
+                    onNodeWithText(binding.path).assertDoesNotExist()
+                    return@runDesktopComposeUiTest
+                }
+                check.performScrollTo().assertIsNotEnabled()
                 if (compact) {
+                    capture("sync-review-missing-account-compact", onNode(isDialog()))
                     onNodeWithTag("mdbx-remote-confirm").assertDoesNotExist()
                 } else {
                     onNodeWithTag("mdbx-remote-confirm").assertIsNotEnabled()
-                    onNodeWithText("Other server").performClick()
+                    onNodeWithText("Other server").performScrollTo().performClick()
                     onNodeWithTag("mdbx-remote-path").performTextReplacement("vaults/edited.mdbx")
                     onNodeWithTag("mdbx-remote-confirm").assertIsEnabled()
                 }

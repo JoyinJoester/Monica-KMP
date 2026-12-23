@@ -7,4 +7,10 @@
     <string name="mdbx_remote_report">Enviados %1$d · Recibidos %2$d · Bloques %3$d · Conflictos %4$d · Flujos bloqueados %5$d</string>
     <string name="mdbx_remote_disconnect">Desvincular sincronización</string>
     <string name="mdbx_remote_disconnect_hint">¿Dejar de sincronizar esta bóveda con WebDAV? Se conservarán la bóveda local, los archivos remotos y la cuenta de WebDAV.</string>
+    <string name="mdbx_sync_recheck">Comprobar archivos remotos (solo lectura)</string>
+    <string name="mdbx_sync_local_saved">Guardado localmente · Pendiente de subir</string>
+    <string name="mdbx_sync_unconfirmed">Subida pendiente de confirmación</string>
+    <string name="mdbx_sync_missing_blob">Falta un bloque de un archivo adjunto</string>
+    <string name="mdbx_sync_blocked">Esperando los datos de sincronización que faltan</string>
+    <string name="mdbx_sync_verified">Archivos remotos comprobados · Sincroniza para continuar</string>
 </resources>

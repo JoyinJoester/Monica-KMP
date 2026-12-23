@@ -7,4 +7,10 @@
     <string name="mdbx_remote_report">Wysłane %1$d · Odebrane %2$d · Bloki %3$d · Konflikty %4$d · Zablokowane strumienie %5$d</string>
     <string name="mdbx_remote_disconnect">Odłącz synchronizację</string>
     <string name="mdbx_remote_disconnect_hint">Zatrzymać synchronizację tego sejfu z WebDAV? Lokalny sejf, pliki zdalne i konto WebDAV zostaną zachowane.</string>
+    <string name="mdbx_sync_recheck">Sprawdź pliki zdalne (tylko odczyt)</string>
+    <string name="mdbx_sync_local_saved">Zapisano lokalnie · Oczekiwanie na wysłanie</string>
+    <string name="mdbx_sync_unconfirmed">Oczekiwanie na potwierdzenie wysłania</string>
+    <string name="mdbx_sync_missing_blob">Brak bloku załącznika</string>
+    <string name="mdbx_sync_blocked">Oczekiwanie na brakujące dane synchronizacji</string>
+    <string name="mdbx_sync_verified">Sprawdzono pliki zdalne · Zsynchronizuj, aby kontynuować</string>
 </resources>
