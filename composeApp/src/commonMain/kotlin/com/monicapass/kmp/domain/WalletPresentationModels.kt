@@ -24,7 +24,7 @@ enum class VaultCardFaceDisplayMode { ALL, CARD_NUMBER_ONLY, HIDDEN }
 @Serializable
 enum class VaultCardFaceLayout { CLASSIC, BRAND, TICKET, POSTER, BADGE, RAIL }
 
-/** A blank image name uses a local, theme-derived face without an attachment. */
+/** With automatic matching off, a named built-in template takes precedence over a retained photo. */
 @Serializable
 data class VaultCardFaceConfig(
     val imageAttachmentName: String,
@@ -40,6 +40,10 @@ data class VaultCardFaceConfig(
     val autoMatch: Boolean = imageAttachmentName.isBlank(),
     val fontWeight: Int = 600,
     val fontWidth: Int = 100,
+    val hideSubtitle: Boolean = false,
+    val hideFooterStart: Boolean = false,
+    val hideFooterEnd: Boolean = false,
+    val template: String = "",
 )
 
 @Serializable

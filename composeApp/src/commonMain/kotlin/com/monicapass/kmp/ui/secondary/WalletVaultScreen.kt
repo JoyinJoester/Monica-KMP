@@ -7,12 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -71,7 +66,6 @@ import androidx.compose.ui.unit.sp
 import com.monicapass.kmp.domain.VaultBankCardData
 import com.monicapass.kmp.domain.VaultAttachment
 import com.monicapass.kmp.domain.VaultBillingAddressData
-import com.monicapass.kmp.domain.VaultCardFaceLayout
 import com.monicapass.kmp.domain.VaultCardType
 import com.monicapass.kmp.domain.VaultDocumentData
 import com.monicapass.kmp.domain.VaultDocumentType
@@ -177,9 +171,7 @@ internal fun WalletListCard(
     val desktop = isDesktopUi
     val isActiveDetail = desktop && !selectionMode && state?.secondaryDetailItemId == item.id
     val highlighted = selected || isActiveDetail
-    val bankCard = item.bankCard
-    val document = item.document
-    val cardBrand = bankCard?.let { walletCardBrand(it, item.title) }
+    val showFace = item.bankCard != null || item.document != null || item.billingAddress != null
     val containerColor = when {
         selected -> MaterialTheme.colorScheme.primaryContainer
         isActiveDetail -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
@@ -240,9 +232,8 @@ internal fun WalletListCard(
             onDoubleClick = onDoubleClick, onModifiedClick = onModifiedClick,
         ),
         shape = when {
-            item.walletCardFace() != null -> RoundedCornerShape(percent = 6)
+            showFace -> WalletCardCornerShape
             desktop -> DesktopExpressive.pane
-            bankCard != null -> androidx.compose.foundation.shape.RoundedCornerShape(percent = 6)
             else -> androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
         },
         colors = CardDefaults.cardColors(containerColor = containerColor),
@@ -252,192 +243,19 @@ internal fun WalletListCard(
         } else null,
         elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else if (selected) 4.dp else 2.dp),
     ) {
-        if (state != null && item.walletCardFace() != null) {
-            WalletStackFace(item, state, Modifier.fillMaxWidth().aspectRatio(WALLET_CARD_ASPECT_RATIO),
-                elevation = 0.dp, actions = {
-                    Surface(shape = RoundedCornerShape(24.dp), color = containerColor, contentColor = contentColor) {
-                        WalletCardActions()
-                    }
-                })
-        } else if (desktop && bankCard != null && cardBrand != null) {
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp)) {
-                // Reserve the thumbnail, both gaps and the widest action group before fitting the masked number.
-                val stacked = maxWidth < 64.dp + 20.dp + 80.dp + 92.dp * LocalDensity.current.fontScale
-                val metadata: @Composable () -> Unit = {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        val numberWidth = if (stacked) Modifier.fillMaxWidth() else Modifier
-                        Text(walletCardSuffix(bankCard.cardNumber), numberWidth.testTag("wallet-tail-${item.id}"),
-                            style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace,
-                            color = contentColor, maxLines = 1, overflow = TextOverflow.StartEllipsis)
-                        if (bankCard.expiryMonth.isNotBlank() && bankCard.expiryYear.isNotBlank()) {
-                            Text("${bankCard.expiryMonth}/${bankCard.expiryYear}", style = MaterialTheme.typography.bodyMedium,
-                                color = contentColor.copy(alpha = .76f), maxLines = 1)
-                        }
-                    }
-                    WalletSourceStatus(item, contentColor)
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.size(64.dp, 42.dp).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                            WalletFaceBackdrop(cardBrand, VaultCardFaceLayout.CLASSIC, Modifier.fillMaxSize())
-                            CardBrandIcon(cardBrand, MaterialTheme.colorScheme.onPrimaryContainer, Modifier.size(42.dp, 26.dp))
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                                color = contentColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (!stacked) metadata()
-                        }
-                        WalletCardActions()
-                    }
-                    if (stacked) metadata()
+        if (showFace) {
+            val face = Modifier.fillMaxWidth().aspectRatio(WALLET_CARD_ASPECT_RATIO)
+            val actions: @Composable () -> Unit = {
+                Surface(shape = RoundedCornerShape(24.dp), color = containerColor.copy(alpha = .94f), contentColor = contentColor) {
+                    WalletCardActions()
                 }
             }
-        } else if (bankCard != null) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = contentColor)
-                        if (bankCard.bankName.isNotBlank()) {
-                            Text(bankCard.bankName, style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.72f))
-                        }
-                    }
-                    if (selectionMode) {
-                        Checkbox(checked = selected, onCheckedChange = onSelectionChange)
-                    } else {
-                        WalletSourceStatus(item, contentColor)
-                        if (item.isFavorite) Icon(MonicaIcons.Action.favorite, contentDescription = stringResource(Res.string.kmp_ui_favorited), tint = contentColor, modifier = Modifier.padding(end = 8.dp))
-                        Box {
-                            IconButton(onClick = { menuExpanded = true }) { Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.kmp_ui_more_actions), tint = contentColor) }
-                            MonicaDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                        if (onMoveUp != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_move_up)) }, onClick = { menuExpanded = false; onMoveUp() },
-                            leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.expandLess, null) })
-                        if (onMoveDown != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_move_down)) }, onClick = { menuExpanded = false; onMoveDown() },
-                            leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.expandMore, null) })
-                                MonicaDropdownMenuItem(
-                                    text = { Text(if (item.isFavorite) stringResource(Res.string.migration_notes_remove_from_favorites) else stringResource(Res.string.desktop_note_favorite)) },
-                                    leadingIcon = { Icon(if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder, contentDescription = null) },
-                                    onClick = { menuExpanded = false; onFavorite() })
-                                MonicaDropdownMenuItem(
-                                    text = { Text(stringResource(Res.string.kmp_move_to_trash)) },
-                                    leadingIcon = { Icon(MonicaIcons.Action.delete, contentDescription = null) },
-                                    onClick = { menuExpanded = false; onDelete() })
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    maskBankCardNumberForPreview(bankCard.cardNumber),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp,
-                    color = contentColor,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    if (cardBrand != null) {
-                        CardBrandIcon(
-                            brand = cardBrand,
-                            tint = contentColor,
-                            modifier = Modifier.size(width = 52.dp, height = 34.dp),
-                        )
-                    }
-                    if (bankCard.expiryMonth.isNotBlank() && bankCard.expiryYear.isNotBlank()) {
-                        Column(horizontalAlignment = Alignment.End) {
-                        Text(stringResource(Res.string.gpg_expiry), style = MaterialTheme.typography.labelSmall, color = contentColor.copy(alpha = 0.72f))
-                            Text(
-                                "${bankCard.expiryMonth}/${bankCard.expiryYear}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = contentColor,
-                            )
-                        }
-                    }
-                }
-                if (bankCard.billingAddress.isNotBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    Column {
-                        Text(stringResource(Res.string.migration_wallet_billing_address), style = MaterialTheme.typography.labelSmall, color = contentColor.copy(alpha = 0.72f))
-                        Text(formatWalletBillingAddress(bankCard.billingAddress), style = MaterialTheme.typography.bodyMedium, color = contentColor)
-                    }
-                }
+            if (state != null) {
+                WalletStackFace(item, state, face, elevation = 0.dp, actions = actions)
+            } else {
+                WalletFaceArtwork(item, item.walletCardFace(), null, face, actions = actions)
             }
-        } else if (document != null) {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = contentColor)
-                        Text(
-                            document.fullName.ifBlank { documentTypeLabel(document.documentType) },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = contentColor.copy(alpha = 0.7f),
-                        )
-                    }
-                    WalletCardActions(documentTypeIcon(document.documentType))
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(Res.string.migration_wallet_document_number), style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f), fontWeight = FontWeight.Medium)
-                Text(maskDocumentNumberForPreview(document.documentNumber, document.documentType), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = contentColor)
-                Spacer(Modifier.height(8.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    if (document.fullName.isNotBlank()) {
-                        Column {
-                            Text(stringResource(Res.string.holder_label), style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f), fontWeight = FontWeight.Medium)
-                            Text(document.fullName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = contentColor)
-                        }
-                    }
-                    if (document.expiryDate.isNotBlank()) {
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(stringResource(Res.string.migration_wallet_expiry_date_label), style = MaterialTheme.typography.bodySmall, color = contentColor.copy(alpha = 0.7f), fontWeight = FontWeight.Medium)
-                            Text(document.expiryDate, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = contentColor)
-                        }
-                    }
-                }
-            }
-        } else if (item.billingAddress != null) {
-            val address = checkNotNull(item.billingAddress)
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = contentColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            listOf(address.fullName, address.company).filter(String::isNotBlank).joinToString(" / ").ifBlank { stringResource(Res.string.migration_wallet_billing_address) },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = contentColor.copy(alpha = 0.72f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    WalletCardActions(MonicaIcons.Field.source)
-                }
-                val addressDisplay = listOf(
-                    listOf(address.streetAddress, address.apartment).filter(String::isNotBlank).joinToString(" "),
-                    listOf(address.city, address.stateProvince, address.postalCode).filter(String::isNotBlank).joinToString(" "),
-                    address.country,
-                ).filter(String::isNotBlank).joinToString(" · ")
-                if (addressDisplay.isNotBlank()) {
-                    Text(addressDisplay, style = MaterialTheme.typography.bodyMedium, color = contentColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                val contactDisplay = listOf(address.email, address.phone).filter(String::isNotBlank).joinToString(" · ")
-                if (contactDisplay.isNotBlank()) {
-                    Text(contactDisplay, style = MaterialTheme.typography.labelMedium, color = contentColor.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+            WalletSourceStatus(item, contentColor)
         } else {
             Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {

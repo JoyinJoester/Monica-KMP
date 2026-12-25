@@ -262,11 +262,12 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
                         }
                         Box(Modifier.weight(1f)) { WalletMigrationInput(WalletMigrationField(if (kind == MigratedWalletType.BANK) Res.string.migration_wallet_card_name else Res.string.migration_wallet_title, title, { title = it })) }
                     }
-                    if (embeddedContent) WalletStackFace(item.copy(title = title.ifBlank { defaultTitle }, attachments = attachments,
+                    val preview = item.copy(title = title.ifBlank { defaultTitle }, attachments = attachments,
                         bankCard = if (kind.type == VaultSecureItemType.BANK_CARD) bank else null,
                         document = if (kind.type == VaultSecureItemType.DOCUMENT) doc else null,
-                        billingAddress = if (kind.type == VaultSecureItemType.BILLING_ADDRESS) address else null), state,
-                        Modifier.fillMaxWidth().aspectRatio(WALLET_CARD_ASPECT_RATIO).clip(RoundedCornerShape(24.dp))
+                        billingAddress = if (kind.type == VaultSecureItemType.BILLING_ADDRESS) address else null)
+                    if (embeddedContent) WalletStackFace(preview, state,
+                        Modifier.fillMaxWidth().aspectRatio(WALLET_CARD_ASPECT_RATIO).clip(WalletCardCornerShape)
                             .testTag("embedded_wallet_card_face").clickable(enabled = !busy) { editing = "face" },
                         elevation = 0.dp, readAttachment = attachmentAccess.read)
                     else Surface(
@@ -276,7 +277,13 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                     ) {
                         Row(Modifier.heightIn(min = 76.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Icon(Icons.Default.Palette, null, Modifier.size(44.dp).padding(10.dp), tint = MaterialTheme.colorScheme.primary)
+                            if (face == null) {
+                                Icon(Icons.Default.Palette, null, Modifier.size(44.dp).padding(10.dp), tint = MaterialTheme.colorScheme.primary)
+                            } else {
+                                val bitmap = rememberWalletFaceBitmap(ownerId, face, attachments, state, attachmentAccess.read)
+                                WalletFaceArtwork(preview, face.copy(displayMode = VaultCardFaceDisplayMode.HIDDEN), bitmap,
+                                    Modifier.width(72.dp).aspectRatio(WALLET_CARD_ASPECT_RATIO))
+                            }
                             Text(stringResource(Res.string.migration_wallet_card_face_customize), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                             Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

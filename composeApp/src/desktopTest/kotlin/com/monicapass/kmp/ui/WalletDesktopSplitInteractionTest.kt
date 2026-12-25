@@ -2,7 +2,6 @@ package com.monicapass.kmp.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,6 +17,7 @@ import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.ui.platform.LocalDesktopWorkspace
 import com.monicapass.kmp.ui.platform.DesktopLeaveConfirmation
 import com.monicapass.kmp.ui.secondary.WalletVaultScreen
+import com.monicapass.kmp.ui.secondary.WalletDetailFaceCustomizer
 import com.monicapass.kmp.ui.secondary.legacyWalletBlur
 import com.monicapass.kmp.vault.VaultCreateResult
 import com.monicapass.kmp.vault.VaultOpenResult
@@ -129,24 +129,84 @@ class WalletDesktopSplitInteractionTest {
         } } finally { cold.close() }
     }
 
+    @Test fun narrowPosterAndStackPreviewRespectTheSelectedVisibility() {
+        val item = VaultSecureItem("poster", VaultSecureItemType.BANK_CARD, "储蓄卡",
+            bankCard = VaultBankCardData("4111111111116931", "陈小明", "09", "29", bankName = "示例银行"))
+        MigrationInteractionFixture().use { fixture ->
+            runDesktopComposeUiTest(width = 360, height = 800) {
+                setContent {
+                    val state = fixture.rememberState()
+                    MonicaResourceProvider(VaultLanguage.CHINESE) { MonicaTheme(VaultThemeMode.DARK) {
+                        WalletDetailFaceCustomizer(item, state, {})
+                    } }
+                }
+                onNodeWithTag("wallet_template_2").performScrollTo().performClick()
+                onNodeWithTag("wallet_template_2").assertIsSelected()
+                onNodeWithText("自动匹配卡面").performScrollTo().performClick()
+                onNodeWithText("自动匹配卡面").assertIsOn()
+                onNodeWithTag("wallet_face_tab_info").performClick()
+                onNodeWithText("数字海报").performScrollTo().performClick()
+                val preview = hasAnyAncestor(hasTestTag("wallet_face_preview"))
+                onNode(hasText("6931") and preview, useUnmergedTree = true).assertIsDisplayed()
+                onNode(hasText("陈小明") and preview, useUnmergedTree = true).assertIsDisplayed()
+                onNodeWithText("侧边栏").assertIsDisplayed()
+                onNodeWithText("保存").assertIsDisplayed()
+                onNode(isDialog()).capturePageDesign("wallet-poster-zh-narrow")
+                onNodeWithText("仅卡号").performScrollTo().performClick()
+                onNodeWithTag("wallet_face_stack_preview").performClick()
+                onNode(hasText("6931", substring = true) and preview, useUnmergedTree = true).assertIsDisplayed()
+                onNodeWithText("4111111111116931", substring = true, useUnmergedTree = true).assertDoesNotExist()
+                onNodeWithText("陈小明", useUnmergedTree = true).assertDoesNotExist()
+                onNodeWithText("示例银行", useUnmergedTree = true).assertDoesNotExist()
+                onNodeWithText("储蓄卡", useUnmergedTree = true).assertDoesNotExist()
+                onNodeWithTag("wallet_face_preview").capturePageDesign("wallet-stack-number-only")
+            }
+        }
+    }
+
     @Test fun cardLayoutAndEffectsRoundTripAndHiddenPreviewRevealsNoFields() = withWallet { state, fixture, _ ->
         runOnIdle { state.openSecondaryDetail("alpha") }
+        onRoot().capturePageDesign("wallet-list-detail")
         onNodeWithTag("wallet-bank-face").performClick()
         val preview = hasAnyAncestor(hasTestTag("wallet_face_preview"))
-        for (layout in listOf("Classic", "Brand", "Ticket", "Membership badge", "Side rail", "Poster")) {
+        onNodeWithTag("wallet_template_0").performScrollTo().performClick()
+        onNodeWithText("Match card design automatically").performScrollTo().assertIsOff().performClick()
+        onNodeWithTag("wallet_face_tab_info").performClick()
+        for (layout in listOf("Bank card", "Brand", "Ticket", "Badge", "Sidebar", "Poster")) {
             onNodeWithText(layout).performScrollTo().performClick()
             onNode(hasText("Split Alpha") and preview, useUnmergedTree = true).assertIsDisplayed()
-            onNode(hasText("1111", substring = true) and preview, useUnmergedTree = true).assertIsDisplayed()
+            if (layout == "Ticket") {
+                onAllNodes(hasText("11") and preview, useUnmergedTree = true).assertCountEquals(2)
+            } else {
+                onNode(hasText("1111", substring = true) and preview, useUnmergedTree = true).assertIsDisplayed()
+            }
             onNode(hasText("4111111111111111", substring = true) and preview, useUnmergedTree = true).assertDoesNotExist()
+            if (layout == "Poster") {
+                // Both pairs read 11. A shared font-cache entry makes their ink coverage identical.
+                val pixels = onNode(hasText("1111") and preview, useUnmergedTree = true).captureToImage().toPixelMap()
+                var thin = 0
+                var heavy = 0
+                for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
+                    val pixel = pixels[x, y]
+                    if (pixel.red > .9f && pixel.green > .85f) thin++
+                    if (pixel.red > .9f && pixel.green < .75f && pixel.blue > .9f) heavy++
+                }
+                assertTrue(thin > 0 && heavy > thin * 1.5f, "Poster ink coverage: $thin / $heavy")
+            }
             onNodeWithTag("wallet_face_preview").capturePageDesign("wallet-layout-" + layout.lowercase().replace(' ', '-'))
         }
+        onNodeWithTag("wallet_face_tab_effects").performClick()
+        onNode(isDialog()).capturePageDesign("wallet-background-effects")
         onNodeWithContentDescription("Brightness").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(85f) }
         onNodeWithContentDescription("Gaussian blur").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(40f) }
+        onNodeWithTag("wallet_face_tab_info").performClick()
         onNodeWithContentDescription("Font weight").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(800f) }
         onNodeWithContentDescription("Character width").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(115f) }
-        onNode(hasText("•••• 1111") and preview, useUnmergedTree = true).assertExists()
+        onNode(hasText("1111") and preview, useUnmergedTree = true).assertExists()
         onNode(isDialog()).capturePageDesign("wallet-poster-effects")
-        onNodeWithText("Hide all card information").performScrollTo().performClick()
+        onNodeWithText("Cardholder Name").performScrollTo().assertIsOn().performClick()
+        onNode(hasText("SYNTHETIC") and preview, useUnmergedTree = true).assertDoesNotExist()
+        onNodeWithContentDescription("Hide all card information").performScrollTo().performClick()
         onNode(hasText("Split Alpha") and preview, useUnmergedTree = true).assertDoesNotExist()
         onNode(hasText("1111", substring = true) and preview, useUnmergedTree = true).assertDoesNotExist()
         onNode(hasText("Save") and hasAnyAncestor(isDialog())).performClick()
@@ -164,6 +224,8 @@ class WalletDesktopSplitInteractionTest {
             assertEquals(800, face.fontWeight)
             assertEquals(115, face.fontWidth)
             assertTrue(face.autoMatch)
+            assertTrue(face.hideFooterStart)
+            assertEquals("Transit", face.template)
             assertTrue(item.attachments.isEmpty())
         } } finally { cold.close() }
     }

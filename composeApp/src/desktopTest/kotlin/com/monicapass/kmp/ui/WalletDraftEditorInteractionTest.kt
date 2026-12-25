@@ -76,9 +76,11 @@ class WalletDraftEditorInteractionTest {
         onNodeWithTag("photo_crop_apply").performClick()
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("photo_crop").fetchSemanticsNodes().isEmpty() }
         val match = onNodeWithText("Match card design automatically")
-        match.assertIsOff().performClick().assertIsOn()
+        match.performScrollTo().assertIsOff().performClick().assertIsOn()
         match.performClick().assertIsOff()
+        onNodeWithTag("wallet_face_tab_info").performClick()
         onNodeWithText("Ticket").performScrollTo().performClick()
+        onNodeWithTag("wallet_face_tab_effects").performClick()
         onNodeWithContentDescription("Gaussian blur").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(25f) }
         onNodeWithTag("wallet_face_preview").assertIsDisplayed()
         onNode(isDialog()).capturePageDesign("wallet-photo-narrow")

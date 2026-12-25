@@ -30,7 +30,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.monicapass.kmp.platform.decodeImageBitmap
@@ -44,6 +46,8 @@ import kotlinx.coroutines.withContext
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+internal data class SensitiveFieldTile(val icon: ImageVector, val prominent: Boolean = false)
+
 /** The group reads from start to end in either layout direction. A revealed value stays accented. */
 @Composable
 private fun FieldAction(
@@ -52,9 +56,27 @@ private fun FieldAction(
     first: Boolean,
     last: Boolean = false,
     active: Boolean = false,
+    tile: SensitiveFieldTile? = null,
     onClick: () -> Unit,
 ) {
-    if (isDesktopUi) {
+    if (tile != null) {
+        val colors = MaterialTheme.colorScheme
+        val accent = active || (tile.prominent && icon == MonicaIcons.Action.copy)
+        DesktopTooltip(label) {
+            FilledTonalIconButton(
+                onClick = onClick,
+                modifier = Modifier.size(if (tile.prominent) 38.dp else 34.dp),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = when {
+                        accent -> colors.primaryContainer
+                        tile.prominent -> colors.surfaceContainerHighest
+                        else -> colors.surface.copy(alpha = .55f)
+                    },
+                    contentColor = if (accent) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                ),
+            ) { Icon(icon, label, Modifier.size(if (tile.prominent) 18.dp else 16.dp)) }
+        }
+    } else if (isDesktopUi) {
         DesktopConnectedAction(ActionStripItem(icon, label, onClick), first, last, active, compact = true)
     } else DesktopTooltip(label) {
         IconButton(onClick, Modifier.size(44.dp)) {
@@ -67,7 +89,7 @@ private fun FieldAction(
 @Composable
 internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean = false, copyValue: String = value,
     modifier: Modifier = Modifier, copyable: Boolean = true, showLabel: Boolean = true, maskedValue: String = "••••••••",
-    trailingAction: ActionStripItem? = null) {
+    trailingAction: ActionStripItem? = null, tile: SensitiveFieldTile? = null) {
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
     val desktop = isDesktopUi
@@ -85,24 +107,25 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .then(if (desktop) Modifier.clip(RoundedCornerShape(12.dp)).background(rowBg).hoverable(hoverSource).padding(horizontal = 6.dp, vertical = 4.dp) else Modifier)
+            .then(if (desktop && tile == null) Modifier.clip(RoundedCornerShape(12.dp)).background(rowBg).hoverable(hoverSource).padding(horizontal = 6.dp, vertical = 4.dp) else Modifier)
             .monicaContentSizeMotion(),
     ) {
         val separate = maxWidth < 240.dp || LocalDensity.current.fontScale > 1.25f
         val actions: @Composable () -> Unit = {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(if (desktop) 2.dp else 0.dp, Alignment.End)) {
+            val spacing = when { tile != null -> 6.dp; desktop -> 2.dp; else -> 0.dp }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.End)) {
                 if (hidden) {
                     val toggleLabel = stringResource(if (reveal) Res.string.migration_wallet_hide else Res.string.migration_wallet_show)
                     FieldAction(if (reveal) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
-                        toggleLabel, first = true, active = reveal) { reveal = !reveal }
+                        toggleLabel, first = true, active = reveal, tile = tile) { reveal = !reveal }
                 }
                 if (copyable) {
                     FieldAction(MonicaIcons.Action.copy, stringResource(Res.string.migration_wallet_copy),
-                        first = !hidden, onClick = copy)
+                        first = !hidden, tile = tile, onClick = copy)
                 }
                 Box {
                     FieldAction(MonicaIcons.Action.more, stringResource(Res.string.field_action_more),
-                        first = !hidden && !copyable, last = trailingAction == null, active = menu) { menu = true }
+                        first = !hidden && !copyable, last = trailingAction == null, active = menu, tile = tile) { menu = true }
                     MonicaDropdownMenu(menu, { menu = false }) {
                         if (copyable) MonicaDropdownMenuItem(text = { Column { Text(stringResource(Res.string.migration_wallet_copy)); Text(displayed, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }, onClick = { copy(); menu = false },
                             leadingIcon = { androidx.compose.material3.Icon(com.monicapass.kmp.ui.icons.MonicaIcons.Action.copy, null) })
@@ -121,14 +144,32 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
         }
         val fieldValue: @Composable () -> Unit = {
             Text(displayed, Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).testTag("sensitive_field_value")
-                .rowAction { menu = true }.padding(start = if (desktop) 2.dp else 6.dp, top = 4.dp, bottom = 4.dp),
-                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
+                .rowAction { menu = true }.padding(start = when { tile != null -> 0.dp; desktop -> 2.dp; else -> 6.dp }, top = 4.dp, bottom = 4.dp),
+                style = when {
+                    tile == null -> MaterialTheme.typography.bodyLarge
+                    tile.prominent -> MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, letterSpacing = .6.sp, textDirection = TextDirection.Ltr)
+                    else -> MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, textDirection = TextDirection.Ltr)
+                },
+                fontWeight = if (tile != null) FontWeight.SemiBold else FontWeight.Medium,
                 color = colors.onSurface,
-                fontFamily = if (hidden) FontFamily.Monospace else null,
-                maxLines = when { hidden && !reveal -> 1; desktop -> 4; else -> Int.MAX_VALUE },
+                fontFamily = if (hidden || tile != null) FontFamily.Monospace else null,
+                maxLines = when { hidden && !reveal -> 1; desktop && tile == null -> 4; else -> Int.MAX_VALUE },
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
-        if (!separate && desktop && maxWidth >= 320.dp) {
+        if (tile != null) {
+            val inline = tile.prominent && !separate && maxWidth >= 290.dp
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(tile.icon, null, Modifier.size(16.dp), tint = colors.primary)
+                    Text(label, Modifier.weight(1f), color = colors.onSurfaceVariant,
+                        style = if (tile.prominent) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium)
+                    if (inline) actions()
+                }
+                fieldValue()
+                if (!inline) Box(Modifier.align(Alignment.End)) { actions() }
+            }
+        } else if (!separate && desktop && maxWidth >= 320.dp) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

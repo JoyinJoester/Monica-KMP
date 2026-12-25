@@ -158,9 +158,20 @@ private fun CardBrandIconFrame(
 }
 
 @Composable
+internal fun WalletNetworkMark(brand: CardBrand, ink: Color, modifier: Modifier) {
+    val logo = remember(brand) { brand.libraryLogo() }
+    if (logo != null) {
+        CardBrandLibraryLogo(logo, modifier, tint = ink.takeIf { logo.paths.size == 1 })
+    } else {
+        CardBrandIcon(brand, ink, modifier)
+    }
+}
+
+@Composable
 private fun CardBrandLibraryLogo(
     logo: CardBrandLogo,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tint: Color? = null,
 ) {
     val parsedPaths = remember(logo) {
         logo.paths.mapNotNull { logoPath ->
@@ -194,7 +205,7 @@ private fun CardBrandLibraryLogo(
             parsedPaths.forEach { parsedPath ->
                 drawPath(
                     path = parsedPath.path,
-                    color = parsedPath.color
+                    color = tint ?: parsedPath.color
                 )
             }
         }
