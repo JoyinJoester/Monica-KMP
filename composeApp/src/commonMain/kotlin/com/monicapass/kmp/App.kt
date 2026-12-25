@@ -108,9 +108,11 @@ fun App(
     folderBackupGateway: com.monicapass.kmp.providers.backup.FolderBackupGateway = com.monicapass.kmp.providers.backup.NoFolderBackupGateway,
 ) {
     val scope = rememberCoroutineScope()
+    val clipboard = androidx.compose.runtime.rememberUpdatedState(sensitiveClipboard)
     val state = remember(vaultService, scope) {
         VaultAppState(
             vault = vaultService,
+            clearSensitiveClipboard = { clipboard.value.clearOwned() },
             scope = scope,
             startupProbeContext = kotlinx.coroutines.Dispatchers.Default,
             nowEpochMillis = nowEpochMillis,
@@ -140,8 +142,11 @@ fun App(
             cloudGateway = cloudGateway,
         )
     }
-    val configuredClipboard = remember(sensitiveClipboard, state) {
-        ConfiguredSensitiveClipboard(sensitiveClipboard) { state.clipboardClearSeconds * 1_000L }
+    val session = state.desktopSessionVersion
+    val configuredClipboard = remember(sensitiveClipboard, state, session) {
+        ConfiguredSensitiveClipboard(sensitiveClipboard, sessionCurrent = {
+            state.isUnlocked && vaultService.isUnlocked && session == state.desktopSessionVersion
+        }) { state.clipboardClearSeconds * 1_000L }
     }
     state.desktopWorkspace.enabled = desktopWorkspaceEnabled
     state.desktopWorkspace.suspending = desktopWorkspaceEnabled && privacyShieldVisible && state.isUnlocked
@@ -173,7 +178,7 @@ fun App(
         state.initialize()
         state.selectDestination(initialDestination)
     }
-    LaunchedEffect(state.autoLockSeconds) {
+    LaunchedEffect(state.autoLockSeconds, state.isUnlocked) {
         lifecycleLock.updateGracePeriodMillis(state.autoLockSeconds * 1_000L)
     }
     LaunchedEffect(state.screenshotProtectionEnabled, state.isUnlocked) {
@@ -182,12 +187,16 @@ fun App(
     LaunchedEffect(state, shareInbox) {
         shareInbox?.inputs?.collect(state::receiveShareInput)
     }
+    DisposableEffect(sensitiveClipboard) {
+        onDispose { sensitiveClipboard.close() }
+    }
     DisposableEffect(vaultService) {
-        lifecycleLock.attach(state::lock)
+        lifecycleLock.attach {
+            // Windows can notify both sleep and session loss for one transition.
+            if (state.isUnlocked || state.isBusy || vaultService.isUnlocked) state.lock()
+        }
         onDispose {
             lifecycleLock.detach()
-            configuredClipboard.clearOwned()
-            configuredClipboard.close()
             vaultService.close()
         }
     }

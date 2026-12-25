@@ -12,4 +12,7 @@
     <string name="transfer_replace_count">Der gesamte Tresorinhalt einschließlich %1$d vorhandener Einträge wird ersetzt.</string>
     <string name="transfer_omitted">Übersprungene CSV-Spalten: %1$d</string>
     <string name="transfer_encrypted">Verschlüsseltes Bitwarden-JSON wird nicht unterstützt. Wähle einen unverschlüsselten Export.</string>
+    <string name="transfer_card_face_unsupported">Einige Kartendesigns können nicht angezeigt werden. Die ursprünglichen Einstellungen bleiben erhalten.</string>
+    <string name="transfer_verify_otp_mode">Prüfe den OTP-Modus auf dem ursprünglichen Gerät, bevor du diese Codes verwendest.</string>
+    <string name="transfer_restore_pending">Kläre ausstehende Uploads und ungeprüfte Änderungen vor der Wiederherstellung.</string>
 </resources>

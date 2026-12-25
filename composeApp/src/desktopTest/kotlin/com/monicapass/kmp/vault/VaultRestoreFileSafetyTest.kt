@@ -22,6 +22,28 @@ import kotlin.test.assertTrue
 
 class VaultRestoreFileSafetyTest {
     @Test
+    fun reviewedRestoreCannotOverwriteANewerCommitFromAnotherSession() = runTest {
+        withTestDirectory { root ->
+            val active = populatedVault(root, "active-password", listOf("old"))
+            val backup = active.service.exportEncryptedBackup()
+            val target = active.service.importTarget(forRestore = true)
+            val other = newService(active.storage, active.blobs)
+            try {
+                assertIs<VaultOpenResult.Success>(other.unlock("active-password"))
+                other.saveEntry(VaultEntry("new", "Other session", "user", "value"), 2L)
+            } finally { other.close() }
+            val newer = active.file.readBytes()
+            assertIs<VaultRestoreResult.StorageFailure>(
+                active.service.restoreEncryptedBackup(backup, "active-password", target = target),
+            )
+            assertContentEquals(newer, active.file.readBytes())
+            active.service.lock()
+            assertIs<VaultOpenResult.Success>(active.service.unlock("active-password"))
+            assertEquals(setOf("entry", "new"), active.service.getAll().map { it.id }.toSet())
+        }
+    }
+
+    @Test
     fun conflictingCiphertextRejectsAllWritesBeforeAnEarlierMissingAttachmentIsCreated() = runTest {
         withTestDirectory { root ->
             val source = populatedVault(File(root, "source"), "source-password", listOf("new-first", "shared"))

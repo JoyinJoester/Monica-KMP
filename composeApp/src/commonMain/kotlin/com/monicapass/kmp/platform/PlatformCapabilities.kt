@@ -12,6 +12,14 @@ interface AppLifecycleLock {
     fun updateGracePeriodMillis(gracePeriodMillis: Long)
 }
 
+internal inline fun revokeSessionResource(revoke: () -> Unit) {
+    try {
+        revoke()
+    } catch (_: Exception) {
+        // A failed platform cleanup must not prevent revocation of the remaining resources.
+    }
+}
+
 interface SensitiveClipboard {
     suspend fun copySensitive(text: String, expiresAfterMillis: Long = DEFAULT_CLIPBOARD_EXPIRY_MILLIS)
     /** Implementations must check current immediately before publication, with no suspension between. */
@@ -34,23 +42,26 @@ const val DEFAULT_CLIPBOARD_EXPIRY_MILLIS = 30_000L
 
 class ConfiguredSensitiveClipboard(
     private val delegate: SensitiveClipboard,
+    private val sessionCurrent: (() -> Boolean)? = null,
     private val defaultExpiryMillis: () -> Long,
 ) : SensitiveClipboard {
+    private fun expiry(millis: Long) = if (millis == DEFAULT_CLIPBOARD_EXPIRY_MILLIS) defaultExpiryMillis() else millis
+
     override suspend fun copySensitiveIfCurrent(text: String, expiresAfterMillis: Long, current: () -> Boolean): Boolean =
-        delegate.copySensitiveIfCurrent(text, if (expiresAfterMillis == DEFAULT_CLIPBOARD_EXPIRY_MILLIS) defaultExpiryMillis() else expiresAfterMillis, current)
+        delegate.copySensitiveIfCurrent(text, expiry(expiresAfterMillis)) { sessionCurrent?.invoke() != false && current() }
+
     override suspend fun copySensitive(text: String, expiresAfterMillis: Long) {
-        val effectiveExpiry = if (expiresAfterMillis == DEFAULT_CLIPBOARD_EXPIRY_MILLIS) {
-            defaultExpiryMillis()
+        if (sessionCurrent == null) {
+            delegate.copySensitive(text, expiry(expiresAfterMillis))
         } else {
-            expiresAfterMillis
+            delegate.copySensitiveIfCurrent(text, expiry(expiresAfterMillis), sessionCurrent)
         }
-        delegate.copySensitive(text, effectiveExpiry)
     }
 
     override suspend fun copySensitiveUntil(text: String, maximumMillis: Long, current: () -> Boolean): Boolean {
         if (maximumMillis <= 0) return false
         val preferred = defaultExpiryMillis().takeIf { it > 0 } ?: maximumMillis
-        return delegate.copySensitiveIfCurrent(text, minOf(preferred, maximumMillis), current)
+        return delegate.copySensitiveIfCurrent(text, minOf(preferred, maximumMillis)) { sessionCurrent?.invoke() != false && current() }
     }
     override fun clearOwned() = delegate.clearOwned()
     override fun close() = delegate.close()

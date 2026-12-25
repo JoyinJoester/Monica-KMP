@@ -12,4 +12,7 @@
     <string name="transfer_replace_count">Se sustituirá todo el contenido de la bóveda, incluidos %1$d registros existentes.</string>
     <string name="transfer_omitted">Columnas CSV que se omitirán: %1$d</string>
     <string name="transfer_encrypted">No se admite el JSON cifrado de Bitwarden. Selecciona una exportación sin cifrar.</string>
+    <string name="transfer_card_face_unsupported">Algunos diseños de tarjeta no se pueden mostrar. Se conservan los ajustes originales.</string>
+    <string name="transfer_verify_otp_mode">Comprueba el modo OTP en el dispositivo original antes de usar estos códigos.</string>
+    <string name="transfer_restore_pending">Resuelve las subidas pendientes y los cambios sin verificar antes de restaurar una copia de seguridad.</string>
 </resources>

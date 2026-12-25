@@ -12,4 +12,7 @@
     <string name="transfer_replace_count">Всё содержимое хранилища будет заменено, включая существующие записи (%1$d).</string>
     <string name="transfer_omitted">Будет пропущено столбцов CSV: %1$d</string>
     <string name="transfer_encrypted">Зашифрованный JSON Bitwarden не поддерживается. Выберите незашифрованный файл экспорта.</string>
+    <string name="transfer_card_face_unsupported">Некоторые варианты оформления карт не отображаются. Исходные настройки сохраняются.</string>
+    <string name="transfer_verify_otp_mode">Перед использованием этих кодов проверьте режим OTP на исходном устройстве.</string>
+    <string name="transfer_restore_pending">Перед восстановлением резервной копии завершите отправку данных и проверьте неподтверждённые изменения.</string>
 </resources>

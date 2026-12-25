@@ -12,4 +12,7 @@
     <string name="transfer_replace_count">Tutto il contenuto della cassaforte sarà sostituito, inclusi %1$d record esistenti.</string>
     <string name="transfer_omitted">Colonne CSV che verranno ignorate: %1$d</string>
     <string name="transfer_encrypted">Il JSON cifrato di Bitwarden non è supportato. Seleziona un file non cifrato.</string>
+    <string name="transfer_card_face_unsupported">Alcuni design delle carte non possono essere visualizzati. Le impostazioni originali vengono conservate.</string>
+    <string name="transfer_verify_otp_mode">Verifica la modalità OTP sul dispositivo originale prima di usare questi codici.</string>
+    <string name="transfer_restore_pending">Risolvi i caricamenti in sospeso e le modifiche non verificate prima di ripristinare un backup.</string>
 </resources>

@@ -22,6 +22,7 @@ import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
 import com.monicapass.kmp.platform.DesktopAppLifecycleLock
 import com.monicapass.kmp.platform.DesktopAppFocusObserver
 import com.monicapass.kmp.platform.DesktopSensitiveClipboard
+import com.monicapass.kmp.platform.revokeSessionResource
 import com.monicapass.kmp.platform.DesktopExternalAttachmentGateway
 import com.monicapass.kmp.platform.desktopSecureSecretStore
 import com.monicapass.kmp.platform.desktopAppDirectory
@@ -284,7 +285,15 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
             onStateReady = {
                 appState?.desktopSessionInvalidation = null
                 appState = it
-                it?.desktopSessionInvalidation = { fillController.updateSession(false, Long.MIN_VALUE); browserController?.revokeSession(); loginBridge.close(); proxy?.invalidate(); commandOwner.close(); clientAccess?.close() }
+                it?.desktopSessionInvalidation = {
+                    revokeSessionResource { fillController.updateSession(false, Long.MIN_VALUE) }
+                    revokeSessionResource { fillController.revokeQuickSearch() }
+                    revokeSessionResource { browserController.revokeSession() }
+                    revokeSessionResource { loginBridge.close() }
+                    revokeSessionResource { proxy?.invalidate() }
+                    revokeSessionResource { commandOwner.close() }
+                    revokeSessionResource { clientAccess?.close() }
+                }
             },
         )
         }

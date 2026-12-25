@@ -14,7 +14,10 @@ import com.monicapass.kmp.domain.VaultAttachment
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.providers.webdav.*
 import com.monicapass.kmp.send.BitwardenTwoFactorChallenge
+import com.monicapass.kmp.vault.ImportTarget
 import com.monicapass.kmp.vault.SecureVaultService
+import com.monicapass.kmp.vault.VaultRestoreResult
+import com.monicapass.kmp.vault.blocksVaultRestore
 import com.monicapass.kmp.vault.VaultSyncReview
 import com.monicapass.kmp.vault.VaultDedupReview
 import com.monicapass.kmp.vault.VaultMaintenanceRecovery
@@ -45,6 +48,8 @@ private data class KeePassSteamReview(val detail: NativeKeePassEntryDetail, val 
     val payload: SteamMaFilePayload, val baseline: List<com.monicapass.kmp.domain.VaultSecureItem>, val generation: Long)
 
 private class NativeSteamCachePublication(val session: Long, val navigation: Long)
+internal class RemoteBackupReview(val entry: WebDavEntry, val target: ImportTarget, val revision: WebDavRevision)
+
 private class NativeSteamWriteOwner(val session: Long, val navigation: Long, val key: String,
     val before: BitwardenVaultView, val job: Job)
 
@@ -388,6 +393,14 @@ class ProviderWorkspaceState(
         private set
     var webDavEntries by mutableStateOf<List<WebDavEntry>>(emptyList())
         private set
+    internal var selectedRemoteBackup by mutableStateOf<WebDavEntry?>(null)
+        private set
+    internal var remoteBackupReview by mutableStateOf<RemoteBackupReview?>(null)
+        private set
+    private var remoteBackupRead: Job? = null
+    internal val remoteRestoreBlocked get() = connections.blocksVaultRestore ||
+        automaticBackups.config.pending != null || folderBackups.config.pending != null
+    internal val remoteRestoreEnabled get() = !busy && !automaticBackups.busy && !folderBackups.busy && !remoteRestoreBlocked
     var directory by mutableStateOf(WebDavPath.Root)
         private set
     var selectedGroup by mutableStateOf<String?>(null)
@@ -1192,6 +1205,7 @@ class ProviderWorkspaceState(
         show()
     }
     fun hide() {
+        cancelRemoteBackupReview()
         if (!busy) loginTransfer.dismiss()
         consumeQueueRequest()
         cancelSourceRequest()
@@ -1277,6 +1291,7 @@ class ProviderWorkspaceState(
     }
 
     private fun resetViews(preserveSourceRequest: Boolean = false) {
+        cancelRemoteBackupReview()
         loginTransfer.dismiss()
         syncIssue = null
         consumeQueueRequest()
@@ -1707,6 +1722,7 @@ class ProviderWorkspaceState(
     }
     fun browse(path: WebDavPath) {
         val client = webDav ?: return
+        cancelRemoteBackupReview()
         run { token -> val entries = client.list(path); check(token)
             directory = path; webDavEntries = entries; page = ProviderPage.WEBDAV; reviewReady = writeFrozen
         }
@@ -2286,19 +2302,80 @@ class ProviderWorkspaceState(
             finally { read.bytes.fill(0) }
         }
     }
-    fun restoreRemoteBackup(value: WebDavEntry, password: String) {
+    internal fun cancelRemoteBackupReview() {
+        remoteBackupRead?.cancel()
+        remoteBackupRead = null
+        selectedRemoteBackup = null
+        remoteBackupReview = null
+    }
+
+    internal fun reviewRemoteBackup(entry: WebDavEntry) = readRemoteBackup(entry, null, "")
+
+    internal fun restoreRemoteBackup(review: RemoteBackupReview, password: String) {
+        if (remoteBackupReview !== review || password.isBlank()) return
+        readRemoteBackup(review.entry, review, password)
+    }
+
+    private fun readRemoteBackup(entry: WebDavEntry, review: RemoteBackupReview?, password: String) {
         val client = webDav ?: return
-        if (connections.pendingWrites.isNotEmpty() || automaticBackups.busy || automaticBackups.config.pending != null || !value.name.endsWith(".mkv-backup")) return
+        if (!canStartConnection || page != ProviderPage.WEBDAV) return
+        cancelRemoteBackupReview()
+        if (!remoteRestoreEnabled) {
+            problem = ProviderProblem.UNCERTAIN
+            return
+        }
+        if (entry.directory || entry.path.parent != directory || !entry.path.name.endsWith(".mkv-backup") ||
+            webDavEntries.none { it === entry }) {
+            problem = ProviderProblem.CONFLICT
+            return
+        }
+        selectedRemoteBackup = entry
         run { token ->
-            val read = client.read(value.path)
+            if (selectedRemoteBackup !== entry) return@run
+            remoteBackupRead = currentCoroutineContext().job
             try {
+                val target = review?.target ?: vault.importTarget(forRestore = true)
                 check(token)
-                when (vault.restoreEncryptedBackup(read.bytes, password)) {
-                    is com.monicapass.kmp.vault.VaultRestoreResult.Success -> { check(token); onVaultRestored(); lock() }
-                    com.monicapass.kmp.vault.VaultRestoreResult.InvalidCredentials -> throw KeePassProviderException(KeePassFailureCode.INVALID_CREDENTIALS)
-                    else -> throw KeePassProviderException(KeePassFailureCode.INVALID_FORMAT)
+                val limit = review?.revision?.sizeBytes ?: entry.sizeBytes ?: WebDavClient.DEFAULT_MAX_FILE_BYTES.toLong()
+                require(limit in 1L..WebDavClient.DEFAULT_MAX_FILE_BYTES.toLong())
+                val read = client.read(entry.path, limit.toInt())
+                try {
+                    currentCoroutineContext().ensureActive()
+                    check(token)
+                    // A weak or missing ETag cannot identify the bytes reviewed by the user.
+                    if (read.bytes.size.toLong() !in 1L..limit || read.bytes.size.toLong() != read.revision.sizeBytes ||
+                        entry.sizeBytes?.let { it != read.revision.sizeBytes } == true ||
+                        entry.etag?.let { it != read.revision.etag } == true ||
+                        review != null && review.revision != read.revision || providerSha256(read.bytes) != read.revision.sha256)
+                        throw WebDavException(WebDavErrorKind.CONFLICT, "Backup changed")
+                    currentCoroutineContext().ensureActive()
+                    check(token)
+                    if (remoteRestoreBlocked || automaticBackups.busy || folderBackups.busy)
+                        throw ProviderConnectionPendingWriteException()
+                    if (review == null) {
+                        remoteBackupReview = RemoteBackupReview(entry, target, read.revision)
+                    } else {
+                        remoteBackupRead = null
+                        selectedRemoteBackup = null
+                        when (val result = vault.restoreEncryptedBackup(read.bytes, password, target = target)) {
+                            VaultRestoreResult.Success -> {
+                                // A successful restore publishes the next vault generation before returning.
+                                if (session == token && vault.isUnlocked && vault.sessionGeneration == target.generation + 1) {
+                                    try { onVaultRestored() } finally { if (session == token) lock() }
+                                }
+                            }
+                            VaultRestoreResult.InvalidCredentials -> problem = ProviderProblem.AUTHENTICATION
+                            is VaultRestoreResult.StorageFailure -> problem = if (result.reviewRequired) ProviderProblem.CONFLICT else ProviderProblem.FAILED
+                            is VaultRestoreResult.Corrupted -> problem = ProviderProblem.FAILED
+                        }
+                    }
+                } finally { read.bytes.fill(0) }
+            } finally {
+                if (session == token) {
+                    remoteBackupRead = null
+                    if (remoteBackupReview == null) selectedRemoteBackup = null
                 }
-            } finally { read.bytes.fill(0) }
+            }
         }
     }
     fun moveRemote(value: WebDavEntry, destination: WebDavPath) {

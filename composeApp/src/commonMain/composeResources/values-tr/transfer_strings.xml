@@ -12,4 +12,7 @@
     <string name="transfer_replace_count">Mevcut %1$d kayıt dahil tüm kasa içeriği değiştirilecek.</string>
     <string name="transfer_omitted">Atlanacak CSV sütunu sayısı: %1$d</string>
     <string name="transfer_encrypted">Şifreli Bitwarden JSON desteklenmiyor. Şifrelenmemiş bir dışa aktarma dosyası seçin.</string>
+    <string name="transfer_card_face_unsupported">Bazı kart tasarımları gösterilemiyor. Özgün ayarlar korunur.</string>
+    <string name="transfer_verify_otp_mode">Bu kodları kullanmadan önce kaynak cihazda OTP modunu doğrulayın.</string>
+    <string name="transfer_restore_pending">Yedeği geri yüklemeden önce bekleyen yüklemeleri ve doğrulanmamış değişiklikleri gözden geçirin.</string>
 </resources>

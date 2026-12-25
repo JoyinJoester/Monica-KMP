@@ -7,6 +7,8 @@ import kotlinx.serialization.json.*
 import takagi.ru.monica.utils.AndroidArchiveReference
 import takagi.ru.monica.utils.PortableBackupCrypto
 import takagi.ru.monica.data.BackupEncryptionFormat
+import takagi.ru.monica.data.model.CardFaceConfig
+import takagi.ru.monica.data.model.validatedOrNull
 import java.io.ByteArrayOutputStream
 import java.io.ByteArrayInputStream
 import java.util.Base64
@@ -14,6 +16,250 @@ import java.util.zip.*
 import kotlin.test.*
 
 class AndroidArchiveCompatibilityTest {
+    @Test fun encryptedAndroidFacesRoundTripAllLayoutsAndDisplayModesForEveryWalletType() {
+        val layouts = mapOf(
+            "Brand" to VaultCardFaceLayout.BRAND, "Bank" to VaultCardFaceLayout.CLASSIC,
+            "Ticket" to VaultCardFaceLayout.TICKET, "Poster" to VaultCardFaceLayout.POSTER,
+            "Badge" to VaultCardFaceLayout.BADGE, "Rail" to VaultCardFaceLayout.RAIL,
+        )
+        val walletTypes = mapOf(
+            "bank_cards" to """{"cardNumber":"1111","cardholderName":"A","expiryMonth":"12","expiryYear":"2030"}""",
+            "documents" to """{"documentType":"PASSPORT","documentNumber":"X1","fullName":"A"}""",
+            "billing_addresses" to """{"fullName":"A","streetAddress":"Demo"}""",
+        )
+        val files = linkedMapOf<String, ByteArray>()
+        val expected = mutableMapOf<Int, Pair<String, JsonObject>>()
+        for ((directory, base) in walletTypes) {
+            for ((index, layout) in layouts.keys.withIndex()) {
+                val id = expected.size + 1
+                val face = buildJsonObject {
+                    put("layout", layout)
+                    put("displayMode", listOf("ALL", "CARD_NUMBER_ONLY", "HIDDEN")[index % 3])
+                    put("imageAttachmentName", JsonNull)
+                    put("autoMatch", false)
+                    put("showBrandIcon", false)
+                    put("hideSubtitle", true)
+                    put("hideFooterStart", true)
+                    put("hideFooterEnd", true)
+                    put("brightness", 123)
+                    put("blur", 15)
+                    put("weight", 740)
+                    put("width", 88)
+                }
+                expected[id] = directory to face
+                val payload = JsonObject(Json.parseToJsonElement(base).jsonObject + ("cardFace" to face))
+                files["folders/demo/$directory/item_$id.json"] = secureRecord(id, payload)
+            }
+        }
+        val result = decodeEncrypted(files)
+        assertTrue(result.preview.skippedItems.isEmpty())
+        assertEquals(expected.size, result.data.secureItems.size)
+        val exported = exportEncrypted(result.data)
+        for (item in result.data.secureItems) {
+            val id = item.legacyAndroidId!!.toInt()
+            val (directory, original) = expected.getValue(id)
+            val face = assertNotNull(item.bankCard?.cardFace ?: item.document?.cardFace ?: item.billingAddress?.cardFace)
+            assertEquals(layouts.getValue(original.getValue("layout").jsonPrimitive.content), face.layout)
+            assertEquals(original.getValue("displayMode").jsonPrimitive.content, face.displayMode.name)
+            assertEquals(740, face.fontWeight)
+            assertEquals(88, face.fontWidth)
+            assertFalse(face.autoMatch)
+            assertEquals("", face.imageAttachmentName)
+            val payload = exported.itemPayload("$directory/item_$id.json")
+            val android = AndroidArchiveReference.validatePayload(item.itemType.name, payload.toString())
+            assertEquals(original, android.getValue("cardFace"))
+            assertFalse("fontWeight" in payload.getValue("cardFace").jsonObject)
+            assertFalse("fontWidth" in payload.getValue("cardFace").jsonObject)
+        }
+    }
+
+    @Test fun absentEmptyLegacyAndFutureCardFacesRemainDistinctInMixedEncryptedArchive() {
+        val faces = listOf(
+            null, "null", "{}", """{"imageAttachmentName":null}""", """{"imageAttachmentName":""}""",
+            """{"imageAttachmentName":"cover.jpg"}""",
+            """{"imageAttachmentName":"cover.jpg","weight":740,"width":88}""",
+            """{"imageAttachmentName":"","layout":"POSTER","fontWeight":690,"fontWidth":92,"template":"Cafe"}""",
+            """{"imageAttachmentName":"old.jpg","cropScale":1.5}""",
+            """{"layout":"FutureLayout","future":{"a":1}}""", """{"displayMode":"FUTURE"}""",
+            """{"layout":"Badge","weight":1000,"width":40,"brightness":180,"blur":-1}""",
+            """{"imageAttachmentName":"../cover.jpg"}""",
+        )
+        val files = filesWithLogin()
+        faces.forEachIndexed { index, text ->
+            val payload = buildJsonObject {
+                put("fullName", "A")
+                if (text != null) put("cardFace", Json.parseToJsonElement(text))
+            }
+            files["folders/demo/billing_addresses/item_$index.json"] = secureRecord(index + 1, payload)
+        }
+        val result = decodeEncrypted(files)
+        assertEquals(1, result.data.entries.size)
+        assertEquals(faces.size, result.preview.secureItemCount)
+        assertEquals(listOf(10L, 11L, 13L), result.preview.skippedItems.map { it.legacyId })
+        assertTrue(result.preview.skippedItems.all { it.itemType == "CARD_FACE" && "fixture" !in it.title })
+        val imported = result.data.secureItems.map { it.billingAddress!!.cardFace }
+        assertNull(imported[0])
+        assertNull(imported[1])
+        for (index in 2..4) {
+            assertEquals(VaultCardFaceConfig("", layout = VaultCardFaceLayout.BRAND, fontWeight = 550), imported[index])
+        }
+        assertEquals(VaultCardFaceConfig("cover.jpg", fontWeight = 550), imported[5])
+        assertEquals(VaultCardFaceConfig("cover.jpg", fontWeight = 740, fontWidth = 88), imported[6])
+        assertEquals(VaultCardFaceConfig("", layout = VaultCardFaceLayout.POSTER, fontWeight = 690, fontWidth = 92, template = "Cafe"), imported[7])
+        assertEquals(VaultCardFaceConfig("old.jpg", cropScale = 1.5f), imported[8])
+        assertEquals(VaultCardFaceDisplayMode.HIDDEN, imported[9]?.displayMode)
+        assertEquals(VaultCardFaceDisplayMode.HIDDEN, imported[10]?.displayMode)
+        assertEquals(VaultCardFaceConfig("", layout = VaultCardFaceLayout.BADGE, fontWeight = 900, fontWidth = 50, brightness = 150), imported[11])
+        assertEquals(VaultCardFaceDisplayMode.HIDDEN, imported[12]?.displayMode)
+        assertEquals("", imported[12]?.imageAttachmentName)
+        val exported = exportEncrypted(result.data.copy(secureItems = result.data.secureItems.map { item ->
+            if (item.legacyAndroidId != 6L) item else item.copy(billingAddress = item.billingAddress!!.copy(cardFace = null))
+        }))
+        fun face(id: Int) = exported.itemPayload("billing_addresses/item_$id.json").getValue("cardFace")
+        assertEquals(JsonNull, face(6))
+        assertEquals(JsonNull, face(5).jsonObject["imageAttachmentName"])
+        assertEquals(JsonPrimitive("Poster"), face(8).jsonObject["layout"])
+        assertEquals(JsonPrimitive("Cafe"), face(8).jsonObject["template"])
+        for (index in listOf(9, 10, 12)) assertEquals(Json.parseToJsonElement(faces[index]!!), face(index + 1))
+        val edited = result.data.secureItems.first().copy(billingAddress = VaultBillingAddressData(cardFace = VaultCardFaceConfig("dir/cover.jpg")))
+        assertFailsWith<IllegalArgumentException> { encodeAndroidArchive(result.data.copy(secureItems = listOf(edited))) }
+    }
+
+    @Test fun encryptedCardEditAndColdReopenPreserveUnknownFieldsAndResolveTheOwnedAttachmentByName() = runTest {
+        val files = filesWithLogin()
+        val payload = Json.parseToJsonElement("""{
+            "cardNumber":"1111","cardholderName":"A","expiryMonth":"12","expiryYear":"2030","futureCard":true,
+            "cardFace":{"imageAttachmentName":"cover.jpg","layout":"Poster","futureFace":{"a":[1,2]},
+                "crop":{"left":1.0,"top":2.0,"width":10.0,"height":6.0,"futureCrop":42}}
+        }""").jsonObject
+        files["folders/demo/bank_cards/bank_card_2.json"] = secureRecord(2, payload, """["cover.jpg"]""")
+        files["attachments_portable/attachments_portable.json"] = """{"version":2,"entries":[{
+            "parentSecureItemId":2,"payloadPath":"attachments_portable/cover.bin","fileName":"cover.jpg",
+            "mimeType":"image/jpeg","sizeBytes":3,"createdAt":10,"updatedAt":20}]}""".encodeToByteArray()
+        val bytes = byteArrayOf(1, 2, 3)
+        files["attachments_portable/cover.bin"] = bytes
+        val service = SecureVaultService(Storage(), JvmVaultCrypto(10_000), Blobs())
+        try {
+            assertIs<VaultCreateResult.Success>(service.create(MASTER))
+            val encrypted = PortableBackupCrypto.encrypt(zip(files), MASTER, BackupEncryptionFormat.ENHANCED_V2)
+            val preview = service.decodeMonicaAndroidMigration(encrypted, MASTER, 50)
+            assertTrue(preview.preview.skippedItems.isEmpty())
+            service.importPortableData(preview.data, PortableImportMode.MERGE, 50)
+            val item = service.getSecureItems().single()
+            val card = assertNotNull(item.bankCard)
+            val attachment = item.attachments.single()
+            val face = assertNotNull(card.cardFace)
+            assertEquals(attachment.fileName, face.imageAttachmentName)
+            assertEquals(attachment.id, item.imageReferences.single())
+            assertFalse(face.autoMatch)
+            val edited = face.copy(imageAttachmentName = attachment.id, layout = VaultCardFaceLayout.CLASSIC, fontWeight = 720, fontWidth = 89)
+            service.saveSecureItem(item.copy(bankCard = card.copy(cardFace = edited)), 60)
+            service.lock()
+            assertIs<VaultOpenResult.Success>(service.unlock(MASTER))
+            val exported = exportEncrypted(service.exportPortableData(70))
+            assertContentEquals(bytes, exported.getValue("attachments_portable/attachment_0.bin"))
+            assertTrue("passwords/password_1.json" in exported)
+            val saved = exported.itemPayload("bank_cards/item_2.json")
+            val savedFace = saved.getValue("cardFace").jsonObject
+            assertEquals(payload["futureCard"], saved["futureCard"])
+            assertEquals(payload.getValue("cardFace").jsonObject["futureFace"], savedFace["futureFace"])
+            assertEquals(JsonPrimitive(42), savedFace.getValue("crop").jsonObject["futureCrop"])
+            val android = AndroidArchiveReference.validatePayload("BANK_CARD", saved.toString())
+            val reference = Json.decodeFromJsonElement<CardFaceConfig>(android.getValue("cardFace")).validatedOrNull()
+            assertEquals("cover.jpg", reference?.imageAttachmentName)
+            assertEquals("Bank", reference?.layout?.name)
+            assertEquals(720, reference?.weight)
+            assertEquals(89, reference?.width)
+            val restored = decodeEncrypted(exported).data.secureItems.single()
+            assertEquals(edited.copy(imageAttachmentName = "cover.jpg"), restored.bankCard?.cardFace)
+            assertEquals(restored.attachments.single().id, restored.imageReferences.single())
+        } finally {
+            service.close()
+        }
+    }
+
+    @Test fun encryptedAndroidOtpModesMatchFixedVectorsAndKeepParametersAndLinksOnExport() {
+        val files = filesWithLogin()
+        val mobile = """{"otpType":"MOTP","secret":"0123456789abcdef","pin":"1234","period":10,"boundPasswordId":1}"""
+        val yandex = """{"otpType":"YANDEX","secret":"$RFC_SECRET","digits":10,"counter":42,"boundPasswordId":1}"""
+        val totp = """{"otpType":"TOTP","secret":"$RFC_SECRET","digits":8}"""
+        val hotp = """{"otpType":"HOTP","secret":"$RFC_SECRET","counter":3,"algorithm":"SHA256","period":47,"digits":7}"""
+        val steam = """{"otpType":"STEAM","secret":"$RFC_SECRET","digits":5}"""
+        val payloads = listOf(mobile, yandex, totp, hotp, steam)
+        payloads.forEachIndexed { index, text ->
+            files["folders/demo/authenticators/totp_$index.json"] = secureRecord(index + 2, Json.parseToJsonElement(text).jsonObject)
+        }
+        val result = decodeEncrypted(files)
+        assertTrue(result.preview.authenticated)
+        assertTrue(result.preview.skippedItems.isEmpty())
+        val otp = result.data.secureItems.map { it.authenticator!! }
+        assertTrue(otp[0].mobileOtpAndroidDigits)
+        assertTrue(otp[1].yandexAndroidTotp)
+        assertTrue(otp.drop(2).none { it.yandexAndroidTotp || it.mobileOtpAndroidDigits })
+        assertEquals("1234", otp[0].pin)
+        assertEquals(10, otp[0].period)
+        assertEquals(10, otp[1].digits)
+        assertEquals(42L, otp[1].counter)
+        assertEquals("SHA256", otp[3].algorithm)
+        assertEquals(47, otp[3].period)
+        assertEquals(7, otp[3].digits)
+        assertEquals(3L, otp[3].counter)
+        assertTrue(otp.take(2).all { it.boundPasswordId == result.data.entries.single().id })
+        val times = listOf(9L, 10L, 59L, 60L)
+        assertEquals(listOf("415715", "150901", "398209", "461615"), times.map { generateVaultOtp(otp[0], it) })
+        assertEquals(listOf("1284755224", "1284755224", "1094287082", "0137359152"), times.map { generateVaultOtp(otp[1], it) })
+        assertEquals("94287082", generateVaultOtp(otp[2], 59))
+        assertEquals("PV9M4", generateVaultOtp(otp[4], 59))
+        val exported = exportEncrypted(result.data)
+        payloads.forEachIndexed { index, text ->
+            val payload = exported.itemPayload("totp/item_${index + 2}.json")
+            val android = AndroidArchiveReference.validatePayload("TOTP", payload.toString())
+            assertEquals(AndroidArchiveReference.validatePayload("TOTP", text), android)
+        }
+        assertEquals(otp, decodeEncrypted(exported).data.secureItems.map { it.authenticator })
+    }
+
+    @Test fun explicitFlagsAndLegacyKmpDefaultsTakePrecedenceAndUnknownOtpSourcesRequireReview() {
+        val files = filesWithLogin()
+        val mobile = Json.parseToJsonElement("""{"otpType":"MOTP","secret":"0123456789abcdef","pin":"1234"}""").jsonObject
+        val yandex = Json.parseToJsonElement("""{"otpType":"YANDEX","secret":"$RFC_SECRET"}""").jsonObject
+        val records = listOf(
+            JsonObject(mobile + ("mobileOtpAndroidDigits" to JsonPrimitive(false))),
+            JsonObject(yandex + ("yandexAndroidTotp" to JsonPrimitive(false))),
+            JsonObject(mobile + ("legacyBoundPasswordId" to JsonNull)),
+            JsonObject(yandex + ("steamImportSourceJson" to JsonPrimitive(""))),
+            JsonObject(mobile + ("mobileOtpAndroidDigits" to JsonPrimitive(true))),
+            JsonObject(yandex + ("pin" to JsonPrimitive("1234"))),
+        )
+        records.forEachIndexed { index, payload -> files["totp/item_$index.json"] = secureRecord(index + 1, payload) }
+        val old = Json.parseToJsonElement(secureRecord(7, mobile).decodeToString()).jsonObject
+        files["totp/item_7.json"] = JsonObject(old + mapOf("legacyAndroidId" to JsonNull, "imageReferences" to JsonArray(emptyList())))
+            .toString().encodeToByteArray()
+        val result = decodeEncrypted(files)
+        val otp = result.data.secureItems.map { it.authenticator!! }
+        for (index in listOf(0, 2, 6)) assertEquals("3982c0", generateVaultOtp(otp[index], 59))
+        for (index in listOf(1, 3, 5)) assertEquals(VaultOtpFailure.UNSUPPORTED_TYPE, evaluateVaultOtp(otp[index], 59).failure)
+        assertEquals("398209", generateVaultOtp(otp[4], 59))
+        assertEquals("1234", otp[5].pin)
+        assertEquals("OTP_MODE", result.preview.skippedItems.single().itemType)
+        assertFalse("fixture" in result.preview.skippedItems.single().title)
+        val restored = decodeEncrypted(exportEncrypted(result.data))
+        assertEquals(otp, restored.data.secureItems.map { it.authenticator })
+        val ambiguous = decoder().decodeOriginalAndroidBackup(zip(mapOf(
+            "authenticators/mobile.json" to secureRecord(1, mobile),
+            "authenticators/yandex.json" to secureRecord(2, yandex),
+        )), "", 100)
+        assertEquals(listOf("OTP_MODE", "OTP_MODE"), ambiguous.preview.skippedItems.map { it.itemType })
+        assertTrue(ambiguous.data.secureItems.map { it.authenticator!! }.none { it.yandexAndroidTotp || it.mobileOtpAndroidDigits })
+        val foreign = decodeEncrypted(mapOf(
+            "database_export.json" to """{"version":1,"source":"OTHER"}""".encodeToByteArray(),
+            "totp/item_1.json" to secureRecord(1, mobile),
+            "totp/item_2.json" to secureRecord(2, yandex),
+        ))
+        assertEquals(listOf("OTP_MODE", "OTP_MODE"), foreign.preview.skippedItems.map { it.itemType })
+        assertTrue(foreign.data.secureItems.map { it.authenticator!! }.none { it.yandexAndroidTotp || it.mobileOtpAndroidDigits })
+    }
+
     @Test fun currentFolderLayoutImportsRelationshipsFieldsHistoryTrashAndEmptyFolders() {
         val files = linkedMapOf<String, ByteArray>()
         fun add(path: String, text: String) { files[path] = text.encodeToByteArray() }
@@ -259,6 +505,35 @@ class AndroidArchiveCompatibilityTest {
         assertFails { decoder().decodeOriginalAndroidBackup(PortableBackupCrypto.encrypt(zip(incomplete), MASTER, BackupEncryptionFormat.ENHANCED_V2), MASTER, 1) }
     }
 
+    private fun filesWithLogin() = linkedMapOf(
+        "folders/demo/passwords/password_1.json" to
+            """{"id":1,"title":"Login","username":"demo","password":"fixture","createdAt":10,"updatedAt":20}""".encodeToByteArray(),
+    )
+
+    private fun secureRecord(id: Int, payload: JsonObject, images: String = "") = buildJsonObject {
+        put("id", id)
+        put("title", "fixture-$id")
+        put("createdAt", 10)
+        put("updatedAt", 20)
+        put("itemData", payload.toString())
+        put("imagePaths", images)
+    }.toString().encodeToByteArray()
+
+    private fun decodeEncrypted(files: Map<String, ByteArray>): MonicaAndroidMigrationResult {
+        val encrypted = PortableBackupCrypto.encrypt(zip(files), MASTER, BackupEncryptionFormat.ENHANCED_V2)
+        return decoder().decodeOriginalAndroidBackup(encrypted, MASTER, 100)
+    }
+
+    private fun exportEncrypted(data: PortableVaultData): Map<String, ByteArray> {
+        val encrypted = decoder().encodeOriginalAndroidBackup(encodeAndroidArchive(data), MASTER, AndroidBackupFormat.ENHANCED_V2)
+        return unzip(PortableBackupCrypto.decrypt(encrypted, MASTER))
+    }
+
+    private fun Map<String, ByteArray>.itemPayload(path: String): JsonObject {
+        val entry = Json.parseToJsonElement(getValue(path).decodeToString()).jsonObject
+        return Json.parseToJsonElement(entry.getValue("itemData").jsonPrimitive.content).jsonObject
+    }
+
     private fun attachmentData() = PortableVaultData(exportedAtEpochMillis = 1,
         entries = listOf(VaultEntry("login", "S", "u", "p", attachments = listOf(VaultAttachment("attachment", VaultAttachment.SOURCE_LOCAL, "文档.bin", sizeBytes = 3, createdAtEpochMillis = 1, updatedAtEpochMillis = 1)))),
         attachmentPayloads = mapOf("attachment" to Base64.getEncoder().encodeToString(byteArrayOf(1,2,3))))
@@ -287,5 +562,8 @@ class AndroidArchiveCompatibilityTest {
         override suspend fun read(attachmentId: String) = values[attachmentId]?.copyOf()
         override suspend fun delete(attachmentId: String) { values.remove(attachmentId)?.fill(0) }
     }
-    private companion object { const val MASTER = "Synthetic-中文-é-🔒!" }
+    private companion object {
+        const val MASTER = "Synthetic-中文-é-🔒!"
+        const val RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+    }
 }

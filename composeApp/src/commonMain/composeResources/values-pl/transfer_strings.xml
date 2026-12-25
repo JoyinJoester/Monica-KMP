@@ -12,4 +12,7 @@
     <string name="transfer_replace_count">Cała zawartość sejfu zostanie zastąpiona, w tym istniejące rekordy (%1$d).</string>
     <string name="transfer_omitted">Liczba pomijanych kolumn CSV: %1$d</string>
     <string name="transfer_encrypted">Zaszyfrowany JSON Bitwarden nie jest obsługiwany. Wybierz niezaszyfrowany eksport.</string>
+    <string name="transfer_card_face_unsupported">Nie można wyświetlić niektórych wzorów kart. Oryginalne ustawienia zostaną zachowane.</string>
+    <string name="transfer_verify_otp_mode">Przed użyciem tych kodów sprawdź tryb OTP na urządzeniu źródłowym.</string>
+    <string name="transfer_restore_pending">Przed przywróceniem kopii zapasowej dokończ przesyłanie i zweryfikuj zmiany.</string>
 </resources>

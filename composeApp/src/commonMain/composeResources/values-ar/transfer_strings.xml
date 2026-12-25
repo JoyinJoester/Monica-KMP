@@ -12,4 +12,7 @@
     <string name="transfer_replace_count">سيُستبدل كل محتوى الخزنة بما في ذلك %1$d من السجلات الحالية.</string>
     <string name="transfer_omitted">عدد أعمدة CSV التي سيتم تخطيها: %1$d</string>
     <string name="transfer_encrypted">ملفات Bitwarden JSON المشفرة غير مدعومة. اختر ملف تصدير غير مشفر.</string>
+    <string name="transfer_card_face_unsupported">يتعذر عرض بعض تصاميم البطاقات. سيتم الاحتفاظ بالإعدادات الأصلية.</string>
+    <string name="transfer_verify_otp_mode">تحقق من وضع رمز المرور لمرة واحدة على الجهاز الأصلي قبل استخدام هذه الرموز.</string>
+    <string name="transfer_restore_pending">عالج عمليات الرفع المعلّقة والتغييرات غير المتحقق منها قبل استعادة نسخة احتياطية.</string>
 </resources>

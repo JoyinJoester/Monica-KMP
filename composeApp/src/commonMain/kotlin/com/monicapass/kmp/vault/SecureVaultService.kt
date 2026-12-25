@@ -1,6 +1,8 @@
 package com.monicapass.kmp.vault
 
 import com.monicapass.kmp.providers.applyUpdate
+import com.monicapass.kmp.providers.ProviderConnectionPendingWriteException
+import com.monicapass.kmp.providers.ProviderConnections
 import com.monicapass.kmp.providers.withoutConnection
 
 import com.monicapass.kmp.domain.localPasswordProjectIdentity
@@ -71,8 +73,15 @@ sealed interface VaultRestoreResult {
     data object Success : VaultRestoreResult
     data object InvalidCredentials : VaultRestoreResult
     data class Corrupted(val message: String) : VaultRestoreResult
-    data class StorageFailure(val message: String) : VaultRestoreResult
+    data class StorageFailure(val message: String, val reviewRequired: Boolean = false) : VaultRestoreResult
 }
+
+// Some providers journal an operation independently of the shared pending-write marker.
+internal val ProviderConnections.blocksVaultRestore: Boolean
+    get() = bitwardenOutbox.isNotEmpty() || pendingWrites.isNotEmpty() || pendingWebDavWrites.isNotEmpty() ||
+        pendingBitwardenAttachments.isNotEmpty() || pendingBitwardenAccountSecurity.isNotEmpty() ||
+        pendingBitwardenSteamReplacements.isNotEmpty() || pendingCloudWrites.isNotEmpty() || pendingCloudFolders.isNotEmpty() ||
+        bitwarden.any { it.account.requiresReconciliation || it.account.securityOperationId != null }
 
 data class VaultSessionSnapshot(val generation: Long, val entries: List<VaultEntry>)
 
@@ -613,8 +622,12 @@ class SecureVaultService(
         } finally { crypto.clear(bundle.vaultBytes); bundle.attachmentBlobs.values.forEach(crypto::clear) }
     }
 
-    internal suspend fun importTarget() = withVaultLock {
+    private fun restoreBlocked() = snapshot.automaticBackup.pending != null || snapshot.folderBackup.pending != null ||
+        snapshot.providerConnections.blocksVaultRestore || snapshot.mdbxTreeIntent != null || snapshot.mdbxPasskeyIntent != null
+
+    internal suspend fun importTarget(forRestore: Boolean = false) = withVaultLock {
         requireUnlocked()
+        if (forRestore && restoreBlocked()) throw ProviderConnectionPendingWriteException()
         ImportTarget(sessionGeneration, snapshot.revision, csvReplacementIds().size)
     }
 
@@ -780,14 +793,13 @@ class SecureVaultService(
         val expectedAccess = sessionAccess.value
         return withVaultLock withLock@{
             if (target != null && (!isUnlocked || target.generation != sessionGeneration || target.revision != snapshot.revision))
-                return@withLock VaultRestoreResult.StorageFailure("Vault changed. Review the restore again.")
+                return@withLock VaultRestoreResult.StorageFailure("Vault changed. Review the restore again.", reviewRequired = true)
             if (sessionAccess.value != expectedAccess || reviewedGeneration?.let { it != sessionGeneration } == true ||
                 reviewedContentRevision?.let { it != snapshot.folderContentRevision } == true) {
-                return@withLock VaultRestoreResult.StorageFailure("Vault session changed before restore")
+                return@withLock VaultRestoreResult.StorageFailure("Vault session changed before restore", reviewRequired = true)
             }
-            if (snapshot.automaticBackup.pending != null || snapshot.folderBackup.pending != null ||
-                (reviewedGeneration != null || target != null) && (snapshot.providerConnections.pendingWrites.isNotEmpty() || snapshot.providerConnections.bitwardenOutbox.isNotEmpty())) {
-                return@withLock VaultRestoreResult.StorageFailure("Verify the pending automatic backup before restoring this vault")
+            if (restoreBlocked()) {
+                return@withLock VaultRestoreResult.StorageFailure("Review pending uploads and writes before restoring this vault", reviewRequired = true)
             }
             val bundle = try {
                 VaultBackupBundleCodec.decode(encodedBackup)
@@ -918,7 +930,17 @@ class SecureVaultService(
                     currentCoroutineContext().ensureActive()
                     checkSessionUnchanged(expectedAccess)
                     val protectedBytes = VaultFileCodec.encode(protectedCandidate)
-                    try { storage.write(protectedBytes) } finally { crypto.clear(protectedBytes) }
+                    try {
+                        if (target == null && reviewedGeneration == null) storage.write(protectedBytes)
+                        else {
+                            val previous = VaultFileCodec.encode(checkNotNull(currentFile))
+                            try {
+                                currentCoroutineContext().ensureActive()
+                                checkSessionUnchanged(expectedAccess)
+                                storage.writeIfUnchanged(protectedBytes, previous)
+                            } finally { crypto.clear(previous) }
+                        }
+                    } finally { crypto.clear(protectedBytes) }
                 } catch (failure: Throwable) {
                     if (failure is CancellationException) throw failure
                     return@withLock VaultRestoreResult.StorageFailure(

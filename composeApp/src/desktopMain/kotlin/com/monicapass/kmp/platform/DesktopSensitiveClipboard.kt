@@ -22,9 +22,10 @@ class DesktopSensitiveClipboard(
     private val lock = Any()
     private var currentToken: String? = null
     private var expiry: ScheduledFuture<*>? = null
+    private var closed = false
 
     override suspend fun copySensitive(text: String, expiresAfterMillis: Long) {
-        publish(text, expiresAfterMillis) { true }
+        copySensitiveIfCurrent(text, expiresAfterMillis) { true }
     }
 
     override suspend fun copySensitiveIfCurrent(text: String, expiresAfterMillis: Long, current: () -> Boolean): Boolean {
@@ -36,10 +37,10 @@ class DesktopSensitiveClipboard(
         val token = UUID.randomUUID().toString()
         val transferable = OwnedTransferable(text, token)
         synchronized(lock) {
-            if (!current()) return false
+            if (closed || !current()) return false
+            clipboard.setContents(transferable, OwnershipLost)
             expiry?.cancel(false)
             currentToken = token
-            clipboard.setContents(transferable, OwnershipLost)
             expiry = if (expiresAfterMillis > 0L) {
                 scheduler.schedule({ clearIfOwned(token) }, expiresAfterMillis, TimeUnit.MILLISECONDS)
             } else {
@@ -55,34 +56,38 @@ class DesktopSensitiveClipboard(
     }
 
     override fun close() {
-        clearOwned()
         synchronized(lock) {
-            expiry?.cancel(false)
-            expiry = null
-            currentToken = null
+            if (closed) return
+            closed = true
+            currentToken?.let { clearIfOwned(it) }
         }
-        scheduler.shutdownNow()
+        // Let an already scheduled, ownership-checked retry finish on exit.
+        scheduler.shutdown()
     }
 
-    private fun clearIfOwned(token: String) {
+    private fun clearIfOwned(token: String, retries: Int = 4) {
         synchronized(lock) {
             if (currentToken != token) return
+            expiry?.cancel(false)
+            expiry = null
             try {
                 val value = clipboard.getContents(null)
-                val actual = if (value.isDataFlavorSupported(TOKEN_FLAVOR)) {
+                val actual = if (value?.isDataFlavorSupported(TOKEN_FLAVOR) == true) {
                     value.getTransferData(TOKEN_FLAVOR) as? String
                 } else null
-                if (actual != token) return
-                clipboard.setContents(StringSelection(""), null)
-                currentToken = null
-                expiry = null
+                if (actual == token) clipboard.setContents(StringSelection(""), null)
             } catch (_: IllegalStateException) {
-                // Another process owns the clipboard; ownership-safe clearing must fail closed.
+                // Windows may have the clipboard open briefly. Never retry against a new copy.
+                if (retries > 0 && !scheduler.isShutdown) {
+                    expiry = scheduler.schedule({ clearIfOwned(token, retries - 1) }, 75L, TimeUnit.MILLISECONDS)
+                }
+                return
             } catch (_: UnsupportedFlavorException) {
                 // The clipboard changed while it was being inspected.
             } catch (_: java.io.IOException) {
                 // The clipboard changed while it was being inspected.
             }
+            currentToken = null
         }
     }
 

@@ -12,4 +12,7 @@
     <string name="transfer_replace_count">Todo o conteúdo do cofre será substituído, incluindo %1$d registros existentes.</string>
     <string name="transfer_omitted">Colunas CSV que serão ignoradas: %1$d</string>
     <string name="transfer_encrypted">O JSON criptografado do Bitwarden não é compatível. Selecione uma exportação sem criptografia.</string>
+    <string name="transfer_card_face_unsupported">Alguns designs de cartão não podem ser exibidos. As configurações originais são preservadas.</string>
+    <string name="transfer_verify_otp_mode">Verifique o modo OTP no dispositivo de origem antes de usar estes códigos.</string>
+    <string name="transfer_restore_pending">Resolva os envios pendentes e as alterações não verificadas antes de restaurar um backup.</string>
 </resources>

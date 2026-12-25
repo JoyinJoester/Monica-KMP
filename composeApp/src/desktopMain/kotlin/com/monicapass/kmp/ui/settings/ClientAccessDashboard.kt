@@ -9,8 +9,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -20,6 +18,7 @@ import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 import monica_kmp.composeapp.generated.resources.*
@@ -30,7 +29,7 @@ import java.io.File
 @Composable
 internal fun ClientAccessDashboard() {
     val manager=LocalClientAccess.current ?: return
-    val clipboard=LocalClipboardManager.current
+    val clipboard = LocalSensitiveClipboard.current
     var adding by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val scope=rememberCoroutineScope()
@@ -100,8 +99,12 @@ internal fun ClientAccessDashboard() {
                                             File(manager.binary.parentFile,if(com.sun.jna.Platform.isWindows()) "monica-pass.exe" else "monica-pass"),
                                             listOf("mcp","--client",client.absolutePath))
                                     }
-                                    check(!session.stopped && session.grant.live())
-                                    if (format == selectedFormat) { clipboard.setText(AnnotatedString(config)); copied=true }
+                                    if (format == selectedFormat) {
+                                        copied = clipboard.copySensitiveIfCurrent(config) {
+                                            !session.stopped && session.grant.live() && format == selectedFormat
+                                        }
+                                        if (!copied) failed = true
+                                    }
                                 } catch(e:CancellationException) { throw e } catch(_:Exception) { failed=true }
                             } }) {
                                 Text(stringResource(when {

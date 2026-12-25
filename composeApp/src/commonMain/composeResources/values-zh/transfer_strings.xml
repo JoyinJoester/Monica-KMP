@@ -12,4 +12,7 @@
     <string name="transfer_replace_count">将替换保险库的全部内容，包括现有的 %1$d 条记录。</string>
     <string name="transfer_omitted">将忽略 %1$d 列无法映射的 CSV 数据。</string>
     <string name="transfer_encrypted">暂不支持加密的 Bitwarden JSON。请选择未加密的导出文件。</string>
+    <string name="transfer_card_face_unsupported">部分卡面暂时无法显示，原始设置会保留。</string>
+    <string name="transfer_verify_otp_mode">使用这些验证码前，请在原设备上核对验证码生成方式。</string>
+    <string name="transfer_restore_pending">请先处理待上传或待核实的更改，再恢复备份。</string>
 </resources>

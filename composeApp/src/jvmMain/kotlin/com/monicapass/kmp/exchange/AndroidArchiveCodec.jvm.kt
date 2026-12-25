@@ -13,6 +13,19 @@ private val secureDirectories = mapOf("notes" to "NOTE", "totp" to "TOTP", "auth
     "bank_cards" to "BANK_CARD", "documents" to "DOCUMENT", "billing_addresses" to "BILLING_ADDRESS", "payment_accounts" to "PAYMENT_ACCOUNT")
 private val payloadKeys = mapOf("NOTE" to "note", "TOTP" to "authenticator", "BANK_CARD" to "bankCard",
     "DOCUMENT" to "document", "BILLING_ADDRESS" to "billingAddress", "PAYMENT_ACCOUNT" to "paymentAccount")
+private val cardFaceTypes = setOf("BANK_CARD", "DOCUMENT", "BILLING_ADDRESS")
+// An unknown visibility mode must not reveal lettering the source may have hidden.
+private val hiddenFace = archiveJson.encodeToJsonElement(
+    VaultCardFaceConfig("", displayMode = VaultCardFaceDisplayMode.HIDDEN, showBrandIcon = false),
+).jsonObject
+private val androidLayouts = mapOf(
+    VaultCardFaceLayout.BRAND to "Brand",
+    VaultCardFaceLayout.CLASSIC to "Bank",
+    VaultCardFaceLayout.TICKET to "Ticket",
+    VaultCardFaceLayout.POSTER to "Poster",
+    VaultCardFaceLayout.BADGE to "Badge",
+    VaultCardFaceLayout.RAIL to "Rail",
+)
 private val dateKeys = mapOf("createdAt" to "createdAtEpochMillis", "updatedAt" to "updatedAtEpochMillis",
     "deletedAt" to "deletedAtEpochMillis", "archivedAt" to "archivedAtEpochMillis")
 private val providerKeys = setOf("keepassDatabaseId", "keepassGroupPath", "keepassEntryUuid", "keepassGroupUuid",
@@ -37,7 +50,7 @@ internal fun retainedAndroidAssetPreview(paths: Collection<String>): List<Monica
     paths.mapIndexed { index, path -> MonicaMigrationSkippedItem(index + 1, null, "RETAINED_ASSET", path,
         "保留在加密库并可重新导出；平台密钥、原生库或设置未在本机自动启用") }
 
-internal fun validateAndroidArchiveManifest(files: Map<String, ByteArray>) {
+internal fun validateAndroidArchiveManifest(files: Map<String, ByteArray>): JsonObject? =
     files["database_export.json"]?.let { bytes ->
         val marker = archiveJson.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true)).jsonObject
         require(marker["version"]?.jsonPrimitive?.int == 1) { "Unsupported Android database export version" }
@@ -46,8 +59,8 @@ internal fun validateAndroidArchiveManifest(files: Map<String, ByteArray>) {
             val actual = files["native_api_tokens.json"]?.let { tokens -> archiveJson.parseToJsonElement(tokens.decodeToString(throwOnInvalidSequence = true)).jsonArray.size } ?: 0
             require(actual == count.int) { "Android archive native token file is incomplete" }
         }
+        marker
     }
-}
 
 /** Parse modern records first; CSV is only used when no modern records are present. */
 internal fun decodeAndroidArchiveFiles(files: Map<String, ByteArray>, now: Long, authenticated: Boolean): MonicaAndroidMigrationResult {
@@ -56,7 +69,10 @@ internal fun decodeAndroidArchiveFiles(files: Map<String, ByteArray>, now: Long,
     val items = mutableListOf<Pair<String, JsonObject>>()
     val consumed = mutableSetOf<String>()
     fun objectAt(path: String) = archiveJson.parseToJsonElement(files.getValue(path).decodeToString(throwOnInvalidSequence = true)).jsonObject
-    validateAndroidArchiveManifest(files)
+    val manifest = validateAndroidArchiveManifest(files)
+    // Whole-app Android backups omit the database manifest. Database exports name the source store.
+    val source = (manifest?.get("source") as? JsonPrimitive)?.contentOrNull
+    val androidOtp = authenticated && (manifest == null || source in setOf("LOCAL", "KEEPASS", "MDBX", "BITWARDEN"))
     for (path in files.keys.filter(::isAndroidRecordPath)) {
         val raw = objectAt(path)
         if (recordFamily(path) == "passwords") passwords += raw
@@ -125,11 +141,27 @@ internal fun decodeAndroidArchiveFiles(files: Map<String, ByteArray>, now: Long,
         rejectDeviceCiphertext(JsonObject(value.filterKeys { it in setOf("password", "authenticatorKey", "creditCardNumber", "creditCardCVV", "customFields") }))
         archiveJson.decodeFromJsonElement<VaultEntry>(JsonObject(value))
     }
-    var secureItems = items.map { (type, raw) ->
+    val skippedFields = mutableListOf<MonicaMigrationSkippedItem>()
+    var secureItems = items.mapIndexed { index, (type, raw) ->
         val payloadKey = payloadKeys[type] ?: error("Unsupported Android item type $type")
         val payload = archiveJson.parseToJsonElement(raw.string("itemData")).jsonObject.toMutableMap()
         rejectDeviceCiphertext(JsonObject(payload))
-        if (type == "TOTP") payload["boundPasswordId"] = resolveImportLink(JsonObject(payload), "boundPasswordId", passwordIds)
+        fun skippedField(field: String, reason: String) {
+            skippedFields += MonicaMigrationSkippedItem(index + 1, raw.requiredId(), field, "$type #${index + 1}", reason)
+        }
+        if (type == "TOTP") {
+            payload["boundPasswordId"] = resolveImportLink(JsonObject(payload), "boundPasswordId", passwordIds)
+            if (!importOtpMode(raw, payload, androidOtp)) {
+                skippedField("OTP_MODE", "OTP compatibility mode requires review")
+            }
+        }
+        if (type in cardFaceTypes) {
+            payload["cardFace"]?.takeUnless { it == JsonNull }?.let { original ->
+                payload["cardFace"] = importCardFace(original, raw) ?: hiddenFace.also {
+                    skippedField("CARD_FACE", "Unsupported cardFace retained in the original record")
+                }
+            }
+        }
         val value = base(raw, itemIds.getValue(raw.requiredId()))
         value["itemType"] = JsonPrimitive(if (type == "TOTP") "AUTHENTICATOR" else type)
         value[payloadKey] = JsonObject(payload)
@@ -195,7 +227,81 @@ internal fun decodeAndroidArchiveFiles(files: Map<String, ByteArray>, now: Long,
         categories = categories.values.toList(), passkeys = passkeys, attachmentPayloads = payloads,
         androidBackupExtras = retainAndroidArchiveAssets(extras, authenticated)).also { it.validate() }
     return MonicaAndroidMigrationResult(data, MonicaMigrationPreview("Monica Android ZIP backup", authenticated,
-        entries.size, secureItems.size, passkeys.size, retainedAndroidAssetPreview(extras.keys)))
+        entries.size, secureItems.size, passkeys.size, skippedFields + retainedAndroidAssetPreview(extras.keys)))
+}
+
+// Older KMP exports encoded all defaults, including these KMP-only fields, before the OTP flags existed.
+private fun JsonObject.isKmpRecord() = "legacyAndroidId" in this && "imageReferences" in this
+
+private fun importOtpMode(raw: JsonObject, payload: MutableMap<String, JsonElement>, androidOtp: Boolean): Boolean {
+    val mode = when (payload["otpType"]?.jsonPrimitive?.contentOrNull) {
+        "MOTP" -> "mobileOtpAndroidDigits"
+        "YANDEX" -> "yandexAndroidTotp"
+        else -> return true
+    }
+    if ("mobileOtpAndroidDigits" in payload || "yandexAndroidTotp" in payload) return true
+    if (raw.isKmpRecord() || "legacyBoundPasswordId" in payload || "steamImportSourceJson" in payload) return true
+    // A PIN-bearing Yandex credential may use a proprietary algorithm. Never reinterpret its PIN.
+    if (mode == "yandexAndroidTotp" && !payload["pin"]?.jsonPrimitive?.contentOrNull.isNullOrBlank()) return false
+    if (!androidOtp || "legacyAndroidId" in raw || "legacyCategoryId" in raw || "imageReferences" in raw) return false
+    payload[mode] = JsonPrimitive(true)
+    return true
+}
+
+// Match Android CardFaceAttachment.isValidAttachmentName. This is a file name, never a local path.
+private fun validFaceImage(name: String): Boolean = name.length in 1..255 && name == name.trim() &&
+    name != "." && ".." !in name && name.none { it == '/' || it == '\\' || it == ':' || it.isISOControl() }
+
+/** Only an unrepresentable face is withheld. Its original JSON stays in androidBackupMetadata. */
+private fun importCardFace(original: JsonElement, raw: JsonObject): JsonObject? {
+    val face = original as? JsonObject ?: return null
+    return try {
+        val image = face["imageAttachmentName"]
+        if (image != null && image != JsonNull && (image !is JsonPrimitive || !image.isString)) return null
+        val name = image?.jsonPrimitive?.contentOrNull.orEmpty().ifBlank { "" }
+        if (name.isNotEmpty() && !validFaceImage(name)) return null
+        val layout = face["layout"]?.jsonPrimitive?.contentOrNull
+        val kmp = androidLayouts.keys.any { it.name == layout } ||
+            (layout == null && "weight" !in face && "width" !in face &&
+                (raw.isKmpRecord() || "fontWeight" in face || "fontWidth" in face || "cropScale" in face))
+        val converted = face.toMutableMap()
+        converted["imageAttachmentName"] = JsonPrimitive(name)
+        converted["layout"] = when {
+            layout != null -> JsonPrimitive(androidLayouts.entries.firstOrNull { it.value == layout }?.key?.name ?: layout)
+            kmp || name.isNotEmpty() -> JsonPrimitive(VaultCardFaceLayout.CLASSIC.name)
+            else -> JsonPrimitive(VaultCardFaceLayout.BRAND.name)
+        }
+        converted["fontWeight"] = face["weight"] ?: face["fontWeight"] ?: JsonPrimitive(if (kmp) 600 else 550)
+        converted["fontWidth"] = face["width"] ?: face["fontWidth"] ?: JsonPrimitive(100)
+        val config = archiveJson.decodeFromJsonElement<VaultCardFaceConfig>(JsonObject(converted))
+        archiveJson.encodeToJsonElement(config.copy(
+            brightness = config.brightness.coerceIn(50, 150), blur = config.blur.coerceIn(0, 100),
+            fontWeight = config.fontWeight.coerceIn(300, 900), fontWidth = config.fontWidth.coerceIn(50, 150),
+        )).jsonObject
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}
+
+private fun exportCardFace(item: VaultSecureItem, current: JsonElement, original: JsonElement?): JsonElement {
+    if (current == JsonNull) return JsonNull
+    if (current == hiddenFace && original != null && original != JsonNull &&
+        importCardFace(original, requireNotNull(item.androidBackupMetadata)) == null) {
+        return original
+    }
+    val face = current.jsonObject
+    val old = original as? JsonObject
+    val result = (old.orEmpty() + face).toMutableMap()
+    val reference = face.string("imageAttachmentName")
+    val image = item.attachments.singleOrNull { !it.isDeleted && it.id == reference }?.fileName ?: reference
+    require(image.isBlank() || validFaceImage(image)) { "Invalid Android card-face attachment name" }
+    result["imageAttachmentName"] = image.takeIf(String::isNotBlank)?.let(::JsonPrimitive) ?: JsonNull
+    result["layout"] = JsonPrimitive(androidLayouts.getValue(VaultCardFaceLayout.valueOf(face.string("layout"))))
+    result["weight"] = result.remove("fontWeight")!!
+    result["width"] = result.remove("fontWidth")!!
+    val crop = face["crop"] as? JsonObject
+    if (crop != null) result["crop"] = JsonObject((old?.get("crop") as? JsonObject).orEmpty() + crop)
+    return JsonObject(result)
 }
 
 actual fun encodeAndroidArchive(data: PortableVaultData): ByteArray {
@@ -263,6 +369,9 @@ actual fun encodeAndroidArchive(data: PortableVaultData): ByteArray {
             archiveJson.parseToJsonElement(it).jsonObject
         }.orEmpty()
         val payload = (oldPayload + current.getValue(key).jsonObject).toMutableMap()
+        if (type in cardFaceTypes) {
+            payload["cardFace"] = exportCardFace(item, payload.getValue("cardFace"), oldPayload["cardFace"])
+        }
         if (type == "TOTP") {
             payload["boundPasswordId"] = resolveExportLink(item.authenticator?.boundPasswordId, passwordIds)
             payload["categoryId"] = item.categoryId?.let { categoryIds[it]?.let(::JsonPrimitive) } ?: JsonNull

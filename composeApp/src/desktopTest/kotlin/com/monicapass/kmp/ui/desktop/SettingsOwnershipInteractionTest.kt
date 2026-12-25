@@ -20,6 +20,10 @@ import com.monicapass.kmp.ui.settings.QuickSetupMigrationScreen
 import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
 import com.monicapass.kmp.vault.*
 import java.io.File
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.coroutines.runBlocking
 import kotlin.test.*
 import monica_kmp.composeapp.generated.resources.*
@@ -62,6 +66,42 @@ class SettingsOwnershipInteractionTest {
                     waitUntil { !app.exchangeBusy && app.entries.size == 1 && app.secureItems.size == 1 }
                     assertNotNull(app.entries.single().bitwardenVaultId)
                 }
+            }
+        }
+    }
+
+    @Test fun androidPreviewExplainsRetainedFieldsAndBlocksIncompleteReplacement() {
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            fun record(path: String, id: Int, data: String) {
+                zip.putNextEntry(ZipEntry(path))
+                val row = """{"id":$id,"title":"Fixture","createdAt":10,"updatedAt":20,"itemData":${JsonPrimitive(data)}}"""
+                zip.write(row.encodeToByteArray())
+                zip.closeEntry()
+            }
+            record("bank_cards/item_1.json", 1,
+                """{"cardNumber":"4111111111111111","cardholderName":"A","expiryMonth":"12","expiryYear":"2030","cardFace":{"layout":"Future"}}""")
+            record("authenticators/totp_2.json", 2, """{"otpType":"YANDEX","secret":"JBSWY3DPEHPK3PXP","pin":"1234"}""")
+        }
+        val gateway = object : ExchangeFileGateway {
+            override suspend fun open(types: List<ExchangeFileType>) = ExchangeFile("android.zip", bytes.toByteArray())
+            override suspend fun save(request: ExchangeSaveRequest): String? = null
+        }
+        withUi(width = 560, fontScale = 1.5f, gateway = gateway) { app, storage, _ ->
+            runOnIdle { app.openSettingsPage("IMPORT") }
+            await(hasTestTag("transfer-choose-file"))
+            val before = runBlocking { storage.read()!! }.copyOf()
+            for (mode in listOf(PortableImportMode.REPLACE, PortableImportMode.MERGE)) {
+                runOnIdle { app.previewMonicaAndroidMigration("", mode) }
+                await(hasTestTag("transfer-review"))
+                for (warning in listOf(Res.string.transfer_card_face_unsupported, Res.string.transfer_verify_otp_mode)) {
+                    onNodeWithText(runBlocking { getString(warning) }).performScrollTo().assertIsDisplayed()
+                }
+                onNodeWithText("JBSWY3DPEHPK3PXP", substring = true).assertDoesNotExist()
+                val confirm = onNodeWithTag("transfer-confirm")
+                if (mode == PortableImportMode.REPLACE) confirm.assertIsNotEnabled() else confirm.assertIsEnabled()
+                onNodeWithTag("transfer-cancel").performClick()
+                assertContentEquals(before, runBlocking { storage.read() })
             }
         }
     }

@@ -39,10 +39,13 @@ class MigrationPasswordInteractionTest {
         onNodeWithText(unavailable).assertIsDisplayed()
         assertEquals("missing", fixture.coldEntries().single().boundNoteId)
         onNodeWithText("Unlink").performClick()
-        waitUntil(timeoutMillis = 15_000) { fixture.coldEntries().single().boundNoteId == null }
+        // Wait for the UI to publish the commit before opening the same file from a second service.
+        waitUntil(timeoutMillis = 15_000) { onAllNodes(hasText("Unlink")).fetchSemanticsNodes().isEmpty() }
+        assertNull(fixture.coldEntries().single().boundNoteId)
         onNodeWithText("Link Note").performClick()
         onNodeWithText("Synthetic related note").performClick()
-        waitUntil(timeoutMillis = 15_000) { fixture.coldEntries().single().boundNoteId == "available-note" }
+        await(hasText("Unlink"))
+        assertEquals("available-note", fixture.coldEntries().single().boundNoteId)
         onNodeWithTag("password_detail_list").performScrollToNode(hasText("Synthetic linked body"))
         onNodeWithText("Synthetic linked body").assertIsDisplayed()
     }
@@ -939,6 +942,11 @@ class MigrationPasswordInteractionTest {
     private class MemoryClipboard : SensitiveClipboard {
         @Volatile var last: String? = null
         override suspend fun copySensitive(text: String, expiresAfterMillis: Long) { last = text }
+        override suspend fun copySensitiveIfCurrent(text: String, expiresAfterMillis: Long, current: () -> Boolean): Boolean {
+            if (!current()) return false
+            last = text
+            return true
+        }
         override fun clearOwned() { last = null }
         override fun close() { clearOwned() }
     }

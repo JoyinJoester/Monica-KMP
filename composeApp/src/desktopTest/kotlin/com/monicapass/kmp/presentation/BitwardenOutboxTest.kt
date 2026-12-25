@@ -54,6 +54,31 @@ class BitwardenOutboxTest {
         } finally { scope.cancel(); state.lock(); vault.lock() }
     }
 
+    @Test fun unsentDraftWithoutPendingWriteProtectsBothRestoreEntrypointsAcrossRestart() = runBlocking {
+        withWorkspace { vault, storage, backend, state ->
+            val master = "synthetic local master"
+            val backup = vault.exportEncryptedBackup()
+            val target = vault.importTarget(forRestore = true)
+            state.queueBitwardenCipher(backend.first.providerIdentity(), BitwardenVaultCipherDraft(name = "held login"), closed = true)
+            state.waitDone()
+            val before = storage.read()
+            assertTrue(vault.getProviderConnections().pendingWrites.isEmpty())
+            assertFalse(state.remoteRestoreEnabled)
+            assertFailsWith<ProviderConnectionPendingWriteException> { vault.importTarget(forRestore = true) }
+            assertIs<VaultRestoreResult.StorageFailure>(vault.restoreEncryptedBackup(backup, master, target = target))
+            assertIs<VaultRestoreResult.StorageFailure>(vault.restoreEncryptedBackup(backup, master))
+            assertContentEquals(before, storage.read())
+            state.lock()
+            vault.lock()
+            val reopened = SecureVaultService(storage, JvmVaultCrypto())
+            try {
+                assertEquals(VaultOpenResult.Success, reopened.unlock(master))
+                assertEquals("held login", reopened.getProviderConnections().bitwardenOutbox.single().draft.name)
+                assertTrue(backend.sent.isEmpty())
+            } finally { reopened.close() }
+        }
+    }
+
     @Test fun unopenedAccountStagesWithoutReadingCiphersAndOnlySameAccountPasswordLoginCanUploadAfterColdUnlock() = runBlocking {
         withWorkspace { vault, storage, backend, state ->
             val identity = backend.first.providerIdentity()

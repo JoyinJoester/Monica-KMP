@@ -1,9 +1,20 @@
 package com.monicapass.kmp.platform
 
 import java.awt.event.WindowEvent
+import java.awt.event.KeyEvent
+import java.awt.event.MouseEvent
 import kotlin.test.*
 
 class DesktopAppFocusObserverTest {
+    @Test fun inputExtendsIdleTimeButWindowAndHoverNotificationsDoNot() {
+        assertTrue(isDesktopActivity(KeyEvent.KEY_PRESSED))
+        assertTrue(isDesktopActivity(MouseEvent.MOUSE_PRESSED))
+        assertTrue(isDesktopActivity(MouseEvent.MOUSE_WHEEL))
+        assertTrue(isDesktopActivity(MouseEvent.MOUSE_MOVED))
+        assertTrue(isDesktopActivity(MouseEvent.MOUSE_DRAGGED))
+        assertFalse(isDesktopActivity(MouseEvent.MOUSE_ENTERED))
+        assertFalse(isDesktopActivity(WindowEvent.WINDOW_ACTIVATED))
+    }
     @Test fun movingThroughOwnedDialogsKeepsTheApplicationForeground() {
         var focused = true
         focused = desktopFocusAfterEvent(WindowEvent.WINDOW_LOST_FOCUS, true, true, focused)

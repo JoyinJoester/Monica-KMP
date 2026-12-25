@@ -6,6 +6,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import com.monicapass.kmp.App
+import com.monicapass.kmp.platform.AppLifecycleLock
+import com.monicapass.kmp.platform.DesktopSensitiveClipboard
+import com.monicapass.kmp.platform.NoOpAppLifecycleLock
+import com.monicapass.kmp.platform.NoOpSensitiveClipboard
+import com.monicapass.kmp.platform.SensitiveClipboard
 import com.monicapass.kmp.domain.VaultUiPreferences
 import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.exchange.KdbxCredentials
@@ -106,6 +111,31 @@ class FirstStepsInteractionTest {
         onNodeWithTag("mdbx-back").assertIsDisplayed()
         onNodeWithTag("mdbx-back").performClick()
         onNodeWithTag("provider-workspace").assertIsDisplayed()
+    }
+
+    @Test fun repeatedSessionLossClearsOwnedClipboardAndRevokesOnceBeforeDisposal() {
+        val isolated = java.awt.datatransfer.Clipboard("isolated")
+        val backend = DesktopSensitiveClipboard(isolated)
+        val lifecycle = object : AppLifecycleLock {
+            lateinit var notifyLoss: () -> Unit
+            override fun attach(onBackground: () -> Unit) { notifyLoss = onBackground }
+            override fun detach() = Unit
+            override fun updateGracePeriodMillis(gracePeriodMillis: Long) = Unit
+        }
+        firstRun(false, clipboard = backend, lifecycle = lifecycle) { app ->
+            runBlocking { backend.copySensitive("marker", 0L) }
+            runOnIdle {
+                val session = app.desktopSessionVersion
+                var revocations = 0
+                app.desktopSessionInvalidation = { revocations++ }
+                lifecycle.notifyLoss()
+                lifecycle.notifyLoss()
+                assertFalse(app.isUnlocked)
+                assertEquals(session + 1, app.desktopSessionVersion)
+                assertEquals(1, revocations)
+                assertEquals("", isolated.getData(java.awt.datatransfer.DataFlavor.stringFlavor))
+            }
+        }
     }
 
     @Test fun lockedConnectionFormDoesNotReturnOnUnlock() = firstRun(true) { app ->
@@ -315,9 +345,9 @@ class FirstStepsInteractionTest {
         val memory = MemoryVaultStorage()
         val rejectWrites = java.util.concurrent.atomic.AtomicBoolean(false)
         val storage = object : VaultStorage by memory {
-            override suspend fun write(data: ByteArray) {
+            override suspend fun writeIfUnchanged(data: ByteArray, expected: ByteArray) {
                 if (rejectWrites.get()) throw java.io.IOException("Synthetic write failure")
-                memory.write(data)
+                memory.writeIfUnchanged(data, expected)
             }
         }
         firstRun(false, storage = storage) { app ->
@@ -391,6 +421,8 @@ class FirstStepsInteractionTest {
     private fun firstRun(connectedPlatforms: Boolean, picker: LocalKeePassGateway? = null,
         width: Int = 1000, height: Int = 720, fontScale: Float = 1f, storage: VaultStorage = MemoryVaultStorage(),
         proxy: com.monicapass.kmp.platform.DesktopProxyManager? = null,
+        clipboard: SensitiveClipboard = NoOpSensitiveClipboard,
+        lifecycle: AppLifecycleLock = NoOpAppLifecycleLock,
         block: ComposeUiTest.(VaultAppState) -> Unit) {
         val previousLocale = java.util.Locale.getDefault()
         val service = SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations = 10_000))
@@ -411,6 +443,7 @@ class FirstStepsInteractionTest {
                         LocalRegisteredFillShortcut provides "Ctrl+Alt+F8",
                         LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                         App(service, UnavailableExchangeFileGateway, UnavailableRemoteTransportFactory, { 1_000L },
+                            sensitiveClipboard = clipboard, lifecycleLock = lifecycle,
                             desktopWorkspaceEnabled = true, localKeePassGateway = picker ?: kp, bitwardenVaultService = bw,
                             mdbxGateway = mdbx, folderBackupGateway = folders, onStateReady = { app = it })
                     }

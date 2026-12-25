@@ -12,4 +12,7 @@
     <string name="transfer_replace_count">Thay thế toàn bộ nội dung kho, bao gồm %1$d bản ghi hiện có.</string>
     <string name="transfer_omitted">Số cột CSV sẽ bỏ qua: %1$d</string>
     <string name="transfer_encrypted">Không hỗ trợ JSON Bitwarden đã mã hóa. Hãy chọn tệp xuất không mã hóa.</string>
+    <string name="transfer_card_face_unsupported">Không thể hiển thị một số mẫu thẻ. Các tùy chọn gốc vẫn được giữ lại.</string>
+    <string name="transfer_verify_otp_mode">Hãy kiểm tra chế độ OTP trên thiết bị gốc trước khi dùng các mã này.</string>
+    <string name="transfer_restore_pending">Hãy xử lý các tác vụ tải lên đang chờ và thay đổi chưa xác minh trước khi khôi phục bản sao lưu.</string>
 </resources>

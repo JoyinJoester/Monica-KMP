@@ -1,9 +1,15 @@
 package com.monicapass.kmp.platform
 
+import java.awt.Desktop
 import java.awt.Window
+import java.awt.desktop.SystemSleepEvent
+import java.awt.desktop.SystemSleepListener
+import java.awt.desktop.UserSessionEvent
+import java.awt.desktop.UserSessionListener
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.TimeUnit
 import javax.swing.SwingUtilities
@@ -11,19 +17,36 @@ import javax.swing.SwingUtilities
 class DesktopAppLifecycleLock(
     private val window: Window,
     private val gracePeriodMillis: Long = 30_000L,
-    private val scheduler: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor(DaemonThreadFactory),
-) : AppLifecycleLock {
+    scheduler: ScheduledExecutorService = ScheduledThreadPoolExecutor(1, DaemonThreadFactory).apply {
+        removeOnCancelPolicy = true
+    },
+) : AppLifecycleLock, UserSessionListener, SystemSleepListener {
     private val controller = DesktopLifecycleLockController(gracePeriodMillis, scheduler)
-    private val focusObserver = DesktopAppFocusObserver(window) { focused ->
-        if (focused) controller.onForeground() else controller.onBackground()
+    private var desktop: Desktop? = null
+    private val focusObserver = DesktopAppFocusObserver(window, onActivity = controller::restartTimer) {
+        // Focus changes start a fresh grace period. Only foreground input can extend it.
+        controller.restartTimer()
     }
 
     override fun attach(onBackground: () -> Unit) {
         controller.attach(onBackground)
         focusObserver.attach()
+        if (Desktop.isDesktopSupported()) {
+            desktop = Desktop.getDesktop().takeIf {
+                it.isSupported(Desktop.Action.APP_EVENT_USER_SESSION) || it.isSupported(Desktop.Action.APP_EVENT_SYSTEM_SLEEP)
+            }
+            desktop?.addAppEventListener(this)
+        }
     }
 
+    override fun userSessionDeactivated(event: UserSessionEvent) = controller.lockImmediately()
+    override fun userSessionActivated(event: UserSessionEvent) = controller.lockImmediately()
+    override fun systemAboutToSleep(event: SystemSleepEvent) = controller.lockImmediately()
+    override fun systemAwoke(event: SystemSleepEvent) = controller.lockImmediately()
+
     override fun detach() {
+        desktop?.removeAppEventListener(this)
+        desktop = null
         focusObserver.close()
         controller.close()
     }
@@ -59,7 +82,7 @@ class DesktopLifecycleLockController(
         callback = onBackground
     }
 
-    fun onBackground() = synchronized(lock) {
+    fun restartTimer() = synchronized(lock) {
         if (closed || callback == null) return@synchronized
         cancelPendingLock()
         val expectedGeneration = generation
@@ -76,18 +99,24 @@ class DesktopLifecycleLockController(
                     }
                 }
             },
-            gracePeriodMillis.coerceAtLeast(1L),
+            gracePeriodMillis,
             TimeUnit.MILLISECONDS,
         )
     }
 
     fun updateGracePeriodMillis(value: Long) = synchronized(lock) {
         gracePeriodMillis = value.coerceAtLeast(1L)
-        cancelPendingLock()
+        restartTimer()
     }
 
-    fun onForeground() = synchronized(lock) {
-        cancelPendingLock()
+    fun lockImmediately() {
+        // Desktop events are delivered on the AWT event thread. Do not queue a
+        // cancellable timeout here, even if focus returns during resume.
+        val revoke = synchronized(lock) {
+            cancelPendingLock()
+            callback
+        }
+        revoke?.invoke()
     }
 
     private fun cancelPendingLock() {

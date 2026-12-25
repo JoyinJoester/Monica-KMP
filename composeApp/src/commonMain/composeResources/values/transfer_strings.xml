@@ -12,4 +12,7 @@
     <string name="transfer_replace_count">This replaces all vault contents, including %1$d existing records.</string>
     <string name="transfer_omitted">CSV columns that will be skipped: %1$d</string>
     <string name="transfer_encrypted">Encrypted Bitwarden JSON is not supported. Select an unencrypted export.</string>
+    <string name="transfer_card_face_unsupported">Some card designs cannot be displayed. The original settings are preserved.</string>
+    <string name="transfer_verify_otp_mode">Verify the OTP mode on the original device before using these codes.</string>
+    <string name="transfer_restore_pending">Resolve pending uploads and unverified changes before restoring a backup.</string>
 </resources>

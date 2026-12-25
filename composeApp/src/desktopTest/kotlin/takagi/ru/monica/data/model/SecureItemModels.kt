@@ -102,10 +102,22 @@ enum class CardFaceDisplayMode {
  */
 @Serializable
 data class CardFaceConfig(
-    val imageAttachmentName: String,
+    val imageAttachmentName: String? = null,
     val displayMode: CardFaceDisplayMode = CardFaceDisplayMode.ALL,
-    val showBrandIcon: Boolean = true
+    val showBrandIcon: Boolean = true,
+    val hideSubtitle: Boolean = false,
+    val hideFooterStart: Boolean = false,
+    val hideFooterEnd: Boolean = false,
+    val autoMatch: Boolean = imageAttachmentName == null,
+    val brightness: Int = 100,
+    val blur: Int = 0,
+    val layout: CardFaceLayout = if (imageAttachmentName == null) CardFaceLayout.Brand else CardFaceLayout.Bank,
+    val weight: Int = 550,
+    val width: Int = 100,
 )
+
+@Serializable
+enum class CardFaceLayout { Brand, Bank, Ticket, Poster, Badge, Rail }
 
 object CardFaceAttachment {
     const val MIME_TYPE = "image/jpeg"
@@ -125,10 +137,24 @@ object CardFaceAttachment {
     }
 
     fun isManagedFileName(fileName: String): Boolean = managedName.matches(fileName)
+
+    fun isValidAttachmentName(fileName: String): Boolean {
+        if (fileName.isEmpty() || fileName.length > 255) return false
+        if (fileName != fileName.trim()) return false
+        if (fileName == "." || fileName == ".." || fileName.contains("..")) return false
+        if (fileName.any { it == '/' || it == '\\' || it == ':' || it.isISOControl() }) return false
+        return true
+    }
 }
 
 fun CardFaceConfig.validatedOrNull(): CardFaceConfig? =
-    takeIf { CardFaceAttachment.isManagedFileName(imageAttachmentName) || imageAttachmentName.matches(Regex("wallet-[a-zA-Z0-9-]+")) }
+    takeIf { imageAttachmentName == null || CardFaceAttachment.isValidAttachmentName(imageAttachmentName) }
+        ?.copy(
+            brightness = brightness.coerceIn(50, 150),
+            blur = blur.coerceIn(0, 100),
+            weight = weight.coerceIn(300, 900),
+            width = width.coerceIn(50, 150),
+        )
 
 /**
  * 账单地址详细信息

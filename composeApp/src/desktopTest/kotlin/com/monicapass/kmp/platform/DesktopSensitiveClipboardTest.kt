@@ -2,12 +2,57 @@ package com.monicapass.kmp.platform
 
 import kotlinx.coroutines.runBlocking
 import java.awt.datatransfer.Clipboard
+import java.awt.datatransfer.ClipboardOwner
+import java.awt.datatransfer.Transferable
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class DesktopSensitiveClipboardTest {
+    @Test fun revokedSessionCannotRepublishThroughAnyCopyPath() = runBlocking {
+        val clipboard = Clipboard("isolated")
+        val service = DesktopSensitiveClipboard(clipboard)
+        var active = true
+        val configured = ConfiguredSensitiveClipboard(service, sessionCurrent = { active }) { 0L }
+        try {
+            configured.copySensitive("owned")
+            active = false
+            service.clearOwned()
+            configured.copySensitive("late")
+            assertEquals(false, configured.copySensitiveIfCurrent("late") { true })
+            assertEquals(false, configured.copySensitiveUntil("late", 3000) { true })
+            assertEquals("", clipboard.getData(DataFlavor.stringFlavor))
+        } finally { service.close() }
+        assertEquals(false, service.copySensitiveIfCurrent("closed") { true })
+    }
+
+    @Test fun failedPublicationRetainsOwnershipAndBusyClearRetriesOnlyItsOwnCopy() = runBlocking {
+        val clipboard = object : Clipboard("isolated") {
+            @Volatile var busy = false
+            override fun setContents(contents: Transferable, owner: ClipboardOwner?) {
+                if (busy) throw IllegalStateException("busy")
+                super.setContents(contents, owner)
+            }
+        }
+        val service = DesktopSensitiveClipboard(clipboard)
+        try {
+            service.copySensitive("first", 0)
+            clipboard.busy = true
+            kotlin.test.assertFailsWith<IllegalStateException> { service.copySensitive("rejected", 0) }
+            service.clearOwned()
+            clipboard.busy = false
+            waitUntil { clipboard.getData(DataFlavor.stringFlavor) == "" }
+            service.copySensitive("second", 0)
+            clipboard.busy = true
+            service.clearOwned()
+            clipboard.busy = false
+            clipboard.setContents(StringSelection("other"), null)
+            Thread.sleep(180)
+            assertEquals("other", clipboard.getData(DataFlavor.stringFlavor))
+        } finally { service.close() }
+    }
+
     @Test fun guardedPublicationPreservesOtherOwnersAndConfiguredExpiry() = runBlocking {
         val clipboard = Clipboard("guard-test")
         clipboard.setContents(StringSelection("original"), null)

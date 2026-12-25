@@ -12,4 +12,7 @@
     <string name="transfer_replace_count">全庫將易，含舊錄 %1$d 則。</string>
     <string name="transfer_omitted">CSV 有 %1$d 欄將略之。</string>
     <string name="transfer_encrypted">未支援加密之 Bitwarden JSON，請擇未加密之檔。</string>
+    <string name="transfer_card_face_unsupported">部分卡面未可顯，原設定仍存。</string>
+    <string name="transfer_verify_otp_mode">用此驗證碼前，請於原機核其生成之法。</string>
+    <string name="transfer_restore_pending">請先處置待傳、待核之更易，再復備份。</string>
 </resources>

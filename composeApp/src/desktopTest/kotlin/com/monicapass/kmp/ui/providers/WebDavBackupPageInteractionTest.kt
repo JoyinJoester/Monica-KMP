@@ -10,6 +10,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import com.monicapass.kmp.App
+import com.monicapass.kmp.domain.VaultNoteData
+import com.monicapass.kmp.domain.VaultNoteDraft
+import com.monicapass.kmp.domain.VaultSecureItem
+import com.monicapass.kmp.domain.VaultSecureItemType
 import com.monicapass.kmp.domain.VaultUiPreferences
 import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.exchange.DesktopExchangeFileGateway
@@ -52,8 +56,17 @@ class WebDavBackupPageInteractionTest {
         MockWebServer().use { server ->
             try {
                 val writes = AtomicInteger()
+                val reads = AtomicInteger()
+                val backup = runBlocking {
+                    assertEquals(VaultCreateResult.Success, vault.create(MASTER))
+                    vault.exportEncryptedBackup()
+                }
                 server.dispatcher = object : Dispatcher() {
                     override fun dispatch(request: RecordedRequest): MockResponse {
+                        if (request.method == "GET" && request.path == "/dav/Monthly%20snapshot.mkv-backup") {
+                            reads.incrementAndGet()
+                            return MockResponse().setBody(okio.Buffer().write(backup))
+                        }
                         if (request.method != "PROPFIND") {
                             writes.incrementAndGet()
                             return MockResponse().setResponseCode(405)
@@ -61,7 +74,7 @@ class WebDavBackupPageInteractionTest {
                         val body = if (request.path == "/dav/") {
                             davResponse("/dav/", true) +
                                 davResponse("/dav/Device%20archives/", true) +
-                                davResponse("/dav/Monthly%20snapshot.mkv-backup", false)
+                                davResponse("/dav/Monthly%20snapshot.mkv-backup", false, backup.size)
                         } else davResponse("/dav/Device%20archives/", true)
                         return MockResponse().setResponseCode(207).setHeader("Content-Type", "application/xml")
                             .setBody("<D:multistatus xmlns:D=\"DAV:\">$body</D:multistatus>")
@@ -69,7 +82,6 @@ class WebDavBackupPageInteractionTest {
                 }
                 val account = WebDavAccount(server.url("/dav/").toString(), "", "", allowInsecureHttp = true)
                 runBlocking {
-                    assertEquals(VaultCreateResult.Success, vault.create(MASTER))
                     vault.saveProviderConnections(ProviderConnections(webDav = listOf(SavedWebDavConnection("proof", FIXTURE_NAME, account))),
                         vault.sessionGeneration, expected = vault.getProviderConnections())
                     vault.saveUiPreferences(VaultUiPreferences(defaultsVersion = 4, language = "en", themeMode = "DARK",
@@ -158,7 +170,40 @@ class WebDavBackupPageInteractionTest {
                     } finally { mainClock.autoAdvance = true }
                     assertEquals(dockBounds, dock.fetchSemanticsNode().boundsInRoot)
                     snapshot(variant, "05-return-connections")
-                    assertEquals(0, writes.get(), "Browsing and canceling must not write to WebDAV")
+                    assertEquals(0, reads.get())
+                    if (variant == "wide") {
+                        onNode(hasText(FIXTURE_NAME) and hasClickAction()).performClick()
+                        waitUntil(timeoutMillis = 20_000) { !state.providers.busy && state.providers.activeWebDavAccount != null }
+                        fun openRestore() {
+                            onNode(hasContentDescription(label(Res.string.providers_actions)) and hasClickAction())
+                                .performScrollToIfNeeded().performClick()
+                            onNode(hasText(label(Res.string.providers_restore_backup)) and hasClickAction()).performClick()
+                            waitUntil(timeoutMillis = 20_000) { !state.providers.busy && state.providers.remoteBackupReview != null }
+                        }
+                        val confirm = onNode(hasText(label(Res.string.providers_restore)) and hasClickAction())
+                        openRestore()
+                        confirm.assertIsNotEnabled()
+                        onNode(hasText(label(Res.string.providers_cancel)) and hasClickAction()).performClick()
+                        runOnIdle { assertNull(state.providers.remoteBackupReview) }
+                        assertEquals(1, reads.get())
+                        assertTrue(state.isUnlocked)
+                        assertEquals(1, runBlocking { vault.getProviderConnections() }.webDav.size)
+                        runOnIdle {
+                            val sourceNote = VaultSecureItem("old-note", VaultSecureItemType.NOTE, "Previous vault", note = VaultNoteData("Draft"))
+                            state.cacheNoteDraft(VaultNoteDraft(VaultNoteDraft.NEW_NOTE_KEY, sourceNote))
+                        }
+                        openRestore()
+                        onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput(MASTER)
+                        confirm.assertIsEnabled().performClick()
+                        waitUntil(timeoutMillis = 20_000) { !state.isUnlocked && !vault.isUnlocked }
+                        assertEquals(3, reads.get())
+                        assertNull(state.providers.remoteBackupReview)
+                        runOnIdle { state.unlock(MASTER) }
+                        waitUntil(timeoutMillis = 20_000) { state.isUnlocked && !state.isBusy }
+                        assertTrue(runBlocking { vault.getProviderConnections() }.webDav.isEmpty())
+                        assertTrue(runBlocking { vault.getNoteDrafts() }.isEmpty())
+                    }
+                    assertEquals(0, writes.get(), "Browsing and restoring must not write to WebDAV")
                 }
             } finally {
                 vault.close()
@@ -193,9 +238,9 @@ class WebDavBackupPageInteractionTest {
         check(ImageIO.write(raster, "png", file))
     }
 
-    private fun davResponse(path: String, folder: Boolean): String {
+    private fun davResponse(path: String, folder: Boolean, size: Int = 0): String {
         val type = if (folder) "<D:collection/>" else ""
-        return """<D:response><D:href>$path</D:href><D:propstat><D:prop><D:resourcetype>$type</D:resourcetype><D:getcontentlength>1800</D:getcontentlength></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>"""
+        return """<D:response><D:href>$path</D:href><D:propstat><D:prop><D:resourcetype>$type</D:resourcetype><D:getcontentlength>$size</D:getcontentlength></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>"""
     }
 
     private companion object {

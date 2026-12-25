@@ -471,6 +471,14 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                 )
             }
             if (!emptyRefreshFailure) ProviderIssueBanner(state, allowRetry)
+            if (state.page == ProviderPage.WEBDAV && state.remoteRestoreBlocked && !state.writeFrozen) {
+                NativeStatusBanner(
+                    text = stringResource(Res.string.transfer_restore_pending),
+                    tone = NativeBannerTone.WARNING,
+                    icon = MonicaIcons.Field.security,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+            }
             if (state.writeFrozen) {
                 NativeStatusBanner(
                     text = stringResource(if (state.bitwardenView?.account?.serverDeleted == true) Res.string.providers_account_deleted_local
@@ -2075,7 +2083,7 @@ private fun WebDavPane(state: ProviderWorkspaceState, onOpen: (WebDavPath) -> Un
     var publishSync by remember { mutableStateOf(false) }
     var nameAction by remember { mutableStateOf<String?>(null) }
     var rename by remember { mutableStateOf<WebDavEntry?>(null) }
-    var restore by remember { mutableStateOf<WebDavEntry?>(null) }
+    val restore = state.selectedRemoteBackup
     RegisterDesktopCommand(DesktopCommand.NEW_FOLDER, !state.busy && !state.writeFrozen && nameAction == null && rename == null && restore == null) { nameAction = "folder" }
     PlatformBackHandler(state.directory != WebDavPath.Root && nameAction == null && rename == null && restore == null) {
         if (!state.busy) state.browse(state.directory.parent)
@@ -2090,7 +2098,7 @@ private fun WebDavPane(state: ProviderWorkspaceState, onOpen: (WebDavPath) -> Un
             onCreateKeePass = onCreate,
             onPublishSync = { publishSync = true },
             onRename = { rename = it },
-            onRestore = { restore = it },
+            onRestore = state::reviewRemoteBackup,
             modifier = modifier,
         )
     } else {
@@ -2166,7 +2174,7 @@ private fun WebDavPane(state: ProviderWorkspaceState, onOpen: (WebDavPath) -> Un
                                 DesktopMenuAction(stringResource(Res.string.providers_download), MonicaIcons.Action.importFile, enabled = !state.busy) { state.downloadRemote(entry) },
                                 DesktopMenuAction(stringResource(Res.string.providers_rename), MonicaIcons.Action.edit, enabled = !state.busy && !state.writeFrozen) { rename = entry }) +
                                 if (entry.name.endsWith(".mkv-backup")) listOf(DesktopMenuAction(stringResource(Res.string.providers_restore_backup), MonicaIcons.Action.history,
-                                    enabled = !state.busy && !state.automaticBackups.busy && state.automaticBackups.config.pending == null && state.connections.pendingWrites.isEmpty()) { restore = entry }) else emptyList()
+                                    enabled = state.remoteRestoreEnabled) { state.reviewRemoteBackup(entry) }) else emptyList()
                             ProviderRow(
                                 title = entry.name,
                                 detail = if (entry.directory) stringResource(Res.string.providers_folder) else entry.sizeBytes?.let { "$it B" }.orEmpty(),
@@ -2206,24 +2214,33 @@ private fun WebDavPane(state: ProviderWorkspaceState, onOpen: (WebDavPath) -> Un
     }
     rename?.let { entry -> NameDialog(Res.string.providers_rename, state.busy, { rename = null }, fileName = true) { name -> state.moveRemote(entry, entry.path.parent.child(name)); rename = null } }
     restore?.let { entry ->
-        var password by remember { mutableStateOf("") }
+        val review = state.remoteBackupReview
+        var password by remember(review) { mutableStateOf("") }
         AlertDialog(
-            onDismissRequest = { if (!state.busy) restore = null },
+            onDismissRequest = state::cancelRemoteBackupReview,
             shape = if (isDesktopUi) DesktopExpressive.dialog else AlertDialogDefaults.shape,
             title = { Text(stringResource(Res.string.providers_restore_backup)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(Res.string.providers_restore_warning))
                     Text(entry.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    ProviderInput(password, { password = it }, stringResource(Res.string.providers_password), true)
+                    if (review == null) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    } else {
+                        ProviderInput(password, { password = it }, stringResource(Res.string.providers_password), true)
+                    }
                 }
             },
             confirmButton = {
-                Button(onClick = { state.restoreRemoteBackup(entry, password) }, enabled = !state.busy, shapes = ButtonDefaults.shapes()) {
+                Button(
+                    onClick = { if (review != null) state.restoreRemoteBackup(review, password) },
+                    enabled = review != null && password.isNotBlank() && state.remoteRestoreEnabled,
+                    shapes = ButtonDefaults.shapes(),
+                ) {
                     Text(stringResource(Res.string.providers_restore))
                 }
             },
-            dismissButton = { TextButton(onClick = { restore = null }, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
+            dismissButton = { TextButton(onClick = state::cancelRemoteBackupReview) { Text(stringResource(Res.string.providers_cancel)) } },
         )
     }
 }
@@ -2917,8 +2934,7 @@ private fun WebDavEntryListItem(
     val isBackup = !entry.directory && entry.name.endsWith(".mkv-backup")
     val isSync = !entry.directory && entry.name.endsWith(".mkv-sync")
     val isKeePass = !entry.directory && entry.name.endsWith(".kdbx", ignoreCase = true)
-    val restoreEnabled = !state.busy && !state.automaticBackups.busy &&
-        state.automaticBackups.config.pending == null && state.connections.pendingWrites.isEmpty()
+    val restoreEnabled = state.remoteRestoreEnabled
 
     val actions = (if (isSync && state.maintenanceAvailable) listOf(
         DesktopMenuAction(

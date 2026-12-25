@@ -127,6 +127,7 @@ import com.monicapass.kmp.platform.SshKeyResult
 import com.monicapass.kmp.platform.UnavailableSshKeyGenerator
 import com.monicapass.kmp.platform.BrowserBridgeCapability
 import com.monicapass.kmp.platform.renderQrCodePng
+import com.monicapass.kmp.platform.revokeSessionResource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
@@ -168,9 +169,10 @@ class VaultAppState(
     cloudGateway: com.monicapass.kmp.providers.cloud.CloudGateway = com.monicapass.kmp.providers.cloud.UnavailableCloudGateway,
     folderBackupGateway: com.monicapass.kmp.providers.backup.FolderBackupGateway = com.monicapass.kmp.providers.backup.NoFolderBackupGateway,
     private val startupProbeContext: kotlin.coroutines.CoroutineContext = kotlin.coroutines.EmptyCoroutineContext,
+    private val clearSensitiveClipboard: () -> Unit = {},
 ) {
     fun currentEpochMillis(): Long = nowEpochMillis()
-    val providers = ProviderWorkspaceState(vault, scope, fileGateway, localKeePassGateway, bitwardenVaultService, onVaultRestored = ::lock,
+    val providers = ProviderWorkspaceState(vault, scope, fileGateway, localKeePassGateway, bitwardenVaultService, onVaultRestored = ::lockAfterRestore,
         backupPayloads = backupPayloadStore, backupClock = nowEpochMillis, onLocalChanged = ::refreshAll, mdbxGateway = mdbxGateway,
         cloudGateway = cloudGateway, folderBackupGateway = folderBackupGateway)
     var isInitialized by mutableStateOf(false)
@@ -2550,7 +2552,7 @@ class VaultAppState(
         cancelFileReview()
         val request = fileReviewRequest
         launchExchange(importing = true) {
-            val target = vault.importTarget()
+            val target = vault.importTarget(forRestore = true)
             val file = fileGateway.openBounded(listOf(BACKUP_FILE_TYPE), ExchangeReadLimits.BACKUP) ?: return@launchExchange null
             if (request == fileReviewRequest && target.generation == vault.sessionGeneration && isUnlocked)
                 fileReview = FileImportReview.Backup(file.displayName, file.modifiedMillis, target, file.bytes)
@@ -2597,7 +2599,11 @@ class VaultAppState(
                 is FileImportReview.Backup -> {
                     require(password.isNotBlank())
                     when (val result = vault.restoreEncryptedBackup(review.bytes, password, target = review.target)) {
-                        VaultRestoreResult.Success -> { loadUnlockedEntries(); "备份已恢复" }
+                        VaultRestoreResult.Success -> {
+                            pendingNoteDrafts.clear()
+                            loadUnlockedEntries()
+                            "备份已恢复"
+                        }
                         VaultRestoreResult.InvalidCredentials -> error("备份主密码错误")
                         is VaultRestoreResult.Corrupted -> error("备份文件损坏：${result.message}")
                         is VaultRestoreResult.StorageFailure -> error(result.message)
@@ -2746,7 +2752,7 @@ class VaultAppState(
     private val pendingEditorSaves = mutableSetOf<String>()
     var editorSaveBusy by mutableStateOf(false)
         private set
-    private var uiGeneration = 0L
+    private var uiGeneration by mutableStateOf(0L)
     val desktopSessionVersion: Long get() = uiGeneration
     var agentReadPolicy by mutableStateOf(com.monicapass.kmp.domain.AgentReadPolicy())
         private set
@@ -2761,7 +2767,17 @@ class VaultAppState(
     }
     var desktopSessionInvalidation: (() -> Unit)? = null
 
+    private fun lockAfterRestore() {
+        // The service now owns the restored vault. Never checkpoint edits from its predecessor into it.
+        pendingNoteDrafts.clear()
+        lock()
+    }
+
     fun lock() {
+        val previousVaultGeneration = vault.sessionGeneration
+        uiGeneration += 1
+        vault.invalidateSessionAccess()
+        revokeSessionResource(clearSensitiveClipboard)
         closeNativeRecord()
         unifiedVaultQuery = ""
         unifiedVaultSource = null
@@ -2773,14 +2789,11 @@ class VaultAppState(
         biometricRequestVersion++
         biometricAccessJob = null
         biometricEnableJob = null
-        desktopSessionInvalidation?.invoke()
+        revokeSessionResource { desktopSessionInvalidation?.invoke() }
         desktopWorkspace.clear()
         desktopSecurityTool.close()
         val draftsToSave = pendingNoteDrafts.values.toList()
-        val previousVaultGeneration = vault.sessionGeneration
         pendingNoteDrafts.clear()
-        uiGeneration += 1
-        vault.invalidateSessionAccess()
         accessJob?.cancel()
         accessJob = null
         editorSaveJob?.cancel()
@@ -2798,8 +2811,6 @@ class VaultAppState(
     }
 
     private fun clearDecryptedUiState() {
-        providers.lock()
-        desktopSessionInvalidation?.invoke()
         releaseDesktopDrop()
         dismissSecureItemsDeletion()
         isQuickSetupVisible = false
@@ -4496,6 +4507,9 @@ class VaultAppState(
                 if (generation == uiGeneration) exchangeMessage = result
             } catch (failure: CancellationException) {
                 throw failure
+            } catch (_: com.monicapass.kmp.providers.ProviderConnectionPendingWriteException) {
+                val message = getString(Res.string.transfer_restore_pending)
+                if (generation == uiGeneration) exchangeError = message
             } catch (failure: Throwable) {
                 val message = if (failure is TransferBlocked) getString(when (failure.issue) {
                     TransferIssue.INCOMPLETE -> Res.string.transfer_incomplete
@@ -4543,18 +4557,24 @@ class VaultAppState(
         transport: com.monicapass.kmp.sync.RemoteObjectTransport,
         masterPassword: String,
     ): String {
+        val target = vault.importTarget(forRestore = true)
         return when (val result = transport.read(REMOTE_BACKUP_PATH, remoteEtags[key])) {
             RemoteReadResult.Missing -> error("远端备份不存在")
             is RemoteReadResult.NotModified -> "远端备份没有变化"
-            is RemoteReadResult.Found -> when (val restore = vault.restoreEncryptedBackup(result.value.bytes, masterPassword)) {
-                VaultRestoreResult.Success -> {
-                    remoteEtags[key] = result.value.metadata.etag
-                    loadUnlockedEntries()
-                    "远端备份已下载并恢复"
+            is RemoteReadResult.Found -> try {
+                when (val restore = vault.restoreEncryptedBackup(result.value.bytes, masterPassword, target = target)) {
+                    VaultRestoreResult.Success -> {
+                        pendingNoteDrafts.clear()
+                        remoteEtags[key] = result.value.metadata.etag
+                        loadUnlockedEntries()
+                        "远端备份已下载并恢复"
+                    }
+                    VaultRestoreResult.InvalidCredentials -> error("保险库主密码错误")
+                    is VaultRestoreResult.Corrupted -> error("远端备份损坏：${restore.message}")
+                    is VaultRestoreResult.StorageFailure -> error(restore.message)
                 }
-                VaultRestoreResult.InvalidCredentials -> error("保险库主密码错误")
-                is VaultRestoreResult.Corrupted -> error("远端备份损坏：${restore.message}")
-                is VaultRestoreResult.StorageFailure -> error(restore.message)
+            } finally {
+                result.value.bytes.fill(0)
             }
         }
     }

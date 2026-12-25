@@ -153,6 +153,12 @@ private fun RecordSummary(review: FileImportReview.Records) {
             else Res.string.kmp_ui_this_is_an_unencrypted_file_and_the_file_itself_has_no_integrity_protection),
             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         if (review.skipped > 0) Text(stringResource(Res.string.kmp_ui_there_are_value_items_reserved_or_not_enabled, review.skipped), color = colors.error)
+        if (it.skippedItems.any { field -> field.itemType == "CARD_FACE" }) {
+            Text(stringResource(Res.string.transfer_card_face_unsupported), color = colors.error)
+        }
+        if (it.skippedItems.any { field -> field.itemType == "OTP_MODE" }) {
+            Text(stringResource(Res.string.transfer_verify_otp_mode), color = colors.error)
+        }
         if (review.blocked) Text(stringResource(Res.string.transfer_incomplete), color = colors.error)
     }
 }
