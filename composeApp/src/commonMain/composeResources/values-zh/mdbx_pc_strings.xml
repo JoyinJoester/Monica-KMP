@@ -9,7 +9,7 @@
     <string name="mdbx_pc_change_review">要修改“%1$s”吗？将先保存加密恢复副本。</string>
     <string name="mdbx_pc_key_selected">已选择密钥文件</string>
     <string name="mdbx_pc_remove_key">移除所选密钥文件</string>
-    <string name="mdbx_pc_glitter">Glitter：密码与密钥文件</string>
+    <string name="mdbx_pc_glitter">Glitter（密码和密钥文件）\n如需在 Android 上打开，请取消勾选以使用 Multi。</string>
     <string name="mdbx_pc_migration">此数据库需要升级格式，原文件尚未升级。</string>
     <string name="mdbx_pc_policy">数据库策略要求额外认证或保护后才能显示内容。</string>
     <string name="mdbx_pc_uncertain">保存结果尚未确认。请重新打开并核对数据库，再进行修改。</string>

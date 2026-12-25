@@ -13,7 +13,7 @@
     <string name="mdbx_pc_native_record">此原生項目以其原始格式保留。</string>
     <string name="mdbx_pc_change_review">更改“%1$s”？將首先保存加密的復原副本。</string>
     <string name="mdbx_pc_remove_key">刪除選定的金鑰文件</string>
-    <string name="mdbx_pc_glitter">Glitter：密碼與金鑰文件</string>
+    <string name="mdbx_pc_glitter">Glitter（密碼及金鑰檔案）\n如需在 Android 開啟，請取消勾選以使用 Multi。</string>
     <string name="mdbx_pc_migration">此資料庫需要格式升級。其原始文件尚未升級。</string>
     <string name="mdbx_pc_policy">在顯示此內容之前，資料庫策略需要額外的身份驗證或保護。</string>
     <string name="mdbx_pc_uncertain">保存結果未知。在進行進一步變更之前重新開啟並檢查資料庫。</string>

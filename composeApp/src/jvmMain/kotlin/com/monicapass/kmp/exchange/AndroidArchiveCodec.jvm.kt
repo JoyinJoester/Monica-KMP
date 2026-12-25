@@ -144,7 +144,7 @@ internal fun decodeAndroidArchiveFiles(files: Map<String, ByteArray>, now: Long,
     val skippedFields = mutableListOf<MonicaMigrationSkippedItem>()
     var secureItems = items.mapIndexed { index, (type, raw) ->
         val payloadKey = payloadKeys[type] ?: error("Unsupported Android item type $type")
-        val payload = archiveJson.parseToJsonElement(raw.string("itemData")).jsonObject.toMutableMap()
+        val payload = raw.androidPayload(type).toMutableMap()
         rejectDeviceCiphertext(JsonObject(payload))
         fun skippedField(field: String, reason: String) {
             skippedFields += MonicaMigrationSkippedItem(index + 1, raw.requiredId(), field, "$type #${index + 1}", reason)
@@ -165,8 +165,12 @@ internal fun decodeAndroidArchiveFiles(files: Map<String, ByteArray>, now: Long,
         val value = base(raw, itemIds.getValue(raw.requiredId()))
         value["itemType"] = JsonPrimitive(if (type == "TOTP") "AUTHENTICATOR" else type)
         value[payloadKey] = JsonObject(payload)
-        value["imageReferences"] = if (raw.string("imagePaths").isBlank()) JsonArray(emptyList())
-            else archiveJson.parseToJsonElement(raw.string("imagePaths"))
+        val imagePaths = raw.string("imagePaths").trim()
+        value["imageReferences"] = when {
+            imagePaths.isEmpty() -> JsonArray(emptyList())
+            type == "NOTE" && !imagePaths.startsWith('[') -> JsonArray(listOf(JsonPrimitive(imagePaths)))
+            else -> archiveJson.parseToJsonElement(imagePaths)
+        }
         archiveJson.decodeFromJsonElement<VaultSecureItem>(JsonObject(value)).also { it.normalized(now) }
     }
     files["password_history.json"]?.let { bytes ->
@@ -365,12 +369,20 @@ actual fun encodeAndroidArchive(data: PortableVaultData): ByteArray {
         val key = payloadKeys.getValue(type)
         val current = archiveJson.encodeToJsonElement(item).jsonObject
         val value = base(item.androidBackupMetadata, current, itemIds.getValue(item.id), item.categoryId)
-        val oldPayload = item.androidBackupMetadata?.get("itemData")?.jsonPrimitive?.contentOrNull?.let {
-            archiveJson.parseToJsonElement(it).jsonObject
-        }.orEmpty()
-        val payload = (oldPayload + current.getValue(key).jsonObject).toMutableMap()
+        val metadata = item.androidBackupMetadata
+        val oldPayload = metadata?.takeIf { type == "NOTE" || it["itemData"]?.jsonPrimitive?.contentOrNull != null }
+            ?.androidPayload(type)
+        val payload = (oldPayload.orEmpty() + current.getValue(key).jsonObject).toMutableMap()
+        if (type == "NOTE" && metadata != null) {
+            // Older desktop edits changed only itemData. Replace a stale Android mirror,
+            // preserving an independent annotation or a separately edited notes field.
+            val originalNotes = metadata.string("notes")
+            if (item.notes == originalNotes && originalNotes == oldPayload?.string("content")) {
+                value["notes"] = payload.getValue("content")
+            }
+        }
         if (type in cardFaceTypes) {
-            payload["cardFace"] = exportCardFace(item, payload.getValue("cardFace"), oldPayload["cardFace"])
+            payload["cardFace"] = exportCardFace(item, payload.getValue("cardFace"), oldPayload?.get("cardFace"))
         }
         if (type == "TOTP") {
             payload["boundPasswordId"] = resolveExportLink(item.authenticator?.boundPasswordId, passwordIds)
@@ -435,6 +447,21 @@ internal fun validateAndroidArchivePath(path: String) {
     require(path.isNotBlank() && !path.startsWith('/') && !path.contains('\\') && !path.contains(':') &&
         path.split('/').none { it == ".." || it == "." || it.isBlank() } && '\u0000' !in path) { "Unsafe Android archive path" }
 }
+
+// Android's NoteContentCodec also reads plain text, JSON strings and a legacy notes fallback.
+private fun JsonObject.androidPayload(type: String): JsonObject {
+    val data = string("itemData")
+    if (type != "NOTE") return archiveJson.parseToJsonElement(data).jsonObject
+    val trimmed = data.trim()
+    val note = when {
+        trimmed.startsWith('{') -> archiveJson.parseToJsonElement(trimmed).jsonObject
+        trimmed.startsWith('"') -> buildJsonObject { put("content", archiveJson.parseToJsonElement(trimmed).jsonPrimitive) }
+        else -> buildJsonObject { put("content", data) }
+    }
+    if (note.string("content").isNotBlank()) return note
+    return JsonObject(note + ("content" to JsonPrimitive(string("notes"))))
+}
+
 private fun JsonObject.string(key: String): String = this[key]?.takeUnless { it == JsonNull }?.jsonPrimitive?.content ?: ""
 private fun JsonObject.optionalLong(key: String): Long? = this[key]?.takeUnless { it == JsonNull }?.jsonPrimitive?.long
 private fun JsonObject.requiredId(): Long = this["id"]!!.jsonPrimitive.long.also { require(it > 0) { "Invalid Android record ID" } }

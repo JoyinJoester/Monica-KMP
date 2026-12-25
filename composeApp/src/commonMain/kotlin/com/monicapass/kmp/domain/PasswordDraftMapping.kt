@@ -11,7 +11,7 @@ fun PasswordEntryDraft.toEntry(existing: VaultEntry?, now: Long, newId: () -> St
             boundNoteId = draft.boundNoteId,
             ssoRefEntryId = draft.ssoRefEntryId,
             passwordGroupId = draft.passwordGroupId,
-            username = draft.username.trim(),
+            username = if (draft.username == existing.username) existing.username else draft.username.trim(),
             password = draft.password,
             website = draft.website.trim(),
             websites = draft.websites.map(String::trim).filter(String::isNotBlank).distinct(),

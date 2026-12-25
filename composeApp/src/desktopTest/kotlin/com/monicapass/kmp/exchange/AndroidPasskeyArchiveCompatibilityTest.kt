@@ -77,7 +77,8 @@ class AndroidPasskeyArchiveCompatibilityTest {
             val storage = JvmFileVaultStorage(java.io.File(directory, "synthetic.mkv"))
             val vault = SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations = 10_000))
             vault.create("synthetic-master")
-            val source = record(false).copy(boundPasswordId = null)
+            val source = record(false).copy(boundPasswordId = null, userName = "  user  ",
+                rpName = " Example ", userDisplayName = "  用户 ", createdAtEpochMillis = 2, lastUsedAtEpochMillis = 3)
             val raw = encodeAndroidPortablePasskey(source, emptyMap())
             val decoded = decodeAndroidArchiveFiles(mapOf("passkeys/passkey_0.json" to raw.toString().encodeToByteArray()), 10, true).data
             vault.importPortableData(decoded, PortableImportMode.MERGE, 10)
@@ -87,6 +88,8 @@ class AndroidPasskeyArchiveCompatibilityTest {
             vault.lock()
             val reopened = SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations = 10_000))
             assertEquals(VaultOpenResult.Success, reopened.unlock("synthetic-master"))
+            reopened.importPortableData(decoded, PortableImportMode.MERGE, 12)
+            assertEquals(decoded.passkeys.single(), reopened.getPasskeys().single())
             val key = reopened.getPasskeys().single(); assertEquals(source.privateKeyPkcs8, key.privateKeyPkcs8); assertFalse(key.isBackupEligible)
             val engine = PortablePasskeyEngine(reopened)
             val operation = engine.beginAssertion("""{"rpId":"example.com","challenge":"AQIDBAUGBwgJCgsMDQ4PEA"}""", VerifiedPasskeyCaller("synthetic", "https://example.com") { true })

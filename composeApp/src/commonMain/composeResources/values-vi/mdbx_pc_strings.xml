@@ -9,7 +9,7 @@
     <string name="mdbx_pc_change_review">Thay đổi “%1$s”? Bản sao khôi phục được mã hóa sẽ được lưu trước.</string>
     <string name="mdbx_pc_key_selected">Đã chọn tệp khóa</string>
     <string name="mdbx_pc_remove_key">Bỏ tệp khóa đã chọn</string>
-    <string name="mdbx_pc_glitter">Glitter: mật khẩu và tệp khóa</string>
+    <string name="mdbx_pc_glitter">Glitter (mật khẩu và tệp khóa)\nĐể mở trên Android, hãy bỏ chọn để dùng Multi.</string>
     <string name="mdbx_pc_migration">Cơ sở dữ liệu cần nâng cấp định dạng. Tệp gốc chưa được nâng cấp.</string>
     <string name="mdbx_pc_policy">Chính sách cơ sở dữ liệu yêu cầu xác thực hoặc bảo vệ bổ sung trước khi hiển thị nội dung.</string>
     <string name="mdbx_pc_uncertain">Chưa xác định kết quả lưu. Hãy mở lại và kiểm tra cơ sở dữ liệu trước khi thay đổi tiếp.</string>

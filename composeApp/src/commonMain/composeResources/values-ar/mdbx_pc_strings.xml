@@ -13,7 +13,7 @@
     <string name="mdbx_pc_native_record">يتم الاحتفاظ بهذا العنصر الأصلي بتنسيقه الأصلي.</string>
     <string name="mdbx_pc_change_review">تغيير "%1$s"؟ سيتم حفظ نسخة الاسترداد المشفرة أولاً.</string>
     <string name="mdbx_pc_remove_key">قم بإزالة ملف المفتاح المحدد</string>
-    <string name="mdbx_pc_glitter">جليتر: كلمة المرور وملف المفتاح</string>
+    <string name="mdbx_pc_glitter">Glitter (كلمة المرور وملف المفتاح)\nللفتح على Android، أزل علامة الاختيار لاستخدام Multi.</string>
     <string name="mdbx_pc_migration">تتطلب قاعدة البيانات هذه ترقية التنسيق. لم تتم ترقية الملف الأصلي الخاص به.</string>
     <string name="mdbx_pc_policy">تتطلب سياسة قاعدة البيانات مصادقة أو حماية إضافية قبل عرض هذا المحتوى.</string>
     <string name="mdbx_pc_uncertain">نتيجة الحفظ غير معروفة. أعد فتح قاعدة البيانات ومراجعتها قبل إجراء المزيد من التغييرات.</string>

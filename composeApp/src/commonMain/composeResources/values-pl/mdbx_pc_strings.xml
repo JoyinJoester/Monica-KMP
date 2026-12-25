@@ -13,7 +13,7 @@
     <string name="mdbx_pc_native_record">Ten rodzimy element został zachowany w oryginalnym formacie.</string>
     <string name="mdbx_pc_change_review">Zmienić „%1$s”? Zaszyfrowana kopia odzyskiwania zostanie zapisana jako pierwsza.</string>
     <string name="mdbx_pc_remove_key">Usuń wybrany plik klucza</string>
-    <string name="mdbx_pc_glitter">Brokat: hasło i plik klucza</string>
+    <string name="mdbx_pc_glitter">Glitter (hasło i plik klucza)\nAby otworzyć bazę na Androidzie, odznacz pole i użyj Multi.</string>
     <string name="mdbx_pc_migration">Ta baza danych wymaga aktualizacji formatu. Jego oryginalny plik nie został zaktualizowany.</string>
     <string name="mdbx_pc_policy">Polityka bazy danych wymaga dodatkowego uwierzytelnienia lub ochrony przed wyświetleniem tej treści.</string>
     <string name="mdbx_pc_uncertain">Wynik zapisu jest nieznany. Otwórz ponownie i przejrzyj bazę danych przed wprowadzeniem dalszych zmian.</string>

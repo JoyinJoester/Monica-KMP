@@ -36,7 +36,10 @@ class CloudRequiredPasswordInteractionTest {
                         MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(themeMode = VaultThemeMode.LIGHT) { CloudWorkspaceScreen(state, reduceAnimations = true) } }
                     }
                 }
-                waitUntil(timeoutMillis = 10_000) { state.savedOpening != null && !state.busy }
+                waitUntil(timeoutMillis = 10_000) {
+                    state.savedOpening != null && !state.busy &&
+                        onAllNodesWithTag("cloud-unlock-confirm").fetchSemanticsNodes().isNotEmpty()
+                }
                 assertTrue(state.savedOpening!!.needsPassword)
                 assertFalse(state.savedOpening!!.needsKeyFile)
                 onNodeWithTag("cloud-unlock-confirm").assertIsNotEnabled()

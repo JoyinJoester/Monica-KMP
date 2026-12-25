@@ -1471,9 +1471,12 @@ class SecureVaultService(
                 (old.id == incoming.id || old.credentialId == incoming.credentialId) && old != incoming
             } }) { "Android Passkey conflicts with an existing credential; use a separate vault or explicit replacement" }
             require(data.entries.none { incoming -> incoming.androidBackupMetadata != null && snapshot.entries.any { old ->
-                old.id == incoming.id && old.copy(attachments = incoming.attachments) != incoming
+                old.id == incoming.id && (old.copy(attachments = incoming.attachments) != incoming ||
+                    !sameAndroidAttachments(old.attachments, incoming.attachments))
             } } && data.secureItems.none { incoming -> incoming.androidBackupMetadata != null && snapshot.secureItems.any { old ->
-                old.id == incoming.id && old.copy(attachments = incoming.attachments, imageReferences = incoming.imageReferences) != incoming
+                old.id == incoming.id && (old.copy(attachments = incoming.attachments, imageReferences = incoming.imageReferences) != incoming ||
+                    !sameAndroidAttachments(old.attachments, incoming.attachments) ||
+                    old.androidImageTargets() != incoming.androidImageTargets())
             } }) { "Android record IDs conflict with existing content; use a separate vault or explicit replacement" }
             mergeAndroidAssets(snapshot.androidBackupExtras, data.androidBackupExtras)
         }
@@ -1533,6 +1536,26 @@ class SecureVaultService(
                     .forEach { runCatching { attachmentStorage.delete(it.id) } }
             }
             throw failure
+        }
+    }
+
+    // Materialization assigns a fresh local ID, key and path. The ordered files and their digests must still agree.
+    private fun sameAndroidAttachments(saved: List<VaultAttachment>, incoming: List<VaultAttachment>): Boolean =
+        saved.size == incoming.size && saved.indices.all { index ->
+            val local = saved[index]
+            val archive = incoming[index]
+            !local.sha256Hex.isNullOrBlank() && local.copy(
+                id = archive.id, wrappedCek = archive.wrappedCek, localPath = archive.localPath,
+            ) == archive
+        }
+
+    // Resolve each image against its own record. Literal legacy names must never match a generated attachment ID.
+    private fun VaultSecureItem.androidImageTargets(): List<Pair<Int?, String?>> {
+        if (imageReferences.isEmpty()) return emptyList()
+        val positions = attachments.withIndex().associate { it.value.id to it.index }
+        return imageReferences.map { reference ->
+            val position = positions[reference]
+            position to reference.takeIf { position == null }
         }
     }
 

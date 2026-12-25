@@ -9,7 +9,7 @@
     <string name="mdbx_pc_change_review">Change “%1$s”? An encrypted recovery copy will be saved first.</string>
     <string name="mdbx_pc_key_selected">Key file selected</string>
     <string name="mdbx_pc_remove_key">Remove selected key file</string>
-    <string name="mdbx_pc_glitter">Glitter: password and key file</string>
+    <string name="mdbx_pc_glitter">Glitter (password and key file)\nFor Android, leave this unchecked to use Multi.</string>
     <string name="mdbx_pc_migration">This database requires a format upgrade. Its original file has not been upgraded.</string>
     <string name="mdbx_pc_policy">The database policy requires additional authentication or protection before showing this content.</string>
     <string name="mdbx_pc_uncertain">The save result is unknown. Reopen and review the database before making further changes.</string>

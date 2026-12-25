@@ -13,7 +13,7 @@
     <string name="mdbx_pc_native_record">Dieses native Element bleibt in seinem Originalformat erhalten.</string>
     <string name="mdbx_pc_change_review">„%1$s“ ändern? Zunächst wird eine verschlüsselte Wiederherstellungskopie gespeichert.</string>
     <string name="mdbx_pc_remove_key">Ausgewählte Schlüsseldatei entfernen</string>
-    <string name="mdbx_pc_glitter">Glitter: Passwort und Schlüsseldatei</string>
+    <string name="mdbx_pc_glitter">Glitter (Passwort und Schlüsseldatei)\nFür Android das Kästchen leer lassen, um Multi zu nutzen.</string>
     <string name="mdbx_pc_migration">Diese Datenbank erfordert ein Format-Upgrade. Die Originaldatei wurde nicht aktualisiert.</string>
     <string name="mdbx_pc_policy">Die Datenbankrichtlinie erfordert eine zusätzliche Authentifizierung oder einen zusätzlichen Schutz, bevor dieser Inhalt angezeigt wird.</string>
     <string name="mdbx_pc_uncertain">Das Speicherergebnis ist unbekannt. Öffnen Sie die Datenbank erneut und überprüfen Sie sie, bevor Sie weitere Änderungen vornehmen.</string>

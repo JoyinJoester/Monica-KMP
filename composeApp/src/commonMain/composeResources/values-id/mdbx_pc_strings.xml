@@ -13,7 +13,7 @@
     <string name="mdbx_pc_native_record">Item asli ini dipertahankan dalam format aslinya.</string>
     <string name="mdbx_pc_change_review">Ubah “%1$s”? Salinan pemulihan terenkripsi akan disimpan terlebih dahulu.</string>
     <string name="mdbx_pc_remove_key">Hapus file kunci yang dipilih</string>
-    <string name="mdbx_pc_glitter">Kilau: kata sandi dan file kunci</string>
+    <string name="mdbx_pc_glitter">Glitter (kata sandi dan berkas kunci)\nUntuk Android, kosongkan kotak ini agar menggunakan Multi.</string>
     <string name="mdbx_pc_migration">Basis data ini memerlukan peningkatan format. File aslinya belum ditingkatkan.</string>
     <string name="mdbx_pc_policy">Kebijakan database memerlukan otentikasi atau perlindungan tambahan sebelum menampilkan konten ini.</string>
     <string name="mdbx_pc_uncertain">Hasil penyimpanan tidak diketahui. Buka kembali dan tinjau database sebelum melakukan perubahan lebih lanjut.</string>

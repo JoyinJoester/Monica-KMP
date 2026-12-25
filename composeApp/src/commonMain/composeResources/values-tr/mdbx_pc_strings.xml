@@ -13,7 +13,7 @@
     <string name="mdbx_pc_native_record">Bu yerel öğe orijinal biçiminde korunur.</string>
     <string name="mdbx_pc_change_review">“%1$s” değiştirilsin mi? Önce şifrelenmiş bir kurtarma kopyası kaydedilecektir.</string>
     <string name="mdbx_pc_remove_key">Seçilen anahtar dosyasını kaldır</string>
-    <string name="mdbx_pc_glitter">Parıltı: şifre ve anahtar dosyası</string>
+    <string name="mdbx_pc_glitter">Glitter (parola ve anahtar dosyası)\nAndroid için bu kutuyu boş bırakarak Multi kullanın.</string>
     <string name="mdbx_pc_migration">Bu veritabanı format yükseltmesi gerektiriyor. Orijinal dosyası yükseltilmedi.</string>
     <string name="mdbx_pc_policy">Veritabanı ilkesi, bu içeriği göstermeden önce ek kimlik doğrulama veya koruma gerektirir.</string>
     <string name="mdbx_pc_uncertain">Kaydetme sonucu bilinmiyor. Daha fazla değişiklik yapmadan önce veritabanını yeniden açın ve inceleyin.</string>

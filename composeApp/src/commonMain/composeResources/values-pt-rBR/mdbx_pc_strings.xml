@@ -13,7 +13,7 @@
     <string name="mdbx_pc_native_record">Este item nativo é preservado em seu formato original.</string>
     <string name="mdbx_pc_change_review">Alterar “%1$s”? Uma cópia de recuperação criptografada será salva primeiro.</string>
     <string name="mdbx_pc_remove_key">Remover arquivo de chave selecionado</string>
-    <string name="mdbx_pc_glitter">Glitter: senha e arquivo de chave</string>
+    <string name="mdbx_pc_glitter">Glitter (senha e arquivo de chave)\nPara abrir no Android, desmarque esta opção e use Multi.</string>
     <string name="mdbx_pc_migration">Este banco de dados requer uma atualização de formato. Seu arquivo original não foi atualizado.</string>
     <string name="mdbx_pc_policy">A política de banco de dados requer autenticação ou proteção adicional antes de mostrar este conteúdo.</string>
     <string name="mdbx_pc_uncertain">O resultado do salvamento é desconhecido. Reabra e revise o banco de dados antes de fazer mais alterações.</string>

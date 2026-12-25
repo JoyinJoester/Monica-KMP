@@ -16,6 +16,84 @@ import java.util.zip.*
 import kotlin.test.*
 
 class AndroidArchiveCompatibilityTest {
+    @Test fun changingOnlyThePasswordPreservesTheImportedLoginName() {
+        val files = mutableMapOf<String, ByteArray>()
+        val username = "  user:with;delimiters,\"quoted\"  "
+        files["passwords/login.json"] = buildJsonObject {
+            put("id", 1); put("title", "Example"); put("username", username); put("password", "before")
+        }.toString().encodeToByteArray()
+        val data = decodeEncrypted(files).data
+        val login = data.entries.single()
+        val edited = PasswordEntryDraft.fromEntry(login).copy(password = "after").toEntry(login, 20) { error("Unexpected insert") }
+        val restored = decodeEncrypted(exportEncrypted(data.copy(entries = listOf(edited)))).data.entries.single()
+        assertEquals(username, restored.username)
+        assertEquals("after", restored.password)
+    }
+
+    @Test fun legacyNotePayloadsSurviveEncryptedImportAndReexport() {
+        val files = filesWithLogin()
+        val legacy = listOf("  纯文本\n第二行  ", JsonPrimitive("引号内的正文").toString(), "", "{}", null)
+        legacy.forEachIndexed { index, data ->
+            files["notes/item_$index.json"] = buildJsonObject {
+                put("id", index + 1)
+                put("title", "Legacy $index")
+                if (data != null) put("itemData", data)
+                if (index == 0) put("imagePaths", "cover.jpg")
+                put("notes", "备用正文")
+            }.toString().encodeToByteArray()
+        }
+        val imported = decodeEncrypted(files).data
+        val restored = decodeEncrypted(exportEncrypted(imported)).data
+        for (data in listOf(imported, restored)) {
+            assertEquals(
+                listOf(legacy.first(), "引号内的正文", "备用正文", "备用正文", "备用正文"),
+                data.secureItems.sortedBy { it.legacyAndroidId }.map { it.note?.content },
+            )
+            assertEquals(listOf("cover.jpg"), data.secureItems.single { it.legacyAndroidId == 1L }.imageReferences)
+        }
+    }
+
+    @Test fun androidNoteMirrorsFollowEditsAndClearsWhileIndependentAnnotationsSurvive() = runTest {
+        val files = filesWithLogin()
+        fun note(id: Int, body: String, notes: String) {
+            files["notes/item_$id.json"] = buildJsonObject {
+                put("id", id)
+                put("title", "Note $id")
+                put("notes", notes)
+                put("itemData", buildJsonObject { put("content", body); put("future", true) }.toString())
+            }.toString().encodeToByteArray()
+        }
+        note(1, "原正文", "原正文")
+        note(2, "", "旧版正文")
+        note(3, "独立正文", "独立备注")
+        val data = decodeEncrypted(files).data
+        val service = SecureVaultService(Storage(), JvmVaultCrypto(10_000), Blobs())
+        try {
+            assertIs<VaultCreateResult.Success>(service.create(MASTER))
+            service.importPortableData(data, PortableImportMode.MERGE, 10)
+            val items = service.getSecureItems().sortedBy { it.legacyAndroidId }
+            assertEquals("旧版正文", items[1].note?.content)
+            for (item in items) {
+                val edited = if (item == items.first()) "" else "新正文"
+                service.saveSecureItem(item.copy(note = item.note!!.copy(content = edited)), 20)
+            }
+            service.lock()
+            assertIs<VaultOpenResult.Success>(service.unlock(MASTER))
+            val saved = service.exportPortableData(30)
+            assertEquals(listOf("", "新正文", "独立备注"), saved.secureItems.sortedBy { it.legacyAndroidId }.map { it.notes })
+            // Simulate a vault saved by an earlier desktop version with a stale mirror.
+            val exported = exportEncrypted(saved.copy(secureItems = saved.secureItems.map {
+                if (it.legacyAndroidId == 1L) it.copy(notes = "原正文") else it
+            }))
+            val restored = decodeEncrypted(exported).data.secureItems.sortedBy { it.legacyAndroidId }
+            assertEquals(listOf("", "新正文", "独立备注"), restored.map { it.notes })
+            assertEquals(listOf("", "新正文", "新正文"), restored.map { it.note?.content })
+            assertEquals(JsonPrimitive(true), exported.itemPayload("notes/item_1.json")["future"])
+        } finally {
+            service.close()
+        }
+    }
+
     @Test fun encryptedAndroidFacesRoundTripAllLayoutsAndDisplayModesForEveryWalletType() {
         val layouts = mapOf(
             "Brand" to VaultCardFaceLayout.BRAND, "Bank" to VaultCardFaceLayout.CLASSIC,

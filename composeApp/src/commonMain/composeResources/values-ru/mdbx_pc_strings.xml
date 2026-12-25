@@ -9,7 +9,7 @@
     <string name="mdbx_pc_change_review">Изменить «%1$s»? Сначала будет сохранена зашифрованная копия для восстановления.</string>
     <string name="mdbx_pc_key_selected">Файл ключа выбран</string>
     <string name="mdbx_pc_remove_key">Убрать выбранный файл ключа</string>
-    <string name="mdbx_pc_glitter">Glitter: пароль и файл ключа</string>
+    <string name="mdbx_pc_glitter">Glitter (пароль и файл ключа)\nДля Android снимите флажок, чтобы использовать Multi.</string>
     <string name="mdbx_pc_migration">Требуется обновление формата базы. Исходный файл не обновлён.</string>
     <string name="mdbx_pc_policy">Политика базы требует дополнительной проверки или защиты для показа содержимого.</string>
     <string name="mdbx_pc_uncertain">Результат сохранения неизвестен. Откройте базу заново и проверьте её перед следующими изменениями.</string>

@@ -9,7 +9,7 @@
     <string name="mdbx_pc_change_review">「%1$s」を変更しますか？先に暗号化された復元用コピーを保存します。</string>
     <string name="mdbx_pc_key_selected">キーファイル選択済み</string>
     <string name="mdbx_pc_remove_key">選択したキーファイルを解除</string>
-    <string name="mdbx_pc_glitter">Glitter：パスワードとキーファイル</string>
+    <string name="mdbx_pc_glitter">Glitter（パスワードとキーファイル）\nAndroid で開く場合は、チェックを外して Multi を使用してください。</string>
     <string name="mdbx_pc_migration">データベースの形式を更新する必要があります。元のファイルは更新されていません。</string>
     <string name="mdbx_pc_policy">内容を表示するには、データベースのポリシーに従って追加の認証または保護が必要です。</string>
     <string name="mdbx_pc_uncertain">保存結果を確認できません。再度開いて内容を確認してから変更してください。</string>

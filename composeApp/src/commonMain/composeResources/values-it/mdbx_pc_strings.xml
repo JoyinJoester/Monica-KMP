@@ -13,7 +13,7 @@
     <string name="mdbx_pc_native_record">Questo elemento nativo è conservato nel suo formato originale.</string>
     <string name="mdbx_pc_change_review">Cambiare “%1$s”? Per prima cosa verrà salvata una copia di ripristino crittografata.</string>
     <string name="mdbx_pc_remove_key">Rimuove il file chiave selezionato</string>
-    <string name="mdbx_pc_glitter">Glitter: password e file chiave</string>
+    <string name="mdbx_pc_glitter">Glitter (password e file chiave)\nPer Android, lascia la casella deselezionata per usare Multi.</string>
     <string name="mdbx_pc_migration">Questo database richiede un aggiornamento del formato. Il suo file originale non è stato aggiornato.</string>
     <string name="mdbx_pc_policy">Il criterio del database richiede un'ulteriore autenticazione o protezione prima di mostrare questo contenuto.</string>
     <string name="mdbx_pc_uncertain">Il risultato del salvataggio è sconosciuto. Riaprire e rivedere il database prima di apportare ulteriori modifiche.</string>

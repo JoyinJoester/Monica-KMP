@@ -287,6 +287,9 @@ data class VaultSecureItem(
         require(payloadCount() == 1 && hasExpectedPayload()) { "Secure item payload does not match its type" }
         return copy(
             title = title.trim(),
+            notes = if (note != null && existing?.androidBackupMetadata != null &&
+                notes == existing.notes && notes == existing.note?.content
+            ) note.content else notes,
             createdAtEpochMillis = existing?.createdAtEpochMillis
                 ?: createdAtEpochMillis.takeIf { it > 0 }
                 ?: nowEpochMillis,
@@ -391,9 +394,10 @@ data class VaultPasskey(
             legacyBoundPasswordId = legacyBoundPasswordId.takeIf { boundPasswordId != null },
             credentialId = credentialId.trim(),
             rpId = rpId.trim().lowercase(),
-            rpName = rpName.trim(),
-            userName = userName.trim(),
-            userDisplayName = userDisplayName.trim(),
+            // Keep imported account labels verbatim so an unchanged Android archive can be merged again.
+            rpName = if (androidBackupMetadata != null) rpName else rpName.trim(),
+            userName = if (androidBackupMetadata != null) userName else userName.trim(),
+            userDisplayName = if (androidBackupMetadata != null) userDisplayName else userDisplayName.trim(),
             createdAtEpochMillis = existing?.createdAtEpochMillis
                 ?: createdAtEpochMillis.takeIf { it > 0 }
                 ?: nowEpochMillis,
