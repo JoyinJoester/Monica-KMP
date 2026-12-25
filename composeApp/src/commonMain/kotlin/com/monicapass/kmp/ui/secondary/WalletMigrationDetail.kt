@@ -15,7 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Color
@@ -78,13 +77,14 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
     )
     val desktop = isDesktopUi
     val bankFace = desktop && item.bankCard != null && item.walletCardFace() == null
+    val showToolbar = embeddedAccess != null || !com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly.current
     val colors = MaterialTheme.colorScheme
     val detailScroll = rememberScrollState()
     Scaffold(
         modifier,
         containerColor = if (desktop) colors.surfaceContainerLowest else colors.surface,
         topBar = {
-            if (embeddedAccess != null || !com.monicapass.kmp.ui.desktop.LocalDesktopDetailOnly.current) {
+            if (showToolbar) {
                 val title = if (bankFace) stringResource(Res.string.card_details) else item.title
                 val back = embeddedAccess?.onBack ?: state::closeSecondaryDetail
                 val backLabel = stringResource(Res.string.migration_wallet_back)
@@ -137,7 +137,8 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
                 if (embeddedAccess == null) Text(stringResource(Res.string.migration_wallet_card_face_preview_hint), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             item.bankCard?.let { bank ->
-                WalletDetailGroup(stringResource(if (bankFace) Res.string.migration_wallet_section_basic_info else Res.string.card_details), spacing = 16.dp) {
+                val sectionTitle = if (bankFace && showToolbar) Res.string.migration_wallet_section_basic_info else Res.string.card_details
+                WalletDetailGroup(stringResource(sectionTitle), spacing = 16.dp) {
                     if (!bankFace) WalletBankNumberField(bank.cardNumber)
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val expiry: @Composable () -> Unit = { WalletMigrationCopyField(stringResource(Res.string.expiry_date), "${bank.expiryMonth}/${bank.expiryYear}") }
@@ -312,31 +313,31 @@ private fun DesktopBankFace(item: VaultSecureItem, bank: VaultBankCardData, onCu
     val colors = MaterialTheme.colorScheme
     val brand = walletCardBrand(bank, item.title)
     Surface(
-        modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().testTag("wallet-bank-face"),
+        modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().testTag("wallet-bank-face")
+            .then(if (onCustomize != null) Modifier.clickable(onClick = onCustomize) else Modifier),
         color = colors.primaryContainer, contentColor = colors.onPrimaryContainer, shape = RoundedCornerShape(28.dp),
     ) {
-        Column(
-            Modifier.fillMaxWidth().drawBehind {
-                val center = Offset(size.width * .91f, size.height * .06f)
-                drawCircle(colors.primary.copy(alpha = .09f), size.minDimension * .68f, center)
-                drawCircle(colors.primary.copy(alpha = .09f), size.minDimension * .48f, center)
-            }.then(if (onCustomize != null) Modifier.clickable(onClick = onCustomize) else Modifier).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text(item.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    if (bank.bankName.isNotBlank() && bank.bankName != item.title) Text(bank.bankName, style = MaterialTheme.typography.bodyMedium)
+        Box(Modifier.fillMaxWidth()) {
+            WalletFaceBackdrop(brand, VaultCardFaceLayout.CLASSIC, Modifier.matchParentSize())
+            Column(
+                Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(item.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        if (bank.bankName.isNotBlank() && bank.bankName != item.title) Text(bank.bankName, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    CardBrandIcon(brand, colors.onPrimaryContainer, Modifier.size(58.dp, 36.dp))
                 }
-                CardBrandIcon(brand, colors.onPrimaryContainer, Modifier.size(58.dp, 36.dp))
-            }
-            if (bank.cardNumber.isNotBlank()) Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLowest) {
-                Box(Modifier.padding(6.dp)) { WalletBankNumberField(bank.cardNumber) }
-            }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(bank.cardholderName, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                Text(listOf(bank.expiryMonth, bank.expiryYear).filter(String::isNotBlank).joinToString("/"), style = MaterialTheme.typography.labelLarge)
+                if (bank.cardNumber.isNotBlank()) Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLowest) {
+                    Box(Modifier.padding(6.dp)) { WalletBankNumberField(bank.cardNumber) }
+                }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(bank.cardholderName, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                    Text(listOf(bank.expiryMonth, bank.expiryYear).filter(String::isNotBlank).joinToString("/"), style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     }

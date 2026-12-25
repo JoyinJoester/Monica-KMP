@@ -1,7 +1,6 @@
 package com.monicapass.kmp.ui.password
 
 import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
-import com.monicapass.kmp.ui.components.rowAction
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.horizontalScroll
@@ -21,15 +20,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.layout.heightIn
+import com.monicapass.kmp.providers.ProviderSearchKind
+import com.monicapass.kmp.ui.icons.EntryIconContent
+import com.monicapass.kmp.ui.icons.resolveEntryIcon
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -58,9 +56,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.RoundedCornerShape
 import com.monicapass.kmp.domain.UiCustomizationPreferences
-import com.monicapass.kmp.domain.QrImportPreview
 import com.monicapass.kmp.domain.VaultAuthenticatorData
 import com.monicapass.kmp.domain.VaultCategory
 import com.monicapass.kmp.domain.VaultEntry
@@ -69,7 +65,6 @@ import com.monicapass.kmp.domain.VaultPasskey
 import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureItemType
 import com.monicapass.kmp.domain.generateVaultOtp
-import com.monicapass.kmp.domain.parseQrImport
 import com.monicapass.kmp.presentation.PasswordSourceFilter
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
@@ -169,7 +164,8 @@ internal fun PasswordListPane(
     var searchExpanded by rememberSaveable { mutableStateOf(state.searchQuery.isNotBlank()) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectionAnchor by remember { mutableStateOf<String?>(null) }
-    var activeRow by rememberSaveable { mutableStateOf<String?>(null) }
+    val nativeDetail = state.currentNativeRecord
+    var activeRow by rememberSaveable(nativeDetail?.sourceKey, nativeDetail?.itemId) { mutableStateOf<String?>(null) }
     val listFocus = remember { FocusRequester() }
     val listScope = rememberCoroutineScope()
     com.monicapass.kmp.ui.platform.PlatformBackHandler(enabled = selectedIds.isNotEmpty()) { selectedIds = emptySet() }
@@ -401,13 +397,37 @@ internal fun PasswordListPane(
                 }
             }
         } else {
-            DesktopItemContextMenu(state.entries.firstOrNull { it.id == (activeRow ?: state.selectedEntryId) }?.let(contextActions).orEmpty(), keyboardOnly = true) {
+            // Stacks sort ahead of single credentials and have individual outer shells.
+            val firstSingle = remember(entryGroups) { entryGroups.indexOfFirst { it.entries.size == 1 } }
+            val localDetailId = activeRow?.takeIf { it in selectionUnits } ?: state.selectedEntryId?.takeIf { nativeDetail == null }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 18.dp, end = if (desktop) 26.dp else 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(if (state.searchQuery.isNotBlank()) MonicaIcons.Action.search else MonicaIcons.Action.bulletList,
+                    null, Modifier.size(16.dp), tint = colors.primary)
+                Text(stringResource(Res.string.local_item_count, totalItemCount), Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (hasActiveFilters) {
+                    TextButton(modifier = Modifier.widthIn(max = 168.dp), onClick = {
+                        state.clearFilters(keepDatabase = sidebar)
+                        aggregateTypeFilter = null
+                    }, shapes = ButtonDefaults.shapes(), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                        Icon(MonicaIcons.Action.clear, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(Res.string.local_clear_filters), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            DesktopItemContextMenu(state.entries.firstOrNull { it.id == localDetailId }?.let(contextActions).orEmpty(), keyboardOnly = true) {
             Box(Modifier.fillMaxSize()) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().testTag("password_list").focusRequester(listFocus)
                     .desktopListKeyboardNavigation(orderedRowIds, activeRow,
                         onActiveChange = { id -> activeRow = id
-                            listScope.launch { val index = entryGroups.indexOfFirst { it.entries.any { entry -> entry.id == id } }; if (index >= 0) listState.animateScrollToItem(index + 1 + nativeRows.size) } },
+                            listScope.launch { val index = entryGroups.indexOfFirst { it.entries.any { entry -> entry.id == id } }; if (index >= 0) listState.animateScrollToItem(index + nativeRows.size) } },
                         onOpen = onEntrySelected, onEdit = { id ->
                             state.entries.firstOrNull { it.id == id }?.let { entry ->
                                 contextActions(entry).firstOrNull { it.shortcut == DesktopMenuShortcut.EDIT && it.available }?.action?.invoke()
@@ -418,105 +438,24 @@ internal fun PasswordListPane(
                         onRangeSelection = { anchor, id -> if (selectionAnchor == null) selectionAnchor = anchor; modifySelection(id, false, true) }),
                 state = listState,
                 contentPadding = PaddingValues(start = 16.dp, end = if (desktop) 26.dp else 16.dp, top = if (desktop) 4.dp else 8.dp, bottom = if (desktop) 24.dp else 104.dp),
-                verticalArrangement = Arrangement.spacedBy(if (desktop) 8.dp else 12.dp),
+                verticalArrangement = Arrangement.spacedBy(if (desktop) 4.dp else 8.dp),
             ) {
                 items(nativeRows.size, key = { i -> val row = nativeRows[i]; listOf(row.source.kind.name,row.source.id,row.summary.id).joinToString(prefix = "native:", separator = "") { "${it.length}:$it" } }) { i ->
                     val row = nativeRows[i]
                     val openNative = {
                         if (desktop) state.desktopWorkspace.requestLeave {
+                            activeRow = null
+                            selectionAnchor = null
                             state.isAddDialogOpen = false
                             state.desktopWorkspace.resetEditors()
                             state.openNativePassword(row.source, row.summary.id)
                         } else state.providers.openNativeLogin(row.source, row.summary.id, fromPasswordList = true)
                     }
-                    if (desktop) {
-                        val hoverSource = remember { MutableInteractionSource() }
-                        val hovered by hoverSource.collectIsHoveredAsState()
-                        Surface(
-                            shape = com.monicapass.kmp.ui.components.vaultRowShape(false),
-                            color = com.monicapass.kmp.ui.components.vaultRowColor(false, hovered),
-                            modifier = Modifier.fillMaxWidth().rowAction(interactionSource = hoverSource, onClick = openNative),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Surface(
-                                    modifier = Modifier.size(38.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = colors.surfaceContainerHigh,
-                                    contentColor = colors.primary,
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(MonicaIcons.Field.source, contentDescription = null, modifier = Modifier.size(20.dp))
-                                    }
-                                }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(
-                                            row.summary.title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) },
-                                            modifier = Modifier.weight(1f, fill = false),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        DesktopMetaPill(row.source.name)
-                                    }
-                                    if (row.summary.username.isNotBlank()) {
-                                        Text(
-                                            row.summary.username,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = colors.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        androidx.compose.material3.ListItem(headlineContent = { Text(row.summary.title) },
-                            supportingContent = { Text(listOf(row.source.name, row.summary.username).filter { it.isNotBlank() }.joinToString(" · ")) },
-                            modifier = Modifier.rowAction(onClick = openNative))
-                    }
+                    val selected = localDetailId == null && nativeDetail?.sourceKey == row.source.sourceKey &&
+                        nativeDetail.itemId == row.summary.id
+                    NativePasswordCard(row, selected, customization, openNative, i, nativeRows.size, state.reduceAnimations)
                 }
-                item("count") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = if (desktop) 4.dp else 0.dp, vertical = if (desktop) 2.dp else 0.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.local_item_count, totalItemCount),
-                            style = if (desktop) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
-                            color = colors.onSurfaceVariant,
-                            fontWeight = FontWeight.Medium,
-                        )
-                        if (desktop && hasActiveFilters) {
-                            Surface(
-                                onClick = {
-                                    state.clearFilters(keepDatabase = sidebar)
-                                    aggregateTypeFilter = null
-                                },
-                                shape = CircleShape,
-                                color = colors.secondaryContainer.copy(alpha = 0.7f),
-                                contentColor = colors.onSecondaryContainer,
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Icon(MonicaIcons.Action.clear, null, Modifier.size(13.dp))
-                                    Text(stringResource(Res.string.local_clear_filters), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-                        }
-                    }
-                }
-                if (showPasswordEntries) items(entryGroups, key = PasswordEntryGroup::key) { group ->
+                if (showPasswordEntries) itemsIndexed(entryGroups, key = { _, group -> group.key }) { index, group ->
                     val expanded = customization.stackCardMode ==
                         UiCustomizationPreferences.STACK_CARD_ALWAYS_EXPANDED || group.key in expandedStackKeys
                     // End any tap waiting for a double-click when the user opens or leaves the editor.
@@ -526,9 +465,10 @@ internal fun PasswordListPane(
                         ) {
                             PasswordStackCard(
                                 entries = group.entries, expanded = expanded,
+                                rowIndex = index - firstSingle, rowCount = entryGroups.size - firstSingle,
                                 alwaysExpanded = customization.stackCardMode == UiCustomizationPreferences.STACK_CARD_ALWAYS_EXPANDED,
                                 onToggleExpand = { expandedStackKeys = if (expanded) expandedStackKeys - group.key else expandedStackKeys + group.key },
-                                selectedIds = activeSelectedIds, detailId = activeRow ?: state.selectedEntryId,
+                                selectedIds = activeSelectedIds, detailId = localDetailId,
                                 onSelectGroup = if (group.key.startsWith("manual:")) ({
                                     selectedIds = togglePasswordGroupSelection(activeSelectedIds, group.entries, state.entries)
                                 }) else null,
@@ -550,10 +490,13 @@ internal fun PasswordListPane(
                     }
                 }
 
-                items(supplementalItems, key = PasswordSupplementalItem::stableId) { item ->
+                itemsIndexed(supplementalItems, key = { _, item -> item.stableId }) { index, item ->
                     PasswordSupplementalCard(
                         item = item,
                         onClick = { item.open(state) },
+                        rowIndex = index,
+                        rowCount = supplementalItems.size,
+                        reduceAnimations = state.reduceAnimations,
                         customization = customization,
                         nowSeconds = nowSeconds,
                     )
@@ -717,7 +660,9 @@ private sealed interface PasswordSupplementalItem {
             VaultSecureItemType.AUTHENTICATOR -> listOf(value.authenticator?.issuer, value.authenticator?.accountName)
             VaultSecureItemType.NOTE -> listOf(value.note?.tags?.joinToString(" · "), value.note?.content)
             VaultSecureItemType.BANK_CARD -> listOf(value.bankCard?.bankName, value.bankCard?.cardholderName)
-            VaultSecureItemType.DOCUMENT -> listOf(value.document?.fullName, value.document?.documentNumber)
+            VaultSecureItemType.DOCUMENT -> listOf(value.document?.fullName, value.document?.let {
+                com.monicapass.kmp.domain.maskDocumentNumberForPreview(it.documentNumber, it.documentType)
+            })
             VaultSecureItemType.BILLING_ADDRESS -> listOf(value.billingAddress?.fullName, value.billingAddress?.city)
             VaultSecureItemType.PAYMENT_ACCOUNT -> listOf(value.paymentAccount?.provider, value.paymentAccount?.accountName)
         }.filterNotNull().filter(String::isNotBlank).joinToString(" · ")
@@ -796,11 +741,78 @@ private fun buildPasswordSupplementalItems(
 }
 
 @Composable
+private fun NativePasswordCard(
+    row: NativePasswordRow,
+    selected: Boolean,
+    customization: UiCustomizationPreferences,
+    onClick: () -> Unit,
+    rowIndex: Int,
+    rowCount: Int,
+    reduceAnimations: Boolean,
+) {
+    val summary = row.summary
+    val website = remember(summary.previewUrl) {
+        com.monicapass.kmp.providers.passwordWebsitePreview(summary.previewUrl)
+    }
+    val matched = remember(website, summary.previewTitle) {
+        resolveEntryIcon(VaultEntry.ICON_TYPE_NONE, null, website, summary.previewTitle).matched
+    }
+    val sourceIcon = when (row.source.kind) {
+        ProviderSearchKind.KEEPASS -> MonicaIcons.Field.key
+        ProviderSearchKind.BITWARDEN -> MonicaIcons.Settings.shield
+        ProviderSearchKind.MDBX -> MonicaIcons.Settings.storage
+        ProviderSearchKind.LOCAL -> MonicaIcons.Field.source
+    }
+    PasswordResultRow(
+        title = summary.previewTitle,
+        trailing = { ResultActions(summary.facts.favorite) },
+        rowIndex = rowIndex,
+        rowCount = rowCount,
+        reduceAnimations = reduceAnimations,
+        selected = selected,
+        onClick = onClick,
+        showIcon = shouldShowPasswordPageCardIcon(customization, matched),
+        icon = {
+            EntryIconContent(VaultEntry.ICON_TYPE_NONE, null, website, summary.previewTitle,
+                defaultIcon = MonicaIcons.Field.key, size = 22.dp,
+                initialWhenUnmatched = customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL)
+        },
+    ) {
+        val fields = customization.passwordCardDisplayFields.mapNotNull { field ->
+            when (field) {
+                UiCustomizationPreferences.PASSWORD_FIELD_USERNAME -> MonicaIcons.Field.account to summary.previewUsername
+                UiCustomizationPreferences.PASSWORD_FIELD_WEBSITE -> MonicaIcons.Field.website to website
+                else -> null
+            }?.takeIf { it.second.isNotBlank() }
+        }
+        fields.forEachIndexed { index, (icon, value) ->
+            PasswordCardField(icon, maskCardNumbersInPasswordPreview(value), prominent = index == 0)
+        }
+        DesktopTooltip(row.source.name) {
+            DesktopMetaPill(row.source.name, Modifier.widthIn(max = 152.dp), icon = sourceIcon)
+        }
+    }
+}
+
+@Composable
+private fun ResultActions(favorite: Boolean) {
+    if (favorite) {
+        Icon(MonicaIcons.Action.favorite, stringResource(Res.string.kmp_ui_favorited),
+            Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+    }
+    Icon(MonicaIcons.Navigation.forward, stringResource(Res.string.providers_open),
+        Modifier.padding(horizontal = 8.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
 private fun PasswordSupplementalCard(
     item: PasswordSupplementalItem,
     onClick: () -> Unit,
     customization: UiCustomizationPreferences,
     nowSeconds: Long,
+    rowIndex: Int,
+    rowCount: Int,
+    reduceAnimations: Boolean,
 ) {
     val authenticatorData = item.authenticatorData()
     val authenticatorCode = if (customization.passwordCardShowAuthenticator && authenticatorData != null) {
@@ -814,117 +826,28 @@ private fun PasswordSupplementalCard(
     ).mapNotNull { field -> item.passwordCardFieldValue(field)?.let { field to it } }
     val hasSourceIcon = item.hasSourceIcon()
     val showIcon = shouldShowPasswordPageCardIcon(customization, hasSourceIcon)
-    val desktop = isDesktopUi
-    val colors = MaterialTheme.colorScheme
-    val hoverSource = remember { MutableInteractionSource() }
-    val hovered by hoverSource.collectIsHoveredAsState()
-    Card(
-        modifier = Modifier.fillMaxWidth().rowAction(interactionSource = hoverSource, onClick = onClick),
-        shape = if (desktop) com.monicapass.kmp.ui.components.vaultRowShape(false) else RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (desktop) com.monicapass.kmp.ui.components.vaultRowColor(false, hovered) else colors.surfaceContainer,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else 2.dp),
+    PasswordResultRow(
+        title = item.title,
+        selected = false,
+        trailing = { ResultActions(item.isFavorite) },
+        rowIndex = rowIndex,
+        rowCount = rowCount,
+        reduceAnimations = reduceAnimations,
+        onClick = onClick,
+        showIcon = showIcon,
+        icon = {
+            if (!hasSourceIcon && customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL) {
+                Text(item.iconInitial(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            } else {
+                Icon(item.typeIcon(), null, Modifier.size(22.dp))
+            }
+        },
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = if (desktop) 14.dp else 16.dp, vertical = if (desktop) 10.dp else 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (showIcon) {
-                Surface(
-                    modifier = Modifier.size(if (desktop) 38.dp else 36.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (desktop) colors.surfaceContainerHigh else androidx.compose.ui.graphics.Color.Transparent,
-                    contentColor = colors.primary,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (!hasSourceIcon &&
-                            customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_INITIAL
-                        ) {
-                            Text(
-                                text = item.iconInitial(),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.primary,
-                            )
-                        } else {
-                            Icon(
-                                imageVector = item.typeIcon(),
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(if (desktop) 20.dp else 36.dp),
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (desktop) 3.dp else 4.dp)) {
-                Text(
-                    item.title,
-                    style = if (desktop) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                    fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                displayValues.forEach { (field, value) ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = if (field == UiCustomizationPreferences.PASSWORD_FIELD_USERNAME) {
-                                MonicaIcons.Field.account
-                            } else {
-                                MonicaIcons.Field.website
-                            },
-                            contentDescription = null,
-                            modifier = Modifier.size(if (desktop) 14.dp else 16.dp),
-                            tint = if (desktop) colors.onSurfaceVariant.copy(alpha = 0.78f) else colors.primary.copy(alpha = 0.8f),
-                        )
-                        Text(
-                            text = value,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                authenticatorCode?.let { code ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            MonicaIcons.Field.security,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = formatSupplementalAuthenticatorCode(code),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-            }
-            if (item.isFavorite) {
-                Icon(
-                    MonicaIcons.Action.favorite,
-                    contentDescription = stringResource(Res.string.kmp_ui_favorited),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Icon(
-                MonicaIcons.Navigation.forward,
-                contentDescription = stringResource(Res.string.providers_open),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 8.dp),
-            )
+        displayValues.forEachIndexed { index, (field, value) ->
+            val icon = if (field == UiCustomizationPreferences.PASSWORD_FIELD_USERNAME) MonicaIcons.Field.account else MonicaIcons.Field.website
+            PasswordCardField(icon, maskCardNumbersInPasswordPreview(value), prominent = index == 0)
         }
+        if (authenticatorCode != null) PasswordOtpPill(authenticatorCode, authenticatorData, nowSeconds)
     }
 }
 
@@ -976,16 +899,6 @@ private fun PasswordSupplementalItem.iconInitial(): String = sequenceOf(
     ?.toString()
     ?: "#"
 
-private fun formatSupplementalAuthenticatorCode(code: String): String {
-    val compact = code.replace(" ", "")
-    if (compact.length <= 4) return compact
-    return if (compact.length % 2 == 0) {
-        compact.chunked(compact.length / 2).joinToString(" ")
-    } else {
-        compact.chunked(3).joinToString(" ")
-    }
-}
-
 private fun PasswordSupplementalItem.open(state: VaultAppState) {
     when (this) {
         is PasswordSupplementalItem.Passkey -> {
@@ -1032,18 +945,9 @@ internal fun passwordGroupWebsite(value: String, matchMode: String) =
     com.monicapass.kmp.presentation.passwordGroupWebsite(value, matchMode)
 
 internal fun VaultEntry.authenticatorCardCode(nowSeconds: Long): String? {
-    val secret = authenticatorKey.trim()
-    if (!hasAuthenticator || secret.isBlank()) return null
-    return runCatching {
-        val data = if (secret.startsWith("otpauth://", ignoreCase = true)) {
-            (parseQrImport(secret, createId = { "password-card" }, nowEpochMillis = 0) as QrImportPreview.Authenticator)
-                .item.authenticator
-                ?: return@runCatching null
-        } else {
-            VaultAuthenticatorData(secret = secret)
-        }
-        generateVaultOtp(data, nowSeconds).takeIf(String::isNotEmpty)
-    }.getOrNull()
+    if (!hasAuthenticator) return null
+    val data = parsePasswordCardAuthenticator(authenticatorKey.trim()) ?: return null
+    return runCatching { generateVaultOtp(data, nowSeconds).takeIf(String::isNotEmpty) }.getOrNull()
 }
 
 internal fun retainedAggregateTypeFilter(

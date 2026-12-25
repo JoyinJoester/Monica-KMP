@@ -11,6 +11,7 @@ import app.keemobile.kotpass.cryptography.format.TwofishCipher
 import app.keemobile.kotpass.models.*
 import com.monicapass.kmp.exchange.KdbxCredentials
 import com.monicapass.kmp.domain.VaultPasswordHistoryEntry
+import com.monicapass.kmp.providers.hasPasswordFavoriteFlag
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -471,6 +472,10 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                 group.enableSearching != app.keemobile.kotpass.constants.GroupOverride.Disabled
             entries += group.entries.map { entry ->
                 val policy = entry.autoType
+                fun plainField(name: String): Boolean {
+                    val field = entry.fields[name] as? EntryValue.Plain ?: return false
+                    return '{' !in field.content
+                }
                 val plain = listOf("Title","UserName","URL").none { field ->
                     KeePassFieldReferenceResolver.getRawFieldValue(entry,field).contains("{REF:", ignoreCase = true)
                 }
@@ -487,7 +492,12 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                         entry.fields["MonicaIsArchived"]?.content?.lowercase() !in setOf("true", "1"),
                     overviewEligible = catalog && entry.times?.expires != true && entry.fields.keys.none { it.equals("_etm_template", true) } &&
                         entry.fields["Title"] is EntryValue.Plain && !KeePassFieldReferenceResolver.getRawFieldValue(entry,"Title").contains("{REF:", true),
-                    plainLoginTitle = catalog && entry.fields.keys.none { it.equals("_etm_template", true) } && type == null && entry.fields["Title"] is EntryValue.Plain && !KeePassFieldReferenceResolver.getRawFieldValue(entry,"Title").contains('{'),
+                    plainLoginTitle = catalog && entry.fields.keys.none { it.equals("_etm_template", true) } && type == null && plainField("Title"),
+                    plainLoginUsername = plainField("UserName"),
+                    plainLoginUrl = plainField("URL"),
+                    favorite = entry.tags.any { it.equals("favorite", true) } || hasPasswordFavoriteFlag { name ->
+                        if (entry.fields.containsKey(name)) projection.value(entry, name) else null
+                    },
                     fillEligible = groupFill && plain && entry.overrideUrl.isBlank() &&
                     entry.times?.expires != true && (policy == null || policy.enabled && policy.defaultSequence.isNullOrBlank() &&
                     policy.items.isEmpty() && policy.obfuscation == app.keemobile.kotpass.constants.AutoTypeObfuscation.None))

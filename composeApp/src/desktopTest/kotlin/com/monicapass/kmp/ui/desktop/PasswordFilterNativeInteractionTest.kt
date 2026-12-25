@@ -1,7 +1,10 @@
 package com.monicapass.kmp.ui.desktop
 
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.domain.UiCustomizationPreferences
+import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.exchange.KdbxCredentials
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.providers.*
@@ -15,6 +18,14 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class PasswordFilterNativeInteractionTest {
+    @Test fun websitePreviewOnlyShowsTheSite() {
+        assertEquals("https://example.invalid:8443", passwordWebsitePreview("https://example.invalid:8443/a?token=secret#more"))
+        assertEquals("example.invalid", passwordWebsitePreview("example.invalid/path"))
+        for (input in listOf("https://alice:secret@example.invalid", "otpauth://totp/secret", "{PASSWORD}", "https://")) {
+            assertEquals("", passwordWebsitePreview(input))
+        }
+    }
+
     @Test fun nativeLoginIsSearchableByIdentityAndNewEntrySavesToTheChosenFile() {
         val path = Files.createTempDirectory("search-create-kdbx-").resolve("synthetic.kdbx")
         val file = JvmLocalKeePassSource(path.toString())
@@ -39,10 +50,28 @@ class PasswordFilterNativeInteractionTest {
                 try {
                     val root = native.create("External", KdbxCredentials("test-native")).rootGroupId
                     native.createEntry(root, NativeKeePassEntryPatch(listOf(NativeKeePassField("Title", "Outside login", false),
-                        NativeKeePassField("UserName", "hidden@example.invalid", false), NativeKeePassField("URL", "https://external.invalid", false),
-                        NativeKeePassField("Password", "secret-not-searchable", true))))
+                        NativeKeePassField("UserName", "hidden@example.invalid", false),
+                        NativeKeePassField("URL", "https://external.invalid/private-path?token=private-query#private-fragment", false),
+                        NativeKeePassField("Password", "secret-not-searchable", true)), tags = listOf("Favorite")))
+                    native.createEntry(root, NativeKeePassEntryPatch(listOf(
+                        NativeKeePassField("Title", "protected-title", true),
+                        NativeKeePassField("UserName", "protected-username", true),
+                        NativeKeePassField("URL", "https://protected-site.invalid", true),
+                        NativeKeePassField("Password", "reference-secret", true))))
+                    native.createEntry(root, NativeKeePassEntryPatch(listOf(
+                        NativeKeePassField("Title", "{PASSWORD}", false),
+                        NativeKeePassField("UserName", "{REF:P@T:protected-title}", false),
+                        NativeKeePassField("URL", "https://{PASSWORD}.invalid", false),
+                        NativeKeePassField("Password", "placeholder-secret", true),
+                        NativeKeePassField("MonicaIsFavorite", "1", false))))
                 } finally { native.lock() }
-                vault.create("test-local"); providers.hydrate()
+                vault.create("test-local")
+                vault.upsert(VaultEntry("local", "Local login 4111 1111 1111 1111", "", "synthetic",
+                    website = "https://local.invalid/private-local-path"))
+                vault.lock()
+                app.unlock("test-local")
+                withTimeout(30_000) { while (app.isBusy) delay(5) }
+                assertTrue(app.isUnlocked)
                 providers.chooseKeePass(false, "External", "test-native")
                 withTimeout(30_000) { while (providers.busy) delay(5) }
                 assertNull(providers.problem)
@@ -50,10 +79,13 @@ class PasswordFilterNativeInteractionTest {
             runDesktopComposeUiTest(width = 1100, height = 850) {
                 val workspace = androidx.compose.runtime.mutableStateOf(false)
                 val passwordList = androidx.compose.runtime.mutableStateOf(true)
+                val showRows = androidx.compose.runtime.mutableStateOf(false)
+                val actions = PasswordListActions()
                 reads.set(0)
                 app.searchQuery = "hidden@example.invalid"
                 setContent { MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
                     if (workspace.value) com.monicapass.kmp.ui.providers.ProviderWorkspaceScreen(app)
+                    else if (showRows.value) PasswordListPane(app, app::select, actions = actions, moreButton = {})
                     else if (passwordList.value) {
                         val index = rememberNativePasswordIndex(app)
                         if (!index.loading && index.failures.isEmpty()) {
@@ -69,6 +101,8 @@ class PasswordFilterNativeInteractionTest {
                 awaitResult("No matches")
                 runOnIdle { app.searchQuery = "external.invalid" }
                 awaitResult("Outside login")
+                runOnIdle { app.searchQuery = "private-path" }
+                awaitResult("Outside login")
                 assertTrue(reads.get() <= 2, "Text search should only validate folders and list, reads=${reads.get()}")
                 runOnIdle { app.notesOnly = true }
                 awaitResult("No matches")
@@ -77,7 +111,51 @@ class PasswordFilterNativeInteractionTest {
                     app.passwordExtraFilters = setOf(com.monicapass.kmp.domain.UiCustomizationPreferences.QUICK_FILTER_UNCATEGORIZED)
                 }
                 awaitResult("Outside login")
-                runOnIdle { app.passwordExtraFilters = emptySet(); app.searchQuery = ""; passwordList.value = false }
+                runOnIdle {
+                    app.passwordExtraFilters = emptySet()
+                    app.searchQuery = ""
+                    showRows.value = true
+                }
+                val inList = hasAnyAncestor(hasTestTag("password_list"))
+                waitUntil(timeoutMillis = 20_000) { onAllNodes(hasText("Outside login") and inList).fetchSemanticsNodes().isNotEmpty() }
+                onNode(hasText("hidden@example.invalid") and inList).assertIsDisplayed()
+                onNode(hasText("https://external.invalid") and inList).assertIsDisplayed()
+                onAllNodes(hasText("Unnamed") and inList).assertCountEquals(2)
+                onAllNodes(hasContentDescription("Favorited") and inList).assertCountEquals(2)
+                for (secret in listOf("private-", "protected-", "reference-secret", "placeholder-secret", "secret-not-searchable", "{REF:", "{PASSWORD}")) {
+                    onNode(hasText(secret, substring = true) and inList, useUnmergedTree = true).assertDoesNotExist()
+                }
+                runOnIdle {
+                    app.updateUiCustomizationPreferences(app.uiCustomizationPreferences.copy(
+                        passwordCardDisplayFields = listOf(UiCustomizationPreferences.PASSWORD_FIELD_WEBSITE)))
+                }
+                onNode(hasText("hidden@example.invalid") and inList).assertDoesNotExist()
+                onNode(hasText("https://external.invalid") and inList).assertIsDisplayed()
+                val external = onNode(hasText("Outside login") and inList)
+                val local = onNode(hasText("Local login •••• 1111") and inList)
+                local.performClick()
+                external.performClick()
+                waitUntil(timeoutMillis = 20_000) { app.currentNativeRecord != null && !providers.busy }
+                external.assertIsSelected()
+                local.assertIsNotSelected()
+                val list = onNodeWithTag("password_list").requestFocus()
+                list.performKeyInput { pressKey(Key.DirectionDown) }
+                local.assertIsSelected()
+                external.assertIsNotSelected()
+                list.performKeyInput { pressKey(Key.Enter) }
+                runOnIdle {
+                    assertEquals("local", app.selectedEntryId)
+                    assertNull(app.currentNativeRecord)
+                }
+                runOnIdle { showRows.value = false; passwordList.value = false }
+                val inOverview = hasAnyAncestor(hasTestTag("unified-vault-list"))
+                waitUntil(timeoutMillis = 20_000) { onAllNodes(hasText("Outside login") and inOverview).fetchSemanticsNodes().isNotEmpty() }
+                onNode(hasText("Local login •••• 1111") and inOverview).assertIsDisplayed()
+                onNode(hasText("https://local.invalid") and inOverview).assertIsDisplayed()
+                onNode(hasText("Unnamed") and inOverview).assertIsDisplayed()
+                for (secret in listOf("private-local-path", "4111 1111", "protected-title", "placeholder-secret")) {
+                    onNode(hasText(secret, substring = true) and inOverview, useUnmergedTree = true).assertDoesNotExist()
+                }
                 for (query in listOf("hidden@example.invalid", "external.invalid")) {
                     runOnIdle { app.unifiedVaultQuery = query }
                     waitUntil(timeoutMillis = 20_000) { onAllNodesWithText("Outside login").fetchSemanticsNodes().isNotEmpty() }
@@ -91,7 +169,7 @@ class PasswordFilterNativeInteractionTest {
                 waitUntil(timeoutMillis = 30_000) { !providers.busy && providers.keepassWorkspace!!.entries.any { it.title == "Created externally" } }
             }
             runBlocking {
-                assertTrue(vault.getAll().isEmpty())
+                assertEquals(listOf("local"), vault.getAll().map { it.id })
                 val cold = JvmNativeKeePassSession(source)
                 try { assertTrue(cold.open(KdbxCredentials("test-native")).entries.any { it.title == "Created externally" }) }
                 finally { cold.lock() }

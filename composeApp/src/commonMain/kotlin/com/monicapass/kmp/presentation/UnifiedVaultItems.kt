@@ -2,6 +2,7 @@ package com.monicapass.kmp.presentation
 
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.providers.NativeItemSummary
+import com.monicapass.kmp.providers.passwordWebsitePreview
 
 internal enum class UnifiedVaultKind { ALL, PASSWORD, AUTHENTICATOR, NOTE, WALLET, PASSKEY, STEAM, OTHER }
 internal enum class UnifiedVaultTarget { PASSWORD, SECURE, PASSKEY, NATIVE }
@@ -28,7 +29,7 @@ internal fun localUnifiedVaultItems(entries: List<VaultEntry>, secure: List<Vaul
     entries.filter { !it.isDeleted && !it.isArchived }.groupBy { it.localPasswordProjectIdentity() }.forEach { (identity, group) ->
         val first = group.first()
         add(UnifiedVaultItem("password:$identity", first.id, first.title,
-            first.username.ifBlank { first.website }, UnifiedVaultKind.PASSWORD, UnifiedVaultTarget.PASSWORD,
+            first.username.ifBlank { passwordWebsitePreview(first.website) }, UnifiedVaultKind.PASSWORD, UnifiedVaultTarget.PASSWORD,
             group.any { it.isFavorite }, group.mapNotNull { it.categoryId }.toSet(),
             group.flatMap { listOf(it.title, it.username, it.appName) + it.allWebsites }, members = group.size))
     }
@@ -66,7 +67,7 @@ internal fun nativeUnifiedVaultItem(source: String, name: String, row: NativeIte
         "steam-mafile", "steam_mafile" -> UnifiedVaultKind.STEAM
         else -> UnifiedVaultKind.OTHER
     }
-    return UnifiedVaultItem("native:${source.length}:$source${row.id}", row.id, row.title, "", kind,
+    return UnifiedVaultItem("native:${source.length}:$source${row.id}", row.id, row.previewTitle, "", kind,
         UnifiedVaultTarget.NATIVE, row.favorite, source = source, sourceName = name)
 }
 

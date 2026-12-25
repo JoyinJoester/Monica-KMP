@@ -9,7 +9,7 @@ import kotlinx.coroutines.ensureActive
 internal enum class NativeItemPage { NOTES, WALLET, AUTHENTICATOR, PASSKEY, STEAM, VAULT_V2 }
 internal data class NativeItemSummary(val id: String, val title: String, val page: NativeItemPage,
     val type: String? = null, val favorite: Boolean = false, val folderId: String? = null,
-    val readOnly: Boolean = false) {
+    val readOnly: Boolean = false, val previewTitle: String = title) {
     override fun toString() = "NativeItemSummary(<redacted>)"
 }
 /** The overview has one row per native object, including unknown types; child capabilities never duplicate it. */

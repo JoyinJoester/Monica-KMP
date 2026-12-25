@@ -89,6 +89,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
+import com.monicapass.kmp.domain.VaultCardFaceDisplayMode
 import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultWalletStack
 import com.monicapass.kmp.presentation.VaultAppState
@@ -287,6 +288,11 @@ internal fun WalletStackBrowser(
                     val primarySlot = walletStackNearestSlot(index, anchorSlot, cards.size, looping)
                     // Preserve the real card's remembered artwork when loop coordinates wrap.
                     key(card.id, slot - primarySlot) {
+                        val cardLabel = when (card.walletCardFace()?.displayMode) {
+                            VaultCardFaceDisplayMode.HIDDEN, VaultCardFaceDisplayMode.CARD_NUMBER_ONLY ->
+                                stringResource(Res.string.migration_wallet_wallet_stack_position, index + 1, cards.size)
+                            else -> card.title
+                        }
                         Box(
                             Modifier.size(faceWidth, faceHeight)
                                 .zIndex(if (slot == anchorSlot) 30f else 20f - abs(slot - anchorSlot))
@@ -316,7 +322,7 @@ internal fun WalletStackBrowser(
                                 }
                                 .then(
                                     if (slot == primarySlot) Modifier.testTag("wallet_stack_card_${card.id}")
-                                        .semantics(mergeDescendants = true) { contentDescription = card.title }
+                                        .semantics(mergeDescendants = true) { contentDescription = cardLabel }
                                     // Small stacks repeat visually across the seam, but assistive
                                     // technology should still encounter each real card only once.
                                     else Modifier.clearAndSetSemantics { }

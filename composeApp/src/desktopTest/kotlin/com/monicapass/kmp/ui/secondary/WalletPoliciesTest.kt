@@ -2,7 +2,10 @@ package com.monicapass.kmp.ui.secondary
 
 import com.monicapass.kmp.domain.VaultBankCardData
 import com.monicapass.kmp.domain.VaultBillingAddressData
+import com.monicapass.kmp.domain.VaultCardFaceConfig
+import com.monicapass.kmp.domain.VaultCardFaceLayout
 import com.monicapass.kmp.domain.VaultCardType
+import kotlinx.serialization.json.Json
 import com.monicapass.kmp.domain.VaultDocumentData
 import com.monicapass.kmp.domain.VaultDocumentType
 import com.monicapass.kmp.domain.VaultPaymentAccountData
@@ -21,6 +24,21 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class WalletPoliciesTest {
+    @Test
+    fun existingImagesKeepTheirCropAndShortNumbersStayMasked() {
+        val legacy = Json.decodeFromString<VaultCardFaceConfig>(
+            """{"imageAttachmentName":"previous.jpg","cropScale":2.0,"showBrandIcon":false}""",
+        )
+        assertFalse(legacy.autoMatch)
+        assertFalse(legacy.showBrandIcon)
+        assertEquals(2f, legacy.cropScale)
+        assertEquals(VaultCardFaceLayout.CLASSIC, legacy.layout)
+        assertEquals(100, legacy.brightness)
+        assertEquals(0, legacy.blur)
+        assertEquals("••••", walletMaskedFaceIdentifier("12 34"))
+        assertEquals("••••  ••••  ••••  1234", walletMaskedFaceIdentifier("1234-5678-1234"))
+    }
+
     @Test
     fun detectorUsesStoredBrandAndExactRules() {
         assertEquals(

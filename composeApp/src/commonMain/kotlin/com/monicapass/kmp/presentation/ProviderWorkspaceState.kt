@@ -913,7 +913,13 @@ class ProviderWorkspaceState(
                 add(NativeItemCatalog(id, name, ::live, { page ->
                     if (target == null) engine.validateRevision(ws.revision) else validateLocal(target)
                     ws.entries.filter { !it.recycled && (if (page == NativeItemPage.VAULT_V2) it.overviewEligible else typedPage(it.catalogType) == page) }
-                        .map { NativeItemSummary(it.id,it.title,page,it.catalogType ?: if (it.fillEligible) "login" else "other") }
+                        .map { entry ->
+                            // Keep the resolved title for revision checks, but never render expanded field references.
+                            NativeItemSummary(entry.id, entry.title, page,
+                                entry.catalogType ?: if (entry.fillEligible) "login" else "other",
+                                favorite = entry.favorite,
+                                previewTitle = entry.title.takeIf { it == entry.rawTitle }.orEmpty())
+                        }
                 }, { row, inMonica, allowed ->
                     check(live() && ws.entries.singleOrNull { it.id == row.id && !it.recycled && it.title == row.title }?.let {
                         if (row.page == NativeItemPage.VAULT_V2) it.overviewEligible else typedPage(it.catalogType) == row.page } == true)

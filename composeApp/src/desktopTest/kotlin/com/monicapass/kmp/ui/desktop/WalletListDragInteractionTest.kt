@@ -11,6 +11,10 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import com.monicapass.kmp.domain.VaultBankCardData
+import com.monicapass.kmp.domain.VaultCardFaceConfig
+import com.monicapass.kmp.domain.VaultCardFaceLayout
+import com.monicapass.kmp.domain.VaultWalletStack
+import com.monicapass.kmp.ui.capturePageDesign
 import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureItemType
 import com.monicapass.kmp.domain.VaultUiPreferences
@@ -28,6 +32,22 @@ import kotlin.test.*
 /** Held native-style mouse events through the real wallet list and independent encrypted storage. */
 @OptIn(ExperimentalTestApi::class)
 class WalletListDragInteractionTest {
+    @Test fun customFaceMenuMovesOnlyVisibleSingleCardsPastFilteredStack() = withWallet(customFace = true) { scope ->
+        with(scope) {
+            test.onNodeWithText("Hidden card").assertDoesNotExist()
+            test.onNodeWithText("Drag Beta").assertIsDisplayed()
+            test.onNode(isToggleable() and hasAnyAncestor(hasText("Drag Alpha"))).assertIsOn().performClick()
+            test.onNodeWithTag("wallet_drag_a").assertDoesNotExist()
+            test.onNode(hasContentDescription("More actions") and hasAnyAncestor(hasText("Drag Alpha"))).performClick()
+            test.onNodeWithText("Move Up").assertDoesNotExist()
+            test.onNodeWithText("Move Down").performClick()
+            val expected = listOf("c", "hidden", "b", "a")
+            test.waitUntil(timeoutMillis = 15_000) { state.walletItemOrder == expected }
+            test.onNodeWithTag("wallet_drag_main_content").capturePageDesign("wallet-ticket-filtered")
+            assertEquals(listOf("b", "hidden"), state.walletStacks.single().memberIds)
+        }
+    }
+
     @Test fun immediateHandlePreviewsThenCommitsOnlyVisibleSlotsAndColdOrder() = withWallet { scope ->
         with(scope) {
             val beforeBytes = fixture.vaultFile.readBytes()
@@ -189,14 +209,17 @@ class WalletListDragInteractionTest {
         }
     }
 
-    private fun withWallet(block: (Scope) -> Unit) {
+    private fun withWallet(customFace: Boolean = false, block: (Scope) -> Unit) {
         MigrationInteractionFixture().use { fixture ->
             runBlocking {
                 assertIs<VaultCreateResult.Success>(fixture.service.create(MASTER))
-                listOf(card("a", "Drag Alpha"), card("hidden", "Hidden card"),
+                val alpha = card("a", "Drag Alpha")
+                val face = if (customFace) VaultCardFaceConfig("", layout = VaultCardFaceLayout.TICKET) else null
+                val stacks = if (customFace) listOf(VaultWalletStack("stack", listOf("b", "hidden"), "hidden")) else emptyList()
+                listOf(alpha.copy(bankCard = alpha.bankCard?.copy(cardFace = face)), card("hidden", "Hidden card"),
                     card("b", "Drag Beta"), card("c", "Drag Gamma")).forEach { fixture.service.saveSecureItem(it, 1) }
                 fixture.service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 2, quickSetupCompleted = true,
-                    language = "en", reduceAnimations = true, walletItemOrder = INITIAL_ORDER))
+                    language = "en", reduceAnimations = true, walletItemOrder = INITIAL_ORDER, walletStacks = stacks))
                 fixture.service.lock()
             }
             runDesktopComposeUiTest(width = 600, height = 1100) {

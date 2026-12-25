@@ -1,8 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -13,7 +11,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.VaultAppState
-import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -35,22 +32,15 @@ internal fun WalletDetailFaceCustomizer(item: VaultSecureItem, state: VaultAppSt
     var face by remember(item.id) { mutableStateOf(original.walletCardFace()) }
     var files by remember(item.id) { mutableStateOf(original.attachments) }
     var saving by remember(item.id) { mutableStateOf(false) }
-    var sawBusy by remember(item.id) { mutableStateOf(false) }
-    val scroll = rememberScrollState()
-    LaunchedEffect(state.editorSaveBusy, saving) {
-        if (saving && state.editorSaveBusy) sawBusy = true
-        if (saving && sawBusy && !state.editorSaveBusy) {
-            if (state.operationError == null) onDismiss()
-            saving = false
-            sawBusy = false
-        }
-    }
     DisposableEffect(item.id) { onDispose { if (!saving) state.discardSecureItemAttachmentDrafts(item.id) } }
     fun cancel() { if (!saving && !state.editorSaveBusy) { state.discardSecureItemAttachmentDrafts(item.id); onDismiss() } }
     fun submit() {
         if (!saving && !state.editorSaveBusy) {
             saving = true
-            state.saveSecureItem(original.withWalletFace(face, files), closeEditorAfterSave = false)
+            state.saveSecureItem(original.withWalletFace(face, files), closeEditorAfterSave = false) { saved ->
+                saving = false
+                if (saved) onDismiss()
+            }
         }
     }
     Dialog(onDismissRequest = ::cancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -94,19 +84,11 @@ internal fun WalletDetailFaceCustomizer(item: VaultSecureItem, state: VaultAppSt
                     }
                 },
             ) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding)) {
-                    Column(
-                        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = if (desktop) 24.dp else 20.dp, vertical = if (desktop) 20.dp else 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Column(
-                            Modifier.then(if (desktop) Modifier.widthIn(max = 720.dp) else Modifier).fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            WalletFaceEditor(item.id, face, files, state, { face = it }, { files = it }, original)
-                        }
+                Box(Modifier.fillMaxSize().padding(padding).padding(if (desktop) 24.dp else 12.dp),
+                    contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.widthIn(max = 1120.dp)) {
+                        WalletFaceEditor(item.id, face, files, state, { face = it }, { files = it }, original)
                     }
-                    if (desktop) DesktopContentScrollbar(scroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
             }
         }

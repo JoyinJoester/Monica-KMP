@@ -21,7 +21,10 @@ data class VaultWalletStack(
 @Serializable
 enum class VaultCardFaceDisplayMode { ALL, CARD_NUMBER_ONLY, HIDDEN }
 
-/** The image name identifies an encrypted attachment owned by the same vault item. */
+@Serializable
+enum class VaultCardFaceLayout { CLASSIC, BRAND, TICKET, POSTER, BADGE, RAIL }
+
+/** A blank image name uses a local, theme-derived face without an attachment. */
 @Serializable
 data class VaultCardFaceConfig(
     val imageAttachmentName: String,
@@ -31,6 +34,12 @@ data class VaultCardFaceConfig(
     val cropOffsetX: Float = 0f,
     val cropOffsetY: Float = 0f,
     val crop: VaultCardCropGeometry? = null,
+    val layout: VaultCardFaceLayout = VaultCardFaceLayout.CLASSIC,
+    val brightness: Int = 100,
+    val blur: Int = 0,
+    val autoMatch: Boolean = imageAttachmentName.isBlank(),
+    val fontWeight: Int = 600,
+    val fontWidth: Int = 100,
 )
 
 @Serializable

@@ -1,7 +1,11 @@
 package com.monicapass.kmp.ui.secondary
 
 import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
-import com.monicapass.kmp.ui.components.connectedRowShape
+import com.monicapass.kmp.ui.components.rememberConnectedRowShape
+import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
+import com.monicapass.kmp.ui.password.maskCardNumbersInPasswordPreview
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
@@ -309,9 +313,7 @@ internal fun VaultMoreButton(state: VaultAppState) {
     }
 }
 
-private fun unifiedRowShape(index: Int, count: Int) =
-    connectedRowShape(index == 0, index == count - 1, outer = if (isDesktopUi) 22.dp else 18.dp)
-
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state: VaultAppState, open: () -> Unit) {
     val selected = if (row.target == UnifiedVaultTarget.NATIVE) {
@@ -328,7 +330,8 @@ private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state
     Surface(
         onClick = open,
         interactionSource = interactions,
-        shape = unifiedRowShape(index, count),
+        shape = rememberConnectedRowShape(index, count, interactions, selected,
+            outerRadius = if (isDesktopUi) 22.dp else 18.dp, innerRadius = 4.dp, reduceAnimations = state.reduceAnimations),
         color = vaultRowColor(selected, hovered),
         modifier = Modifier.fillMaxWidth().testTag("vault-item-" + row.key).semantics { this.selected = selected },
     ) {
@@ -337,24 +340,31 @@ private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Surface(
-                modifier = Modifier.size(38.dp),
-                shape = RoundedCornerShape(12.dp),
-                color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        row.kind.icon(),
-                        stringResource(row.kind.label()),
-                        Modifier.size(20.dp),
-                        tint = if (selected) colors.onPrimaryContainer else colors.primary,
-                    )
-                }
+            val typeLabel = stringResource(row.kind.label())
+            val active = selected || hovered
+            val accent = when (row.kind) {
+                UnifiedVaultKind.WALLET, UnifiedVaultKind.NOTE -> colors.tertiaryContainer
+                UnifiedVaultKind.PASSWORD -> colors.primaryContainer
+                else -> colors.secondaryContainer
             }
+            MonicaMorphingMedallion(
+                icon = row.kind.icon(), active = active, size = 40.dp, iconSize = 20.dp,
+                modifier = Modifier.semantics { contentDescription = typeLabel },
+                containerColor = if (active) colors.primary else accent,
+                contentColor = if (active) colors.onPrimary else contentColorFor(accent),
+                activePolygon = when (row.kind) {
+                    UnifiedVaultKind.WALLET -> MaterialShapes.Clover4Leaf
+                    UnifiedVaultKind.AUTHENTICATOR, UnifiedVaultKind.STEAM -> MaterialShapes.SoftBurst
+                    else -> MaterialShapes.Cookie9Sided
+                },
+                rotationDegrees = 0f, reduceAnimations = state.reduceAnimations,
+            )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(row.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(maskCardNumbersInPasswordPreview(row.title).ifBlank { stringResource(Res.string.kmp_ui_unnamed) },
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(row.subtitle.ifBlank { stringResource(row.kind.label()) }, Modifier.weight(1f, fill = false),
+                    Text(maskCardNumbersInPasswordPreview(row.subtitle).ifBlank { typeLabel }, Modifier.weight(1f, fill = false),
                         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(row.sourceName, Modifier.widthIn(max = 104.dp), style = MaterialTheme.typography.labelSmall,

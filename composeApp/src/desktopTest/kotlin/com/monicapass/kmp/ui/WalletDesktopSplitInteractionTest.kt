@@ -1,12 +1,16 @@
 package com.monicapass.kmp.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.*
@@ -14,6 +18,7 @@ import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.ui.platform.LocalDesktopWorkspace
 import com.monicapass.kmp.ui.platform.DesktopLeaveConfirmation
 import com.monicapass.kmp.ui.secondary.WalletVaultScreen
+import com.monicapass.kmp.ui.secondary.legacyWalletBlur
 import com.monicapass.kmp.vault.VaultCreateResult
 import com.monicapass.kmp.vault.VaultOpenResult
 import kotlinx.coroutines.runBlocking
@@ -25,6 +30,26 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class WalletDesktopSplitInteractionTest {
+    @Test fun olderAndroidBlurBlendsTheBackdropAndKeepsOverlayEdgesSharp() =
+        runDesktopComposeUiTest(width = 120, height = 80) {
+            setContent {
+                Box(Modifier.fillMaxSize()) {
+                    Row(Modifier.fillMaxSize().legacyWalletBlur(12.dp)) {
+                        Box(Modifier.weight(1f).fillMaxHeight().background(Color.Black))
+                        Box(Modifier.weight(1f).fillMaxHeight().background(Color.White))
+                    }
+                    Box(Modifier.align(Alignment.Center).size(12.dp).background(Color.Red))
+                }
+            }
+            val pixels = onRoot().captureToImage().toPixelMap()
+            assertTrue(pixels[59, 20].red in .1f.. .49f)
+            assertTrue(pixels[60, 20].red in .51f.. .9f)
+            assertEquals(Color.Black.toArgb(), pixels[20, 20].toArgb())
+            assertEquals(Color.White.toArgb(), pixels[100, 20].toArgb())
+            assertEquals(Color.Red.toArgb(), pixels[54, 40].toArgb())
+            assertTrue(pixels[53, 40].red < .5f)
+        }
+
     @Test fun wideUnselectedWalletReservesDetailPane() = withWallet { state, fixture, width ->
         onNodeWithTag("desktop_master_list").assertIsDisplayed()
         onNodeWithTag("desktop_master_detail").assertIsDisplayed()
@@ -101,6 +126,45 @@ class WalletDesktopSplitInteractionTest {
         try { runBlocking {
             assertIs<VaultOpenResult.Success>(cold.unlock(MASTER))
             assertEquals("Saved split card", cold.getSecureItems().single { it.id == "alpha" }.title)
+        } } finally { cold.close() }
+    }
+
+    @Test fun cardLayoutAndEffectsRoundTripAndHiddenPreviewRevealsNoFields() = withWallet { state, fixture, _ ->
+        runOnIdle { state.openSecondaryDetail("alpha") }
+        onNodeWithTag("wallet-bank-face").performClick()
+        val preview = hasAnyAncestor(hasTestTag("wallet_face_preview"))
+        for (layout in listOf("Classic", "Brand", "Ticket", "Membership badge", "Side rail", "Poster")) {
+            onNodeWithText(layout).performScrollTo().performClick()
+            onNode(hasText("Split Alpha") and preview, useUnmergedTree = true).assertIsDisplayed()
+            onNode(hasText("1111", substring = true) and preview, useUnmergedTree = true).assertIsDisplayed()
+            onNode(hasText("4111111111111111", substring = true) and preview, useUnmergedTree = true).assertDoesNotExist()
+            onNodeWithTag("wallet_face_preview").capturePageDesign("wallet-layout-" + layout.lowercase().replace(' ', '-'))
+        }
+        onNodeWithContentDescription("Brightness").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(85f) }
+        onNodeWithContentDescription("Gaussian blur").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(40f) }
+        onNodeWithContentDescription("Font weight").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(800f) }
+        onNodeWithContentDescription("Character width").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(115f) }
+        onNode(hasText("•••• 1111") and preview, useUnmergedTree = true).assertExists()
+        onNode(isDialog()).capturePageDesign("wallet-poster-effects")
+        onNodeWithText("Hide all card information").performScrollTo().performClick()
+        onNode(hasText("Split Alpha") and preview, useUnmergedTree = true).assertDoesNotExist()
+        onNode(hasText("1111", substring = true) and preview, useUnmergedTree = true).assertDoesNotExist()
+        onNode(hasText("Save") and hasAnyAncestor(isDialog())).performClick()
+        waitUntil(timeoutMillis = 15_000) { !state.editorSaveBusy && state.secureItems.single { it.id == "alpha" }.bankCard?.cardFace != null }
+        onNode(isDialog()).assertDoesNotExist()
+        val cold = fixture.newService()
+        try { runBlocking {
+            assertIs<VaultOpenResult.Success>(cold.unlock(MASTER))
+            val item = cold.getSecureItems().single { it.id == "alpha" }
+            val face = assertNotNull(item.bankCard?.cardFace)
+            assertEquals(VaultCardFaceLayout.POSTER, face.layout)
+            assertEquals(VaultCardFaceDisplayMode.HIDDEN, face.displayMode)
+            assertEquals(85, face.brightness)
+            assertEquals(40, face.blur)
+            assertEquals(800, face.fontWeight)
+            assertEquals(115, face.fontWidth)
+            assertTrue(face.autoMatch)
+            assertTrue(item.attachments.isEmpty())
         } } finally { cold.close() }
     }
 

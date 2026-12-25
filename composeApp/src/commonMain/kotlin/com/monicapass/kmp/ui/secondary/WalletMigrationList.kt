@@ -208,7 +208,7 @@ internal fun MigratedWalletList(
         else -> stringResource(Res.string.migration_wallet_nav_card_wallet)
     }
     fun moveItem(id: String, offset: Int) {
-        val ids = visible.map { it.id }.toMutableList()
+        val ids = singles.map { it.id }.toMutableList()
         val index = ids.indexOf(id); val target = index + offset
         if (index >= 0 && target in ids.indices) {
             ids.add(target, ids.removeAt(index)); state.reorderWalletItems(mergeVisibleNoteOrder(all.map { it.id }, ids))
@@ -558,9 +558,10 @@ internal fun MigratedWalletList(
                     contentPadding = PaddingValues(12.dp, 12.dp, if (isDesktopUi) 28.dp else 12.dp, if (isDesktopUi) 12.dp else 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (visible.isEmpty() && (!isDesktopUi || nativeRowCount == 0)) item { SecondaryEmptyState(stringResource(Res.string.migration_wallet_ime_empty_card_wallet_title)) }
                     items(stacks, key = { "stack:${it.id}" }) { stack ->
-                        val member = all.first { it.id == stack.coverId }
                         val visibleCover = browseStack != stack.id || showCover
                         val stackIds = stack.memberIds.filter { it in visibleIds }.toSet()
+                        val displayedCover = stack.coverId.takeIf { it in stackIds } ?: stackIds.first()
+                        val member = all.first { it.id == displayedCover }
                         DesktopItemContextMenu(stackContextActions(stack)) {
                         Box(Modifier.fillMaxWidth().padding(bottom = 14.dp).desktopItemClickable(
                             onClick = { openItem("stack:${stack.id}") },
@@ -568,14 +569,24 @@ internal fun MigratedWalletList(
                             onModifiedClick = { control, shift -> modifySelection("stack:${stack.id}", control, shift) })) {
                             Box(Modifier.fillMaxWidth().aspectRatio(85.6f / 53.98f).onGloballyPositioned { coverBounds[stack.id] = it.boundsInWindow() }) {
                                 WalletStackBackplates((stack.memberIds.size - 1).coerceAtMost(3), Modifier.fillMaxSize())
-                                Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (visibleCover) 1f else 0f }) { WalletStackFace(member, state, Modifier.fillMaxSize()) }
-                                val controlAlpha by androidx.compose.animation.core.animateFloatAsState(if (visibleCover) 1f else 0f, androidx.compose.animation.core.tween(120))
-                                Surface(Modifier.align(Alignment.TopEnd).padding(8.dp).graphicsLayer { alpha = controlAlpha }, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .96f)) {
-                                    Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(stringResource(Res.string.migration_wallet_wallet_stack_count, stack.memberIds.size), style = MaterialTheme.typography.labelMedium)
-                                        if (selected.isNotEmpty()) Checkbox(stack.memberIds.all { it in selected }, { checked -> selected = if (checked) selected + stack.memberIds.filter { it in visibleIds } else selected - stack.memberIds.toSet() })
-                                        else IconButton(onClick = { stackDialog = stack }, enabled = visibleCover) { Icon(MonicaIcons.Action.more, stringResource(Res.string.migration_wallet_wallet_stack_manage)) }
-                                    }
+                                Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (visibleCover) 1f else 0f }) {
+                                    WalletStackFace(member, state, Modifier.fillMaxSize(), actions = {
+                                        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                                            Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                Text(stringResource(Res.string.migration_wallet_wallet_stack_count, stack.memberIds.size),
+                                                    style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                                    modifier = Modifier.widthIn(max = 92.dp))
+                                                if (selected.isNotEmpty()) {
+                                                    Checkbox(stackIds.all { it in selected }, { checked ->
+                                                        selected = if (checked) selected + stackIds else selected - stackIds
+                                                    }, enabled = visibleCover)
+                                                } else IconButton(onClick = { stackDialog = stack }, enabled = visibleCover) {
+                                                    Icon(MonicaIcons.Action.more, stringResource(Res.string.migration_wallet_wallet_stack_manage))
+                                                }
+                                            }
+                                        }
+                                    })
                                 }
                             }
                         }
@@ -590,7 +601,9 @@ internal fun MigratedWalletList(
                                     onClick = { openItem(item.id) },
                                     onLongClick = { selected = selected + item.id }, onSelectionChange = { checked -> selected = if (checked) selected + item.id else selected - item.id },
                                     onFavorite = { mutateFromList { state.toggleSecureItemFavorite(item.id) } }, onDelete = { mutateFromList { deleteIds = setOf(item.id) } },
-                                    onMoveUp = { moveItem(item.id, -1) }, onMoveDown = { moveItem(item.id, 1) }, state = state,
+                                    onMoveUp = if (item.id != singles.firstOrNull()?.id) ({ moveItem(item.id, -1) }) else null,
+                                    onMoveDown = if (item.id != singles.lastOrNull()?.id) ({ moveItem(item.id, 1) }) else null,
+                                    state = state,
                                     onDoubleClick = if (selected.isEmpty()) ({ openEditor(item.id) }) else null,
                                     onModifiedClick = { control, shift -> modifySelection(item.id, control, shift) })
                                 if (selected.isNotEmpty() && isDesktopUi) Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 48.dp)) {
@@ -687,7 +700,11 @@ internal fun MigratedWalletList(
             WalletStackBrowser(stack, cards, state, originBounds = coverBounds[stack.id] ?: activeBounds?.let { Rect(it[0], it[1], it[2], it[3]) },
                 initialCardId = focusedCardId ?: stack.coverId, animateEntrance = !browserOpened,
                 onOpened = { browserOpened = true }, onFocusedCardChanged = { focusedCardId = it },
-                onCollapseStart = { focused -> state.saveWalletStack(stack.copy(coverId = focused)) },
+                onCollapseStart = { focused ->
+                    if (stack.coverId in visibleIds && focused != stack.coverId) {
+                        state.saveWalletStack(stack.copy(coverId = focused))
+                    }
+                },
                 onRevealCover = { showCover = true }, onDismiss = { browseStack = null; browserOpened = false },
                 onOpenCard = { openDetail(it.id) }, onManage = { stackDialog = stack },
                 reduceAnimations = state.reduceAnimations, loopEnabled = state.walletStackLoopEnabled)

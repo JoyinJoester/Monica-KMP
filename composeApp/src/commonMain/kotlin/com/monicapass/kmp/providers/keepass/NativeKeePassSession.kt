@@ -68,6 +68,9 @@ data class NativeKeePassEntry(
     val catalogType: String? = null,
     val overviewEligible: Boolean = false,
     val passwordListEligible: Boolean = false,
+    val plainLoginUsername: Boolean = false,
+    val plainLoginUrl: Boolean = false,
+    val favorite: Boolean = false,
 )
 data class NativeKeePassEntryDetail(
     val entry: NativeKeePassEntry,

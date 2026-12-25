@@ -415,12 +415,12 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
             ) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) {
                     Column(
-                        Modifier.fillMaxSize().imePadding().verticalScroll(childScroll)
+                        Modifier.fillMaxSize().imePadding().then(if (key == "face") Modifier else Modifier.verticalScroll(childScroll))
                             .padding(horizontal = if (desktop) 24.dp else 12.dp, vertical = if (desktop) 20.dp else 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Column(
-                            Modifier.then(if (desktop) Modifier.widthIn(max = 720.dp) else Modifier).fillMaxWidth(),
+                            Modifier.then(if (desktop) Modifier.widthIn(max = if (key == "face") 1120.dp else 720.dp) else Modifier).fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             when (key) {
@@ -445,7 +445,7 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
                             }
                         }
                     }
-                    if (desktop) DesktopContentScrollbar(childScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                    if (desktop && key != "face") DesktopContentScrollbar(childScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
             }
         }

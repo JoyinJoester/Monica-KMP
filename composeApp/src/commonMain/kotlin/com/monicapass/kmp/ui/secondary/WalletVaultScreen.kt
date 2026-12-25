@@ -7,8 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -67,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import com.monicapass.kmp.domain.VaultBankCardData
 import com.monicapass.kmp.domain.VaultAttachment
 import com.monicapass.kmp.domain.VaultBillingAddressData
+import com.monicapass.kmp.domain.VaultCardFaceLayout
 import com.monicapass.kmp.domain.VaultCardType
 import com.monicapass.kmp.domain.VaultDocumentData
 import com.monicapass.kmp.domain.VaultDocumentType
@@ -76,6 +81,7 @@ import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureField
 import com.monicapass.kmp.domain.VaultSecureFieldType
 import com.monicapass.kmp.domain.VaultSecureItemType
+import com.monicapass.kmp.domain.WALLET_CARD_ASPECT_RATIO
 import com.monicapass.kmp.domain.WalletSourceFilter
 import com.monicapass.kmp.domain.documentTypeLabel
 import com.monicapass.kmp.domain.deriveWalletTitle
@@ -168,10 +174,6 @@ internal fun WalletListCard(
     onModifiedClick: ((Boolean, Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    if (state != null && item.walletCardFace() != null) {
-        WalletCustomFaceCard(item, state, selected, onClick, onLongClick, onFavorite, onDelete, onDoubleClick, onModifiedClick, modifier)
-        return
-    }
     val desktop = isDesktopUi
     val isActiveDetail = desktop && !selectionMode && state?.secondaryDetailItemId == item.id
     val highlighted = selected || isActiveDetail
@@ -238,6 +240,7 @@ internal fun WalletListCard(
             onDoubleClick = onDoubleClick, onModifiedClick = onModifiedClick,
         ),
         shape = when {
+            item.walletCardFace() != null -> RoundedCornerShape(percent = 6)
             desktop -> DesktopExpressive.pane
             bankCard != null -> androidx.compose.foundation.shape.RoundedCornerShape(percent = 6)
             else -> androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
@@ -249,17 +252,23 @@ internal fun WalletListCard(
         } else null,
         elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else if (selected) 4.dp else 2.dp),
     ) {
-        if (desktop && bankCard != null && cardBrand != null) {
-            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CardBrandIcon(cardBrand, contentColor, Modifier.size(46.dp, 30.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                        color = contentColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (state != null && item.walletCardFace() != null) {
+            WalletStackFace(item, state, Modifier.fillMaxWidth().aspectRatio(WALLET_CARD_ASPECT_RATIO),
+                elevation = 0.dp, actions = {
+                    Surface(shape = RoundedCornerShape(24.dp), color = containerColor, contentColor = contentColor) {
+                        WalletCardActions()
+                    }
+                })
+        } else if (desktop && bankCard != null && cardBrand != null) {
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp)) {
+                // Reserve the thumbnail, both gaps and the widest action group before fitting the masked number.
+                val stacked = maxWidth < 64.dp + 20.dp + 80.dp + 92.dp * LocalDensity.current.fontScale
+                val metadata: @Composable () -> Unit = {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(walletCardSuffix(bankCard.cardNumber), Modifier.testTag("wallet-tail-${item.id}"),
+                        val numberWidth = if (stacked) Modifier.fillMaxWidth() else Modifier
+                        Text(walletCardSuffix(bankCard.cardNumber), numberWidth.testTag("wallet-tail-${item.id}"),
                             style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace,
-                            color = contentColor, maxLines = 1, softWrap = false)
+                            color = contentColor, maxLines = 1, overflow = TextOverflow.StartEllipsis)
                         if (bankCard.expiryMonth.isNotBlank() && bankCard.expiryYear.isNotBlank()) {
                             Text("${bankCard.expiryMonth}/${bankCard.expiryYear}", style = MaterialTheme.typography.bodyMedium,
                                 color = contentColor.copy(alpha = .76f), maxLines = 1)
@@ -267,7 +276,22 @@ internal fun WalletListCard(
                     }
                     WalletSourceStatus(item, contentColor)
                 }
-                WalletCardActions()
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(64.dp, 42.dp).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                            WalletFaceBackdrop(cardBrand, VaultCardFaceLayout.CLASSIC, Modifier.fillMaxSize())
+                            CardBrandIcon(cardBrand, MaterialTheme.colorScheme.onPrimaryContainer, Modifier.size(42.dp, 26.dp))
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                                color = contentColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (!stacked) metadata()
+                        }
+                        WalletCardActions()
+                    }
+                    if (stacked) metadata()
+                }
             }
         } else if (bankCard != null) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

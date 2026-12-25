@@ -5,6 +5,7 @@ import com.monicapass.kmp.providers.mdbx.*
 import com.monicapass.kmp.presentation.PasswordFilterFacts
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import java.net.URI
 
 /** An in-process, revocable source. Never serialize its choices or put passwords in picker state. */
 internal class NativeLoginSource(val kind: ProviderSearchKind, val id: String, val name: String,
@@ -35,7 +36,28 @@ internal class NativeLoginSource(val kind: ProviderSearchKind, val id: String, v
 }
 internal class LoginFolder(val id: String, val name: String, val parentId: String? = null)
 internal class LoginSummary(val id: String, val title: String, val username: String, val urls: List<String>,
-    val folderId: String? = null, val facts: PasswordFilterFacts = PasswordFilterFacts())
+    val folderId: String? = null, val facts: PasswordFilterFacts = PasswordFilterFacts(),
+    val previewTitle: String = title, val previewUsername: String = username,
+    val previewUrl: String = urls.firstOrNull().orEmpty())
+
+/** Keep the full URL in the search index. Only a web origin may reach list text or artwork. */
+internal fun passwordWebsitePreview(value: String): String {
+    val input = value.trim()
+    if (input.isEmpty()) return ""
+    val explicitScheme = input.startsWith("https://", true) || input.startsWith("http://", true)
+    val uri = runCatching { URI(if (explicitScheme) input else "https://$input") }.getOrNull() ?: return ""
+    val host = uri.host ?: return ""
+    if (uri.rawUserInfo != null || uri.port > 65535 || uri.port == 0 || uri.rawAuthority.endsWith(':')) return ""
+    if (!explicitScheme && '.' !in host && ':' !in host && !host.equals("localhost", true)) return ""
+    return if (explicitScheme) "${uri.scheme}://${uri.rawAuthority}" else uri.rawAuthority
+}
+
+private fun NativeKeePassEntry.passwordSummary(facts: PasswordFilterFacts = PasswordFilterFacts(favorite = favorite)) =
+    LoginSummary(id, title, userName, listOf(url), groupId, facts,
+        previewTitle = if (plainLoginTitle) title else "",
+        previewUsername = if (plainLoginUsername) userName else "",
+        previewUrl = if (plainLoginUrl) url else "")
+
 internal class LoginValue(val username: String, val password: String, val urls: List<String>) {
     fun usable() = listOf(username,password).all { it.length <= 4096 && '\u0000' !in it } && password.isNotEmpty()
     override fun toString() = "LoginValue(<redacted>)"
@@ -66,13 +88,12 @@ internal fun keepassLoginSource(id: String, name: String, native: NativeKeePassS
             val detail = native.checkedEntry(row.id, view.revision)
             check(detail.sourceRevision == view.revision && !detail.entry.recycled)
             val fields = detail.fields.associate { it.name to it.displayValue }
-            LoginSummary(row.id, row.title, row.userName, listOf(row.url), row.groupId,
-                passwordFilterFacts(fields, detail.attachments.isNotEmpty(), row.groupId == view.rootGroupId,
-                    detail.tags.any { it.equals("favorite", true) }))
+            row.passwordSummary(passwordFilterFacts(fields, detail.attachments.isNotEmpty(),
+                row.groupId == view.rootGroupId, detail.tags.any { it.equals("favorite", true) }))
         }
     }, filterBaseList = {
         native.validateRevision(view.revision)
-        passwords.map { LoginSummary(it.id, it.title, it.userName, listOf(it.url), it.groupId) }
+        passwords.map { it.passwordSummary() }
     }, folderList = {
         native.validateRevision(view.revision)
         view.groups.filterNot { it.recycled }.map { LoginFolder(it.id, it.name, it.parentId) }
@@ -104,7 +125,8 @@ internal fun mdbxLoginSource(connection: SavedMdbxConnection, native: MdbxWorksp
             if (!live(folder.id)) continue
             for (item in pages { native.items(folder.id, rev, it) }) {
                 if (item.folderId == folder.id && item.type == "login" && item.schema == 1u && !item.deleted)
-                    found += LoginSummary(item.id,item.title,"",emptyList(),folder.id)
+                    found += LoginSummary(item.id, item.title, "", emptyList(), folder.id,
+                        PasswordFilterFacts(favorite = item.favorite))
             }
         }
         found

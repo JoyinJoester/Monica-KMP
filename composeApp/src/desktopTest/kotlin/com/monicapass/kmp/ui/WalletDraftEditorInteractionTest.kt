@@ -75,6 +75,13 @@ class WalletDraftEditorInteractionTest {
         awaitTag("photo_crop")
         onNodeWithTag("photo_crop_apply").performClick()
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("photo_crop").fetchSemanticsNodes().isEmpty() }
+        val match = onNodeWithText("Match card design automatically")
+        match.assertIsOff().performClick().assertIsOn()
+        match.performClick().assertIsOff()
+        onNodeWithText("Ticket").performScrollTo().performClick()
+        onNodeWithContentDescription("Gaussian blur").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(25f) }
+        onNodeWithTag("wallet_face_preview").assertIsDisplayed()
+        onNode(isDialog()).capturePageDesign("wallet-photo-narrow")
         onNode(hasContentDescription("Confirm") and hasAnyAncestor(isDialog())).performClick()
         section("Attachments")
         onNodeWithText("Add attachment").performClick()
@@ -84,6 +91,9 @@ class WalletDraftEditorInteractionTest {
         val draft = assertNotNull(f.confirmed)
         val face = assertNotNull(draft.bankCard!!.cardFace)
         assertNotNull(face.crop)
+        assertFalse(face.autoMatch)
+        assertEquals(VaultCardFaceLayout.TICKET, face.layout)
+        assertEquals(25, face.blur)
         assertEquals(2, draft.attachments.size)
         assertTrue(f.readIds.contains(face.imageAttachmentName))
         assertEquals(listOf(true, false), f.picks.toList())

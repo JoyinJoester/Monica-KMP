@@ -12,13 +12,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.ui.MigrationInteractionFixture
+import com.monicapass.kmp.ui.capturePageDesign
+import com.monicapass.kmp.ui.MonicaResourceProvider
+import com.monicapass.kmp.ui.MonicaTheme
+import com.monicapass.kmp.ui.password.PasswordStackCard
+import com.monicapass.kmp.ui.password.authenticatorCardCode
+import com.monicapass.kmp.ui.secondary.formatAuthenticatorCode
 import com.monicapass.kmp.ui.screens.PasswordVaultScreen
 import com.monicapass.kmp.ui.secondary.MigratedNoteList
 import com.monicapass.kmp.ui.secondary.NoteVaultScreen
@@ -69,6 +77,65 @@ class DesktopMouseAndLayoutInteractionTest {
         waitForIdle()
         assertEquals(listOf("modified:true:false", "modified:false:true", "double"), events)
     }
+
+    @Test fun passwordResultCountAndFilterResetStayVisibleWhileScrolling() = withUi(
+        passwords = (1..24).map { index ->
+            password("entry-$index", "Example $index").copy(
+                website = "https://site-$index.example.invalid",
+                username = "user-$index@example.invalid",
+                isFavorite = index % 3 != 0,
+            )
+        },
+    ) { state, _ ->
+        runOnIdle { state.favoriteOnly = true }
+        await(hasText("16 items"))
+        onNodeWithTag("password_list_pane").capturePageDesign("password-results-filtered")
+        onNodeWithTag("password_list").performScrollToIndex(15)
+        onNodeWithText("16 items").assertIsDisplayed()
+        onNodeWithText("Clear filters").assertIsDisplayed().performClick()
+        await(hasText("24 items"))
+        assertFalse(state.favoriteOnly)
+    }
+
+    @Test fun compactStackKeepsCodeAndCoverActionsReachableAtLargeFontScale() =
+        runDesktopComposeUiTest(width = 280, height = 720) {
+            val cover = password("cover", "GitHub").copy(
+                username = "private-account", website = "https://github.com", isGroupCover = true,
+                hasAuthenticator = true, authenticatorKey = "JBSWY3DPEHPK3PXP",
+            )
+            val other = password("other", "Secondary").copy(username = "4111 1111 1111 1111")
+            val code = formatAuthenticatorCode(checkNotNull(cover.authenticatorCardCode(28L)))
+            val prefs = UiCustomizationPreferences(passwordCardShowAuthenticator = true,
+                passwordCardHideOtherContentWhenAuthenticator = true)
+            var expanded by mutableStateOf(false)
+            var opened: String? = null
+            var newCover: String? = null
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                    MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.DARK) {
+                        PasswordStackCard(listOf(cover, other), expanded, alwaysExpanded = false,
+                            onToggleExpand = { expanded = !expanded }, selectedIds = emptySet(), detailId = null,
+                            onSelect = { opened = it }, onLongClick = {}, onFavorite = {}, onCover = { newCover = it },
+                            customization = prefs, nowSeconds = 28L, reduceAnimations = true,
+                            modifier = Modifier.padding(start = 16.dp, end = 26.dp).testTag("compact_stack"))
+                    } }
+                }
+            }
+            onNodeWithText("private-account").assertDoesNotExist()
+            onNodeWithText("Secondary").assertDoesNotExist()
+            onNodeWithText("GitHub").performClick()
+            onNodeWithText(code, useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithText("2s", useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithText("•••• 1111").assertIsDisplayed()
+            onNodeWithText(other.username).assertDoesNotExist()
+            onNodeWithTag("compact_stack").capturePageDesign("password-stack-dark-large")
+            onAllNodesWithContentDescription("Use as stack cover")[1].assertIsDisplayed().performClick()
+            assertEquals("other", newCover)
+            onNodeWithText("Secondary", useUnmergedTree = true).performMouseInput { click() }
+            runOnIdle { assertEquals("other", opened) }
+            onNodeWithText("Collapse").performClick()
+            onNodeWithText("Secondary").assertDoesNotExist()
+        }
 
     @Test fun passwordRangeSelectionAndFilteringOnlyFavoriteTheRemainingVisibleProject() = withUi(
         passwords = listOf(password("a", "Record Alpha"), password("b", "Record Beta"), password("c", "Record Gamma")),
