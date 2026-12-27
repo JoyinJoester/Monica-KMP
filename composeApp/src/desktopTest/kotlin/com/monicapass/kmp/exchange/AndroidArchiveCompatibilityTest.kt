@@ -53,6 +53,26 @@ class AndroidArchiveCompatibilityTest {
         }
     }
 
+    @Test fun legacyTextWithJsonPrefixesRoundTripsWithoutRelaxingStructuredNoteValidation() {
+        val files = filesWithLogin()
+        fun putNote(id: Int, text: String) {
+            files["notes/item_$id.json"] = buildJsonObject {
+                put("id", id)
+                put("title", "Legacy $id")
+                put("itemData", text)
+            }.toString().encodeToByteArray()
+        }
+        val bodies = listOf("{unfinished outline", "\"first line\nsecond line", "  {project} notes  ")
+        bodies.forEachIndexed { index, text -> putNote(index + 1, text) }
+        val restored = decodeEncrypted(exportEncrypted(decodeEncrypted(files).data)).data
+        assertEquals(bodies, restored.secureItems.sortedBy { it.legacyAndroidId }.map { it.note?.content })
+
+        putNote(4, """{"content":"MDK|device-only"}""")
+        assertFailsWith<IllegalArgumentException> { decodeAndroidArchiveFiles(files, 20, authenticated = true) }
+        putNote(4, """{"content":"valid","tags":false}""")
+        assertFailsWith<IllegalArgumentException> { decodeAndroidArchiveFiles(files, 20, authenticated = true) }
+    }
+
     @Test fun androidNoteMirrorsFollowEditsAndClearsWhileIndependentAnnotationsSurvive() = runTest {
         val files = filesWithLogin()
         fun note(id: Int, body: String, notes: String) {

@@ -1,6 +1,7 @@
 package com.monicapass.kmp.exchange
 
 import com.monicapass.kmp.domain.*
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.*
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
@@ -453,9 +454,18 @@ private fun JsonObject.androidPayload(type: String): JsonObject {
     val data = string("itemData")
     if (type != "NOTE") return archiveJson.parseToJsonElement(data).jsonObject
     val trimmed = data.trim()
-    val note = when {
-        trimmed.startsWith('{') -> archiveJson.parseToJsonElement(trimmed).jsonObject
-        trimmed.startsWith('"') -> buildJsonObject { put("content", archiveJson.parseToJsonElement(trimmed).jsonPrimitive) }
+    // Legacy plain text can start with a quote or a brace. Parsed records still
+    // go through normal field and device-ciphertext validation.
+    val parsed = if (trimmed.startsWith('{') || trimmed.startsWith('"')) {
+        try {
+            archiveJson.parseToJsonElement(trimmed)
+        } catch (_: SerializationException) {
+            null
+        }
+    } else null
+    val note = when (parsed) {
+        is JsonObject -> parsed
+        is JsonPrimitive -> buildJsonObject { put("content", parsed) }
         else -> buildJsonObject { put("content", data) }
     }
     if (note.string("content").isNotBlank()) return note
