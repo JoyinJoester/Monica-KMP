@@ -244,6 +244,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
             com.monicapass.kmp.platform.LocalClientAccess provides clientAccess,
             com.monicapass.kmp.platform.LocalLoginBridge provides loginBridge,
             com.monicapass.kmp.ui.settings.LocalRegisteredFillShortcut provides fillController.registeredShortcut) {
+        val shield = privacyShieldVisible || windowState.isMinimized || !mainVisible
         App(
             vaultService,
             fileGateway,
@@ -270,8 +271,8 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
             },
             desktopSearchHost = { fillController.QuickSearchHost(it) },
             desktopRequestHost = { com.monicapass.kmp.ui.settings.AgentRequestHost(loginBridge) },
-            privacyShieldVisible = privacyShieldVisible,
-            appResumed = !privacyShieldVisible && !windowState.isMinimized,
+            privacyShieldVisible = shield,
+            appResumed = !shield,
             sshKeyGenerator = remember { JvmSshKeyGenerator() },
             initialDestination = initialDestination,
             screenCaptureProtection = { enabled ->
@@ -286,6 +287,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
                 appState?.desktopSessionInvalidation = null
                 appState = it
                 it?.desktopSessionInvalidation = {
+                    revokeSessionResource { externalAttachmentGateway.updateSession(unlocked = false, resumed = false) }
                     revokeSessionResource { fillController.updateSession(false, Long.MIN_VALUE) }
                     revokeSessionResource { fillController.revokeQuickSearch() }
                     revokeSessionResource { browserController.revokeSession() }

@@ -36,6 +36,7 @@ internal class DesktopBrowserCredentials(
     private val owner: Window, private val vault: SecureVaultService,
     private val state: () -> VaultAppState?, private val openMain: () -> Unit,
     private val localDevelopment: Boolean = false,
+    secrets: SecureSecretStore = desktopSecureSecretStore(),
 ) : AutoCloseable {
     private class Request(val peer: BrowserNativePeer, val id: String, val document: BrowserDocumentIdentity,
         val lease: BrowserDocumentLease, val generation: Long, val sourcesCurrent: () -> Boolean) {
@@ -50,7 +51,7 @@ internal class DesktopBrowserCredentials(
     private var pending: Request? = null
     private val seen = mutableMapOf<String, MutableSet<String>>()
     private val closed = AtomicBoolean(false)
-    private val channel = BrowserNativeChannel(KmpBrowserExtensionIdentity.allowedOrigins, ::message, ::disconnected)
+    private val channel = BrowserNativeChannel(KmpBrowserExtensionIdentity.allowedOrigins, ::message, ::disconnected, secrets)
     fun start() { scope.launch { runCatching { channel.start() }.onFailure { close() } } }
     private fun document(value: JsonObject): BrowserDocumentIdentity {
         require(value.keys == setOf("tabId", "frameId", "documentId", "url", "origin"))
@@ -75,6 +76,7 @@ internal class DesktopBrowserCredentials(
                 }
             }
             "request" -> {
+                val generation = vault.sessionGeneration
                 require(message.keys == setOf("type", "context", "request"))
                 val context = document(message.getValue("context").jsonObject)
                 val request = message.getValue("request").jsonObject
@@ -89,16 +91,15 @@ internal class DesktopBrowserCredentials(
                     for (key in listOf("usernameId", "passwordId")) require(BrowserNativeProtocol.string(options, key).matches(Regex("[A-Za-z0-9_-]{16,128}")))
                     null
                 } else BrowserCredentialRequestDecoder.decode(request.toString().encodeToByteArray(), context, localDevelopment)
-                val sourcesCurrent: () -> Boolean = if (decoded == null) {
-                    val app = state()
-                    val valid = app?.providers?.browserLoginValidity()
-                    fun live() = app != null && app === state() && app.isUnlocked && valid?.invoke() == true
-                    ::live
-                } else ({ true })
+                val app = state()
+                val unlockedAtRequest = app?.isUnlocked == true && vault.isUnlocked
+                val loginValidity = if (decoded == null) app?.providers?.browserLoginValidity() else null
+                fun sourcesCurrent() = unlockedAtRequest && app === state() &&
+                    app.isUnlocked && vault.isUnlocked && loginValidity?.invoke() != false
                 val owned = synchronized(monitor) {
                     val history = seen.getOrPut(peer.id) { mutableSetOf() }
                     if (closed.get() || !peer.isCurrent() || pending != null || history.size >= 128 || !history.add(id)) null
-                    else Request(peer, id, context, BrowserDocumentLease(context, decoded?.timeoutMillis ?: 120_000), vault.sessionGeneration, sourcesCurrent).also { pending = it }
+                    else Request(peer, id, context, BrowserDocumentLease(context, decoded?.timeoutMillis ?: 120_000), generation, ::sourcesCurrent).also { pending = it }
                 }
                 if (owned == null) { peer.send(result(id, error = "busy")); return }
                 onEdt {

@@ -23,13 +23,14 @@ class DesktopAppLifecycleLock(
 ) : AppLifecycleLock, UserSessionListener, SystemSleepListener {
     private val controller = DesktopLifecycleLockController(gracePeriodMillis, scheduler)
     private var desktop: Desktop? = null
-    private val focusObserver = DesktopAppFocusObserver(window, onActivity = controller::restartTimer) {
-        // Focus changes start a fresh grace period. Only foreground input can extend it.
-        controller.restartTimer()
+    private val focusObserver = DesktopAppFocusObserver(window, onActivity = controller::recordActivity) {
+        // Switching windows or restoring from the tray isn't user input in the vault.
+        controller.lockIfExpired()
     }
 
     override fun attach(onBackground: () -> Unit) {
         controller.attach(onBackground)
+        controller.restartTimer()
         focusObserver.attach()
         if (Desktop.isDesktopSupported()) {
             desktop = Desktop.getDesktop().takeIf {
@@ -68,11 +69,13 @@ class DesktopLifecycleLockController(
         Thread(it, "monica-lifecycle-controller").apply { isDaemon = true }
     },
     private val dispatchCallback: (() -> Unit) -> Unit = { SwingUtilities.invokeLater(it) },
+    private val nanoTime: () -> Long = System::nanoTime,
 ) : AutoCloseable {
     private val lock = Any()
     private var callback: (() -> Unit)? = null
     private var gracePeriodMillis = gracePeriodMillis.coerceAtLeast(1L)
     private var pendingLock: ScheduledFuture<*>? = null
+    private var deadlineNanos = 0L
     private var generation = 0L
     private var closed = false
 
@@ -82,16 +85,32 @@ class DesktopLifecycleLockController(
         callback = onBackground
     }
 
+    // A blocked EDT can receive focus or input before the queued timeout callback.
+    // Once the deadline has passed, that input must not extend the old session.
+    fun lockIfExpired() {
+        val revoke = synchronized(lock) {
+            if (pendingLock == null || nanoTime() - deadlineNanos < 0) return
+            cancelPendingLock()
+            callback
+        }
+        revoke?.invoke()
+    }
+
+    fun recordActivity() {
+        lockIfExpired()
+        restartTimer()
+    }
+
     fun restartTimer() = synchronized(lock) {
         if (closed || callback == null) return@synchronized
         cancelPendingLock()
+        deadlineNanos = nanoTime() + TimeUnit.MILLISECONDS.toNanos(gracePeriodMillis)
         val expectedGeneration = generation
         pendingLock = scheduler.schedule(
             {
                 dispatchCallback {
                     synchronized(lock) {
-                        // Recheck on the UI thread: the timer may already have queued this
-                        // callback when focus returned, settings changed, or the app closed.
+                        // A settings change, earlier input or disposal may have superseded this timer.
                         if (!closed && generation == expectedGeneration) {
                             pendingLock = null
                             callback?.invoke()

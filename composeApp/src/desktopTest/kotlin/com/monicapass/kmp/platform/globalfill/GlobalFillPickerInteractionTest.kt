@@ -47,8 +47,8 @@ class GlobalFillPickerInteractionTest {
             GlobalFillPicker(true, listOf(account, other), "Synthetic target", false, true, true, "Ctrl+Alt+Space",
                 onFill = { _, _, _ -> fills++ }, onUnlock = {}, onShortcut = {}, onDismiss = {})
         } }
-        val search = onNodeWithTag("global_fill_search")
-        search.performClick().performKeyInput { pressKey(Key.DirectionDown) }
+        val search = onNodeWithTag("global_fill_search").assertIsFocused()
+        search.performKeyInput { pressKey(Key.DirectionDown) }
         onNodeWithTag("global_fill_account_synthetic").assertIsSelected()
         onNodeWithTag("global_fill_allow_keyboard").performClick().assertIsOn()
         search.performClick().performKeyInput { pressKey(Key.DirectionDown) }

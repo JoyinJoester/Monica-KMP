@@ -56,6 +56,36 @@ class DesktopLifecycleLockControllerTest {
     }
 
     @Test
+    fun returningToTheWindowOrTypingAfterTheDeadlineCannotRenewTheExpiredSession() {
+        var now = 0L
+        var locks = 0
+        DesktopLifecycleLockController(60_000, nanoTime = { now }).use { controller ->
+            controller.attach { locks++ }
+            controller.restartTimer()
+            now = TimeUnit.SECONDS.toNanos(59)
+            controller.lockIfExpired()
+            assertEquals(0, locks)
+            now = TimeUnit.SECONDS.toNanos(60)
+            controller.lockIfExpired()
+            assertEquals(1, locks)
+            controller.recordActivity()
+            now = TimeUnit.SECONDS.toNanos(115)
+            controller.recordActivity()
+            now = TimeUnit.SECONDS.toNanos(121)
+            controller.lockIfExpired()
+            assertEquals(1, locks)
+            now = TimeUnit.SECONDS.toNanos(176)
+            controller.recordActivity()
+            assertEquals(2, locks)
+            controller.lockIfExpired()
+            assertEquals(2, locks)
+            now = TimeUnit.SECONDS.toNanos(236)
+            controller.lockIfExpired()
+            assertEquals(3, locks)
+        }
+    }
+
+    @Test
     fun closeRejectsATimerCallbackAlreadyQueuedForTheUiThread() {
         val queued = LinkedBlockingQueue<() -> Unit>()
         val locks = AtomicInteger()

@@ -40,6 +40,36 @@ class DesktopClientAccessTest {
                 withContext(DesktopCliUiDispatcher) { owner.close();owner.start() }
                 assertFalse(oldPermission())
                 assertTrue(withContext(Dispatchers.IO) { third.process.waitFor(6,TimeUnit.SECONDS) },"old service survived owner replacement")
+
+                // Hold the real gateway's first credential check, before it can publish a ready session.
+                val checking = CompletableDeferred<Unit>()
+                val resume = CompletableDeferred<Unit>()
+                var reads = 0
+                val slow = ClientCredentialSource("slow", "Delayed source", { true }, { listOf(entry) }, { listOf(field) }, { _, _ ->
+                    if (++reads == 2) {
+                        checking.complete(Unit)
+                        resume.await()
+                    }
+                    token
+                })
+                val pending = async(DesktopCliUiDispatcher) {
+                    runCatching { manager.authorize(slow, entry, field, request("pending")) }
+                }
+                try {
+                    withTimeout(10_000) { checking.await() }
+                    withContext(DesktopCliUiDispatcher) {
+                        val descriptors = manager.directory.listFiles().orEmpty().filter { it.name.startsWith("desktop-session-") }
+                        assertEquals(1, descriptors.size)
+                        state.desktopSessionInvalidation = { owner.close(); manager.close() }
+                        state.lock()
+                        assertFalse(descriptors.single().exists())
+                        assertTrue(manager.sessions.isEmpty())
+                    }
+                } finally {
+                    resume.complete(Unit)
+                }
+                assertTrue(withTimeout(5_000) { pending.await() }.isFailure)
+                assertEquals(2, reads)
             } finally {
                 withContext(DesktopCliUiDispatcher) { manager.close();owner.close() }
                 scope.cancel()

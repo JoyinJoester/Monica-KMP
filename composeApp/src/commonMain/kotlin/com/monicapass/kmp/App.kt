@@ -11,6 +11,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -164,7 +166,7 @@ fun App(
         onStateReady(state)
         onDispose { state.providers.lock(); state.desktopSecurityTool.close(); state.desktopWorkspace.clear(); onStateReady(null) }
     }
-    SideEffect { externalAttachmentGateway.updateSession(state.isUnlocked, appResumed) }
+    SideEffect { externalAttachmentGateway.updateSession(state.isUnlocked && vaultService.isUnlocked, appResumed && !privacyShieldVisible) }
     SideEffect { state.updateSendForeground(appResumed && !privacyShieldVisible); state.updateSteamForeground(appResumed && !privacyShieldVisible) }
     SideEffect { state.providers.mdbx.updateForeground(appResumed && !privacyShieldVisible,
         retainOwnedSelection = retainMdbxSelectionOnPause && !privacyShieldVisible) }
@@ -190,9 +192,12 @@ fun App(
     DisposableEffect(sensitiveClipboard) {
         onDispose { sensitiveClipboard.close() }
     }
+    // A system lock can arrive while the user is still entering a password or recovery answers.
+    val authenticationRevision = remember(state) { mutableLongStateOf(0L) }
     DisposableEffect(vaultService) {
         lifecycleLock.attach {
             // Windows can notify both sleep and session loss for one transition.
+            if (desktopWorkspaceEnabled) authenticationRevision.longValue++
             if (state.isUnlocked || state.isBusy || vaultService.isUnlocked) state.lock()
         }
         onDispose {
@@ -243,7 +248,9 @@ fun App(
                                 com.monicapass.kmp.ui.providers.ProviderWorkspaceScreen(state)
                             } else PasswordVaultScreen(state)
                         }
-                        else -> com.monicapass.kmp.ui.screens.VaultAuthenticationFlow(state)
+                        else -> key(session, authenticationRevision.longValue) {
+                            com.monicapass.kmp.ui.screens.VaultAuthenticationFlow(state)
+                        }
                     }
                 }
                 }

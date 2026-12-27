@@ -104,6 +104,8 @@ fun VaultAccessScreen(
     }
     PlatformBackHandler(!vaultExists && confirming && !isBusy) { confirming = false; confirmationValue = TextFieldValue(); localError = null }
     val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
+    val resumed = com.monicapass.kmp.ui.platform.LocalAppResumed.current
+    LaunchedEffect(resumed) { if (desktop && !resumed) visible = false }
     val desktopUnlock = desktop && vaultExists
     val colors = MaterialTheme.colorScheme
     val motionEnabled = materialMotionEnabled()
@@ -290,7 +292,7 @@ fun VaultAccessScreen(
                                 .testTag("vault_access_password"),
                             label = inputLabel,
                             enabled = !isBusy,
-                            visible = visible,
+                            visible = visible && (!desktop || resumed),
                             onToggleVisibility = { visible = !visible },
                             onSubmit = ::submit,
                             enterPolicy = enterPolicy,

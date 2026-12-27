@@ -135,6 +135,12 @@ class FirstStepsInteractionTest {
                 assertEquals(1, revocations)
                 assertEquals("", isolated.getData(java.awt.datatransfer.DataFlavor.stringFlavor))
             }
+            await(hasTestTag("vault_access_password"))
+            onNodeWithTag("vault_access_password").performTextInput(passphrase)
+            onNodeWithTag("vault_access_submit").assertIsEnabled()
+            runOnIdle { lifecycle.notifyLoss() }
+            onNodeWithTag("vault_access_submit").assertIsNotEnabled()
+            assertFalse(app.isUnlocked)
         }
     }
 

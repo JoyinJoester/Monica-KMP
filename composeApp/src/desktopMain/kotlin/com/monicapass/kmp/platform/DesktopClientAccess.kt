@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.providers.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
 import java.io.File
@@ -20,7 +21,13 @@ internal class ClientAccessSession(val id:String,val name:String,val source:Stri
     var ready by mutableStateOf<JsonObject?>(null)
     var approvals by mutableStateOf<List<JsonObject>>(emptyList())
     var stopped by mutableStateOf(false)
-    fun stop() { grant.close(); process.destroyForcibly(); stopped=true; approvals=emptyList() }
+    fun stop() {
+        stopped = true
+        approvals = emptyList()
+        ready = null
+        grant.close()
+        if (process.isAlive) process.destroyForcibly()
+    }
     fun decide(id:Long,allow:Boolean) {
         check(!stopped && process.isAlive)
         process.outputStream.apply { write(buildJsonObject { put("op","approve");put("id",id);put("allow",allow) }.toString().encodeToByteArray());write(10);flush() }
@@ -30,6 +37,8 @@ internal class ClientAccessSession(val id:String,val name:String,val source:Stri
 
 internal class DesktopClientAccess(val binary:File,val directory:File,private val state:()->VaultAppState?,private val owner:DesktopCommandOwner) : AutoCloseable {
     val sessions=mutableStateListOf<ClientAccessSession>()
+    // The gateway checks credentials before emitting ready. Revoke this phase on lock too.
+    private val starting = mutableMapOf<DesktopLoginGrant, Process?>()
     private var epoch=0L
     fun sources():List<ClientCredentialSource> {
         val app=state() ?: return emptyList();if(!app.isUnlocked) return emptyList()
@@ -47,13 +56,17 @@ internal class DesktopClientAccess(val binary:File,val directory:File,private va
     }
     suspend fun authorize(source:ClientCredentialSource,entry:ClientCredentialEntry,field:ClientCredentialField,request:ClientAccessRequest):ClientAccessSession {
         val allowed=owner.permission();val ticket=epoch
-        check(allowed() && source.current() && source.entries().any { it==entry } && field in source.fields(entry.id))
+        fun current() = ticket == epoch && allowed() && source.current()
+        suspend fun selected() = current() && entry in source.entries() && current() &&
+            field in source.fields(entry.id) && current()
+        check(selected())
         // Pin the exact selected field without keeping the secret in the long-lived closure.
         val stamp=digest(source.resolve(entry.id,field.id))
+        check(current())
         suspend fun checkSource():Boolean {
-            if(ticket!=epoch || !allowed() || !source.current()) return false
-            if(source.entries().none { it==entry } || field !in source.fields(entry.id)) return false
-            return java.security.MessageDigest.isEqual(digest(source.resolve(entry.id,field.id)),stamp)
+            if (!selected()) return false
+            val resolved = source.resolve(entry.id, field.id)
+            return current() && java.security.MessageDigest.isEqual(digest(resolved), stamp)
         }
         val library=DesktopLoginLibrary("credential",source.name,{ticket==epoch && allowed()},
             {ticket==epoch && allowed() && source.current()},{emptyList()},{_,_->""},{_,_,_,_->error("Read-only credential")},
@@ -64,6 +77,7 @@ internal class DesktopClientAccess(val binary:File,val directory:File,private va
         DesktopCliInstallation.safe(directory);directory.mkdirs()
         val grant=DesktopLoginGrant(directory,library,false,lifetimeNanos=request.minutes*60_000_000_000L,maxRequests=Int.MAX_VALUE)
         grant.start()
+        starting[grant] = null
         var child:Process?=null
         try {
             val id=UUID.randomUUID().toString();val work=File(directory,"client-$id")
@@ -75,7 +89,10 @@ internal class DesktopClientAccess(val binary:File,val directory:File,private va
             val process=withContext(Dispatchers.IO) {
                 ProcessBuilder(binary.absolutePath,"--json","--secrets-stdin","source-serve",work.absolutePath,grant.file.absolutePath)
                     .redirectError(ProcessBuilder.Redirect.DISCARD).apply { environment()["MONICA_KMP_OWNER"]=owner.descriptor.absolutePath }.start()
-            };child=process
+                    .also { child = it } // Cancellation can discard the result on return to the UI dispatcher.
+            }
+            check(current() && grant.live())
+            starting[grant] = process
             val session=ClientAccessSession(id,request.name,source.name,entry.title,field.label,work,grant,process,request.provider=="api-key",request.protocol)
             val ready=CompletableFuture<JsonObject>()
             thread(isDaemon=true,name="monica-client-access") {
@@ -96,13 +113,28 @@ internal class DesktopClientAccess(val binary:File,val directory:File,private va
                 finally { ready.completeExceptionally(IllegalStateException("Client service stopped"));java.awt.EventQueue.invokeLater { session.stop() } }
             }
             process.outputStream.apply { write(options.toString().encodeToByteArray());write(10);flush() }
-            val result=withContext(Dispatchers.IO) { ready.get(20,TimeUnit.SECONDS) }
-            check(ticket==epoch && allowed() && source.current() && process.isAlive)
+            val result = runInterruptible(Dispatchers.IO) { ready.get(20, TimeUnit.SECONDS) }
+            check(current() && grant.live() && !session.stopped && process.isAlive)
             session.ready=result;sessions+=session
             return session
-        } catch(e:Exception) { grant.close();child?.destroyForcibly();throw e }
+        } catch (failure: Exception) {
+            grant.close()
+            child?.destroyForcibly()
+            throw failure
+        } finally {
+            starting.remove(grant)
+        }
     }
-    override fun close() { epoch++;sessions.forEach { it.stop() };sessions.clear() }
+    override fun close() {
+        epoch++
+        starting.forEach { (grant, process) ->
+            grant.close()
+            revokeSessionResource { process?.destroyForcibly() }
+        }
+        starting.clear()
+        sessions.forEach { session -> revokeSessionResource { session.stop() } }
+        sessions.clear()
+    }
     companion object {
         private fun digest(value:String):ByteArray = value.encodeToByteArray().let { bytes ->
             try { java.security.MessageDigest.getInstance("SHA-256").digest(bytes) } finally { bytes.fill(0) }

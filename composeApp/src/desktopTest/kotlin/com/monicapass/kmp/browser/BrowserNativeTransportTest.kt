@@ -1,11 +1,18 @@
 package com.monicapass.kmp.browser
 
 import com.monicapass.kmp.platform.SecureSecretStore
+import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.ui.MigrationInteractionFixture
+import java.awt.EventQueue
+import java.awt.Frame
+import java.awt.GraphicsEnvironment
 import java.io.*
 import java.net.Socket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.*
 import kotlin.test.*
 
@@ -51,6 +58,46 @@ class BrowserNativeTransportTest {
         }
         assertNull(secrets.value)
     }
+    @Test fun lockedVaultCancelsANewPasskeyRequestBeforeOpeningTheChooser() = runBlocking {
+        org.junit.Assume.assumeFalse(GraphicsEnvironment.isHeadless())
+        val secrets = Secrets()
+        val window = Frame()
+        try {
+            MigrationInteractionFixture().use { fixture ->
+                val app = VaultAppState(fixture.service, this, System::currentTimeMillis)
+                DesktopBrowserCredentials(window, fixture.service, { app }, {}, secrets = secrets).use { browser ->
+                    browser.start()
+                    withTimeout(5_000) { while (secrets.value == null) delay(10) }
+                    val descriptor = BrowserNativeProtocol.json.decodeFromString<BrowserNativeDescriptor>(secrets.value!!.decodeToString())
+                    Socket("127.0.0.1", descriptor.port).use { socket ->
+                        socket.soTimeout = 5_000
+                        fun send(message: String) = BrowserNativeFrames.write(socket.getOutputStream(), message.encodeToByteArray())
+                        fun receive() = BrowserNativeProtocol.objectFrom(assertNotNull(BrowserNativeFrames.read(socket.getInputStream())))
+                        send(buildJsonObject {
+                            put("version", 2)
+                            put("origin", KmpBrowserExtensionIdentity.allowedOrigins.single())
+                            put("token", descriptor.token)
+                        }.toString())
+                        assertEquals("ready", receive()["type"]?.jsonPrimitive?.content)
+                        send("""{
+                            "type":"request",
+                            "context":{"tabId":3,"frameId":0,"documentId":"fixture-document",
+                                "url":"https://login.example.com/form","origin":"https://login.example.com"},
+                            "request":{"version":2,"id":"synthetic-request-001","operation":"passkey_get",
+                                "options":{"rpId":"example.com","challenge":"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"}}
+                        }""")
+                        val result = receive()
+                        assertEquals("cancelled", result["error"]?.jsonPrimitive?.content)
+                        assertFalse(result.getValue("ok").jsonPrimitive.boolean)
+                        EventQueue.invokeAndWait { assertTrue(window.ownedWindows.isEmpty()) }
+                    }
+                }
+            }
+        } finally {
+            EventQueue.invokeAndWait { window.dispose() }
+        }
+    }
+
     @Test fun wrongTokenOrExtensionNeverGetsReadyAndHostRejectsBeforeReadingStdin() = runBlocking {
         val secrets = Secrets()
         BrowserNativeChannel(KmpBrowserExtensionIdentity.allowedOrigins, { _, _ -> error("Untrusted message") }, {}, secrets).use { channel ->

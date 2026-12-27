@@ -114,9 +114,7 @@ fun GlobalFillPicker(
     var settings by remember { mutableStateOf(false) }
     var shortcutDraft by remember(currentShortcut) { mutableStateOf(currentShortcut) }
     var shortcutInvalid by remember { mutableStateOf(false) }
-    val searchFocus = remember { FocusRequester() }
     val listState = rememberLazyListState()
-    LaunchedEffect(unlocked, settings) { if (unlocked && !settings) runCatching { searchFocus.requestFocus() } }
     LaunchedEffect(unlocked) { if (!unlocked) { selectedId = null; query = ""; allowKeyboard = false } }
     val titles = remember(unlocked, accounts) {
         if (unlocked) accounts.asSequence().map { it.title }.filter(::vaultTitleNeedsTransliteration).toSet() else emptySet()
@@ -277,6 +275,9 @@ fun GlobalFillPicker(
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
+                // BoxWithConstraints composes this field during layout. Request focus only once it exists.
+                val searchFocus = remember { FocusRequester() }
+                LaunchedEffect(searchFocus) { searchFocus.requestFocus() }
                 NativeSearchField(
                     value = query,
                     onValueChange = ::search,
