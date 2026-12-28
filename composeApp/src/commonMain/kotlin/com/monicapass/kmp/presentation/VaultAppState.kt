@@ -3974,13 +3974,14 @@ class VaultAppState(
     }
 
     fun saveSecureItem(item: VaultSecureItem, closeEditorAfterSave: Boolean = true,
-        updateEditorRoute: Boolean = true, onComplete: ((Boolean) -> Unit)? = null) {
+        updateEditorRoute: Boolean = true, faceOriginal: VaultSecureItem? = null,
+        onComplete: ((Boolean) -> Unit)? = null) {
         if (!isUnlocked || "secure:${item.id}" in pendingEditorSaves) { onComplete?.invoke(false); return }
         val now = nowEpochMillis()
         launchEditorSave("secure:${item.id}") {
             var completed = false
             try {
-            vault.saveSecureItem(item, now)
+            vault.saveSecureItem(item, now, faceOriginal)
             pendingNoteDrafts.entries.removeAll { it.value.item.id == item.id }
             refreshAll()
             if (closeEditorAfterSave) {

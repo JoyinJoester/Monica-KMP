@@ -31,7 +31,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -76,10 +79,10 @@ internal fun MigratedWalletEditor(item: VaultSecureItem?, state: VaultAppState, 
         onConfirm = { updated -> saved = true; state.saveSecureItem(updated) },
         onCancel = { if (!state.editorSaveBusy) { state.discardSecureItemAttachmentDrafts(id); state.closeSecondaryEditor() } },
         modifier = modifier, allowTypeChange = item == null, showItemMetadata = true, busy = state.editorSaveBusy,
-        confirmLabel = Res.string.migration_wallet_save)
+        persistFace = item != null && isDesktopUi, confirmLabel = Res.string.migration_wallet_save)
 }
 
-/** Edits one in-memory wallet draft. Its caller alone commits it and owns attachment cleanup. */
+/** Embedded items always commit through their parent. Existing desktop cards can save a face separately. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String, state: VaultAppState,
@@ -87,9 +90,9 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
     modifier: Modifier = Modifier, allowTypeChange: Boolean = false, showItemMetadata: Boolean = false,
     busy: Boolean = false, confirmLabel: StringResource = Res.string.migration_wallet_confirm,
     embeddedContent: Boolean = false, embeddedCopyContent: (@Composable () -> Unit)? = null,
-    attachmentBusy: Boolean = false) {
+    attachmentBusy: Boolean = false, persistFace: Boolean = false) {
     require(attachmentAccess.ownerId == ownerId)
-    val item = initial
+    var item by rememberDesktopEditorValue("wallet.draft.original", initial.id) { mutableStateOf(initial) }
     val id = item.id
     var kind by rememberDesktopEditorValue("wallet.draft.kind", item.id) { mutableStateOf(MigratedWalletType.entries.firstOrNull { it != MigratedWalletType.ALL && it.matches(item) } ?: (if (item.itemType == VaultSecureItemType.DOCUMENT) MigratedWalletType.DOCUMENT else MigratedWalletType.BANK)) }
     var title by rememberDesktopEditorValue("wallet.draft.title", item.id) { mutableStateOf(item.title.orEmpty()) }
@@ -157,11 +160,11 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
     val guardedCancel = rememberDesktopLeave(onCancel)
     fun cancelEditor() { if (!busy) guardedCancel() }
     val baselineKind = rememberDesktopEditorValue("wallet.baselineKind", item.id) { kind }
-    val baselineBank = remember(item.id) { item.bankCard ?: VaultBankCardData("", "", "", "", cardType = VaultCardType.DEBIT) }
-    val baselineDoc = remember(item.id) { item.document ?: VaultDocumentData(VaultDocumentType.ID_CARD, "", "") }
-    val baselineAddress = remember(item.id) { item.billingAddress ?: VaultBillingAddressData() }
+    val baselineBank = remember(item) { item.bankCard ?: VaultBankCardData("", "", "", "", cardType = VaultCardType.DEBIT) }
+    val baselineDoc = remember(item) { item.document ?: VaultDocumentData(VaultDocumentType.ID_CARD, "", "") }
+    val baselineAddress = remember(item) { item.billingAddress ?: VaultBillingAddressData() }
     TrackDesktopEditorChanges("wallet:$ownerId", title != item.title || notes != item.notes || favorite != item.isFavorite || category != item.categoryId || attachments != item.attachments || bank != baselineBank || doc != baselineDoc || address != baselineAddress || kind != baselineKind || order != (item.bankCard?.editorSectionOrder ?: item.document?.editorSectionOrder ?: item.billingAddress?.editorSectionOrder.orEmpty()))
-    RegisterDesktopCommand(DesktopCommand.SAVE, canSave && !busy && !attachmentBusy) { save() }
+    RegisterDesktopCommand(DesktopCommand.SAVE, editing == null && canSave && !busy && !attachmentBusy) { save() }
     com.monicapass.kmp.ui.platform.PlatformBackHandler(editing == null && !adding) { cancelEditor() }
     val list = rememberLazyListState()
     val reorder = rememberReorderableLazyListState(list) { from, to -> move(from.key.toString(), to.key.toString()) }
@@ -254,38 +257,81 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
         ) {
             item("primary") {
                 Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (showItemMetadata) WalletMigrationStorage(state, category, { category = it })
-                    embeddedCopyContent?.invoke()
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-                            Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) { Icon(MonicaIcons.Navigation.wallet, null, tint = MaterialTheme.colorScheme.onSecondaryContainer) }
-                        }
-                        Box(Modifier.weight(1f)) { WalletMigrationInput(WalletMigrationField(if (kind == MigratedWalletType.BANK) Res.string.migration_wallet_card_name else Res.string.migration_wallet_title, title, { title = it })) }
-                    }
-                    val preview = item.copy(title = title.ifBlank { defaultTitle }, attachments = attachments,
+                    val preview = item.copy(itemType = kind.type ?: item.itemType, title = title.ifBlank { defaultTitle }, attachments = attachments,
                         bankCard = if (kind.type == VaultSecureItemType.BANK_CARD) bank else null,
                         document = if (kind.type == VaultSecureItemType.DOCUMENT) doc else null,
                         billingAddress = if (kind.type == VaultSecureItemType.BILLING_ADDRESS) address else null)
-                    if (embeddedContent) WalletStackFace(preview, state,
-                        Modifier.fillMaxWidth().aspectRatio(WALLET_CARD_ASPECT_RATIO).clip(WalletCardCornerShape)
-                            .testTag("embedded_wallet_card_face").clickable(enabled = !busy) { editing = "face" },
-                        elevation = 0.dp, readAttachment = attachmentAccess.read)
-                    else Surface(
-                        onClick = { editing = "face" },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ) {
-                        Row(Modifier.heightIn(min = 76.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            if (face == null) {
-                                Icon(Icons.Default.Palette, null, Modifier.size(44.dp).padding(10.dp), tint = MaterialTheme.colorScheme.primary)
-                            } else {
-                                val bitmap = rememberWalletFaceBitmap(ownerId, face, attachments, state, attachmentAccess.read)
-                                WalletFaceArtwork(preview, face.copy(displayMode = VaultCardFaceDisplayMode.HIDDEN), bitmap,
-                                    Modifier.width(72.dp).aspectRatio(WALLET_CARD_ASPECT_RATIO))
+                    val name = WalletMigrationField(
+                        if (kind == MigratedWalletType.BANK) Res.string.migration_wallet_card_name else Res.string.migration_wallet_title,
+                        title, { title = it },
+                    )
+                    if (desktop && !embeddedContent) {
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val wide = maxWidth >= 510.dp
+                            val cardWidth = if (wide) (maxWidth * .4f).coerceAtMost(254.dp) else 272.dp
+                            val card: @Composable () -> Unit = {
+                                Column(Modifier.widthIn(max = cardWidth).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    val customizeLabel = stringResource(Res.string.migration_wallet_card_face_customize)
+                                    WalletStackFace(preview, state,
+                                        Modifier.fillMaxWidth().aspectRatio(WALLET_CARD_ASPECT_RATIO).clip(WalletCardCornerShape)
+                                            .testTag("wallet_editor_card_face").clickable(enabled = !busy) { editing = "face" }
+                                            .clearAndSetSemantics { contentDescription = customizeLabel },
+                                        elevation = 0.dp, compact = true, readAttachment = attachmentAccess.read)
+                                    TextButton(onClick = { editing = "face" }, enabled = !busy) {
+                                        Icon(MonicaIcons.Action.edit, null, Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(customizeLabel)
+                                    }
+                                }
                             }
-                            Text(stringResource(Res.string.migration_wallet_card_face_customize), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                            Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val identity: @Composable () -> Unit = {
+                                if (showItemMetadata) WalletMigrationStorage(state, category, { category = it })
+                                embeddedCopyContent?.invoke()
+                                WalletMigrationInput(name)
+                            }
+                            if (wide) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                                    card()
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { identity() }
+                                }
+                            } else {
+                                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    card()
+                                    identity()
+                                }
+                            }
+                        }
+                    } else {
+                        if (showItemMetadata) WalletMigrationStorage(state, category, { category = it })
+                        embeddedCopyContent?.invoke()
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                                Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) { Icon(MonicaIcons.Navigation.wallet, null, tint = MaterialTheme.colorScheme.onSecondaryContainer) }
+                            }
+                            Box(Modifier.weight(1f)) { WalletMigrationInput(name) }
+                        }
+                        if (embeddedContent) WalletStackFace(preview, state,
+                            Modifier.fillMaxWidth().aspectRatio(WALLET_CARD_ASPECT_RATIO).clip(WalletCardCornerShape)
+                                .testTag("embedded_wallet_card_face").clickable(enabled = !busy) { editing = "face" },
+                            elevation = 0.dp, readAttachment = attachmentAccess.read)
+                        else Surface(
+                            onClick = { editing = "face" },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ) {
+                            Row(Modifier.heightIn(min = 76.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                if (face == null) {
+                                    Icon(Icons.Default.Palette, null, Modifier.size(44.dp).padding(10.dp), tint = MaterialTheme.colorScheme.primary)
+                                } else {
+                                    val bitmap = rememberWalletFaceBitmap(ownerId, face, attachments, state, attachmentAccess.read)
+                                    WalletFaceArtwork(preview, face.copy(displayMode = VaultCardFaceDisplayMode.HIDDEN), bitmap,
+                                        Modifier.width(72.dp).aspectRatio(WALLET_CARD_ASPECT_RATIO))
+                                }
+                                Text(stringResource(Res.string.migration_wallet_card_face_customize), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                                Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -398,9 +444,43 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
         var faceAttachments by remember(key) { mutableStateOf(attachments) }
         val section = sections.firstOrNull { it.key == key }
         val childScroll = rememberScrollState()
-        Dialog(onDismissRequest = { editing = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val saveFace = key == "face" && persistFace && !embeddedContent
+        fun close() { if (!busy) editing = null }
+        fun confirm() {
+            if (busy || attachmentBusy) return
+            if (key != "face") {
+                close()
+                return
+            }
+            if (!saveFace) {
+                setFace(faceDraft)
+                attachments = faceAttachments
+                close()
+                return
+            }
+            val image = faceAttachments.singleOrNull { it.id == faceDraft?.imageAttachmentName }
+            val files = (item.attachments + listOfNotNull(image)).distinctBy { it.id }
+            val updated = item.withWalletFace(faceDraft, files)
+            state.saveSecureItem(updated, closeEditorAfterSave = false, faceOriginal = item) { saved ->
+                if (saved) {
+                    item = state.secureItems.single { it.id == id }
+                    setFace(faceDraft)
+                    attachments = (attachments + listOfNotNull(image)).distinctBy { it.id }
+                    editing = null
+                }
+            }
+        }
+        Dialog(onDismissRequest = ::close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            EditorInteractionGate(busy) {
             Scaffold(
-                Modifier.fillMaxSize().then(rememberCurrentPageMotion(key)),
+                Modifier.fillMaxSize().then(rememberCurrentPageMotion(key)).onPreviewKeyEvent { event ->
+                    if (!desktop || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when {
+                        event.key == Key.Escape -> { close(); true }
+                        event.key == Key.S && (event.isCtrlPressed || event.isMetaPressed) -> { confirm(); true }
+                        else -> false
+                    }
+                },
                 containerColor = if (desktop) colors.surfaceContainerLowest else colors.surface,
                 topBar = {
                     Column(Modifier.fillMaxWidth()) {
@@ -413,8 +493,16 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
                                     fontWeight = if (desktop) FontWeight.SemiBold else FontWeight.Normal,
                                 )
                             },
-                            navigationIcon = { IconButton(onClick = { editing = null }) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) } },
-                            actions = { IconButton(onClick = { if (key == "face") { setFace(faceDraft); attachments = faceAttachments }; editing = null }) { Icon(MonicaIcons.Action.check, stringResource(Res.string.migration_wallet_confirm)) } },
+                            navigationIcon = { IconButton(onClick = ::close, enabled = !busy) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.migration_wallet_back)) } },
+                            actions = {
+                                if (saveFace) {
+                                    Button(onClick = ::confirm, enabled = !busy && !attachmentBusy, modifier = Modifier.padding(end = 16.dp)) {
+                                        Text(stringResource(Res.string.migration_wallet_save))
+                                    }
+                                } else IconButton(onClick = ::confirm, enabled = !busy && !attachmentBusy) {
+                                    Icon(MonicaIcons.Action.check, stringResource(Res.string.migration_wallet_confirm))
+                                }
+                            },
                         )
                         if (desktop) HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant.copy(alpha = 0.24f))
                     }
@@ -454,6 +542,7 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
                     }
                     if (desktop && key != "face") DesktopContentScrollbar(childScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
+            }
             }
         }
     }
@@ -520,7 +609,7 @@ internal fun WalletMigrationInput(field: WalletMigrationField, singleLine: Boole
         trailingIcon = if (field.hidden) {{ IconButton(onClick = { show = !show }) { Icon(if (show) MonicaIcons.Action.visibility else MonicaIcons.Action.visibilityOff, stringResource(if (show) Res.string.migration_wallet_hide else Res.string.migration_wallet_show)) } }} else trailing,
         colors = TextFieldDefaults.colors(focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent),
-        shape = RoundedCornerShape(24.dp))
+        shape = walletInputShape())
 }
 
 @Composable

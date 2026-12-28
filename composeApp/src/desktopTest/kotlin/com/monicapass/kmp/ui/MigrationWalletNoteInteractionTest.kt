@@ -254,6 +254,7 @@ class MigrationWalletNoteInteractionTest {
     }
 
     private fun ComposeUiTest.openWalletNotes() {
+        onNodeWithTag("wallet_editor_list").performScrollToNode(hasText("Notes"))
         onNodeWithText("Notes").performScrollTo().performClick()
         awaitField("Notes")
     }

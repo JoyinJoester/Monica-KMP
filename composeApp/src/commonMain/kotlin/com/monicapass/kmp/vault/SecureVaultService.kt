@@ -2192,10 +2192,11 @@ class SecureVaultService(
         persist(snapshot.copy(revision = snapshot.revision + 1, secureItems = snapshot.secureItems.map { if (it.id == expected.id) updated else it }))
     }
 
-    suspend fun saveSecureItem(item: VaultSecureItem, changedAtEpochMillis: Long) = withVaultLock withLock@{
+    suspend fun saveSecureItem(item: VaultSecureItem, changedAtEpochMillis: Long, faceOriginal: VaultSecureItem? = null) = withVaultLock withLock@{
         requireUnlocked()
         val items = snapshot.secureItems.associateByTo(linkedMapOf(), VaultSecureItem::id)
         val previous = items[item.id]
+        if (faceOriginal != null) check(previous == faceOriginal && !previous.isDeleted)
         val previousDraftAttachments = snapshot.noteDrafts.filter { it.item.id == item.id }.flatMap { it.item.attachments }
         val attachmentIds = item.attachments.mapTo(mutableSetOf()) { it.id }
         attachmentIds.forEach { id ->
@@ -2210,7 +2211,8 @@ class SecureVaultService(
         persist(snapshot.copy(revision = snapshot.revision + 1, secureItems = items.values.toList(),
             noteDrafts = snapshot.noteDrafts.filterNot { it.item.id == item.id }))
         attachmentIds.forEach(attachmentDrafts::remove)
-        discardAttachmentDraftsLocked(item.id)
+        // A face-only save leaves other photos and files owned by the open editor.
+        if (faceOriginal == null) discardAttachmentDraftsLocked(item.id)
         (previous?.attachments.orEmpty() + previousDraftAttachments).distinctBy { it.id }.filter { it.id !in attachmentIds }.forEach { attachment ->
             if (attachment.source == com.monicapass.kmp.domain.VaultAttachment.SOURCE_LOCAL && !attachmentIsReferenced(attachment.id)) {
                 runCatching { attachmentStorage.delete(attachment.id) }

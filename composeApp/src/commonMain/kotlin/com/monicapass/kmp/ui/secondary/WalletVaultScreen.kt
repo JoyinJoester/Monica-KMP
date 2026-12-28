@@ -167,6 +167,7 @@ internal fun WalletListCard(
     onDoubleClick: (() -> Unit)? = null,
     onModifiedClick: ((Boolean, Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    focused: Boolean = false,
 ) {
     val desktop = isDesktopUi
     val isActiveDetail = desktop && !selectionMode && state?.secondaryDetailItemId == item.id
@@ -238,7 +239,8 @@ internal fun WalletListCard(
         },
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = if (desktop) {
-            if (highlighted) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+            if (focused) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+            else if (highlighted) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
             else null
         } else null,
         elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else if (selected) 4.dp else 2.dp),

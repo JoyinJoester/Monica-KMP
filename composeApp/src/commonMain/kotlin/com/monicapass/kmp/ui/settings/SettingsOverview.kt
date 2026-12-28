@@ -61,7 +61,51 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
+internal fun visibleSettingsGroups(state: VaultAppState, query: String): List<Pair<org.jetbrains.compose.resources.StringResource, List<SettingsPage>>> {
+    val groups = listOf(
+        Res.string.settings_group_security to listOfNotNull(
+            SettingsPage.SECURITY,
+            SettingsPage.SCREENSHOT_PROTECTION,
+            SettingsPage.PERMISSIONS,
+            SettingsPage.PASSKEY.takeUnless { isDesktopUi },
+            SettingsPage.CLI_CENTER.takeIf { isDesktopUi },
+        ),
+        Res.string.settings_group_data to listOfNotNull(
+            SettingsPage.DATA,
+            SettingsPage.AUTOFILL,
+            SettingsPage.CATEGORIES.takeUnless { isDesktopUi },
+            SettingsPage.COMMON_ACCOUNTS,
+            SettingsPage.TRASH,
+            SettingsPage.QUICK_SETUP.takeIf { isDesktopUi },
+        ),
+        Res.string.settings_group_appearance to listOf(
+            SettingsPage.THEME,
+            SettingsPage.COLOR_SCHEME,
+            SettingsPage.INTERFACE_SCALE,
+            SettingsPage.LANGUAGE,
+            SettingsPage.NAVIGATION,
+            SettingsPage.PAGE_CUSTOMIZATION,
+        ),
+        Res.string.settings_group_about to listOf(SettingsPage.ABOUT),
+        Res.string.settings_group_developer to listOfNotNull(
+            SettingsPage.QUICK_SETUP.takeUnless { isDesktopUi },
+            SettingsPage.DEVELOPER,
+        ),
+    )
+    val normalized = query.trim()
+    return groups.map { (title, pages) ->
+        val visiblePages = pages.filter { page ->
+            normalized.isBlank() || stringResource(page.label).contains(normalized, ignoreCase = true) ||
+                settingsPageDescription(page, state).contains(normalized, ignoreCase = true) ||
+                settingsPageSearchKeywords(page).contains(normalized, ignoreCase = true)
+        }
+        title to visiblePages
+    }
+}
+
+@Composable
 internal fun SettingsOverview(
+    groups: List<Pair<org.jetbrains.compose.resources.StringResource, List<SettingsPage>>>,
     state: VaultAppState,
     query: String,
     onSelect: (SettingsPage) -> Unit,
@@ -72,45 +116,10 @@ internal fun SettingsOverview(
     val trashCount = state.entries.count { it.isDeleted } + state.secureItems.count { it.isDeleted }
     val colors = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth()) {
-        val groups = listOf(
-            Res.string.settings_group_security to listOfNotNull(
-                SettingsPage.SECURITY,
-                SettingsPage.SCREENSHOT_PROTECTION,
-                SettingsPage.PERMISSIONS,
-                SettingsPage.PASSKEY.takeUnless { isDesktopUi },
-                SettingsPage.CLI_CENTER.takeIf { isDesktopUi },
-            ),
-            Res.string.settings_group_data to listOfNotNull(
-                SettingsPage.DATA,
-                SettingsPage.AUTOFILL,
-                SettingsPage.CATEGORIES.takeUnless { isDesktopUi },
-                SettingsPage.COMMON_ACCOUNTS,
-                SettingsPage.TRASH,
-                SettingsPage.QUICK_SETUP.takeIf { isDesktopUi },
-            ),
-            Res.string.settings_group_appearance to listOf(
-                SettingsPage.THEME,
-                SettingsPage.COLOR_SCHEME,
-                SettingsPage.INTERFACE_SCALE,
-                SettingsPage.LANGUAGE,
-                SettingsPage.NAVIGATION,
-                SettingsPage.PAGE_CUSTOMIZATION,
-            ),
-            Res.string.settings_group_about to listOf(SettingsPage.ABOUT),
-            Res.string.settings_group_developer to listOfNotNull(
-                SettingsPage.QUICK_SETUP.takeUnless { isDesktopUi },
-                SettingsPage.DEVELOPER,
-            ),
-        )
         val normalized = query.trim()
         var visibleCount = 0
         var visibleGroupIndex = 0
-        groups.forEach { (title, pages) ->
-            val visiblePages = pages.filter { page ->
-                normalized.isBlank() || stringResource(page.label).contains(normalized, ignoreCase = true) ||
-                    settingsPageDescription(page, state).contains(normalized, ignoreCase = true) ||
-                    settingsPageSearchKeywords(page).contains(normalized, ignoreCase = true)
-            }
+        groups.forEach { (title, visiblePages) ->
             if (visiblePages.isNotEmpty()) {
                 val isFirstGroup = visibleGroupIndex == 0
                 visibleGroupIndex++

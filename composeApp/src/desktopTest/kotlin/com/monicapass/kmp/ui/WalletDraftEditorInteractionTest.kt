@@ -141,10 +141,13 @@ class WalletDraftEditorInteractionTest {
     }
 
     private fun ComposeUiTest.section(label: String) {
-        onNode(hasText(label) and hasClickAction()).performScrollTo().performClick()
+        val section = hasText(label) and hasClickAction()
+        onNodeWithTag("wallet_editor_list").performScrollToNode(section)
+        onNode(section).performScrollTo().performClick()
         waitForIdle()
     }
     private fun ComposeUiTest.addSection(label: String) {
+        onNodeWithTag("wallet_editor_list").performScrollToNode(hasText("Add content"))
         onNodeWithText("Add content").performScrollTo().performClick()
         onNodeWithText(label).performScrollTo().performClick()
         waitForIdle()

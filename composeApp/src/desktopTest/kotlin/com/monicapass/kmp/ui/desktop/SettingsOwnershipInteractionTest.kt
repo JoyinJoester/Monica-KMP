@@ -301,7 +301,7 @@ class SettingsOwnershipInteractionTest {
         assertFalse(app.screenshotProtectionEnabled)
         toggle.performClick().assertIsOn()
         onNode(hasTestTag("settings-overview-search")).performTextInput("1password")
-        openOverview("Password CSV · 1Password")
+        onNode(hasTestTag("settings-overview-search")).performKeyInput { pressKey(Key.Enter) }
         onNode(hasText("Password CSV · 1Password") and inDetail).performScrollTo().assertIsDisplayed()
         assertTrue(app.screenshotProtectionEnabled)
     }

@@ -443,8 +443,14 @@ internal fun PasswordListPane(
             LazyColumn(
                 modifier = Modifier.fillMaxSize().testTag("password_list").focusRequester(listFocus)
                     .desktopListKeyboardNavigation(orderedRowIds, activeRow,
-                        onActiveChange = { id -> activeRow = id
-                            listScope.launch { val index = entryGroups.indexOfFirst { it.entries.any { entry -> entry.id == id } }; if (index >= 0) listState.animateScrollToItem(index + nativeRows.size) } },
+                        pageSize = listState::keyboardPageSize,
+                        onActiveChange = { id ->
+                            activeRow = id
+                            listScope.launch {
+                                val index = entryGroups.indexOfFirst { group -> group.entries.any { it.id == id } }
+                                if (index >= 0) listState.revealKeyboardItem(index + nativeRows.size, state.reduceAnimations)
+                            }
+                        },
                         onOpen = onEntrySelected, onEdit = { id ->
                             state.entries.firstOrNull { it.id == id }?.let { entry ->
                                 contextActions(entry).firstOrNull { it.shortcut == DesktopMenuShortcut.EDIT && it.available }?.action?.invoke()

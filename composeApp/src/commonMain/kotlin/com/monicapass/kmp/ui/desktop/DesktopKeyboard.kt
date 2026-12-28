@@ -98,18 +98,20 @@ expect fun Modifier.desktopListKeyboardNavigation(
     onToggleSelection: ((String) -> Unit)? = null,
     onRangeSelection: ((String?, String) -> Unit)? = null,
     onEdit: ((String) -> Unit)? = null,
+    columns: () -> Int = { 1 },
+    pageSize: () -> Int = { 1 },
 ): Modifier
 
 internal enum class DesktopListMove { PREVIOUS, NEXT, FIRST, LAST }
 
-internal fun desktopListDestination(orderedIds: List<String>, activeId: String?, move: DesktopListMove): String? {
+internal fun desktopListDestination(orderedIds: List<String>, activeId: String?, move: DesktopListMove, step: Int = 1): String? {
     if (orderedIds.isEmpty()) return null
     val current = orderedIds.indexOf(activeId)
     val index = when (move) {
         DesktopListMove.FIRST -> 0
         DesktopListMove.LAST -> orderedIds.lastIndex
-        DesktopListMove.PREVIOUS -> if (current < 0) orderedIds.lastIndex else (current - 1).coerceAtLeast(0)
-        DesktopListMove.NEXT -> if (current < 0) 0 else (current + 1).coerceAtMost(orderedIds.lastIndex)
+        DesktopListMove.PREVIOUS -> if (current < 0) orderedIds.lastIndex else (current - step.coerceAtLeast(1)).coerceAtLeast(0)
+        DesktopListMove.NEXT -> if (current < 0) 0 else (current + step.coerceAtLeast(1)).coerceAtMost(orderedIds.lastIndex)
     }
     return orderedIds[index]
 }

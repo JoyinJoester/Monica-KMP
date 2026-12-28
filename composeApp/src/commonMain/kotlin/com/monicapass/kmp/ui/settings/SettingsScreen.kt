@@ -240,6 +240,23 @@ private fun SettingsScreenContent(
         val currentSettingsScrollState = remember(page) {
             settingsScrollStates.getOrPut(page) { ScrollState(initial = 0) }
         }
+        fun selectOverviewPage(targetPage: SettingsPage) {
+            if (targetPage == SettingsPage.QUICK_SETUP) {
+                state.openQuickSetup()
+            } else if (targetPage == SettingsPage.LANGUAGE && !wideLayout) {
+                showLanguageDialog = true
+            } else {
+                navigateToSettingsPage(targetPage, fromOverview = true,
+                    webDav = isDesktopUi && targetPage == SettingsPage.DATA && state.providers.available &&
+                        settingsQuery.trim().equals("WebDAV", ignoreCase = true))
+            }
+        }
+        val groups = if (page == null) visibleSettingsGroups(state, settingsQuery) else emptyList()
+        val firstMatch = groups.firstNotNullOfOrNull { it.second.firstOrNull() }
+        val submitSearch: (() -> Unit)? = if (firstMatch != null && settingsQuery.isNotBlank() && overviewEnabled) ({
+            selectOverviewPage(if (firstMatch == SettingsPage.DATA && settingsQuery.trim().equals("1Password", true))
+                SettingsPage.IMPORT else firstMatch)
+        }) else null
         val deletedEntries = if (page == SettingsPage.TRASH) state.entries.filter { it.isDeleted } else emptyList()
         val deletedSecureItems = if (page == SettingsPage.TRASH) state.secureItems.filter { it.isDeleted } else emptyList()
         val trashHasItems = deletedEntries.isNotEmpty() || deletedSecureItems.isNotEmpty()
@@ -253,6 +270,7 @@ private fun SettingsScreenContent(
                     DesktopSettingsOverviewBar(
                         query = settingsQuery,
                         onQueryChange = { settingsQuery = it },
+                        onSubmit = submitSearch,
                         searchFocus = settingsSearchFocus,
                         enabled = overviewEnabled,
                         busy = state.exchangeBusy && !wideLayout,
@@ -358,6 +376,7 @@ private fun SettingsScreenContent(
                 }
                 if (page == null) {
                     SettingsOverview(
+                        groups = groups,
                         state = state,
                         query = settingsQuery,
                         enabled = overviewEnabled,
@@ -370,17 +389,7 @@ private fun SettingsScreenContent(
                             else -> selectedPage
                         },
                         wideLayout = wideLayout,
-                        onSelect = { targetPage ->
-                            if (targetPage == SettingsPage.QUICK_SETUP) {
-                                state.openQuickSetup()
-                            } else if (targetPage == SettingsPage.LANGUAGE && !wideLayout) {
-                                showLanguageDialog = true
-                            } else {
-                                navigateToSettingsPage(targetPage, fromOverview = true,
-                                    webDav = isDesktopUi && targetPage == SettingsPage.DATA && state.providers.available &&
-                                        settingsQuery.trim().equals("WebDAV", ignoreCase = true))
-                            }
-                        },
+                        onSelect = ::selectOverviewPage,
                     )
                 }
 

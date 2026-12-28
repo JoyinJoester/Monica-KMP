@@ -50,6 +50,8 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import com.monicapass.kmp.ui.desktop.*
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DragHandle
 import kotlinx.coroutines.launch
@@ -83,6 +85,7 @@ internal fun MigratedWalletList(
     var categoryFilter by rememberSaveable { mutableStateOf(WalletCategoryFilter.ALL) }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectionAnchor by remember { mutableStateOf<String?>(null) }
+    var listFocused by remember { mutableStateOf(false) }
     var activeRow by rememberSaveable { mutableStateOf<String?>(null) }
     val listFocus = remember { FocusRequester() }
     val listScope = rememberCoroutineScope()
@@ -548,8 +551,13 @@ internal fun MigratedWalletList(
                 }
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize()
                     .testTag(if (reorder.isAnyItemDragging) "wallet_list_drag_active" else "wallet_list_drag_idle").focusRequester(listFocus)
+                    .onFocusChanged { listFocused = it.isFocused }
                     .desktopListKeyboardNavigation(orderedRows, activeRow,
-                        onActiveChange = { id -> activeRow = id; listScope.launch { val index = orderedRows.indexOf(id); if (index >= 0) listState.animateScrollToItem(index) } },
+                        pageSize = listState::keyboardPageSize,
+                        onActiveChange = { id ->
+                            activeRow = id
+                            listScope.launch { listState.revealKeyboardItem(orderedRows.indexOf(id), state.reduceAnimations) }
+                        },
                         onOpen = ::openItem, onEdit = { id ->
                             val allowed = id.startsWith("stack:") || visible.firstOrNull { it.id == id }?.let { item -> contextActions(item).any { it.shortcut == DesktopMenuShortcut.EDIT && it.available } } == true
                             if (allowed) { if (id in visibleIds) openEditor(id) else openItem(id) }
@@ -560,6 +568,7 @@ internal fun MigratedWalletList(
                     if (visible.isEmpty() && (!isDesktopUi || nativeRowCount == 0)) item { SecondaryEmptyState(stringResource(Res.string.migration_wallet_ime_empty_card_wallet_title)) }
                     items(stacks, key = { "stack:${it.id}" }) { stack ->
                         val visibleCover = browseStack != stack.id || showCover
+                        val focused = listFocused && activeRow == "stack:${stack.id}"
                         val stackIds = stack.memberIds.filter { it in visibleIds }.toSet()
                         val displayedCover = stack.coverId.takeIf { it in stackIds } ?: stackIds.first()
                         val member = all.first { it.id == displayedCover }
@@ -571,7 +580,9 @@ internal fun MigratedWalletList(
                             Box(Modifier.fillMaxWidth().aspectRatio(85.6f / 53.98f).onGloballyPositioned { coverBounds[stack.id] = it.boundsInWindow() }) {
                                 WalletStackBackplates((stack.memberIds.size - 1).coerceAtMost(3), Modifier.fillMaxSize())
                                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (visibleCover) 1f else 0f }) {
-                                    WalletStackFace(member, state, Modifier.fillMaxSize(), actions = {
+                                    WalletStackFace(member, state, Modifier.fillMaxSize().then(
+                                        if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, WalletCardCornerShape) else Modifier
+                                    ), actions = {
                                         Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                                             Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                                 Text(stringResource(Res.string.migration_wallet_wallet_stack_count, stack.memberIds.size),
@@ -599,6 +610,7 @@ internal fun MigratedWalletList(
                             Box(if (selected.isNotEmpty()) Modifier.longPressDraggableHandle(enabled = reorderEnabled,
                                 interactionSource = interactions, onDragStarted = { startDrag() }) else Modifier) {
                                 WalletListCard(item, item.id in selected, selected.isNotEmpty(),
+                                    focused = listFocused && activeRow == item.id,
                                     onClick = { openItem(item.id) },
                                     onLongClick = { selected = selected + item.id }, onSelectionChange = { checked -> selected = if (checked) selected + item.id else selected - item.id },
                                     onFavorite = { mutateFromList { state.toggleSecureItemFavorite(item.id) } }, onDelete = { mutateFromList { deleteIds = setOf(item.id) } },

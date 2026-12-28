@@ -21,6 +21,7 @@ internal fun DesktopSettingsOverviewBar(
     query: String,
     onQueryChange: (String) -> Unit,
     searchFocus: FocusRequester,
+    onSubmit: (() -> Unit)?,
     enabled: Boolean,
     busy: Boolean,
     showTitle: Boolean,
@@ -41,7 +42,7 @@ internal fun DesktopSettingsOverviewBar(
             },
             search = { wide ->
                 DesktopToolbarSearch(query, onQueryChange, stringResource(Res.string.settings_search_hint), wide,
-                    focusRequester = searchFocus, enabled = enabled, registerShortcut = false,
+                    onSubmit = onSubmit, focusRequester = searchFocus, enabled = enabled, registerShortcut = false,
                     searchTag = "settings-overview-search", clearLabel = stringResource(Res.string.settings_search_clear))
             },
             actions = { _, _ ->

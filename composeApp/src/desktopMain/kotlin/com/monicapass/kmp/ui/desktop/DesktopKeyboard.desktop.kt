@@ -102,6 +102,7 @@ actual fun Modifier.desktopListKeyboardNavigation(
     orderedIds: List<String>, activeId: String?, onActiveChange: (String) -> Unit, onOpen: (String) -> Unit,
     onSelectAll: (() -> Unit)?, onToggleSelection: ((String) -> Unit)?, onRangeSelection: ((String?, String) -> Unit)?,
     onEdit: ((String) -> Unit)?,
+    columns: () -> Int, pageSize: () -> Int,
 ): Modifier = composed {
     var ownFocus by remember { mutableStateOf(false) }
     val commandsEnabled = LocalDesktopCommandsEnabled.current && LocalWindowInfo.current.isWindowFocused
@@ -113,14 +114,21 @@ actual fun Modifier.desktopListKeyboardNavigation(
                 else false
             } else {
                 val move = when (event.key) {
-                    Key.DirectionUp -> DesktopListMove.PREVIOUS
-                    Key.DirectionDown -> DesktopListMove.NEXT
+                    Key.DirectionUp, Key.PageUp -> DesktopListMove.PREVIOUS
+                    Key.DirectionDown, Key.PageDown -> DesktopListMove.NEXT
+                    Key.DirectionLeft -> DesktopListMove.PREVIOUS.takeIf { columns() > 1 }
+                    Key.DirectionRight -> DesktopListMove.NEXT.takeIf { columns() > 1 }
                     Key.MoveHome -> DesktopListMove.FIRST
                     Key.MoveEnd -> DesktopListMove.LAST
                     else -> null
                 }
                 if (move != null) {
-                    desktopListDestination(orderedIds, activeId, move)?.let { destination ->
+                    val step = when (event.key) {
+                        Key.PageUp, Key.PageDown -> pageSize()
+                        Key.DirectionUp, Key.DirectionDown -> columns()
+                        else -> 1
+                    }
+                    desktopListDestination(orderedIds, activeId, move, step)?.let { destination ->
                         if (event.isShiftPressed) onRangeSelection?.invoke(activeId, destination)
                         onActiveChange(destination)
                     }

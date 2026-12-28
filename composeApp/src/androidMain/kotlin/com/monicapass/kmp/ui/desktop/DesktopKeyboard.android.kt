@@ -9,6 +9,7 @@ actual fun Modifier.desktopListKeyboardNavigation(
     orderedIds: List<String>, activeId: String?, onActiveChange: (String) -> Unit, onOpen: (String) -> Unit,
     onSelectAll: (() -> Unit)?, onToggleSelection: ((String) -> Unit)?, onRangeSelection: ((String?, String) -> Unit)?,
     onEdit: ((String) -> Unit)?,
+    columns: () -> Int, pageSize: () -> Int,
 ): Modifier = this
 
 @Composable

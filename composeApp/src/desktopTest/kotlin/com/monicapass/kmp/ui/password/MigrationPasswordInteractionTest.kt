@@ -1,6 +1,7 @@
 package com.monicapass.kmp.ui.password
 
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.semantics.SemanticsActions
 import com.monicapass.kmp.App
 import com.monicapass.kmp.domain.*

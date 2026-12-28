@@ -78,6 +78,8 @@ class DesktopKeyboardInteractionTest {
         assertEquals("d", desktopListDestination(visible, "b", DesktopListMove.LAST))
         assertEquals("d", desktopListDestination(visible, "d", DesktopListMove.NEXT))
         assertEquals(null, desktopListDestination(emptyList(), "a", DesktopListMove.NEXT))
+        assertEquals("d", desktopListDestination(visible, "a", DesktopListMove.NEXT, 2))
+        assertEquals("a", desktopListDestination(visible, "d", DesktopListMove.PREVIOUS, 10))
     }
 
     @Test fun applicationCommandsLeaveTextSelectAllAndMultilineEnterUntouched() = runComposeUiTest {
@@ -205,6 +207,28 @@ class DesktopKeyboardInteractionTest {
         editor.performClick().assertIsFocused().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.A) }; pressKey(Key.DirectionDown) }
         assertEquals(1, selectedAll)
         assertEquals("two", active.value)
+    }
+
+    @Test fun gridArrowsMoveByColumnAndPageKeysUseTheViewport() = runComposeUiTest {
+        val active = mutableStateOf("1")
+        setContent {
+            val focus = remember { FocusRequester() }
+            Box(Modifier.size(300.dp).testTag("grid").focusRequester(focus)
+                .desktopListKeyboardNavigation((0..12).map { it.toString() }, active.value,
+                    { active.value = it }, {}, columns = { 3 }, pageSize = { 6 }))
+            LaunchedEffect(Unit) { focus.requestFocus() }
+        }
+        val grid = onNodeWithTag("grid").assertIsFocused()
+        grid.performKeyInput { pressKey(Key.DirectionDown) }
+        assertEquals("4", active.value)
+        grid.performKeyInput { pressKey(Key.DirectionRight) }
+        assertEquals("5", active.value)
+        grid.performKeyInput { pressKey(Key.PageDown) }
+        assertEquals("11", active.value)
+        grid.performKeyInput { pressKey(Key.PageUp) }
+        assertEquals("5", active.value)
+        grid.performKeyInput { pressKey(Key.DirectionUp) }
+        assertEquals("2", active.value)
     }
 
     @Test fun tabAndShiftTabMoveBetweenControlsWithoutExecutingCommands() = runComposeUiTest {

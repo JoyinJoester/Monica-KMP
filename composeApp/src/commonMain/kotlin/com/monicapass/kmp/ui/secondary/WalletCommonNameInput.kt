@@ -84,7 +84,7 @@ internal fun WalletCommonNameInput(field: WalletMigrationField, state: VaultAppS
             colors = TextFieldDefaults.colors(focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent),
-            shape = RoundedCornerShape(24.dp))
+            shape = walletInputShape())
         val bringIntoView = remember { BringIntoViewRequester() }
         var panelSize by remember { mutableStateOf(IntSize.Zero) }
         val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)

@@ -190,10 +190,19 @@ internal fun AuthenticatorItemsPane(
         onSetSelection(next.ids); selectionAnchor = next.anchor; activeRow = id
         runCatching { listFocus.requestFocus() }
     }
+    fun columns() = if (tile) gridState.layoutInfo.visibleItemsInfo.maxOfOrNull { it.column + 1 }?.coerceAtLeast(1) ?: 1 else 1
     val keyboardModifier = Modifier.focusRequester(listFocus).desktopListKeyboardNavigation(orderedIds, activeRow,
+        columns = ::columns,
+        pageSize = {
+            if (tile) {
+                val rows = gridState.layoutInfo.visibleItemsInfo.map { it.row }.distinct().size
+                (rows - 1).coerceAtLeast(1) * columns()
+            } else listState.keyboardPageSize()
+        },
         onActiveChange = { id -> activeRow = id; keyboardCursor = true; scope.launch {
             val index = orderedIds.indexOf(id)
-            if (index >= 0) { if (tile) gridState.animateScrollToItem(index) else listState.animateScrollToItem(index) }
+            if (tile) gridState.revealKeyboardItem(index, state.reduceAnimations)
+            else listState.revealKeyboardItem(index, state.reduceAnimations)
         } },
         onOpen = { id -> items.firstOrNull { it.id == id }?.let { item -> onOpenSteam?.invoke(item) ?: state.openSecondaryDetail(id) } },
         onEdit = if (steam) null else ({ id -> if (!saving && resumed && state.isUnlocked) state.desktopWorkspace.requestLeave {

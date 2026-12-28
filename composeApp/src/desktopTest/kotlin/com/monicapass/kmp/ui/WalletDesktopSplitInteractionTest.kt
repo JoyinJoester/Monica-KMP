@@ -94,6 +94,26 @@ class WalletDesktopSplitInteractionTest {
         assertContentEquals(before, fixture.vaultFile.readBytes())
     }
 
+    @Test fun savingFaceKeepsOtherEditsOnlyInTheDraft() = withWallet { state, fixture, _ ->
+        onNode(hasText("Split Alpha") and hasClickAction()).performMouseInput { doubleClick() }
+        waitUntil(timeoutMillis = 15_000) { state.isSecondaryEditorOpen }
+        field("Card Name").performTextReplacement("Pending name")
+        onNodeWithTag("wallet_editor_card_face").assertIsDisplayed().performClick()
+        onNodeWithTag("wallet_face_tab_info").performClick()
+        onNodeWithContentDescription("Hide all card information").performScrollTo().performClick()
+        onNode(hasText("Save") and hasAnyAncestor(isDialog())).performClick()
+        waitUntil(timeoutMillis = 15_000) { !state.editorSaveBusy && state.secureItems.single { it.id == "alpha" }.bankCard?.cardFace != null }
+        onNode(isDialog()).assertDoesNotExist()
+        field("Card Name").assertTextContains("Pending name")
+        val cold = fixture.newService()
+        try { runBlocking {
+            assertIs<VaultOpenResult.Success>(cold.unlock(MASTER))
+            val card = cold.getSecureItems().single { it.id == "alpha" }
+            assertEquals("Split Alpha", card.title)
+            assertEquals(VaultCardFaceDisplayMode.HIDDEN, card.bankCard?.cardFace?.displayMode)
+        } } finally { cold.close() }
+    }
+
     @Test fun switchingFromDirtyEditorRequiresCancelOrDiscard() = withWallet { state, fixture, _ ->
         onNode(hasText("Split Alpha") and hasClickAction()).performMouseInput { doubleClick() }
         waitUntil(timeoutMillis = 15_000) { state.isSecondaryEditorOpen }
