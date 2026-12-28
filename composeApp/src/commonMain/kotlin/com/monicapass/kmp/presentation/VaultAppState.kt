@@ -4423,6 +4423,16 @@ class VaultAppState(
         } ?: visibleEntries.firstOrNull()?.id
     }
 
+    internal fun browserLoginSaved(generation: Long) {
+        if (!isUnlocked || vault.sessionGeneration != generation) return
+        launchInSession {
+            persistOperation {
+                val latest = vault.getAll()
+                if (isUnlocked && vault.sessionGeneration == generation) entries = latest
+            }
+        }
+    }
+
     private suspend fun refreshAll() {
         val generation = uiGeneration
         providers.hydrate()

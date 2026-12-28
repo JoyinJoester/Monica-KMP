@@ -1,5 +1,6 @@
 const pending = new Map();
 let port, connecting, pingTimer, idleTimer;
+let connectionGeneration = 0;
 const failure = code => ({ ok: false, error: code });
 const idOkay = id => typeof id === 'string' && /^[A-Za-z0-9_-]{16,128}$/.test(id);
 
@@ -36,6 +37,7 @@ function cancel(id, code = 'cancelled') {
   finish(id, failure(code));
 }
 function disconnect() {
+  connectionGeneration++;
   for (const id of [...pending.keys()]) cancel(id, 'disconnected');
   clearInterval(pingTimer); clearTimeout(idleTimer);
   const previous = port; port = undefined; connecting = undefined;
@@ -44,14 +46,22 @@ function disconnect() {
 async function connect() {
   if (port) return port;
   if (connecting) return connecting;
+  const generation = ++connectionGeneration;
   connecting = new Promise(async (resolve, reject) => {
     let next, timer;
     try {
       const config = await (await fetch(chrome.runtime.getURL('native-config.json'))).json();
       if (!/^[a-z0-9_]+(?:\.[a-z0-9_]+)+$/.test(config.host)) throw new Error('invalid_native_host');
+      if (generation !== connectionGeneration) throw new Error('disconnected');
       next = chrome.runtime.connectNative(config.host);
       timer = setTimeout(() => { try { next.disconnect(); } catch { } reject(new Error('connection_timeout')); }, 4_000);
       next.onMessage.addListener(async message => {
+        if (generation !== connectionGeneration) {
+          clearTimeout(timer);
+          next.disconnect();
+          reject(new Error('disconnected'));
+          return;
+        }
         if (message?.type === 'ready' && message.version === 2) {
           clearTimeout(timer); port = next; connecting = undefined;
           clearInterval(pingTimer); pingTimer = setInterval(() => { try { port?.postMessage({ type: 'ping' }); } catch { disconnect(); } }, 5_000);
@@ -69,19 +79,26 @@ async function connect() {
       next.onDisconnect.addListener(() => {
         clearTimeout(timer); void chrome.runtime.lastError;
         if (port === next) { port = undefined; clearInterval(pingTimer); for (const id of [...pending.keys()]) finish(id, failure('disconnected')); }
-        connecting = undefined; reject(new Error('disconnected'));
+        if (generation === connectionGeneration) connecting = undefined;
+        reject(new Error('disconnected'));
       });
-    } catch (error) { clearTimeout(timer); connecting = undefined; reject(error); }
+    } catch (error) {
+      clearTimeout(timer);
+      if (generation === connectionGeneration) connecting = undefined;
+      reject(error);
+    }
   });
   return connecting;
 }
 async function requestCredential(sender, message) {
-  if (!idOkay(message.id) || pending.has(message.id) || pending.size >= 4 || !['passkey_create', 'passkey_get', 'fill_login'].includes(message.operation)) return failure('invalid_request');
+  if (!idOkay(message.id) || pending.has(message.id) || pending.size >= 4 || !['passkey_create', 'passkey_get', 'fill_login', 'save_login'].includes(message.operation)) return failure('invalid_request');
   if (!message.options || typeof message.options !== 'object' || Array.isArray(message.options) || JSON.stringify(message.options).length > 65_536) return failure('invalid_request');
   if (!(await chrome.storage.local.get('enabled')).enabled) return failure('disabled');
   const context = await documentContext(sender);
   const native = await connect();
+  if (!(await chrome.storage.local.get('enabled')).enabled || native !== port) return failure('disabled');
   if (!(await current(context))) return failure('document_changed');
+  if (native !== port) return failure('disconnected');
   if (pending.has(message.id) || pending.size >= 4) return failure('duplicate_request');
   clearTimeout(idleTimer);
   return new Promise(resolve => {
@@ -113,7 +130,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     reply({ ok: true }); return false;
   }
   if (message?.type === 'credential_request' && ['passkey_create', 'passkey_get'].includes(message.operation) ||
-      message?.type === 'fill_request' && message.operation === 'fill_login') {
+      message?.type === 'fill_request' && ['fill_login', 'save_login'].includes(message.operation)) {
     requestCredential(sender, message).then(reply, () => reply(failure('connection_unavailable'))); return true;
   }
   return false;

@@ -20,6 +20,37 @@ class BrowserPasswordInteractionTest {
     @Before fun preserveLocale() { previousLocale = Locale.getDefault() }
     @After fun restoreLocale() { Locale.setDefault(previousLocale) }
 
+    @Test fun browserSaveChangeAndCodeRequireExplicitProofWithActionAndOrigin() {
+        val actions = listOf(
+            Triple(BrowserLoginAction.Save("demo", "candidate-only"), true, "Save Password"),
+            Triple(BrowserLoginAction.Save(null, "candidate-only"), false, "Change Password"),
+            Triple(BrowserLoginAction.Read(BrowserLoginAction.Fill.OTP), false, "Autofill Verification Code"),
+        )
+        for ((action, creating, label) in actions) runDesktopComposeUiTest(width = 680, height = 850) {
+            val proofs = mutableListOf<String>()
+            val view = CredentialConfirmationViewState(
+                phase = CredentialConfirmationPhase.VERIFY, kind = PasskeyOperationKind.ASSERT,
+                site = PasskeySite("https://example.com", "example.com"),
+                account = PasskeyCandidate("id", "demo", "Synthetic account", "example.com"),
+            )
+            setContent {
+                MonicaResourceProvider(VaultLanguage.ENGLISH) {
+                    MonicaTheme(VaultThemeMode.DARK) {
+                        CredentialConfirmationContent(view, {}, {}, { proofs += it }, {}, {},
+                            forPasswordFill = true, passwordAction = browserLoginLabel(action, creating))
+                    }
+                }
+            }
+            onNodeWithTag("credential_title").assertTextEquals(label)
+            onNodeWithTag("credential_site").assertTextEquals("https://example.com")
+            onNodeWithText("candidate-only", substring = true).assertDoesNotExist()
+            onNodeWithTag("credential_verify").assertTextEquals(label).assertIsNotEnabled()
+            onNodeWithTag("credential_password").performTextInput("synthetic-proof")
+            onNodeWithTag("credential_verify").assertIsEnabled().performClick()
+            assertEquals(listOf("synthetic-proof"), proofs)
+        }
+    }
+
     @Test fun browserFillSharesPillInputSelectionKeyboardAndExplicitVerification() {
         for (language in listOf(VaultLanguage.ENGLISH, VaultLanguage.CHINESE, VaultLanguage.JAPANESE, VaultLanguage.RUSSIAN, VaultLanguage.VIETNAMESE)) runDesktopComposeUiTest(width = 680, height = 850) {
         val account = PasskeyCandidate("synthetic", "synthetic-user", "Synthetic account", "example.com", "Bitwarden · synthetic@vault.test · https://vault.test")

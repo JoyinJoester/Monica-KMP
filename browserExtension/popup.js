@@ -1,25 +1,48 @@
-const enabled = document.querySelector('#enabled'), fill = document.querySelector('#fill');
-const status = document.querySelector('#status'), message = document.querySelector('#message');
+import { popupStrings } from './strings.js';
+
+const locale = chrome.i18n.getUILanguage().replaceAll('_', '-');
+const strings = popupStrings(locale);
+document.documentElement.lang = locale;
+document.documentElement.dir = locale.startsWith('ar') ? 'rtl' : 'ltr';
+const enabled = document.querySelector('#enabled');
+const status = document.querySelector('#status');
+const message = document.querySelector('#message');
+const actions = [...document.querySelectorAll('button')];
+for (const id of ['integration', 'help', 'fill', 'otp', 'save']) document.getElementById(id).textContent = strings[id];
+function busy(value) {
+  enabled.disabled = value;
+  for (const button of actions) button.disabled = value || !enabled.checked;
+}
 async function refresh() {
   try {
     const state = await chrome.runtime.sendMessage({ type: 'extension_state' });
-    enabled.checked = state.enabled === true; fill.disabled = !enabled.checked;
-    status.textContent = state.connected ? '已连接到 Monica' : '选择填充或网站登录时连接 Monica';
-  } catch { status.textContent = '暂时无法连接，请重新打开扩展。'; fill.disabled = true; }
+    enabled.checked = state.enabled === true;
+    status.textContent = state.connected ? strings.connected : strings.idle;
+  } catch {
+    enabled.checked = false;
+    status.textContent = strings.error;
+  }
+  busy(false);
 }
 enabled.addEventListener('change', async () => {
-  enabled.disabled = true;
-  try { await chrome.runtime.sendMessage({ type: 'set_enabled', enabled: enabled.checked }); await refresh(); }
-  finally { enabled.disabled = false; }
+  busy(true);
+  message.textContent = '';
+  try { await chrome.runtime.sendMessage({ type: 'set_enabled', enabled: enabled.checked }); }
+  catch { message.textContent = strings.error; }
+  finally { await refresh(); }
 });
-fill.addEventListener('click', async () => {
-  fill.disabled = true; message.textContent = '';
+for (const button of actions) button.addEventListener('click', async () => {
+  busy(true);
+  message.textContent = '';
   try {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     if (!tab?.id) throw new Error();
-    const result = await chrome.tabs.sendMessage(tab.id, { type: 'prepare_fill', id: crypto.randomUUID() }, { frameId: 0 });
-    if (result?.queued) window.close(); else message.textContent = result?.error || '请在当前页面打开登录表单。';
-  } catch { message.textContent = '此页面暂时无法填充，请打开网站的登录页面。'; }
-  finally { fill.disabled = !enabled.checked; }
+    const result = await chrome.tabs.sendMessage(tab.id, {
+      type: 'prepare_fill', id: crypto.randomUUID(), action: button.id
+    }, { frameId: 0 });
+    if (result?.completed) window.close();
+    else message.textContent = result?.invalidFields ? strings.fields : strings.error;
+  } catch { message.textContent = strings.error; }
+  finally { busy(false); }
 });
 void refresh();

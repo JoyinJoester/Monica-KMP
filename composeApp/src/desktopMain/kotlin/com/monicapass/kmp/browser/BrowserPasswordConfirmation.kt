@@ -1,6 +1,7 @@
 package com.monicapass.kmp.browser
 
 import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.generateVaultOtp
 import com.monicapass.kmp.domain.PasswordUrlRules
 import com.monicapass.kmp.passkey.*
 import com.monicapass.kmp.vault.*
@@ -15,7 +16,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.*
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-/** Preview keeps summaries and fingerprints only. Passwords are read after explicit selection/proof. */
+/** The view holds summaries only. Vault reads and proposed writes require selection and proof. */
 internal class BrowserPasswordConfirmation(
     private val vault: SecureVaultService, parentScope: CoroutineScope,
     private val document: BrowserDocumentIdentity, private val callerCurrent: () -> Boolean,
@@ -23,6 +24,8 @@ internal class BrowserPasswordConfirmation(
     private val localDevelopment: Boolean = false,
     private val bitwarden: BitwardenVaultService = JvmBitwardenVaultService(),
     private val nativeSources: () -> List<NativeLoginSource> = { emptyList() },
+    private val action: BrowserLoginAction = BrowserLoginAction.Read(BrowserLoginAction.Fill.LOGIN),
+    private val onSaved: () -> Unit = {},
 ) : AutoCloseable {
     private val monitor = Any()
     private val active = AtomicBoolean(true)
@@ -30,7 +33,12 @@ internal class BrowserPasswordConfirmation(
     private val scope = CoroutineScope(parentScope.coroutineContext + job)
     private val generation = vault.sessionGeneration
     private class Choice(val entryId: String, val hash: String, val sourceId: String? = null, val native: NativeLoginSource? = null)
-    private class Credential(val username: String, val password: String)
+    private class Credential(val username: String, val password: String, val otp: String? = null)
+    private val mode = (action as? BrowserLoginAction.Read)?.mode
+    private val save = action as? BrowserLoginAction.Save
+    private var reviewedRevision = -1L
+    private var newId: String? = null
+    val creating get() = newId != null
     private val choices = linkedMapOf<String, Choice>()
     private val started = AtomicBoolean(false)
     private val mutable = MutableStateFlow(CredentialConfirmationViewState(kind = PasskeyOperationKind.ASSERT))
@@ -43,10 +51,23 @@ internal class BrowserPasswordConfirmation(
                 checkCurrent()
                 val host = checkNotNull(document.url.toHttpUrlOrNull()).host
                 val site = PasskeySitePolicy.validateWebOrigin(document.origin, host, localDevelopment)
-                val candidates = vault.inspectCredentialSources(generation) { records, connections ->
-                    val found = records.filter(::matches).map { entry ->
+                val candidates = vault.inspectCredentialSources(generation) { records, connections, items, revision ->
+                    reviewedRevision = revision
+                    val found = records.filter { entry ->
+                        matches(entry) && (save?.username == null || save.username == entry.username) &&
+                            (mode != BrowserLoginAction.Fill.OTP || browserTotp(entry, items) != null)
+                    }.map { entry ->
                         Choice(entry.id, fingerprint(entry)) to PasskeyCandidate(entry.id, entry.username, entry.title, host)
                     }.toMutableList()
+                    if (save != null) {
+                        if (found.isEmpty() && save.username != null) {
+                            val id = vault.createEntryId()
+                            newId = id
+                            found += Choice(id, "") to PasskeyCandidate(id, save.username, host, host)
+                        }
+                        return@inspectCredentialSources found
+                    }
+                    if (mode == BrowserLoginAction.Fill.OTP) return@inspectCredentialSources found
                     for (saved in connections.bitwarden) {
                         checkCurrent()
                         if (!connections.canSearch(saved)) continue
@@ -106,7 +127,11 @@ internal class BrowserPasswordConfirmation(
         scope.launch {
             try {
                 val choice = synchronized(monitor) { checkNotNull(choices[account.id]) }
-                vault.executeCredentialSourceRead(generation, password, ::checkCurrent, read = { records, connections ->
+                if (save != null) {
+                    saveConfirmed(choice, password, save)
+                    return@launch
+                }
+                vault.executeCredentialSourceRead(generation, password, ::checkCurrent, read = { records, connections, items, revision ->
                     if (choice.native != null) {
                         val value = checkNotNull(choice.native.resolve(choice.entryId))
                         check(value.urls.any(::matchesNativeWebsite) && value.username == account.account && value.usable())
@@ -114,7 +139,13 @@ internal class BrowserPasswordConfirmation(
                     } else if (choice.sourceId == null) {
                         val entry = records.singleOrNull { it.id == choice.entryId && matches(it) } ?: error("Account unavailable")
                         check(fingerprint(entry) == choice.hash) { "Account changed" }
-                        Credential(entry.username, entry.password)
+                        if (mode == BrowserLoginAction.Fill.OTP) {
+                            check(revision == reviewedRevision)
+                            val data = checkNotNull(browserTotp(entry, items))
+                            val code = generateVaultOtp(data, System.currentTimeMillis() / 1000)
+                            check(code.isNotEmpty())
+                            Credential("", "", code)
+                        } else Credential(entry.username, entry.password)
                     } else {
                         val saved = connections.bitwarden.singleOrNull { it.account.providerIdentity() == choice.sourceId } ?: error("Source unavailable")
                         check(connections.canSearch(saved) && bitwardenSearchRevision(saved) == choice.hash) { "Source changed" }
@@ -127,9 +158,12 @@ internal class BrowserPasswordConfirmation(
                     synchronized(monitor) {
                         checkCurrent()
                         check(choice.native?.current?.invoke() != false)
-                        respond(buildJsonObject { put("username", credential.username); put("password", credential.password) })
-                        active.set(false); choices.clear()
-                        mutable.value = mutable.value.copy(phase = CredentialConfirmationPhase.SUCCESS, account = null)
+                        val fields = checkNotNull(mode).fields
+                        finish(buildJsonObject {
+                            if ("username" in fields) put("username", credential.username)
+                            if ("password" in fields) put("password", credential.password)
+                            if ("otp" in fields) put("otp", checkNotNull(credential.otp))
+                        })
                     }
                 })
             } catch (_: PasskeyPasswordRejectedException) {
@@ -137,6 +171,43 @@ internal class BrowserPasswordConfirmation(
             } catch (_: Exception) { close() }
         }
     }
+    private suspend fun saveConfirmed(choice: Choice, proof: String, proposal: BrowserLoginAction.Save) {
+        var original: VaultEntry? = null
+        vault.executeCredentialSourceRead(generation, proof, ::checkCurrent, read = { entries, _, _, revision ->
+            check(reviewedRevision == revision)
+            if (choice.entryId == newId) {
+                check(entries.none { it.username == proposal.username && matches(it) })
+                null
+            } else {
+                val entry = entries.single { it.id == choice.entryId && matches(it) }
+                check(fingerprint(entry) == choice.hash && (proposal.username == null || proposal.username == entry.username))
+                entry
+            }
+        }, publish = { original = it })
+        checkCurrent()
+        val previous = original
+        val value = if (previous == null) {
+            check(choice.entryId == newId)
+            VaultEntry(choice.entryId, checkNotNull(document.url.toHttpUrlOrNull()).host,
+                checkNotNull(proposal.username), proposal.password, website = document.origin)
+        } else previous.copy(password = proposal.password)
+        vault.savePasswordProject(listOf(value), setOfNotNull(previous?.id), System.currentTimeMillis(),
+            expectedEntries = listOfNotNull(previous), expectedRevision = reviewedRevision, acceptObservedCommit = true,
+            accessIsCurrent = { checkCurrent(); true })
+        onSaved()
+        synchronized(monitor) {
+            checkCurrent()
+            finish(buildJsonObject { put("saved", true) })
+        }
+    }
+
+    private fun finish(payload: JsonObject) {
+        respond(payload)
+        active.set(false)
+        choices.clear()
+        mutable.value = mutable.value.copy(phase = CredentialConfirmationPhase.SUCCESS, account = null)
+    }
+
     fun refresh() { if (active.get() && (!callerCurrent() || !vault.isUnlocked || generation != vault.sessionGeneration)) close() }
     private fun checkCurrent() { check(active.get() && job.isActive && callerCurrent() && vault.isUnlocked && generation == vault.sessionGeneration) }
     private fun matches(entry: VaultEntry): Boolean = searchableLocalEntry(entry) &&

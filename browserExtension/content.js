@@ -20,43 +20,114 @@
   window.addEventListener('pagehide', () => { for (const id of pending.keys()) void chrome.runtime.sendMessage({ type: 'cancel', id }).catch(() => {}); pending.clear(); });
 
   const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
-  const visible = input => input instanceof HTMLInputElement && input.isConnected && !input.disabled && !input.readOnly && input.getClientRects().length > 0 && getComputedStyle(input).visibility !== 'hidden';
   const inputValue = input => nativeValue.get.call(input);
-  function loginTargets() {
-    const passwords = [...document.querySelectorAll('input[type="password"]')].filter(input => visible(input) && input.autocomplete !== 'new-password');
-    const active = document.activeElement;
-    const password = passwords.find(input => input === active || input.form && input.form === active?.form) || (passwords.length === 1 ? passwords[0] : undefined);
-    if (!password) throw new Error('Select the login form first');
-    const scope = password.form || password.parentElement;
-    const candidates = [...scope.querySelectorAll('input')].filter(input => visible(input) && ['text', 'email', 'tel'].includes(input.type));
-    const named = candidates.filter(input => input.autocomplete === 'username' || input.type === 'email');
-    const username = candidates.includes(active) ? active : named.length === 1 ? named[0] : candidates.length === 1 ? candidates[0] : undefined;
-    if (!username) throw new Error('Select the account field first');
-    return { username, password, form: password.form, url: location.href, usernameType: username.type,
-      usernameValue: inputValue(username), passwordValue: inputValue(password) };
+  function visible(input) {
+    if (!(input instanceof HTMLInputElement) || !input.isConnected || input.matches(':disabled') || input.readOnly ||
+        input.closest('[inert]') || !input.getClientRects().length) return false;
+    const style = getComputedStyle(input);
+    return style.visibility === 'visible' && style.opacity !== '0' &&
+      (!input.checkVisibility || input.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
   }
-  async function fill(target, id) {
-    const result = await chrome.runtime.sendMessage({ type: 'fill_request', id, operation: 'fill_login', options: {
-      usernameId: crypto.randomUUID(), passwordId: crypto.randomUUID(), fields: ['username', 'password'] } });
-    if (!result?.ok || typeof result.result?.username !== 'string' || typeof result.result?.password !== 'string') return;
-    if (location.href !== target.url || !visible(target.username) || !visible(target.password) || target.password.type !== 'password' ||
-        target.username.type !== target.usernameType || target.password.form !== target.form || target.username.form !== target.form ||
-        inputValue(target.username) !== target.usernameValue || inputValue(target.password) !== target.passwordValue) return;
-    // Both native setters run before events: page callbacks cannot redirect the second setter.
-    nativeValue.set.call(target.username, result.result.username);
-    nativeValue.set.call(target.password, result.result.password);
-    for (const field of [target.username, target.password]) if (field.isConnected) {
-      field.dispatchEvent(new Event('input', { bubbles: true })); field.dispatchEvent(new Event('change', { bubbles: true }));
+  function purpose(input) {
+    const tokens = input.autocomplete.trim().toLowerCase().split(/\s+/);
+    return tokens.at(-1) === 'webauthn' ? tokens.at(-2) : tokens.at(-1);
+  }
+  function single(inputs) {
+    if (inputs.length > 1) throw new Error('ambiguous_fields');
+    return inputs[0];
+  }
+  function targets(action) {
+    const active = document.activeElement;
+    const all = [...document.querySelectorAll('input')].filter(visible);
+    const focused = all.includes(active);
+    const fields = focused ? all.filter(field => field.form === active.form) : all;
+    if (action === 'otp') {
+      const codes = fields.filter(field => ['text', 'tel', 'number', 'password'].includes(field.type) && purpose(field) === 'one-time-code');
+      const otp = single(codes);
+      if (!otp || otp.maxLength > 0 && otp.maxLength < 4) throw new Error('select_code');
+      return { otp };
     }
-    // No submit(), requestSubmit(), Enter, Tab, clipboard or persisted credential data.
+    const passwords = fields.filter(field => field.type === 'password' &&
+      ['', 'on', 'off', 'current-password', 'new-password'].includes(purpose(field)));
+    if (new Set(passwords.map(input => input.form)).size > 1) throw new Error('select_form');
+    const fresh = passwords.filter(field => purpose(field) === 'new-password');
+    const current = passwords.filter(field => purpose(field) !== 'new-password');
+    let password;
+    if (action === 'save' && passwords.length === 2 && passwords.every(field => ['', 'on', 'off'].includes(purpose(field)))) {
+      if (inputValue(passwords[0]) !== inputValue(passwords[1])) throw new Error('check_password');
+      password = passwords[0];
+    } else if (action === 'save' && fresh.length) {
+      if (fresh.length > 2 || fresh.some(field => field.form !== fresh[0].form || inputValue(field) !== inputValue(fresh[0]))) {
+        throw new Error('check_password');
+      }
+      password = fresh[0];
+    } else {
+      if (fresh.length) throw new Error('new_password_form');
+      password = single(current);
+    }
+    const text = fields.filter(field => ['text', 'email', 'tel'].includes(field.type) &&
+      (!password || field.form === password.form) && ['', 'username', 'email', 'on', 'off', 'tel'].includes(purpose(field)));
+    if (!focused && password && all.some(field => purpose(field) === 'username' && field.form !== password.form)) {
+      throw new Error('select_form');
+    }
+    const named = text.filter(field => purpose(field) === 'username');
+    const emails = text.filter(field => field.type === 'email' || purpose(field) === 'email');
+    const username = single(named.length ? named : emails.length ? emails :
+      text.includes(active) ? [active] : password ? text : []);
+    if (!username && !password || action === 'save' && !password) throw new Error('select_form');
+    if (focused && active !== username && !passwords.includes(active)) throw new Error('select_form');
+    return { ...(username && { username }), ...(password && { password }) };
+  }
+  function prepare(action, id) {
+    const target = targets(action);
+    if (action === 'save') {
+      const password = inputValue(target.password);
+      const username = target.username && inputValue(target.username).trim();
+      if (!password || password.length > 4096 || username?.length > 4096 || target.username && !username) throw new Error('check_fields');
+      const options = username ? { username, password } : { password };
+      return chrome.runtime.sendMessage({ type: 'fill_request', operation: 'save_login', id, options })
+        .then(response => response?.ok === true && response.result?.saved === true);
+    }
+    const url = location.href;
+    const fields = Object.keys(target);
+    const snapshots = fields.map(key => {
+      const field = target[key];
+      return { key, field, form: field.form, type: field.type, purpose: purpose(field), value: inputValue(field) };
+    });
+    const options = { fields };
+    for (const key of fields) options[key + 'Id'] = crypto.randomUUID();
+    return chrome.runtime.sendMessage({ type: 'fill_request', id, operation: 'fill_login', options }).then(response => {
+      if (!response?.ok) return false;
+      if (!response.result || url !== location.href || Object.keys(response.result).length !== fields.length) return false;
+      const values = response.result;
+      for (const item of snapshots) {
+        const { field, key } = item;
+        if (!visible(field) || field.type !== item.type || field.form !== item.form || purpose(field) !== item.purpose ||
+            inputValue(field) !== item.value || typeof values[key] !== 'string' || !values[key] ||
+            field.maxLength > 0 && values[key].length > field.maxLength) return false;
+      }
+      // Set every approved field before calling into any page event handler.
+      for (const { field, key } of snapshots) nativeValue.set.call(field, values[key]);
+      for (const { field } of snapshots) if (field.isConnected) {
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      return true;
+    });
   }
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
-    if (sender.id !== chrome.runtime.id || message?.type !== 'prepare_fill' || !idOkay(message.id)) return false;
+    if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup.html') ||
+        message?.type !== 'prepare_fill' || !idOkay(message.id)) return false;
+    const action = message.action ?? 'fill';
+    if (!['fill', 'save', 'otp'].includes(action)) return false;
     try {
-      const target = loginTargets();
-      void fill(target, message.id).catch(() => {});
-      reply({ queued: true });
-    } catch { reply({ queued: false, error: '请先点击当前登录表单的账号或密码输入框。' }); }
-    return false;
+      // The popup may close when the desktop dialog gains focus. Complete the
+      // action in this document and only report a boolean back to the popup.
+      prepare(action, message.id).then(completed => reply({ completed }), () => reply({ completed: false }));
+      return true;
+    } catch {
+      reply({ invalidFields: true });
+      return false;
+    }
   });
 })();

@@ -31,6 +31,17 @@ import javax.swing.WindowConstants
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 
+@Composable
+internal fun browserLoginLabel(action: BrowserLoginAction, creating: Boolean): String = when (action) {
+    is BrowserLoginAction.Save -> stringResource(if (creating) Res.string.autofill_save_password else Res.string.change_password_button)
+    is BrowserLoginAction.Read -> when (action.mode) {
+        BrowserLoginAction.Fill.LOGIN -> stringResource(Res.string.global_fill_login)
+        BrowserLoginAction.Fill.OTP -> stringResource(Res.string.autofill_otp_notification_channel)
+        BrowserLoginAction.Fill.USERNAME -> stringResource(Res.string.password_fill_mode_common) + " · " + stringResource(Res.string.username)
+        BrowserLoginAction.Fill.PASSWORD -> stringResource(Res.string.password_fill_mode_common) + " · " + stringResource(Res.string.password)
+    }
+}
+
 /** One owned confirmation at a time. Only the EDT creates and disposes the confirmation UI. */
 internal class DesktopBrowserCredentials(
     private val owner: Window, private val vault: SecureVaultService,
@@ -84,13 +95,11 @@ internal class DesktopBrowserCredentials(
                 val id = BrowserNativeProtocol.string(request, "id")
                 require(id.matches(Regex("[A-Za-z0-9_-]{16,128}")))
                 val operation = BrowserNativeProtocol.string(request, "operation")
-                val decoded = if (operation == "fill_login") {
-                    val options = request.getValue("options").jsonObject
-                    require(options.keys == setOf("usernameId", "passwordId", "fields") &&
-                        options["fields"] == JsonArray(listOf(JsonPrimitive("username"), JsonPrimitive("password"))))
-                    for (key in listOf("usernameId", "passwordId")) require(BrowserNativeProtocol.string(options, key).matches(Regex("[A-Za-z0-9_-]{16,128}")))
-                    null
-                } else BrowserCredentialRequestDecoder.decode(request.toString().encodeToByteArray(), context, localDevelopment)
+                val login = if (operation == "fill_login" || operation == "save_login") {
+                    BrowserLoginAction.decode(operation, request.getValue("options").jsonObject)
+                } else null
+                val decoded = if (login == null) BrowserCredentialRequestDecoder.decode(
+                    request.toString().encodeToByteArray(), context, localDevelopment) else null
                 val app = state()
                 val unlockedAtRequest = app?.isUnlocked == true && vault.isUnlocked
                 val loginValidity = if (decoded == null) app?.providers?.browserLoginValidity() else null
@@ -103,7 +112,7 @@ internal class DesktopBrowserCredentials(
                 }
                 if (owned == null) { peer.send(result(id, error = "busy")); return }
                 onEdt {
-                    if (current(owned)) show(owned, decoded) else cancel(owned)
+                    if (current(owned)) show(owned, decoded, login) else cancel(owned)
                 }
             }
             else -> error("Unknown native operation")
@@ -120,7 +129,7 @@ internal class DesktopBrowserCredentials(
         if (payload == null) put("error", error) else put("result", payload)
     }
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-    private fun show(request: Request, decoded: BrowserPasskeyRequest?) {
+    private fun show(request: Request, decoded: BrowserPasskeyRequest?, login: BrowserLoginAction?) {
         check(EventQueue.isDispatchThread())
         val dialog = JDialog(owner).apply {
             title = "Monica"; iconImages = DesktopMonicaIcon.sizes
@@ -134,11 +143,12 @@ internal class DesktopBrowserCredentials(
                 { response -> publish(request, BrowserNativeProtocol.json.parseToJsonElement(response.json).jsonObject) },
                 { abort() }, allowLocalhostDevelopment = localDevelopment)
         }
-        val fill = if (decoded == null) {
+        val fill = if (login != null) {
             val sources = state()?.providers?.loginSources(includeBitwarden = false).orEmpty()
             BrowserPasswordConfirmation(vault, scope, request.document,
                 { current(request) && sources.all { it.current() } }, { publish(request, it) }, abort, localDevelopment,
-                nativeSources = { sources })
+                nativeSources = { sources }, action = login,
+                onSaved = { onEdt { state()?.browserLoginSaved(request.generation) } })
         } else null
         request.controller = fill
         val panel = ComposePanel()
@@ -210,7 +220,8 @@ internal class DesktopBrowserCredentials(
                             LaunchedEffect(fill) { fill.start(); while (isActive) { fill.refresh(); delay(250) } }
                             DisposableEffect(fill) { onDispose { fill.close() } }
                             CredentialConfirmationContent(view, fill::select, {}, fill::verify, abort, abort,
-                                { cancel(request); openMain() }, forPasswordFill = true)
+                                { cancel(request); openMain() }, forPasswordFill = true,
+                                passwordAction = browserLoginLabel(checkNotNull(login), fill.creating))
                         }
                     }
                 }

@@ -63,6 +63,7 @@ internal fun CredentialConfirmationContent(
     onDismiss: () -> Unit,
     onOpenMain: (() -> Unit)? = null,
     forPasswordFill: Boolean = false,
+    passwordAction: String? = null,
 ) {
     var query by remember { mutableStateOf(TextFieldValue()) }
     var selected by remember(view.candidates) { mutableStateOf<String?>(null) }
@@ -155,7 +156,7 @@ internal fun CredentialConfirmationContent(
                         Icon(if (view.phase == CredentialConfirmationPhase.SUCCESS) MonicaIcons.Action.check else if (forPasswordFill) MonicaIcons.Navigation.passwords else MonicaIcons.Navigation.passkey,
                             null, Modifier.padding(16.dp).size(28.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
-                    Text(title, Modifier.weight(1f).testTag("credential_title").semantics { heading() },
+                    Text(if (active && view.site != null && passwordAction != null) passwordAction else title, Modifier.weight(1f).testTag("credential_title").semantics { heading() },
                         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                 }
                 view.site?.let { site ->
@@ -205,7 +206,7 @@ internal fun CredentialConfirmationContent(
                                         if (forPasswordFill) Text(account.sourceName ?: stringResource(Res.string.providers_search_local), style = MaterialTheme.typography.labelMedium)
                                     }
                                 }
-                                Text(stringResource(if (forPasswordFill) Res.string.autofill_fill_verify_identity_desc else if (view.phase == CredentialConfirmationPhase.CREATE) Res.string.credential_request_create_body else Res.string.credential_request_verify_body), style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(if (passwordAction != null) Res.string.verify_master_password_desc else if (forPasswordFill) Res.string.autofill_fill_verify_identity_desc else if (view.phase == CredentialConfirmationPhase.CREATE) Res.string.credential_request_create_body else Res.string.credential_request_verify_body), style = MaterialTheme.typography.bodyMedium)
                                 if (view.phase == CredentialConfirmationPhase.VERIFY) {
                                     MasterPasswordInput(password, { value, _ -> password = value }, stringResource(Res.string.enter_master_password), true,
                                         visible, { visible = !visible }, ::verify, passwordPolicy, Modifier.focusRequester(passwordFocus).then(initialFocusTarget).testTag("credential_password"))
@@ -233,7 +234,7 @@ internal fun CredentialConfirmationContent(
                     when (view.phase) {
                         CredentialConfirmationPhase.CREATE -> Button(onCreate, Modifier.focusRequester(actionFocus).then(initialFocusTarget).testTag("credential_continue")) { Text(stringResource(Res.string.credential_request_continue)) }
                         CredentialConfirmationPhase.CHOOSE -> Button(::chooseSelected, Modifier.testTag("credential_continue"), enabled = selectedVisible) { Text(stringResource(Res.string.credential_request_continue)) }
-                        CredentialConfirmationPhase.VERIFY -> Button(::verify, Modifier.testTag("credential_verify"), enabled = canVerify) { Text(stringResource(Res.string.verify_identity)) }
+                        CredentialConfirmationPhase.VERIFY -> Button(::verify, Modifier.testTag("credential_verify"), enabled = canVerify) { Text(passwordAction ?: stringResource(Res.string.verify_identity)) }
                         CredentialConfirmationPhase.LOCKED -> {
                             if (onOpenMain != null) OutlinedButton(onOpenMain, Modifier.testTag("credential_open_main")) { Text(stringResource(Res.string.credential_request_open_main)) }
                             Button(onDismiss, Modifier.testTag("credential_close")) { Text(stringResource(Res.string.close)) }

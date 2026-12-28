@@ -1,10 +1,8 @@
 package com.monicapass.kmp.browser
 
-import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.presentation.ProviderWorkspaceState
-import com.monicapass.kmp.domain.VaultCustomField
-import com.monicapass.kmp.domain.PasswordUrlRules
 import com.monicapass.kmp.domain.PasswordUrlRules.Mode
 import com.monicapass.kmp.passkey.*
 import com.monicapass.kmp.vault.*
@@ -185,6 +183,118 @@ class BrowserPasswordConfirmationTest {
             }
         }
     } }
+
+    @Test fun decodingAcceptsOnlyExplicitFieldSetsAndTypedOptions() {
+        fun options(vararg fields: String) = buildJsonObject {
+            put("fields", JsonArray(fields.map(::JsonPrimitive)))
+            fields.forEach { put(it + "Id", "synthetic-field-" + it) }
+        }
+        for (mode in BrowserLoginAction.Fill.entries) {
+            val action = BrowserLoginAction.decode("fill_login", options(*mode.fields.toTypedArray()))
+            assertEquals(mode, assertIs<BrowserLoginAction.Read>(action).mode)
+        }
+        assertFails { BrowserLoginAction.decode("fill_login", options("otp", "password")) }
+        assertFails { BrowserLoginAction.decode("fill_login", options("username", "username")) }
+        assertFails { BrowserLoginAction.decode("save_login", buildJsonObject { put("password", 1234) }) }
+        assertFails { BrowserLoginAction.decode("save_login", buildJsonObject { put("password", "x"); put("origin", document.origin) }) }
+        val save = BrowserLoginAction.decode("save_login", buildJsonObject { put("password", "proposed-secret") })
+        assertFalse(save.toString().contains("proposed-secret"))
+    }
+
+    @Test fun stepsReturnOnlyTheSelectedFieldAndOtpNeverExportsTheSeed() = runBlocking { fixture { vault, scope ->
+        val row = vault.getAll().single()
+        val seed = "JBSWY3DPEHPK3PXP"
+        vault.saveEntry(row.copy(authenticatorKey = seed), 2)
+        for (mode in listOf(BrowserLoginAction.Fill.USERNAME, BrowserLoginAction.Fill.PASSWORD, BrowserLoginAction.Fill.OTP)) {
+            var result: JsonObject? = null
+            BrowserPasswordConfirmation(vault, scope, document, { true }, { result = it }, {},
+                action = BrowserLoginAction.Read(mode)).use { c ->
+                c.start()
+                c.select(await(c, CredentialConfirmationPhase.CHOOSE).candidates.single().id)
+                val before = System.currentTimeMillis() / 1000
+                c.verify(password)
+                await(c, CredentialConfirmationPhase.SUCCESS)
+                val payload = checkNotNull(result)
+                assertEquals(mode.fields, payload.keys.toList())
+                val value = payload.values.single().jsonPrimitive.content
+                when (mode) {
+                    BrowserLoginAction.Fill.USERNAME -> assertEquals(row.username, value)
+                    BrowserLoginAction.Fill.PASSWORD -> assertEquals(row.password, value)
+                    else -> {
+                        assertTrue(value.matches(Regex("[0-9]{6}")))
+                        assertTrue((before..System.currentTimeMillis() / 1000).any { generateVaultOtp(VaultAuthenticatorData(seed), it) == value })
+                    }
+                }
+            }
+        }
+    } }
+
+    @Test fun boundOtpRequiresOneLiveLocalTotp() {
+        val entry = VaultEntry("login", "demo", "user", "p")
+        val data = VaultAuthenticatorData("JBSWY3DPEHPK3PXP", boundPasswordId = entry.id)
+        val item = VaultSecureItem("otp", VaultSecureItemType.AUTHENTICATOR, "OTP", authenticator = data)
+        assertEquals(data, browserTotp(entry, listOf(item)))
+        assertNull(browserTotp(entry, listOf(item, item.copy(id = "other"))))
+        assertNull(browserTotp(entry.copy(authenticatorKey = data.secret), listOf(item)))
+        for (invalid in listOf(item.copy(isArchived = true), item.copy(isDeleted = true), item.copy(keepassDatabaseId = 1),
+            item.copy(authenticator = data.copy(boundPasswordId = "other")), item.copy(authenticator = data.copy(otpType = VaultOtpType.HOTP)))) {
+            assertNull(browserTotp(entry, listOf(invalid)))
+        }
+    }
+
+    @Test fun saveAndChangeRequireApprovalPreserveAccountAndReturnOnlyReceipt() = runBlocking { fixture { vault, scope ->
+        var notifications = 0
+        suspend fun approve(name: String?, value: String, creating: Boolean) {
+            var receipt: JsonObject? = null
+            BrowserPasswordConfirmation(vault, scope, document, { true }, { receipt = it }, {},
+                action = BrowserLoginAction.Save(name, value), onSaved = { notifications++ }).use { c ->
+                c.start()
+                val view = await(c, CredentialConfirmationPhase.CHOOSE)
+                assertEquals(creating, c.creating)
+                assertFalse(view.toString().contains(value))
+                c.select(view.candidates.single { it.account == "new-user" }.id)
+                c.verify("incorrect")
+                withTimeout(10_000) { c.view.first { it.passwordRejected } }
+                assertNull(receipt)
+                assertTrue(vault.getAll().none { it.password == value })
+                c.verify(password)
+                await(c, CredentialConfirmationPhase.SUCCESS)
+                assertEquals(buildJsonObject { put("saved", true) }, receipt)
+            }
+        }
+        approve("new-user", "first-secret", true)
+        val row = vault.getAll().single { it.username == "new-user" }
+        assertEquals(document.origin, row.website)
+        vault.saveEntry(row.copy(notes = "keep"), System.currentTimeMillis())
+        approve("new-user", "second-secret", false)
+        approve(null, "third-secret", false)
+        assertEquals(3, notifications)
+        vault.lock()
+        assertIs<VaultOpenResult.Success>(vault.unlock(password))
+        val updated = vault.getAll().single { it.id == row.id }
+        assertEquals("keep", updated.notes)
+        assertEquals("third-secret", updated.password)
+        assertEquals(listOf("second-secret", "first-secret"), updated.passwordHistory.map { it.password })
+        assertEquals(2, vault.getAll().size)
+    } }
+
+    @Test fun staleSaveCannotOverwriteOrCreateDuplicates() = runBlocking { fixture { vault, scope ->
+        for (name in listOf("new-user", "synthetic-user")) {
+            val current = AtomicBoolean(true)
+            BrowserPasswordConfirmation(vault, scope, document, current::get, { error("Unexpected delivery") }, {},
+                action = BrowserLoginAction.Save(name, "stale-secret")).use { c ->
+                c.start()
+                c.select(await(c, CredentialConfirmationPhase.CHOOSE).candidates.single().id)
+                if (c.creating) vault.saveEntry(VaultEntry("new", "New", name, "other", website = document.origin), 2)
+                else current.set(false)
+                c.verify(password)
+                await(c, CredentialConfirmationPhase.CANCELLED)
+                assertTrue(vault.getAll().none { it.password == "stale-secret" })
+                assertEquals(1, vault.getAll().count { it.username == name })
+            }
+        }
+    } }
+
 
     private class Storage : VaultStorage {
         var bytes: ByteArray? = null

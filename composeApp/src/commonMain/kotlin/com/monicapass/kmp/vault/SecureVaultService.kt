@@ -1729,10 +1729,12 @@ class SecureVaultService(
         acceptObservedCommit: Boolean = false,
         expectedProjectMembers: List<VaultEntry>? = null,
         expectedNoteVersion: LoginNoteVersion? = null,
+        expectedRevision: Long? = null,
         accessIsCurrent: () -> Boolean = { true },
     ) = withVaultLock {
         requireUnlocked()
         require(accessIsCurrent()) { "Password editor changed" }
+        require(expectedRevision == null || snapshot.revision == expectedRevision) { "Vault changed" }
         expectedProjectMembers?.let { verifyPasswordProjectMembersLocked(it) }
         expectedNoteVersion?.let { version ->
             val entry = values.single()
@@ -2214,11 +2216,11 @@ class SecureVaultService(
     }
 
     internal suspend fun <T> inspectCredentialSources(generation: Long,
-        inspect: suspend (List<VaultEntry>, com.monicapass.kmp.providers.ProviderConnections) -> T): T = withVaultLock {
+        inspect: suspend (List<VaultEntry>, com.monicapass.kmp.providers.ProviderConnections, List<VaultSecureItem>, Long) -> T): T = withVaultLock {
         val access = sessionAccess.value
         requireUnlocked()
         if (access.generation != generation) throw VaultLockedException()
-        val result = inspect(snapshot.entries, snapshot.providerConnections)
+        val result = inspect(snapshot.entries, snapshot.providerConnections, snapshot.secureItems, snapshot.revision)
         currentCoroutineContext().ensureActive(); checkSessionUnchanged(access)
         result
     }
@@ -2226,10 +2228,10 @@ class SecureVaultService(
     /** A single explicit read, bound to the active MDK, file and caller through publication. */
     internal suspend fun executeCredentialRead(generation: Long, password: String, checkActive: () -> Unit,
         publish: (List<VaultEntry>) -> Unit) = executeCredentialSourceRead(generation, password, checkActive,
-            read = { entries, _ -> entries }, publish = publish)
+            read = { entries, _, _, _ -> entries }, publish = publish)
 
     internal suspend fun <T> executeCredentialSourceRead(generation: Long, password: String, checkActive: () -> Unit,
-        read: suspend (List<VaultEntry>, com.monicapass.kmp.providers.ProviderConnections) -> T, publish: (T) -> Unit) = withVaultLock {
+        read: suspend (List<VaultEntry>, com.monicapass.kmp.providers.ProviderConnections, List<VaultSecureItem>, Long) -> T, publish: (T) -> Unit) = withVaultLock {
         val context = currentCoroutineContext()
         val access = sessionAccess.value
         val key = requireUnlocked()
@@ -2249,7 +2251,7 @@ class SecureVaultService(
         } finally { crypto.clear(derived) }
         checkObservedPasskeyFile()
         context.ensureActive(); checkSessionUnchanged(access); checkActive()
-        val result = read(snapshot.entries, snapshot.providerConnections)
+        val result = read(snapshot.entries, snapshot.providerConnections, snapshot.secureItems, snapshot.revision)
         checkObservedPasskeyFile()
         context.ensureActive(); checkSessionUnchanged(access); checkActive()
         publish(result)
