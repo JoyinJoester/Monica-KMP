@@ -4094,4 +4094,9 @@
     <string name="credential_request_failed_body">Вернитесь на сайт, чтобы проверить и повторить попытку.</string>
     <string name="credential_request_loading">Подготовка вашего запроса…</string>
     <string name="credential_request_shortcuts">Выбор клавишами со стрелками · Ввод продолжается · Esc отменяет</string>
+    <string name="scan_paste_image">Вставить снимок экрана или изображение</string>
+    <string name="wallet_expired">Срок истёк</string>
+    <string name="wallet_due_soon">Срок истекает в течение 30 дней</string>
+    <string name="history_current_version">Текущая версия</string>
+    <string name="import_skipped_rows">Пропущено</string>
 </resources>

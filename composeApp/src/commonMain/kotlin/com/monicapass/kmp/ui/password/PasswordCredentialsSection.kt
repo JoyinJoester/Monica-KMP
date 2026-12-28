@@ -15,6 +15,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.domain.PasswordTags
 import com.monicapass.kmp.domain.PasswordEntryDraft
 import com.monicapass.kmp.domain.PasswordGeneratorPolicy
 import com.monicapass.kmp.domain.VaultEntry
@@ -27,6 +28,17 @@ import com.monicapass.kmp.ui.icons.EntryIconContent
 import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun PasswordTagField(draft: PasswordEntryDraft, onChange: (PasswordEntryDraft) -> Unit) {
+    val tags = PasswordTags.read(draft.customFields)
+    var text by remember { mutableStateOf(tags.joinToString(", ")) }
+    LaunchedEffect(tags) { if (PasswordTags.parse(text) != tags) text = tags.joinToString(", ") }
+    PasswordCredentialField(text, {
+        text = it
+        onChange(draft.copy(customFields = PasswordTags.update(draft.customFields, it)))
+    }, stringResource(Res.string.note_tags), Modifier.fillMaxWidth().testTag("password_tags"))
+}
 
 @Composable
 internal fun PasswordCredentialsSection(
@@ -51,6 +63,7 @@ internal fun PasswordCredentialsSection(
     commonAccountTemplates: List<VaultCommonAccountTemplate> = emptyList(),
     onScanOtp: (((String) -> Unit) -> Unit)? = null,
     showCommonFields: Boolean = true,
+    showTags: Boolean = true,
     titleFocus: androidx.compose.ui.focus.FocusRequester? = null,
     titleError: Boolean = false,
     usernameModifier: Modifier = Modifier.fillMaxWidth(),
@@ -128,6 +141,7 @@ internal fun PasswordCredentialsSection(
             if (appDiscoveryAvailable) appPickerOpen = true
         })
         }
+        if (desktop && showTags) PasswordTagField(draft, onChange)
         if (showCredentialFields) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (draft.loginType == VaultEntry.LOGIN_TYPE_PASSWORD || draft.loginType == VaultEntry.LOGIN_TYPE_SSO) {
                 PasswordCredentialField(

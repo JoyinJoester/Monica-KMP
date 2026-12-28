@@ -226,7 +226,7 @@ internal fun DesktopQuickSearchDialog(
                 title = item.title,
                 source = resolvedSource,
                 subtitle = item.username,
-                values = listOf(item.website, item.sourceName, kindLabel),
+                values = item.keywords + listOf(item.website, item.sourceName, kindLabel),
                 latin = transliteratedKeys[item.title],
             )
         }

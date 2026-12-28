@@ -3938,4 +3938,9 @@
     <string name="mdbx_token_stack_count">Stapel · %1$d-Elemente</string>
     <string name="mdbx_token_review">Überprüfen Sie diese Elemente. Eine verschlüsselte Wiederherstellungskopie wird vor der nativen Änderung überprüft. Änderungen an der Quelle machen diese Rezension ungültig.</string>
     <string name="mdbx_token_move_scope">Innerhalb dieser MDBX-Datenbank verschieben. Felder, Favoriten und verifizierte Anhänge bleiben beim Artikel erhalten. Unbekannte Labels, Links oder unterschiedliche Sicherheitsrichtlinien verhindern den Umzug; Die Quelle bleibt erhalten.</string>
+    <string name="scan_paste_image">Screenshot oder Bild einfügen</string>
+    <string name="wallet_expired">Abgelaufen</string>
+    <string name="wallet_due_soon">Läuft innerhalb von 30 Tagen ab</string>
+    <string name="history_current_version">Aktuelle Version</string>
+    <string name="import_skipped_rows">Übersprungen</string>
 </resources>

@@ -293,7 +293,7 @@ internal fun PasswordCollectionSheet(
     val entries = when (collection) {
         PasswordListCollection.ARCHIVE -> state.entries.filter { it.isArchived && !it.isDeleted }.sortedByDescending { it.archivedAtEpochMillis }
         PasswordListCollection.TRASH -> state.entries.filter(VaultEntry::isDeleted).sortedByDescending { it.deletedAtEpochMillis }
-        PasswordListCollection.TIMELINE -> state.entries.filterNot(VaultEntry::isDeleted).filter { it.passwordHistory.isNotEmpty() }.sortedByDescending { it.updatedAtEpochMillis }
+        PasswordListCollection.TIMELINE -> state.entries.filterNot(VaultEntry::isDeleted)
     }
     val desktop = isDesktopUi
     AdaptiveModalPanel(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -315,6 +315,10 @@ internal fun PasswordCollectionSheet(
             if (desktop && entries.isNotEmpty()) {
                 DesktopMetaPill(entries.size.toString())
             }
+        }
+        if (collection == PasswordListCollection.TIMELINE) {
+            LoginTimeline(state, entries) { id -> onDismiss(); onEntrySelected(id) }
+            return@AdaptiveModalPanel
         }
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 600.dp), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -345,13 +349,7 @@ internal fun PasswordCollectionSheet(
                             }
                             TextButton(onClick = { onDismiss(); onEntrySelected(entry.id) }) { Text(stringResource(Res.string.open_link)) }
                         }
-                        PasswordListCollection.TIMELINE -> {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(passwordTimestampLabel(entry.updatedAtEpochMillis), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                DesktopMetaPill(stringResource(Res.string.password_history_title) + " · ${entry.passwordHistory.size}")
-                            }
-                            TextButton(onClick = { onDismiss(); onEntrySelected(entry.id) }) { Text(stringResource(Res.string.password_history_title)) }
-                        }
+                        PasswordListCollection.TIMELINE -> Unit
                     }
                 }
             }

@@ -6,20 +6,22 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 enum class ProviderSearchKind { LOCAL, KEEPASS, BITWARDEN, MDBX }
+enum class LocalSearchType { ENTRY, SECURE, PASSKEY }
 enum class ProviderSearchIssue { LOCKED, UNAVAILABLE, REAUTHENTICATE, PROTECTED }
 
 /** Only display summaries and opaque revision hashes survive a search. */
 data class ProviderSearchResult(val kind: ProviderSearchKind, val sourceId: String, val entryId: String,
     val revision: String, val sourceName: String, val title: String, val username: String, val website: String,
-    val mdbxType: String? = null, val readOnly: Boolean = false) {
-    val identity: String get() = listOf(kind.name, sourceId, entryId).joinToString("") { "${it.length}:$it" }
+    val mdbxType: String? = null, val readOnly: Boolean = false,
+    val localType: LocalSearchType = LocalSearchType.ENTRY, val keywords: List<String> = emptyList()) {
+    val identity: String get() = listOf(kind.name, sourceId, localType.name, entryId).joinToString("") { "${it.length}:$it" }
     override fun toString() = "ProviderSearchResult(<summary>)"
 }
 data class ProviderSearchSource(val kind: ProviderSearchKind, val sourceId: String, val name: String, val issue: ProviderSearchIssue)
 
 internal suspend fun localSearchRevision(entry: VaultEntry): String = searchHash(Json.encodeToString(entry))
 internal suspend fun bitwardenSearchRevision(saved: SavedBitwardenConnection): String = searchHash(Json.encodeToString(saved))
-private suspend fun searchHash(value: String): String {
+internal suspend fun searchHash(value: String): String {
     val bytes = value.encodeToByteArray()
     return try { providerSha256(bytes) } finally { bytes.fill(0) }
 }

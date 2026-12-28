@@ -3938,4 +3938,9 @@
     <string name="mdbx_token_stack_count">Tumpukan · item %1$d</string>
     <string name="mdbx_token_review">Tinjau item ini. Salinan pemulihan terenkripsi diverifikasi sebelum perubahan asli. Perubahan sumber membuat ulasan ini tidak valid.</string>
     <string name="mdbx_token_move_scope">Pindah ke dalam database MDBX ini. Bidang, favorit, dan lampiran terverifikasi tetap ada pada item tersebut. Label, tautan, atau kebijakan keamanan lain yang tidak diketahui menghalangi perpindahan tersebut; sumbernya tetap dipertahankan.</string>
+    <string name="scan_paste_image">Tempel tangkapan layar atau gambar</string>
+    <string name="wallet_expired">Kedaluwarsa</string>
+    <string name="wallet_due_soon">Kedaluwarsa dalam 30 hari</string>
+    <string name="history_current_version">Versi saat ini</string>
+    <string name="import_skipped_rows">Dilewati</string>
 </resources>

@@ -445,6 +445,16 @@ internal fun PasswordDetailPane(
                     }
                 }
             }
+            val tags = com.monicapass.kmp.domain.PasswordTags.read(contentOwner.customFields)
+            if (tags.isNotEmpty()) item("tags") {
+                Box(railModifier) { PasswordDetailSurface(stringResource(Res.string.note_tags)) { Text(tags.joinToString(" · ")) } }
+            }
+            if (desktop && embeddedWalletState != null && (entry.passwordHistory.isNotEmpty() ||
+                !embeddedWalletState.loginNoteHistory[entry.id].isNullOrEmpty())) item("timeline") {
+                Box(railModifier) {
+                    PasswordDetailSurface(stringResource(Res.string.timeline_title)) { LoginTimeline(embeddedWalletState, listOf(entry)) }
+                }
+            }
             if (entry.passwordHistory.isNotEmpty()) {
                 item("history") {
                     Box(railModifier) {

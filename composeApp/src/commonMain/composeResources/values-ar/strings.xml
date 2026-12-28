@@ -3938,4 +3938,9 @@
     <string name="mdbx_token_stack_count">المكدس · عناصر %1$d</string>
     <string name="mdbx_token_review">قم بمراجعة هذه العناصر. يتم التحقق من نسخة الاسترداد المشفرة قبل التغيير الأصلي. تغييرات المصدر تبطل هذه المراجعة.</string>
     <string name="mdbx_token_move_scope">التحرك داخل قاعدة بيانات MDBX هذه. تظل الحقول والمفضلات والمرفقات التي تم التحقق منها مع العنصر. التصنيفات أو الروابط أو السياسات الأمنية المختلفة غير المعروفة تمنع عملية النقل؛ يتم الاحتفاظ بالمصدر.</string>
+    <string name="scan_paste_image">لصق لقطة شاشة أو صورة</string>
+    <string name="wallet_expired">منتهي الصلاحية</string>
+    <string name="wallet_due_soon">تنتهي الصلاحية خلال 30 يومًا</string>
+    <string name="history_current_version">الإصدار الحالي</string>
+    <string name="import_skipped_rows">تم التخطي</string>
 </resources>

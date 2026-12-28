@@ -837,7 +837,7 @@ private fun ConnectedVaultSearch(app: VaultAppState, onSource: (ProviderSearchSo
         state.searchSources.map { Triple(it.kind, it.sourceId, it.name) }).distinctBy { it.first to it.second }
     val results = state.searchResults.filter { result ->
         (source == null || source == result.kind to result.sourceId) &&
-            (text.isBlank() || listOf(result.title, result.username, result.website, result.sourceName).any { it.contains(text.trim(), true) })
+            (text.isBlank() || (result.keywords + listOf(result.title, result.username, result.website, result.sourceName)).any { it.contains(text.trim(), true) })
     }
     AlertDialog(
         onDismissRequest = state::clearSearch,
@@ -877,7 +877,7 @@ private fun ConnectedVaultSearch(app: VaultAppState, onSource: (ProviderSearchSo
                             title = result.title,
                             detail = listOf(result.sourceName.ifBlank { localName }, result.searchMetadata(), result.username, result.website).filter(String::isNotBlank).joinToString(" · "),
                             icon = result.mdbxType?.let(::mdbxTypeIcon) ?: MonicaIcons.Navigation.passwords,
-                            onOpen = { state.openSearchResult(result, app::openLocalSearchResult, {}) },
+                            onOpen = { state.openSearchResult(result, { app.openLocalSearchResult(result) }, {}) },
                         )
                     }
                     items(state.searchSources.filter { source == null || source == it.kind to it.sourceId }, key = { "issue:${it.kind}:${it.sourceId}" }) { issue ->

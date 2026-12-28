@@ -998,11 +998,7 @@ class ProviderWorkspaceState(
                 val results = mutableListOf<ProviderSearchResult>()
                 val issues = mutableListOf<ProviderSearchSource>()
                 results += withContext(Dispatchers.Default) {
-                    vault.getAll().filter(::searchableLocalEntry).map { entry ->
-                        ensureActive()
-                        ProviderSearchResult(ProviderSearchKind.LOCAL, "local", entry.id, localSearchRevision(entry), "",
-                            entry.title, entry.username, entry.website)
-                    }
+                    vault.localSearchSummaries()
                 }
                 valid()
                 for (connection in saved.localKeePass) {
@@ -1111,13 +1107,12 @@ class ProviderWorkspaceState(
         run(freezeOnConflict = result.kind == ProviderSearchKind.KEEPASS && target == null) { token ->
             when (result.kind) {
                 ProviderSearchKind.LOCAL -> {
-                    val entry = vault.getAll().singleOrNull { it.id == result.entryId && searchableLocalEntry(it) }
-                        ?: throw KeePassProviderException(KeePassFailureCode.CONFLICT)
-                    if (localSearchRevision(entry) != result.revision) throw KeePassProviderException(KeePassFailureCode.CONFLICT)
+                    val current = vault.localSearchSummaries(result).singleOrNull()
+                    if (current != result) throw KeePassProviderException(KeePassFailureCode.CONFLICT)
                     check(token)
                     if (!stillFocused()) return@run
                     settingsConnections = null; visible = false
-                    onLocal(entry.id)
+                    onLocal(result.entryId)
                     finish()
                 }
                 ProviderSearchKind.BITWARDEN -> {

@@ -417,6 +417,7 @@ internal fun MigratedWalletList(
             floatingActionButton = { if (!isDesktopUi && selected.isEmpty()) FloatingActionButton(onClick = { openEditor(null) }) { Icon(MonicaIcons.Action.add, stringResource(Res.string.migration_wallet_add)) } },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
+                if (isDesktopUi && showLocal && selected.isEmpty() && state.isUnlocked) WalletExpiryNotice(all, ::openDetail)
                 if (isDesktopUi && selected.isEmpty() && (sourceTiles.isNotEmpty() || effectiveSource != null)) {
                     SecondaryQuickFilterBar(
                         state = state,

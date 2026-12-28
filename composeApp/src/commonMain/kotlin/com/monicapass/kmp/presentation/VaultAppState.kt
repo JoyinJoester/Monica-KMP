@@ -1,5 +1,8 @@
 package com.monicapass.kmp.presentation
 
+import com.monicapass.kmp.ui.password.AndroidTokenArchive
+import com.monicapass.kmp.ui.password.TokenReview
+import com.monicapass.kmp.ui.password.TokenSummary
 import com.monicapass.kmp.ui.password.PasswordDetailScope
 import com.monicapass.kmp.ui.password.resolvePasswordDetailScope
 
@@ -8,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.PasswordTags
 import com.monicapass.kmp.domain.VaultCategory
 import com.monicapass.kmp.domain.VaultAttachment
 import com.monicapass.kmp.domain.toEntry
@@ -260,6 +264,8 @@ class VaultAppState(
     private var authenticatorScanRequest = 0L
     var scheduledBackupSettings by mutableStateOf(ScheduledBackupSettings())
         private set
+    internal var loginNoteHistory by mutableStateOf<Map<String, List<com.monicapass.kmp.vault.LoginNoteVersion>>>(emptyMap())
+        private set
     var entries by mutableStateOf<List<VaultEntry>>(emptyList())
         private set
     var categoryRecords by mutableStateOf<List<VaultCategory>>(emptyList())
@@ -309,6 +315,7 @@ class VaultAppState(
     var selectedPasswordSourceKey by mutableStateOf<String?>(null)
     var passwordFolderFilter by mutableStateOf<PasswordFolderFilter?>(null)
     var passwordExtraFilters by mutableStateOf<Set<String>>(emptySet())
+    var selectedTags by mutableStateOf<Set<String>>(emptySet())
     var passwordCredentialTypes by mutableStateOf<Set<String>>(emptySet())
     val passwordFilterOptions: PasswordFilterOptions get() = PasswordFilterOptions(
         passwordExtraFilters + buildSet {
@@ -520,13 +527,14 @@ class VaultAppState(
             (folder == null || entry.resolveOwnership() is VaultPasswordOwnership.MonicaLocal &&
                 (categoryRecords.any { it.id == entry.categoryId && (it.id == folder.id || it.name.startsWith(folder.name + "/")) } || entry.categoryId == null &&
                     (entry.category == folder.name || entry.category.startsWith(folder.name + "/")))) &&
+                (selectedTags.isEmpty() || PasswordTags.read(entry.customFields).containsAll(selectedTags)) &&
                 options.matches(entry.filterFacts(boundPasskeys, unstacked))
         }
         filterVaultEntries(
             entries = matching, query = searchQuery, category = selectedCategory,
             sourceFilter = selectedPasswordSource,
             smartDeduplicationEnabled = uiCustomizationPreferences.smartDeduplicationEnabled,
-            applyAllViewDeduplication = options.quick.isEmpty() && passwordCredentialTypes.isEmpty() && folder == null,
+            applyAllViewDeduplication = selectedTags.isEmpty() && options.quick.isEmpty() && passwordCredentialTypes.isEmpty() && folder == null,
         )
     }
 
@@ -2823,6 +2831,7 @@ class VaultAppState(
         cancelBitwardenSendLogin()
         isUnlocked = false
         entries = emptyList()
+        loginNoteHistory = emptyMap()
         categoryRecords = emptyList()
         secureItems = emptyList()
         passkeys = emptyList()
@@ -3150,6 +3159,22 @@ class VaultAppState(
         newLocalLoginRequested = true
     }
     fun consumeNewLocalLogin() { newLocalLoginRequested = false }
+    internal fun openLocalSearchResult(result: com.monicapass.kmp.providers.ProviderSearchResult) {
+        if (!isUnlocked || editorSaveBusy) return
+        val target = when (result.localType) {
+            com.monicapass.kmp.providers.LocalSearchType.ENTRY -> UnifiedVaultTarget.PASSWORD
+            com.monicapass.kmp.providers.LocalSearchType.SECURE -> UnifiedVaultTarget.SECURE
+            com.monicapass.kmp.providers.LocalSearchType.PASSKEY -> UnifiedVaultTarget.PASSKEY
+        }
+        val row = localUnifiedVaultItems(entries.filter { it.id == result.entryId },
+            secureItems.filter { it.id == result.entryId }, passkeys.filter { it.id == result.entryId })
+            .singleOrNull { it.target == target } ?: return
+        if (target == UnifiedVaultTarget.PASSWORD) clearFilters()
+        openUnifiedVaultItem(row)
+        returnToUnifiedVault = false
+        if (target != UnifiedVaultTarget.PASSWORD) selectSecondarySource(currentDestination, "local")
+    }
+
     fun openLocalSearchResult(entryId: String) {
         if (!isUnlocked || entries.none { it.id == entryId && com.monicapass.kmp.providers.searchableLocalEntry(it) }) return
         selectDestination(VaultDestination.PASSWORDS)
@@ -3742,6 +3767,52 @@ class VaultAppState(
     fun setEntriesNeverStack(ids: Set<String>) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.Stack(ids, null, neverStack = true))
     fun resetEntryStacking(ids: Set<String>) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.Stack(ids, null))
     fun setEntryGroupCover(id: String, groupIds: Set<String> = setOf(id)) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.Cover(id, groupIds))
+    internal suspend fun reviewAndroidTokens(): TokenReview {
+        val target = vault.importTarget()
+        val (encoded, records) = vault.retainedTokenSource(target)
+        return withContext(kotlinx.coroutines.Dispatchers.Default) { AndroidTokenArchive(encoded, records).review(target) }
+    }
+
+    internal fun importAndroidToken(review: TokenReview, row: TokenSummary) {
+        if (!isUnlocked || editorSaveBusy || row !in review.rows) return
+        launchEditorSave {
+            val (encoded, records) = vault.retainedTokenSource(review.target)
+            val now = nowEpochMillis()
+            val id = vault.createEntryId()
+            check(records.none { it.id == id })
+            val data = withContext(kotlinx.coroutines.Dispatchers.Default) {
+                AndroidTokenArchive(encoded, records).project(row, id, now)
+            }
+            vault.importPortableData(data, PortableImportMode.MERGE, now, review.target)
+            clearFilters()
+            refresh(id)
+            requestedPasswordDetailId = id
+        }
+    }
+
+    internal fun changeLoginVersion(entry: VaultEntry, passwordId: String? = null,
+        note: com.monicapass.kmp.vault.LoginNoteVersion? = null, deleteNote: Boolean = false) {
+        if (editorSaveBusy || !isUnlocked || entry !in entries || entry.isDeleted ||
+            entry.resolveOwnership() != VaultPasswordOwnership.MonicaLocal) return
+        val generation = vault.sessionGeneration
+        val view = passwordViewGeneration
+        fun current() = generation == vault.sessionGeneration && isUnlocked && view == passwordViewGeneration && entry in entries
+        val changed = if (note != null) {
+            if (note !in loginNoteHistory[entry.id].orEmpty()) return
+            entry.copy(notes = note.text)
+        } else {
+            val old = entry.passwordHistory.singleOrNull { it.id == passwordId && it.password.isNotEmpty() } ?: return
+            entry.copy(password = old.password)
+        }
+        launchEditorSave {
+            if (!current()) return@launchEditorSave
+            if (deleteNote) vault.deleteLoginNoteVersion(entry, checkNotNull(note), generation)
+            else vault.savePasswordProject(listOf(changed), setOf(entry.id), nowEpochMillis(),
+                expectedEntries = listOf(entry), expectedNoteVersion = note, accessIsCurrent = ::current)
+            refresh(entry.id)
+        }
+    }
+
     fun clearEntryPasswordHistory(id: String) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.History(id, null))
     fun deleteEntryPasswordHistory(entryId: String, historyId: String) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.History(entryId, historyId))
     fun bindEntryNote(entryId: String, noteId: String?) = applyLocalMutation(com.monicapass.kmp.domain.LocalVaultMutation.BindNote(entryId, noteId))
@@ -4268,6 +4339,7 @@ class VaultAppState(
         }
         passwordFolderFilter = null
         passwordExtraFilters = emptySet()
+        selectedTags = emptySet()
         passwordCredentialTypes = emptySet()
         favoriteOnly = false
         notesOnly = false
@@ -4318,6 +4390,7 @@ class VaultAppState(
         val generation = uiGeneration
         providers.hydrate()
         val loadedEntries = vault.getAll()
+        val loadedLoginNotes = vault.loginNoteHistory()
         val loadedCategories = vault.getCategories()
         val loadedItems = vault.getSecureItems()
         val loadedPasskeys = vault.getPasskeys()
@@ -4328,6 +4401,7 @@ class VaultAppState(
         val preferences = vault.getUiPreferences()
         if (generation != uiGeneration || !vault.isUnlocked) return
         entries = loadedEntries
+        loginNoteHistory = loadedLoginNotes
         categoryRecords = loadedCategories
         secureItems = loadedItems
         passkeys = loadedPasskeys
@@ -4353,6 +4427,7 @@ class VaultAppState(
         val generation = uiGeneration
         providers.hydrate()
         val loadedEntries = vault.getAll()
+        val loadedLoginNotes = vault.loginNoteHistory()
         val loadedCategories = vault.getCategories()
         val loadedItems = vault.getSecureItems()
         val loadedPasskeys = vault.getPasskeys()
@@ -4362,6 +4437,7 @@ class VaultAppState(
         val loadedSteamEnrollments = vault.getUiPreferences().steamEnrollments
         if (generation != uiGeneration || !vault.isUnlocked) return
         entries = loadedEntries
+        loginNoteHistory = loadedLoginNotes
         categoryRecords = loadedCategories
         secureItems = loadedItems
         passkeys = loadedPasskeys

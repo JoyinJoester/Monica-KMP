@@ -3938,4 +3938,9 @@
     <string name="mdbx_token_stack_count">堆疊·%1$d 物品</string>
     <string name="mdbx_token_review">查看這些項目。在本機變更之前會驗證加密的復原副本。原始碼變更使本次審核無效。</string>
     <string name="mdbx_token_move_scope">在該 MDBX 資料庫內移動。欄位、收藏夾和經過驗證的附件保留在項目中。未知的標籤、連結或不同的安全策略阻止移動；來源被保留。</string>
+    <string name="scan_paste_image">貼上螢幕截圖或圖片</string>
+    <string name="wallet_expired">已過期</string>
+    <string name="wallet_due_soon">30 天內到期</string>
+    <string name="history_current_version">目前版本</string>
+    <string name="import_skipped_rows">已略過</string>
 </resources>

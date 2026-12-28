@@ -251,6 +251,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
             remoteTransportFactory,
             nowEpochMillis = System::currentTimeMillis,
             lifecycleLock = lifecycleLock,
+            qrScanner = remember(fileGateway) { com.monicapass.kmp.platform.DesktopQrScanner(fileGateway) },
             biometricAuthenticator = helloAuthenticator,
             secureSecretStore = remember { desktopSecureSecretStore() },
             sensitiveClipboard = sensitiveClipboard,

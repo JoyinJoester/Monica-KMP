@@ -3938,4 +3938,9 @@
     <string name="mdbx_token_stack_count">Pile · Éléments %1$d</string>
     <string name="mdbx_token_review">Révisez ces éléments. Une copie de récupération chiffrée est vérifiée avant la modification native. Les changements de source invalident cet avis.</string>
     <string name="mdbx_token_move_scope">Déplacement dans cette base de données MDBX. Les champs, favoris et pièces jointes vérifiées restent avec l'élément. Des étiquettes inconnues, des liens ou des politiques de sécurité différentes empêchent le déplacement ; la source est conservée.</string>
+    <string name="scan_paste_image">Coller une capture ou une image</string>
+    <string name="wallet_expired">Expiré</string>
+    <string name="wallet_due_soon">Expire dans les 30 jours</string>
+    <string name="history_current_version">Version actuelle</string>
+    <string name="import_skipped_rows">Ignorés</string>
 </resources>

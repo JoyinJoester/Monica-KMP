@@ -62,7 +62,7 @@ internal fun rememberNativePasswordIndex(state: VaultAppState, retry: Int = 0): 
 internal fun nativePasswordRows(state: VaultAppState, index: NativePasswordIndex): List<NativePasswordRow> =
     index.rows.filter { row ->
         val folder = state.passwordFolderFilter
-        row.source.current() && state.selectedCategory == null &&
+        state.selectedTags.isEmpty() && row.source.current() && state.selectedCategory == null &&
             (state.selectedPasswordSourceKey == null || state.selectedPasswordSourceKey == row.source.sourceKey) &&
             (state.selectedPasswordSource == PasswordSourceFilter.ALL || state.selectedPasswordSource.name == row.source.kind.name) &&
             (folder == null || folder.sourceKey == row.source.sourceKey && row.summary.folderId in index.folders.firstOrNull { it.source.sourceKey == folder.sourceKey && it.folder.id == folder.id }?.descendants.orEmpty()) &&

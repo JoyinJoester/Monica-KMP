@@ -4248,4 +4248,9 @@
     <string name="payment_kofi_link">ko-fi.com/joyinjoester</string>
     <string name="timeline_restore_snapshot_result">快照恢复：已删除 %1$d 个密码和 %2$d 个项目；已恢复 %3$d 个密码和 %4$d 个项目</string>
     <string name="timeline_restore_snapshot_result_legacy">快照恢复（旧版模式）：已删除 %1$d 个密码和 %2$d 个安全项目</string>
+    <string name="scan_paste_image">粘贴截图或图片</string>
+    <string name="wallet_expired">已过期</string>
+    <string name="wallet_due_soon">30 天内到期</string>
+    <string name="history_current_version">当前版本</string>
+    <string name="import_skipped_rows">已跳过</string>
 </resources>

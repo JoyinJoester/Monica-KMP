@@ -98,6 +98,8 @@ internal fun PasswordMoreButton(
 ) {
     val sidebar = hasDatabaseSidebar
     var actionsMenuExpanded by remember { mutableStateOf(false) }
+    var tokenReview by remember { mutableStateOf(false) }
+    if (tokenReview && state.isUnlocked) AndroidTokenDialog(state) { tokenReview = false }
     Box {
         DesktopTooltip(stringResource(Res.string.more_options)) {
             IconButton(onClick = { actionsMenuExpanded = true }, modifier = Modifier.testTag("password-more-open")) {
@@ -113,6 +115,10 @@ internal fun PasswordMoreButton(
             MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.common_account_templates_title)) },
                 onClick = { actionsMenuExpanded = false; onOpenCommonAccounts() },
                 leadingIcon = { Icon(MonicaIcons.Field.account, null) })
+            if (isDesktopUi) MonicaDropdownMenuItem(
+                text = { Text(stringResource(Res.string.import_data) + " · " + stringResource(Res.string.mdbx_token_collection)) },
+                onClick = { actionsMenuExpanded = false; tokenReview = true },
+                leadingIcon = { Icon(MonicaIcons.Navigation.passwords, null) })
             MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.timeline_title)) },
                 onClick = { actions.openCollection = PasswordListCollection.TIMELINE; actionsMenuExpanded = false },
                 leadingIcon = { Icon(MonicaIcons.Action.history, null) })
@@ -217,7 +223,7 @@ internal fun PasswordListPane(
     }) {
         val filterButton: @Composable () -> Unit = {
             Box {
-                val count = state.passwordFilterOptions.quick.size + state.passwordCredentialTypes.size +
+                val count = state.selectedTags.size + state.passwordFilterOptions.quick.size + state.passwordCredentialTypes.size +
                     listOf(!sidebar && (state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL),
                         state.passwordFolderFilter != null || state.selectedCategory != null).count { isDesktopUi && it }
                 FilterMenuButton(count, "password_filter_open") { categoryMenuExpanded = true }
@@ -278,6 +284,7 @@ internal fun PasswordListPane(
             state.attachmentsOnly,
             state.selectedCategory,
             state.selectedPasswordSource,
+            state.selectedTags,
             customization.passwordPageAggregateEnabled,
             customization.passwordPageVisibleContentTypes,
             aggregateTypeFilter,
@@ -324,7 +331,7 @@ internal fun PasswordListPane(
         }
         val nativeRows = nativePasswordRows(state, nativeIndex).takeIf { showPasswordEntries }.orEmpty()
         val totalItemCount = nativeRows.size + (if (showPasswordEntries) entryGroups.sumOf { it.entries.size } else 0) + supplementalItems.size
-        val hasActiveFilters = state.passwordFilterOptions.quick.isNotEmpty() || state.passwordCredentialTypes.isNotEmpty() ||
+        val hasActiveFilters = state.selectedTags.isNotEmpty() || state.passwordFilterOptions.quick.isNotEmpty() || state.passwordCredentialTypes.isNotEmpty() ||
             !sidebar && (state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL) ||
             state.passwordFolderFilter != null || state.selectedCategory != null || aggregateTypeFilter != null
         val desktop = isDesktopUi
@@ -685,7 +692,7 @@ private fun buildPasswordSupplementalItems(
     customization: UiCustomizationPreferences,
     aggregateTypeFilter: String?,
 ): List<PasswordSupplementalItem> {
-    if (!customization.passwordPageAggregateEnabled || state.selectedPasswordSource != PasswordSourceFilter.ALL) {
+    if (state.selectedTags.isNotEmpty() || !customization.passwordPageAggregateEnabled || state.selectedPasswordSource != PasswordSourceFilter.ALL) {
         return emptyList()
     }
     val enabledTypes = customization.passwordPageVisibleContentTypes.toSet()

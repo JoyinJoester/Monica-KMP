@@ -243,7 +243,7 @@ internal fun IndependentCredentialEditor(
                                 val id = account.id
                                 onScanOtp { value -> updateDraft(id) { it.copy(authenticatorKey = value) } }
                             }) else null,
-                            showCommonFields = account == null,
+                            showCommonFields = account == null, showTags = false,
                             usernameModifier = Modifier.fillMaxWidth().focusRequester(usernameFocus).bringIntoViewRequester(usernameBringIntoView))
                     }
                     if (saveError) item("error") {
@@ -298,6 +298,9 @@ internal fun IndependentCredentialEditor(
                     item("add") { Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.End) {
                         PasswordAddContentButton(modifier = Modifier) { contentMenu = true }
                     } }
+                    if (isDesktopUi && account != null) item("tags") {
+                        PasswordTagField(draft) { updated -> updateDraft(account.id) { updated } }
+                    }
                 }
                 com.monicapass.kmp.ui.desktop.DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }

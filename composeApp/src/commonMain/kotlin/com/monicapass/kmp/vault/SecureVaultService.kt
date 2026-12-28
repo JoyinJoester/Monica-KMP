@@ -631,6 +631,11 @@ class SecureVaultService(
         ImportTarget(sessionGeneration, snapshot.revision, csvReplacementIds().size)
     }
 
+    internal suspend fun retainedTokenSource(target: ImportTarget) = withVaultLock {
+        checkTransferTarget(target)
+        snapshot.androidBackupExtras["native_api_tokens.json"] to snapshot.entries
+    }
+
     internal suspend fun transferLogins(target: ImportTarget): Pair<List<VaultEntry>, Set<String>> = withVaultLock {
         checkTransferTarget(target)
         snapshot.entries.filterNot { it.isDeleted } to csvReplacementIds()
@@ -1102,6 +1107,20 @@ class SecureVaultService(
         if (!isUnlocked) emptyList() else snapshot.entries.toList()
     }
 
+    internal suspend fun loginNoteHistory() = withVaultLock {
+        requireUnlocked()
+        snapshot.loginNoteHistory
+    }
+
+    internal suspend fun deleteLoginNoteVersion(entry: VaultEntry, version: LoginNoteVersion, generation: Long) = withVaultLock {
+        requireUnlocked()
+        check(generation == sessionGeneration && entry in snapshot.entries)
+        val versions = snapshot.loginNoteHistory[entry.id].orEmpty()
+        require(version in versions)
+        val updated = snapshot.loginNoteHistory + (entry.id to (versions - version))
+        persist(snapshot.copy(revision = snapshot.revision + 1, loginNoteHistory = updated))
+    }
+
     suspend fun getCategories(): List<VaultCategory> = withVaultLock withLock@{
         if (!isUnlocked) emptyList() else snapshot.categories.sortedBy(VaultCategory::sortOrder)
     }
@@ -1517,6 +1536,7 @@ class SecureVaultService(
             PortableImportMode.MERGE -> snapshot.copy(
                 revision = snapshot.revision + 1,
                 entries = mergeById(snapshot.entries, materialized.entries, VaultEntry::id),
+                loginNoteHistory = snapshot.loginNoteHistory - materialized.entries.map { it.id }.toSet(),
                 categories = mergeById(snapshot.categories, data.categories, VaultCategory::id),
                 secureItems = mergeById(
                     snapshot.secureItems,
@@ -1691,8 +1711,9 @@ class SecureVaultService(
         val entries = snapshot.entries.associateByTo(linkedMapOf(), VaultEntry::id)
         val existing = entries[entry.id]
         val normalized = savedPasswordEntry(entry, existing, changedAtEpochMillis, historyLimit, ::createEntryId)
+        val notes = snapshot.loginNoteHistory.recordNoteChanges(entries, listOf(normalized), changedAtEpochMillis)
         entries[entry.id] = normalized
-        persist(snapshot.copy(revision = snapshot.revision + 1, entries = entries.values.toList()))
+        persist(snapshot.copy(revision = snapshot.revision + 1, entries = entries.values.toList(), loginNoteHistory = notes))
     }
 
 
@@ -1707,11 +1728,16 @@ class SecureVaultService(
         attachmentDraftOwners: Map<String, String> = emptyMap(),
         acceptObservedCommit: Boolean = false,
         expectedProjectMembers: List<VaultEntry>? = null,
+        expectedNoteVersion: LoginNoteVersion? = null,
         accessIsCurrent: () -> Boolean = { true },
     ) = withVaultLock {
         requireUnlocked()
         require(accessIsCurrent()) { "Password editor changed" }
         expectedProjectMembers?.let { verifyPasswordProjectMembersLocked(it) }
+        expectedNoteVersion?.let { version ->
+            val entry = values.single()
+            require(entry.notes == version.text && version in snapshot.loginNoteHistory[entry.id].orEmpty())
+        }
         val savingGeneration = sessionGeneration
         require(values.isNotEmpty() && values.map { it.id }.distinct().size == values.size)
         require(values.none { it.id in removedEntryIds })
@@ -1750,10 +1776,11 @@ class SecureVaultService(
         expectedProjectMembers?.let { verifyPasswordProjectMembersLocked(it) }
         val savedAttachmentIds = values.flatMap { it.attachments }.mapTo(hashSetOf()) { it.id }
         savedAttachmentIds.forEach { attachmentDrafts[it]?.saveAttempted = true }
-        val committedSnapshot = snapshot.copy(revision = snapshot.revision + 1, entries = entries.values.toList())
+        val notes = snapshot.loginNoteHistory.recordNoteChanges(snapshot.entries.associateBy { it.id }, values, now)
+        val committedSnapshot = snapshot.copy(revision = snapshot.revision + 1, entries = entries.values.toList(), loginNoteHistory = notes)
         val expectedCommit = snapshotForPersistence(committedSnapshot)
         try {
-            persist(committedSnapshot)
+            persist(committedSnapshot) { require(accessIsCurrent()) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -2968,7 +2995,12 @@ class SecureVaultService(
         // Backup receipts and retry timestamps must not trigger a new backup.
         val contentChanged = updated != snapshot.copy(revision = updated.revision,
             automaticBackup = updated.automaticBackup, folderBackup = updated.folderBackup)
-        return if (contentChanged) updated.copy(folderContentRevision = snapshot.folderContentRevision + 1) else updated
+        if (!contentChanged) return updated
+        val notes = if (updated.loginNoteHistory.isEmpty() || updated.entries === snapshot.entries) updated.loginNoteHistory else {
+            val present = updated.entries.mapTo(hashSetOf()) { it.id }
+            updated.loginNoteHistory.filterKeys { it in present }
+        }
+        return updated.copy(folderContentRevision = snapshot.folderContentRevision + 1, loginNoteHistory = notes)
     }
 
     private suspend fun persist(updated: VaultSnapshot, beforeWrite: suspend () -> Unit = {}) {
@@ -3126,6 +3158,7 @@ private fun ByteArray.toHex(): String = joinToString("") { byte ->
 
 @Serializable
 private data class VaultSnapshot(
+    val loginNoteHistory: Map<String, List<LoginNoteVersion>> = emptyMap(),
     val folderBackup: com.monicapass.kmp.providers.backup.FolderBackupConfig = com.monicapass.kmp.providers.backup.FolderBackupConfig(),
     val folderContentRevision: Long = 0,
     val automaticBackup: com.monicapass.kmp.providers.backup.AutomaticBackupConfig = com.monicapass.kmp.providers.backup.AutomaticBackupConfig(),

@@ -84,7 +84,7 @@ internal fun PasswordFilterMenu(
     val local = state.categoryRecords
         .filter { it.bitwardenVaultId == null && it.mdbxDatabaseId == null && it.bitwardenFolderId == null }
         .sortedWith(compareBy<VaultCategory> { it.sortOrder }.thenBy { it.name })
-    val activeCount = state.passwordFilterOptions.quick.size + state.passwordCredentialTypes.size +
+    val activeCount = state.selectedTags.size + state.passwordFilterOptions.quick.size + state.passwordCredentialTypes.size +
         listOf(
             !sidebar && (state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL),
             state.passwordFolderFilter != null || state.selectedCategory != null,
@@ -92,7 +92,7 @@ internal fun PasswordFilterMenu(
     val activeSections = buildSet {
         if (!sidebar && (state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL)) add("databases")
         if (state.passwordFolderFilter != null || state.selectedCategory != null) add("folders")
-        if (state.passwordFilterOptions.quick.isNotEmpty() || state.passwordCredentialTypes.isNotEmpty()) add("quick")
+        if (state.selectedTags.isNotEmpty() || state.passwordFilterOptions.quick.isNotEmpty() || state.passwordCredentialTypes.isNotEmpty()) add("quick")
     }
     fun editNative(request: NativeFolderEdit) {
         val source = request.source
@@ -388,6 +388,20 @@ internal fun PasswordFilterMenu(
                                         verticalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         quickOrder.forEach { PasswordQuickFilterChip(state, it) }
+                                    }
+                                }
+                                val tags = remember(state.entries, state.selectedTags) {
+                                    (state.entries.filter { !it.isArchived && !it.isDeleted }
+                                        .flatMap { PasswordTags.read(it.customFields) } + state.selectedTags).distinct().sorted()
+                                }
+                                if (tags.isNotEmpty()) FilterGroupCard(stringResource(Res.string.note_tags)) {
+                                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        tags.forEach { tag ->
+                                            val selected = tag in state.selectedTags
+                                            ExpressiveFilterChip(selected = selected, onClick = {
+                                                state.selectedTags = if (selected) state.selectedTags - tag else state.selectedTags + tag
+                                            }, label = { Text(tag) })
+                                        }
                                     }
                                 }
                                 FilterGroupCard(stringResource(Res.string.login_type_label)) {

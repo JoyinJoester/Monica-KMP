@@ -31,7 +31,7 @@ internal fun localUnifiedVaultItems(entries: List<VaultEntry>, secure: List<Vaul
         add(UnifiedVaultItem("password:$identity", first.id, first.title,
             first.username.ifBlank { passwordWebsitePreview(first.website) }, UnifiedVaultKind.PASSWORD, UnifiedVaultTarget.PASSWORD,
             group.any { it.isFavorite }, group.mapNotNull { it.categoryId }.toSet(),
-            group.flatMap { listOf(it.title, it.username, it.appName) + it.allWebsites }, members = group.size))
+            group.flatMap { listOf(it.title, it.username, it.appName) + it.allWebsites + PasswordTags.read(it.customFields) }, members = group.size))
     }
     secure.filter { !it.isDeleted && !it.isArchived }.forEach { item ->
         val kind = when (item.itemType) {

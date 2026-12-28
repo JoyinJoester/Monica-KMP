@@ -541,7 +541,7 @@ class DesktopGlobalFillController(
             failed = !providers.searchBusy && !providers.searchComplete,
             shortcut = searchShortcut, shortcutBusy = searchShortcutBusy, shortcutMessage = searchStatus,
             onShortcut = if (com.sun.jna.Platform.isWindows()) ::changeSearchShortcut else null,
-            onOpen = { providers.openSearchResult(it, app::openLocalSearchResult, {}) },
+            onOpen = { result -> providers.openSearchResult(result, { app.openLocalSearchResult(result) }, {}) },
             onDismiss = providers::clearSearch,
         )
     }
