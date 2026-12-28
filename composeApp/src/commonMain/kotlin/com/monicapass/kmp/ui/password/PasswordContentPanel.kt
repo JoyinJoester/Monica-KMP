@@ -33,6 +33,7 @@ internal fun PasswordContentPanel(
     onMoveUp: (() -> Unit)? = null, onMoveDown: (() -> Unit)? = null,
     requestedOpen: Boolean = false, onOpenHandled: () -> Unit = {},
     editorContent: (@Composable (() -> Unit) -> Unit)? = null,
+    dragHandle: Modifier? = null, desktopShape: RoundedCornerShape = RoundedCornerShape(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var open by remember(section) { mutableStateOf(false) }
@@ -57,37 +58,16 @@ internal fun PasswordContentPanel(
                 onMoveDown?.let { add(CustomAccessibilityAction(down) { it(); true }) }
             }
         },
-        shape = if (desktop) com.monicapass.kmp.ui.desktop.DesktopExpressive.pane else RoundedCornerShape(24.dp),
+        shape = if (desktop) desktopShape else RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainer),
     ) {
-        Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        PasswordContentRow(
+            icon = passwordContentSectionIcon(section),
+            title = title,
+            summary = summary,
+            dragHandle = dragHandle,
         ) {
-            if (desktop) {
-                Surface(
-                    modifier = Modifier.size(36.dp),
-                    shape = RoundedCornerShape(11.dp),
-                    color = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(passwordContentSectionIcon(section), null, modifier = Modifier.size(18.dp))
-                    }
-                }
-            } else {
-                Icon(if (section == PasswordContentSection.ATTACHMENTS) MonicaIcons.Action.image else MonicaIcons.Field.notes, null, tint = colors.primary)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    title,
-                    style = if (desktop) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (desktop) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
-                )
-                Text(summary.ifBlank { title }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2)
-            }
             Box {
                 IconButton(onClick = { menu = true }, modifier = Modifier.testTag("content_actions_${section.name}")) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
                 MonicaDropdownMenu(menu, onDismissRequest = { menu = false },

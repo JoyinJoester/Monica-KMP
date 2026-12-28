@@ -7,10 +7,16 @@ import com.monicapass.kmp.ui.components.rowAction
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.draw.clip
@@ -18,11 +24,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.platform.FullScreenDialog
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -33,6 +41,48 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 internal enum class PasswordContentSection { NOTES, AUTHENTICATOR, CONTACT, ADDRESS, PAYMENT, DOCUMENT, CUSTOM_FIELDS, ATTACHMENTS, BOUND_NOTE }
+
+/** A mouse drag starts on the leading icon, leaving the text and menu available for clicks. */
+@Composable
+internal fun PasswordContentRow(
+    icon: ImageVector,
+    title: String,
+    summary: String,
+    dragHandle: Modifier?,
+    actions: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val desktop = isDesktopUi
+    Row(
+        modifier = if (desktop) Modifier.fillMaxWidth().heightIn(min = 60.dp)
+            else Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (desktop) 0.dp else 12.dp),
+    ) {
+        if (desktop) {
+            val interaction = remember { MutableInteractionSource() }
+            val hovered by interaction.collectIsHoveredAsState()
+            val handle = dragHandle?.hoverable(interaction)?.pointerHoverIcon(PointerIcon.Hand)
+            Box(Modifier.width(48.dp).height(52.dp).then(handle ?: Modifier), contentAlignment = Alignment.Center) {
+                Icon(
+                    if (hovered && handle != null) Icons.Default.DragIndicator else icon,
+                    if (handle != null) stringResource(Res.string.desktop_drag_reorder) else null,
+                    Modifier.size(22.dp), tint = if (hovered) colors.primary else colors.onSurfaceVariant,
+                )
+            }
+        } else Icon(icon, null, tint = colors.primary)
+        Column(Modifier.weight(1f).then(if (desktop) Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp) else Modifier),
+            verticalArrangement = Arrangement.spacedBy(if (desktop) 1.dp else 3.dp)) {
+            Text(title, style = if (desktop) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
+                maxLines = if (desktop) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+            if (summary.isNotBlank() && summary != title) {
+                Text(summary, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                    maxLines = if (desktop) 1 else 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        actions()
+    }
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -132,7 +182,7 @@ internal fun passwordContentSectionIcon(section: PasswordContentSection): ImageV
     PasswordContentSection.ADDRESS -> MonicaIcons.Navigation.home
     PasswordContentSection.PAYMENT -> MonicaIcons.Navigation.wallet
     PasswordContentSection.CUSTOM_FIELDS -> MonicaIcons.Action.list
-    PasswordContentSection.ATTACHMENTS -> MonicaIcons.Action.image
+    PasswordContentSection.ATTACHMENTS -> Icons.Default.AttachFile
 }
 
 @Composable
@@ -207,6 +257,7 @@ internal suspend fun validatePasswordContentBlock(block: PasswordContentBlocks.B
 internal fun PasswordContentBlockEditor(
     stored: PasswordContentBlocks.Stored, onChange: (PasswordContentBlocks.Block) -> Unit, onDelete: () -> Unit,
     initiallyOpen: Boolean = false, showCard: Boolean = true, onEditorDismiss: () -> Unit = {},
+    dragHandle: Modifier? = null, desktopShape: RoundedCornerShape = RoundedCornerShape(16.dp),
 ) {
     var editing by remember(stored.token) { mutableStateOf(initiallyOpen) }
     var draft by remember(stored.token) { mutableStateOf(stored.block) }
@@ -223,38 +274,17 @@ internal fun PasswordContentBlockEditor(
     val colors = MaterialTheme.colorScheme
     if (showCard) Card(
         onClick = { if (block != null) { draft = block; editing = true } },
-        shape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(24.dp),
+        shape = if (desktop) desktopShape else RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth().testTag("block_card_${stored.token}"),
         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainer),
     ) {
-        Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        PasswordContentRow(
+            icon = if (block?.kind == PasswordContentBlocks.Kind.QR_CODE) MonicaIcons.Action.scan else MonicaIcons.Field.key,
+            title = title,
+            summary = if (block != null) passwordContentKindLabel(block.kind) else stringResource(Res.string.migration_content_block_preserved),
+            dragHandle = dragHandle,
         ) {
-            if (desktop) {
-                Surface(
-                    modifier = Modifier.size(36.dp),
-                    shape = RoundedCornerShape(11.dp),
-                    color = colors.secondaryContainer,
-                    contentColor = colors.onSecondaryContainer,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(if (block?.kind == PasswordContentBlocks.Kind.QR_CODE) MonicaIcons.Action.scan else MonicaIcons.Field.key, null, modifier = Modifier.size(18.dp))
-                    }
-                }
-            } else {
-                Icon(if (block?.kind == PasswordContentBlocks.Kind.QR_CODE) MonicaIcons.Action.scan else MonicaIcons.Field.key, null)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    if (block != null) passwordContentKindLabel(block.kind) else stringResource(Res.string.migration_content_block_preserved),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-            }
             if (block != null) Box {
                 IconButton(onClick = { menu = true }) { Icon(MonicaIcons.Action.more, stringResource(Res.string.more_options)) }
                 MonicaDropdownMenu(

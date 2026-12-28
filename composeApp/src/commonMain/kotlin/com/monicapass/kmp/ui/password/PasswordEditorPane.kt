@@ -542,24 +542,25 @@ fun PasswordEditorPane(
                 ReorderableItem(reorder, token, animateItemModifier = if (reduceAnimations) Modifier else Modifier.animateItem()) { dragging ->
                     val reorderEnabled = contentMode && token != primaryCredentialToken && !saveBusy && !copyingWallet && !editingWallet && !addingAttachment
                     val dragModifier = if (contentMode && !isDesktopUi) Modifier.longPressDraggableHandle(enabled = reorderEnabled) else Modifier
+                    val group = groups.firstOrNull { ProjectCredentialGroup.token(it.id) == token }
+                    val dragHandle = if (isDesktopUi && contentMode && token != primaryCredentialToken)
+                        Modifier.testTag("password_editor_drag_$token").draggableHandle(enabled = reorderEnabled) else null
                     DesktopEditorReorderableContent(railModifier.then(dragModifier).passwordContentSizeMotion()
                         .testTag("password_editor_content_$token"),
-                        handleModifier = if (isDesktopUi && contentMode && token != primaryCredentialToken)
-                            Modifier.testTag("password_editor_drag_$token").draggableHandle(enabled = reorderEnabled) else null) {
-                        val group = groups.firstOrNull { ProjectCredentialGroup.token(it.id) == token }
+                        handleModifier = if (group != null) dragHandle else null) {
                         val stored = blocks.firstOrNull { it.token == token }
                         when {
                             group != null && loadedGroups.isSuccess -> PasswordProjectCredentialEditor(group,
                                 onChange = { updated -> groups = groups.map { if (it.id == updated.id) updated else it } },
                                 onRemove = if (groups.size > 1) ({ groups = groups.filterNot { it.id == group.id } }) else null,
                                 onGeneratePassword = onGeneratePassword, primary = group.id == groups.firstOrNull()?.id)
-                            stored != null -> PasswordContentBlockEditor(stored,
+                            stored != null -> PasswordContentBlockEditor(stored, dragHandle = dragHandle,
                                 onChange = { block -> runCatching { PasswordContentBlocks.put(draft.customFields, block) }
                                     .onSuccess { draft = draft.copy(customFields = it); saveError = false }.onFailure { saveError = true } },
                                 onDelete = { draft = draft.copy(customFields = PasswordContentBlocks.remove(draft.customFields, stored.token)) })
                             else -> PasswordContentSection.entries.firstOrNull { it.name == token }?.let { section ->
                                 val index = orderedTokens.indexOf(token)
-                                PasswordContentPanel(section, passwordSectionSummary(section, draft),
+                                PasswordContentPanel(section, passwordSectionSummary(section, draft), dragHandle = dragHandle,
                                     requestedOpen = openSection == section, onOpenHandled = { openSection = null },
                                     editorContent = if (walletEditorContext != null && embeddedPasswordKind(section)?.let { it != EmbeddedWalletContent.Kind.NOTE } == true)
                                         ({ dismiss -> PasswordEmbeddedWalletDirectEditor(draft, requireNotNull(embeddedPasswordKind(section)), walletEditorContext, dismiss) }) else null,

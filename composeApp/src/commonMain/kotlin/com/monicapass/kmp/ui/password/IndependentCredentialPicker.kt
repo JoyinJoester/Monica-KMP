@@ -34,13 +34,57 @@ import com.monicapass.kmp.ui.ReferenceModalBottomSheet
 
 /** Layout ported from Android PasswordCredentialEditorBar; account save semantics stay in the session. */
 @Composable
-internal fun IndependentCredentialBar(selected: Int?, credentialCount: Int, busy: Boolean, canSave: Boolean,
+internal fun IndependentCredentialBar(selected: Int?, credentialCount: Int, username: String, busy: Boolean, canSave: Boolean,
     onPicker: () -> Unit, onAdd: () -> Unit, onSave: () -> Unit) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val label = if (selected == null) stringResource(Res.string.common_info) else stringResource(Res.string.independent_account_number, selected + 1)
     val position = "${(selected ?: 0) + 1}/$credentialCount"
     val display = if (selected == null) stringResource(Res.string.independent_shared) else position
+    if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            Row(
+                Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)
+                    .testTag("password_credential_editor_bar"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        onClick = { focus.clearFocus(); onPicker() }, enabled = !busy,
+                        modifier = Modifier.weight(1f, fill = false).heightIn(min = 40.dp).semantics {
+                            contentDescription = label
+                            if (selected != null) stateDescription = position
+                        }.testTag("independent_picker"),
+                        shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(if (selected == null) Icons.Rounded.Tune else Icons.Rounded.AccountCircle, null, Modifier.size(20.dp))
+                            Text(username.trim().ifEmpty { label }, Modifier.weight(1f, fill = false),
+                                style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (selected != null) Text(position, style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Icon(Icons.Rounded.ExpandLess, null, Modifier.size(18.dp))
+                        }
+                    }
+                    OutlinedIconButton(onClick = onAdd, enabled = !busy, modifier = Modifier.testTag("independent_add"),
+                        shape = RoundedCornerShape(12.dp)) {
+                        Icon(Icons.Rounded.Add, stringResource(Res.string.independent_add), Modifier.size(20.dp))
+                    }
+                }
+                Button(onClick = onSave, enabled = canSave && !busy, shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.testTag("independent_save")) {
+                    if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.Rounded.Check, null, Modifier.size(18.dp))
+                    Text(stringResource(Res.string.save), Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+        return
+    }
     Row(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 16.dp).testTag("password_credential_editor_bar"),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(onClick = { focus.clearFocus(); keyboard?.hide(); onPicker() }, enabled = !busy,

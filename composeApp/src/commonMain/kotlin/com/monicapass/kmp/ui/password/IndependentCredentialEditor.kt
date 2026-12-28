@@ -6,7 +6,9 @@ import com.monicapass.kmp.ui.platform.TrackDesktopEditorChanges
 import com.monicapass.kmp.ui.platform.rememberDesktopLeave
 import com.monicapass.kmp.ui.desktop.DesktopCommand
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
-import com.monicapass.kmp.ui.desktop.DesktopEditorReorderableContent
+import com.monicapass.kmp.ui.components.connectedRowShape
+import com.monicapass.kmp.ui.desktop.DesktopSectionHeader
+import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -177,6 +179,14 @@ internal fun IndependentCredentialEditor(
     CompositionLocalProvider(LocalPasswordEmbeddedEditorContext provides walletEditorContext,
         LocalPasswordWalletCopyActions provides walletActions, LocalPasswordReduceAnimations provides reduceAnimations,
         LocalPasswordContentFiles provides PasswordContentFiles(onImportContentText, onExportContentText)) {
+        val accountActions: @Composable () -> Unit = {
+            IndependentCredentialBar(selected = selected?.let { id -> session.accounts.indexOfFirst { it.id == id } },
+                credentialCount = session.accounts.size, username = account?.draft?.username.orEmpty(),
+                busy = saveBusy, canSave = prepared.isSuccess && pendingOwners.isEmpty(), onPicker = { picker = true },
+                onAdd = ::addAccount, onSave = {
+                    if (!saveBusy && pendingOwners.isEmpty()) prepared.onSuccess { onSave(it, session.baseline) }.onFailure { saveError = true }
+                })
+        }
         Scaffold(
             modifier = modifier.imePadding(),
             containerColor = if (isDesktopUi) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface,
@@ -185,14 +195,8 @@ internal fun IndependentCredentialEditor(
                 PasswordEditorTopBar(initial.baseline.isNotEmpty(), VaultEntry.LOGIN_TYPE_PASSWORD, {}, session.common.isFavorite,
                     { updateDraft(null) { it.copy(isFavorite = !it.isFavorite) } }, back, allowLoginTypeChange = false)
             },
-            floatingActionButton = {
-                IndependentCredentialBar(selected = selected?.let { id -> session.accounts.indexOfFirst { it.id == id } },
-                    credentialCount = session.accounts.size,
-                    busy = saveBusy, canSave = prepared.isSuccess && pendingOwners.isEmpty(), onPicker = { picker = true },
-                    onAdd = ::addAccount, onSave = {
-                        if (!saveBusy && pendingOwners.isEmpty()) prepared.onSuccess { onSave(it, session.baseline) }.onFailure { saveError = true }
-                    })
-            },
+            floatingActionButton = { if (!isDesktopUi) accountActions() },
+            bottomBar = { if (isDesktopUi) accountActions() },
         ) { padding ->
             key(selected) {
                 val listState = rememberLazyListState()
@@ -224,7 +228,7 @@ internal fun IndependentCredentialEditor(
                         .fillMaxWidth()
                         .testTag("independent_editor"),
                     state = listState,
-                    contentPadding = PaddingValues(start = if (isDesktopUi) 20.dp else 12.dp, top = if (isDesktopUi) 12.dp else 0.dp, end = if (isDesktopUi) 20.dp else 12.dp, bottom = 120.dp),
+                    contentPadding = PaddingValues(start = if (isDesktopUi) 20.dp else 12.dp, top = if (isDesktopUi) 12.dp else 0.dp, end = if (isDesktopUi) 20.dp else 12.dp, bottom = if (isDesktopUi) 16.dp else 120.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     if (account == null) item("storage") {
@@ -243,7 +247,7 @@ internal fun IndependentCredentialEditor(
                                 val id = account.id
                                 onScanOtp { value -> updateDraft(id) { it.copy(authenticatorKey = value) } }
                             }) else null,
-                            showCommonFields = account == null, showTags = false,
+                            showCommonFields = account == null, showTags = account != null,
                             usernameModifier = Modifier.fillMaxWidth().focusRequester(usernameFocus).bringIntoViewRequester(usernameBringIntoView))
                     }
                     if (saveError) item("error") {
@@ -261,21 +265,34 @@ internal fun IndependentCredentialEditor(
                             tone = com.monicapass.kmp.ui.desktop.DesktopBannerTone.ERROR,
                         ) else Text(stringResource(Res.string.kmp_editor_required_fields, required.joinToString(", ")), color = MaterialTheme.colorScheme.error)
                     }
-                    tokens.forEach { token -> item(token) {
+                    if (isDesktopUi) item("add") {
+                        DesktopSectionHeader(
+                            stringResource(Res.string.content),
+                            modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp),
+                            trailing = {
+                                TextButton(onClick = { contentMenu = true }, modifier = Modifier.testTag("password_content_add")) {
+                                    Icon(MonicaIcons.Action.add, null, Modifier.size(18.dp))
+                                    Text(stringResource(Res.string.add), Modifier.padding(start = 6.dp))
+                                }
+                            },
+                        )
+                    }
+                    tokens.forEachIndexed { index, token -> item(token) {
                         ReorderableItem(reorder, token, animateItemModifier = if (reduceAnimations) Modifier else Modifier.animateItem()) { _ ->
                             val reorderEnabled = !saveBusy && pendingOwners.isEmpty()
-                            DesktopEditorReorderableContent(Modifier.fillMaxWidth()
+                            val dragHandle = if (isDesktopUi) Modifier.testTag("independent_editor_drag_$token")
+                                .draggableHandle(enabled = reorderEnabled) else null
+                            val shape = connectedRowShape(index == 0, index == tokens.lastIndex, outer = 16.dp)
+                            Column(Modifier.fillMaxWidth()
                                 .then(if (!isDesktopUi) Modifier.longPressDraggableHandle(enabled = reorderEnabled) else Modifier)
-                                .passwordContentSizeMotion().testTag("independent_editor_content_$token"),
-                                handleModifier = if (isDesktopUi) Modifier.testTag("independent_editor_drag_$token")
-                                    .draggableHandle(enabled = reorderEnabled) else null) {
+                                .passwordContentSizeMotion().testTag("independent_editor_content_$token")) {
                                 val stored = PasswordContentBlocks.read(draft.customFields).firstOrNull { it.token == token }
-                                if (stored != null) PasswordContentBlockEditor(stored,
+                                if (stored != null) PasswordContentBlockEditor(stored, dragHandle = dragHandle, desktopShape = shape,
                                     onChange = { block -> runCatching { updateDraft(contentOwnerId) { it.copy(customFields = PasswordContentBlocks.put(it.customFields, block)) } }.onFailure { saveError = true } },
                                     onDelete = { updateDraft(contentOwnerId) { it.copy(customFields = PasswordContentBlocks.remove(it.customFields, token)) } })
                                 else PasswordContentSection.entries.firstOrNull { it.name == token }?.let { section ->
-                                    val index = tokens.indexOf(token)
                                     PasswordContentPanel(section, passwordSectionSummary(section, draft),
+                                        dragHandle = dragHandle, desktopShape = shape,
                                         onMoveUp = if (index > 0) ({ move(token, tokens[index - 1]) }) else null,
                                         onMoveDown = if (index < tokens.lastIndex) ({ move(token, tokens[index + 1]) }) else null,
                                         requestedOpen = openSection == section, onOpenHandled = { openSection = null },
@@ -295,11 +312,10 @@ internal fun IndependentCredentialEditor(
                             }
                         }
                     } }
-                    item("add") { Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.End) {
-                        PasswordAddContentButton(modifier = Modifier) { contentMenu = true }
-                    } }
-                    if (isDesktopUi && account != null) item("tags") {
-                        PasswordTagField(draft) { updated -> updateDraft(account.id) { updated } }
+                    if (!isDesktopUi) item("add") {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.End) {
+                            PasswordAddContentButton(modifier = Modifier) { contentMenu = true }
+                        }
                     }
                 }
                 com.monicapass.kmp.ui.desktop.DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())

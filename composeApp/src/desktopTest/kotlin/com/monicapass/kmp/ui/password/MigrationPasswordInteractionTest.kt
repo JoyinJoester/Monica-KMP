@@ -696,6 +696,14 @@ class MigrationPasswordInteractionTest {
             capture(fixture, "common-fields")
             chooseIndependent(1)
             capture(fixture, "account-b-private")
+            val tags = onNodeWithTag("password_tags").fetchSemanticsNode().boundsInRoot
+            for (section in listOf("NOTES", "ATTACHMENTS")) {
+                val panel = onNodeWithTag("content_panel_$section").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                val handle = onNodeWithTag("independent_editor_drag_$section", useUnmergedTree = true).fetchSemanticsNode()
+                assertEquals(tags.left, panel.left)
+                assertEquals(tags.right, panel.right)
+                assertTrue(panel.contains(handle.boundsInRoot.center))
+            }
             onNodeWithTag("independent_save").performClick()
             await(hasContentDescription("Edit"))
             val rows = fixture.coldEntries().associateBy { it.username }

@@ -3,6 +3,8 @@ package com.monicapass.kmp.ui.password
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Label
+import com.monicapass.kmp.ui.components.connectedRowShape
 import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,14 +32,16 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun PasswordTagField(draft: PasswordEntryDraft, onChange: (PasswordEntryDraft) -> Unit) {
+private fun PasswordTagField(draft: PasswordEntryDraft, onChange: (PasswordEntryDraft) -> Unit, grouped: Boolean = false) {
     val tags = PasswordTags.read(draft.customFields)
     var text by remember { mutableStateOf(tags.joinToString(", ")) }
     LaunchedEffect(tags) { if (PasswordTags.parse(text) != tags) text = tags.joinToString(", ") }
     PasswordCredentialField(text, {
         text = it
         onChange(draft.copy(customFields = PasswordTags.update(draft.customFields, it)))
-    }, stringResource(Res.string.note_tags), Modifier.fillMaxWidth().testTag("password_tags"))
+    }, stringResource(Res.string.note_tags), Modifier.fillMaxWidth().testTag("password_tags"),
+        icon = Icons.AutoMirrored.Filled.Label,
+        shape = connectedRowShape(first = !grouped, last = true, outer = 16.dp))
 }
 
 @Composable
@@ -141,7 +145,8 @@ internal fun PasswordCredentialsSection(
             if (appDiscoveryAvailable) appPickerOpen = true
         })
         }
-        if (desktop && showTags) PasswordTagField(draft, onChange)
+        val groupedTags = desktop && showTags && !showCommonFields
+        if (desktop && showTags && showCommonFields) PasswordTagField(draft, onChange)
         if (showCredentialFields) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (draft.loginType == VaultEntry.LOGIN_TYPE_PASSWORD || draft.loginType == VaultEntry.LOGIN_TYPE_SSO) {
                 PasswordCredentialField(
@@ -174,8 +179,9 @@ internal fun PasswordCredentialsSection(
                 onChange = { onChange(latestDraft.copy(authenticatorKey = it)) }, onScan = onScanOtp)
             if (contentMode && draft.loginType == VaultEntry.LOGIN_TYPE_PASSWORD) PasswordCredentialField(
                 credentialNote, onCredentialNoteChange, stringResource(Res.string.migration_credential_note),
-                icon = Icons.Default.Notes, minLines = 2,
-                shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = outerCorner, bottomEnd = outerCorner))
+                icon = Icons.Default.Notes, minLines = if (desktop) 1 else 2, singleLine = false, maxLines = 6,
+                shape = connectedRowShape(first = false, last = !groupedTags, outer = outerCorner))
+            if (groupedTags) PasswordTagField(draft, onChange, grouped = true)
             if (showNotes) {
                 PasswordCredentialField(
                     draft.notes, { onChange(draft.copy(notes = it)) }, stringResource(Res.string.notes),
