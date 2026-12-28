@@ -23,6 +23,12 @@ import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+internal val MdbxWorkspaceState.remoteLabel: String get() = when {
+    connection?.remoteSync?.webDavId?.startsWith("onedrive:") == true -> "OneDrive"
+    remoteAccounts.any { it.first.startsWith("onedrive:") } -> "WebDAV / OneDrive"
+    else -> "WebDAV"
+}
+
 @Composable
 internal fun mdbxRemoteMessage(state: MdbxWorkspaceState, includeCounts: Boolean = false): String {
     if (state.remoteSyncRunning) return stringResource(Res.string.sync_status_syncing_short)
@@ -64,7 +70,7 @@ internal fun MdbxRemoteSyncPanel(state: MdbxWorkspaceState, importReady: (SavedM
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         NativeToolChip(
-            label = "WebDAV · " + stringResource(if (state.unlocked) Res.string.mdbx_sync_status_label else Res.string.mdbx_remote_copy),
+            label = state.remoteLabel + " · " + stringResource(if (state.unlocked) Res.string.mdbx_sync_status_label else Res.string.mdbx_remote_copy),
             onClick = { config = true },
             icon = MonicaIcons.Action.sync,
             enabled = enabled,
@@ -145,7 +151,7 @@ internal fun MdbxRemoteSyncDialog(
         onDismissRequest = onDismiss,
         shape = DesktopExpressive.dialog,
         containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
-        title = { Text("WebDAV · " + stringResource(Res.string.mdbx_sync_status_label)) },
+        title = { Text(state.remoteLabel + " · " + stringResource(Res.string.mdbx_sync_status_label)) },
         text = {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -162,7 +168,8 @@ internal fun MdbxRemoteSyncDialog(
                     }
                 } else {
                     Text(
-                        stringResource(if (state.unlocked) Res.string.mdbx_remote_publish_hint else Res.string.mdbx_remote_copy_hint),
+                        stringResource(if (state.unlocked) Res.string.mdbx_remote_publish_hint else Res.string.mdbx_remote_copy_hint)
+                            .replace("WebDAV", if (accountId?.startsWith("onedrive:") == true) "OneDrive" else state.remoteLabel),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant,
                     )

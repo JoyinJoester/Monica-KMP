@@ -1,0 +1,24 @@
+<resources>
+    <string name="bw_login_requests_title">登录请求</string>
+    <string name="bw_login_requests_empty_title">暂无待处理请求</string>
+    <string name="bw_login_requests_phrase_hint">请与请求设备核对是否一致。</string>
+    <string name="bw_login_requests_match_label">确认指纹短语一致</string>
+    <string name="bw_login_requests_approve">批准</string>
+    <string name="bw_login_requests_deny">拒绝</string>
+    <string name="bw_login_requests_expired">已过期</string>
+    <string name="nearby_menu_sync">手动 Wi-Fi 同步</string>
+    <string name="nearby_pair_title">连接另一台设备</string>
+    <string name="nearby_manual_both_hint">两台设备都保持解锁，在一端发送，另一端接收。</string>
+    <string name="nearby_status_failed">同步未完成</string>
+    <string name="nearby_status_completed">同步已完成</string>
+    <string name="nearby_add_device">添加设备</string>
+    <string name="nearby_paste_hint">粘贴另一台设备生成的链接</string>
+    <string name="nearby_status_connecting">正在连接已配对设备</string>
+    <string name="nearby_cancel_pairing">取消配对</string>
+    <string name="nearby_forget_body">删除后需重新配对才能同步。本地保存的内容不会被删除。</string>
+    <string name="nearby_intro">同一 Wi-Fi，让设备上的内容保持一致。设备之间加密直连，无需云中转。</string>
+    <string name="nearby_share_hint">让另一台设备扫描二维码，或将配对链接复制给它。配对时请保持两台设备解锁。</string>
+    <string name="nearby_cancel_sync">取消本次同步</string>
+    <string name="nearby_generate_hint">生成二维码，也可复制配对链接</string>
+    <string name="nearby_login_scope">发送全部 %1$d 条符合条件的本地普通密码。接收时仅新增，跳过已有记录和复杂条目。</string>
+</resources>

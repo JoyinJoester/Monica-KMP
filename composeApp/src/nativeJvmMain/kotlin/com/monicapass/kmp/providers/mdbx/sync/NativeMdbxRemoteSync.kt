@@ -18,18 +18,24 @@ import uniffi.mdbx_ffi.mdbxRuntimeManifest
 internal suspend fun nativeRemoteSync(native: NativeMdbxSession, access: NativeMdbxJournalAccess,
     saved: SavedWebDavConnection, remote: String, bootstrapProof: String? = null,
     registrationOnly: Boolean = false, reviewOnly: Boolean = false,
-    clientFactory: (WebDavAccount) -> WebDavClient = ::createWebDavClient): MdbxSyncSummary = withContext(Dispatchers.IO) {
+    clientFactory: (WebDavAccount) -> WebDavClient = ::createWebDavClient): MdbxSyncSummary =
+    nativeObjectSync(native, access, saved.id, webDavProviderIdentity(saved.account), remote,
+        bootstrapProof, registrationOnly, reviewOnly) { clientFactory(saved.account) }
+
+internal suspend fun nativeObjectSync(native: NativeMdbxSession, access: NativeMdbxJournalAccess,
+    accountId: String, providerId: String, remote: String, bootstrapProof: String?, registrationOnly: Boolean,
+    reviewOnly: Boolean, clientFactory: () -> WebDavClient): MdbxSyncSummary = withContext(Dispatchers.IO) {
     require(!registrationOnly || bootstrapProof != null && !reviewOnly)
     val origin = native.currentSourceIdentity()
     val route = MdbxRemoteSyncPaths.normalizePath(remote)
     require(route == remote && route.endsWith(".mdbx", ignoreCase = true))
-    val fields = listOf(origin, saved.id, webDavProviderIdentity(saved.account), route)
+    val fields = listOf(origin, accountId, providerId, route)
     val scope = providerSha256(fields.joinToString("") { "${it.length}:$it" }.encodeToByteArray())
     val (root, cipher) = access.remoteSyncFiles(scope)
     Files.createDirectories(root); require(root.toRealPath() == root.toAbsolutePath().normalize())
     val (vaultId, deviceId) = native.withSyncCiphertext(origin) { it.identifiers() }
     val engine = NativeMdbx2SyncEngine(native, origin, vaultId, deviceId)
-    val client = clientFactory(saved.account)
+    val client = clientFactory()
     try {
         FileChannel.open(root.resolve("run.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS).use { lock ->
             checkNotNull(lock.tryLock()) { "A synchronization is active" }.use {

@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import com.monicapass.kmp.nearby.*
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -358,10 +359,10 @@ class SecureVaultService(
         checkObservedPasskeyFile()
         context.ensureActive(); checkSessionUnchanged(access)
         val file = wrapping ?: checkNotNull(currentFile)
-        val encoded = if (value !== snapshot || omitAutomaticBackupState || value.automaticBackup != com.monicapass.kmp.providers.backup.AutomaticBackupConfig() ||
+        val encoded = if (value.nearbyPeer != null || value !== snapshot || omitAutomaticBackupState || value.automaticBackup != com.monicapass.kmp.providers.backup.AutomaticBackupConfig() ||
             value.folderBackup != com.monicapass.kmp.providers.backup.FolderBackupConfig()) {
             VaultFileCodec.encode(file.copy(encryptedSnapshot = encryptSnapshot(key,
-                value.copy(automaticBackup = com.monicapass.kmp.providers.backup.AutomaticBackupConfig(),
+                value.copy(nearbyPeer = null, automaticBackup = com.monicapass.kmp.providers.backup.AutomaticBackupConfig(),
                     folderBackup = com.monicapass.kmp.providers.backup.FolderBackupConfig()))))
         } else VaultFileCodec.encode(file)
         val localAttachments = linkedMapOf<String, ByteArray>()
@@ -857,9 +858,9 @@ class SecureVaultService(
                 }
                 if (reviewedGeneration != null && !candidateVaultKey.contentEquals(requireUnlocked()))
                     return@withLock VaultRestoreResult.StorageFailure("Reviewed folder version belongs to a different vault")
-                val candidateSnapshot = if (reviewedGeneration == null) decodedSnapshot.copy(
+                val candidateSnapshot = if (reviewedGeneration == null) decodedSnapshot.copy(nearbyPeer = null,
                     folderBackup = com.monicapass.kmp.providers.backup.FolderBackupConfig()) else decodedSnapshot.copy(
-                    folderBackup = snapshot.folderBackup, automaticBackup = snapshot.automaticBackup,
+                    nearbyPeer = snapshot.nearbyPeer, folderBackup = snapshot.folderBackup, automaticBackup = snapshot.automaticBackup,
                     revision = snapshot.revision + 1, folderContentRevision = snapshot.folderContentRevision + 1)
                 val protectedCandidate = try {
                     if (reviewedGeneration == null) rewrapPassword(
@@ -1688,6 +1689,35 @@ class SecureVaultService(
         } else {
             androidCodec.decodeLegacyCsv(encoded, importedAtEpochMillis)
         }
+    }
+
+    internal suspend fun nearbySnapshot(generation: Long) = withVaultLock {
+        requireUnlocked()
+        check(generation == sessionGeneration)
+        val bound = snapshot.passkeys.mapNotNull { it.boundPasswordId }.toSet() +
+            snapshot.secureItems.mapNotNull { it.authenticator?.boundPasswordId }
+        val legacy = snapshot.passkeys.mapNotNull { it.legacyBoundPasswordId }.toSet() +
+            snapshot.secureItems.mapNotNull { it.authenticator?.legacyBoundPasswordId }
+        NearbySnapshot(snapshot.nearbyPeer, snapshot.entries.filter {
+            it.nearbyEligible() && it.id !in bound && it.legacyAndroidId !in legacy
+        })
+    }
+
+    internal suspend fun saveNearbyPeer(generation: Long, expected: NearbyPeer?, next: NearbyPeer?) = withVaultLock {
+        requireUnlocked()
+        check(generation == sessionGeneration && snapshot.nearbyPeer == expected)
+        persist(snapshot.copy(nearbyPeer = next, revision = snapshot.revision + 1))
+    }
+
+    internal suspend fun receiveNearby(generation: Long, peer: NearbyPeer, incoming: List<VaultEntry>) = withVaultLock {
+        requireUnlocked()
+        check(generation == sessionGeneration && snapshot.nearbyPeer == peer)
+        val ids = snapshot.entries.mapTo(hashSetOf()) { it.id }
+        fun identity(entry: VaultEntry) = Triple(entry.title.trim().lowercase(), entry.username, entry.website.trim())
+        val known = snapshot.entries.mapTo(hashSetOf(), ::identity)
+        val added = incoming.filter { it.id.startsWith("nearby-") && ids.add(it.id) && known.add(identity(it)) }
+        if (added.isNotEmpty()) persist(snapshot.copy(entries = snapshot.entries + added, revision = snapshot.revision + 1))
+        added.size
     }
 
     suspend fun upsert(entry: VaultEntry) = withVaultLock withLock@{
@@ -2996,7 +3026,7 @@ class SecureVaultService(
         // Include the generated backup revision when reconciling an observed commit.
         // Backup receipts and retry timestamps must not trigger a new backup.
         val contentChanged = updated != snapshot.copy(revision = updated.revision,
-            automaticBackup = updated.automaticBackup, folderBackup = updated.folderBackup)
+            nearbyPeer = updated.nearbyPeer, automaticBackup = updated.automaticBackup, folderBackup = updated.folderBackup)
         if (!contentChanged) return updated
         val notes = if (updated.loginNoteHistory.isEmpty() || updated.entries === snapshot.entries) updated.loginNoteHistory else {
             val present = updated.entries.mapTo(hashSetOf()) { it.id }
@@ -3160,6 +3190,7 @@ private fun ByteArray.toHex(): String = joinToString("") { byte ->
 
 @Serializable
 private data class VaultSnapshot(
+    val nearbyPeer: NearbyPeer? = null,
     val loginNoteHistory: Map<String, List<LoginNoteVersion>> = emptyMap(),
     val folderBackup: com.monicapass.kmp.providers.backup.FolderBackupConfig = com.monicapass.kmp.providers.backup.FolderBackupConfig(),
     val folderContentRevision: Long = 0,

@@ -1,0 +1,24 @@
+<resources>
+    <string name="bw_login_requests_title">ログインリクエスト</string>
+    <string name="bw_login_requests_empty_title">保留中のリクエストはありません</string>
+    <string name="bw_login_requests_phrase_hint">リクエスト元の端末と照合してください。</string>
+    <string name="bw_login_requests_match_label">フレーズが一致しました</string>
+    <string name="bw_login_requests_approve">承認</string>
+    <string name="bw_login_requests_deny">拒否</string>
+    <string name="bw_login_requests_expired">期限切れ</string>
+    <string name="nearby_menu_sync">手動 Wi-Fi 同期</string>
+    <string name="nearby_pair_title">別のデバイスを接続する</string>
+    <string name="nearby_manual_both_hint">両方の端末のロックを解除したまま、一方で送信し、もう一方で受信してください。</string>
+    <string name="nearby_status_failed">同期が完了しませんでした</string>
+    <string name="nearby_status_completed">同期が完了しました</string>
+    <string name="nearby_add_device">デバイスを追加します</string>
+    <string name="nearby_paste_hint">他のデバイスで生成されたリンクを貼り付けます</string>
+    <string name="nearby_status_connecting">ペアリングされたデバイスに接続しています</string>
+    <string name="nearby_cancel_pairing">ペアリングをキャンセルします</string>
+    <string name="nearby_forget_body">これらのデバイスと同期するには、再度ペアリングしてください。ローカルに保存されたコンテンツは保持されます。</string>
+    <string name="nearby_intro">同じ Wi-Fi 上でデバイスを同期させます。クラウドリレーを使用しない、暗号化されたデバイス間接続。</string>
+    <string name="nearby_share_hint">他のデバイスでこの QR コードをスキャンするか、ペアリング リンクをそのデバイスにコピーします。両方のデバイスのロックを解除したままにしてください。</string>
+    <string name="nearby_cancel_sync">この同期をキャンセルします</string>
+    <string name="nearby_generate_hint">QR コードを生成するか、ペアリング リンクをコピーしてください</string>
+    <string name="nearby_login_scope">対象のローカルログイン全 %1$d 件を送信します。受信時は新規のみ追加し、既存の項目と複雑な項目はスキップします。</string>
+</resources>

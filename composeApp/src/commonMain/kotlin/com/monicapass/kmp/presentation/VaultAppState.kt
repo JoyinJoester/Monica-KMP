@@ -1136,6 +1136,23 @@ class VaultAppState(
         } finally { bytes.fill(0) }
     }
 
+    internal val nearbyGeneration get() = vault.sessionGeneration
+    internal suspend fun nearbySnapshot(generation: Long) = vault.nearbySnapshot(generation)
+    internal suspend fun saveNearbyPeer(generation: Long, expected: com.monicapass.kmp.nearby.NearbyPeer?,
+        next: com.monicapass.kmp.nearby.NearbyPeer?) = vault.saveNearbyPeer(generation, expected, next)
+
+    internal suspend fun receiveNearby(generation: Long, peer: com.monicapass.kmp.nearby.NearbyPeer,
+        rows: List<VaultEntry>): Int {
+        val added = vault.receiveNearby(generation, peer, rows)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+            if (isUnlocked && generation == vault.sessionGeneration) {
+                val latest = vault.getAll()
+                if (isUnlocked && generation == vault.sessionGeneration) entries = latest
+            }
+        }
+        return added
+    }
+
     val localSteamEditGeneration: Long get() = vault.sessionGeneration
 
     suspend fun saveLocalSteamKeyOnly(account: String, secret: String, remark: String,

@@ -138,7 +138,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
     var searchRequest by remember { mutableIntStateOf(0) }
     val entryPage = state.page in setOf(ProviderPage.KEEPASS, ProviderPage.BITWARDEN)
     com.monicapass.kmp.ui.secondary.ProtectedSteamOnlineDialogs(app)
-    val noDialog = state.loginTransfer.sheet == null && state.comparisonTarget == null && !historyReviewOpen && app.protectedSteamOnlineReview == null && !state.steamReplacementHistoryVisible && state.steamReplacementRecoveryReview == null && state.localSteamSources == null && state.nativeSteamCopy == null && !state.maintenanceVisible && state.syncReview == null && !state.searchVisible && connectionDialog == null && !groupDialog && !moveDialog && !attachmentRecoveryDialog && accountSecurityKind == null && !accountSecurityMenu
+    val noDialog = state.loginInbox == null && state.loginTransfer.sheet == null && state.comparisonTarget == null && !historyReviewOpen && app.protectedSteamOnlineReview == null && !state.steamReplacementHistoryVisible && state.steamReplacementRecoveryReview == null && state.localSteamSources == null && state.nativeSteamCopy == null && !state.maintenanceVisible && state.syncReview == null && !state.searchVisible && connectionDialog == null && !groupDialog && !moveDialog && !attachmentRecoveryDialog && accountSecurityKind == null && !accountSecurityMenu
     val focused = LocalWindowInfo.current.isWindowFocused
     val resumed = LocalAppResumed.current
     DisposableEffect(state, state.page, state.activeKey, state.visible, editing, noDialog, state.bitwardenDetailId, focused, resumed, state.busy) {
@@ -157,6 +157,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
         operationLabel = stringResource(Res.string.providers_recover_attachment),
         onConfirm = { password -> state.recoverBitwardenAttachment(password) },
         onDismiss = { attachmentRecoveryDialog = false; state.cancelProtectedOperation() })
+    state.loginInbox?.let { LoginRequestDialog(state, it) }
     accountSecurityKind?.let { kind -> BitwardenAccountSecurityDialog(state, kind) { accountSecurityKind = null } }
     fun reload() {
         if (state.page == ProviderPage.BITWARDEN) state.syncBitwarden()
@@ -772,11 +773,66 @@ private fun KeePassFileActions(state: ProviderWorkspaceState, dismiss: () -> Uni
 }
 
 @Composable
+private fun LoginRequestDialog(state: ProviderWorkspaceState, inbox: BitwardenLoginInbox) {
+    var selected by remember(inbox) { mutableStateOf<BitwardenLoginRequest?>(null) }
+    var password by remember(selected) { mutableStateOf("") }
+    var now by remember { mutableLongStateOf(kotlin.time.Clock.System.now().toEpochMilliseconds()) }
+    LaunchedEffect(inbox) {
+        while (true) {
+            kotlinx.coroutines.delay(1000)
+            now = kotlin.time.Clock.System.now().toEpochMilliseconds()
+        }
+    }
+    AlertDialog(onDismissRequest = state::closeLoginInbox, shape = DesktopExpressive.dialog,
+        title = { Text(stringResource(Res.string.bw_login_requests_title)) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { Text(inbox.account.email) }
+                if (inbox.requests.isEmpty()) item { Text(stringResource(Res.string.bw_login_requests_empty_title)) }
+                items(inbox.requests, key = { it.id }) { request ->
+                    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(listOf(request.device, request.ip).filter(String::isNotBlank).joinToString(" · "))
+                            Text(request.phrase, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                            if (now >= request.expiresAt) Text(stringResource(Res.string.bw_login_requests_expired))
+                            else {
+                                Text(stringResource(Res.string.bw_login_requests_phrase_hint))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(selected == request, { selected = if (it) request else null })
+                                    Text(stringResource(Res.string.bw_login_requests_match_label))
+                                }
+                                if (selected == request) OutlinedTextField(password, { password = it }, singleLine = true,
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    label = { Text(stringResource(Res.string.providers_bitwarden_master_password)) })
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextButton(onClick = { state.answerLogin(request, false, "") }) {
+                                        Text(stringResource(Res.string.bw_login_requests_deny))
+                                    }
+                                    Button(enabled = selected == request && password.isNotBlank(),
+                                        onClick = { state.answerLogin(request, true, password) }) {
+                                        Text(stringResource(Res.string.bw_login_requests_approve))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = state::reviewLogins) { Text(stringResource(Res.string.refresh)) } },
+        confirmButton = { TextButton(onClick = state::closeLoginInbox) { Text(stringResource(Res.string.close)) } })
+}
+
+@Composable
 private fun BitwardenDesktopActions(state: ProviderWorkspaceState, dismiss: () -> Unit, reauthenticate: () -> Unit, security: () -> Unit) {
     MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_title)) },
         leadingIcon = { Icon(MonicaIcons.Action.exportFile, null) },
         enabled = !state.busy && !state.writeFrozen && !state.trash && !state.bitwardenRefreshing,
         modifier = Modifier.testTag("bitwarden-transfer"), onClick = { dismiss(); state.openLoginTransfer() })
+    MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.bw_login_requests_title)) },
+        leadingIcon = { Icon(MonicaIcons.Field.security, null) },
+        enabled = !state.busy && !state.writeFrozen && state.bitwardenView?.account?.requiresReauthentication == false,
+        modifier = Modifier.testTag("bitwarden-login-requests"), onClick = { dismiss(); state.reviewLogins() })
     MonicaDropdownMenuItem(text = { Text(stringResource(if (state.accountSecurityRecoveryAvailable) Res.string.providers_account_recover else Res.string.providers_bitwarden_reauthenticate)) },
         leadingIcon = { Icon(MonicaIcons.Field.security, null) }, enabled = !state.busy && state.bitwardenView?.account?.serverDeleted != true,
         modifier = Modifier.testTag("provider-reauthenticate"), onClick = { dismiss(); reauthenticate() })

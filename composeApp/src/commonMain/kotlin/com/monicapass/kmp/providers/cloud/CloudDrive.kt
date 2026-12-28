@@ -52,6 +52,9 @@ interface CloudDrive {
     /** The caller records a durable intent before invoking a mutation. Unknown outcomes must be reviewed. */
     suspend fun createFolder(parent: CloudFileKey, name: String): CloudFileMetadata
 
+    suspend fun createImmutable(parent: CloudFileKey, name: String, bytes: ByteArray): CloudFileMetadata =
+        throw CloudFileException(CloudFileFailure.UNSUPPORTED)
+
     companion object {
         const val MAX_FILE_BYTES = 128 * 1024 * 1024
         const val MAX_LIST_ITEMS = 10_000

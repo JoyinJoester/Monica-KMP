@@ -32,6 +32,7 @@ internal data class BitwardenHttpRequest(
     val headers: Map<String, String> = emptyMap(),
     val body: ByteArray? = null,
     val maxResponseBytes: Int? = null,
+    val allowBodyWrite: (() -> Boolean)? = null,
 )
 
 internal data class BitwardenHttpResponse(
@@ -80,7 +81,10 @@ internal class JvmBitwardenHttpTransport(
         builder.method(method, payload?.let { original -> object : okhttp3.RequestBody() {
             override fun contentType() = original.contentType()
             override fun contentLength() = original.contentLength()
-            override fun writeTo(sink: okio.BufferedSink) = original.writeTo(sink)
+            override fun writeTo(sink: okio.BufferedSink) {
+                if (request.allowBodyWrite?.invoke() == false) throw java.io.IOException("Request expired")
+                original.writeTo(sink)
+            }
             override fun isOneShot() = true
         } })
         val call = client.newCall(builder.build())
@@ -752,6 +756,7 @@ internal class JvmBitwardenSendService(
     /** Shared native-vault transport; retries only an explicit authentication rejection. */
     internal suspend fun authorizedRequest(
         connection: BitwardenSendConnection,
+        replayable: Boolean = true,
         request: (BitwardenSendConnection) -> BitwardenHttpRequest,
     ): Pair<BitwardenSendConnection, BitwardenHttpResponse> {
         var current = refreshIfNeeded(connection, force = false)
@@ -760,7 +765,8 @@ internal class JvmBitwardenSendService(
             return original.copy(body = original.body?.copyOf())
         }
         var response = execute(copiedRequest(current))
-        if (response.statusCode == 401 && current.refreshToken.isNotBlank()) {
+        if (replayable && response.statusCode == 401 && current.refreshToken.isNotBlank()) {
+            response.body.fill(0)
             current = refreshIfNeeded(current, force = true)
             response = execute(copiedRequest(current))
         }

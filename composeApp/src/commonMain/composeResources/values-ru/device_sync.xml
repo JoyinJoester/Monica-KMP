@@ -1,0 +1,24 @@
+<resources>
+    <string name="bw_login_requests_title">Запросы на вход</string>
+    <string name="bw_login_requests_empty_title">Нет ожидающих запросов</string>
+    <string name="bw_login_requests_phrase_hint">Сверьте с фразой на другом устройстве.</string>
+    <string name="bw_login_requests_match_label">Фразы совпадают</string>
+    <string name="bw_login_requests_approve">Одобрить</string>
+    <string name="bw_login_requests_deny">Отклонить</string>
+    <string name="bw_login_requests_expired">Истёк</string>
+    <string name="nearby_menu_sync">Ручная синхронизация по Wi-Fi</string>
+    <string name="nearby_pair_title">Подключите другое устройство</string>
+    <string name="nearby_manual_both_hint">Оставьте оба устройства разблокированными. Отправьте данные с одного и примите на другом.</string>
+    <string name="nearby_status_failed">Синхронизация не завершена</string>
+    <string name="nearby_status_completed">Синхронизация завершена</string>
+    <string name="nearby_add_device">Добавить устройство</string>
+    <string name="nearby_paste_hint">Вставьте ссылку, созданную на другом вашем устройстве.</string>
+    <string name="nearby_status_connecting">Подключение к сопряженному устройству</string>
+    <string name="nearby_cancel_pairing">Отменить сопряжение</string>
+    <string name="nearby_forget_body">Повторите сопряжение для синхронизации с этими устройствами. Содержимое, сохраненное локально, будет сохранено.</string>
+    <string name="nearby_intro">Синхронизируйте устройства по одной сети Wi-Fi. Зашифрованные соединения между устройствами без облачной ретрансляции.</string>
+    <string name="nearby_share_hint">Отсканируйте этот код QR на другом устройстве или скопируйте на него ссылку для сопряжения. Держите оба устройства разблокированными.</string>
+    <string name="nearby_cancel_sync">Отменить эту синхронизацию</string>
+    <string name="nearby_generate_hint">Создайте код QR или скопируйте ссылку для сопряжения.</string>
+    <string name="nearby_login_scope">Отправить все подходящие локальные логины (%1$d). При получении добавляются только новые простые записи.</string>
+</resources>

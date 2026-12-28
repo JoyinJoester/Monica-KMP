@@ -131,6 +131,10 @@ enum class BitwardenVaultError { AUTHENTICATION, NETWORK, INVALID_RESPONSE, UNSU
 class BitwardenVaultException(val error: BitwardenVaultError, val account: BitwardenVaultAccount? = null) : Exception("Bitwarden operation failed: $error")
 
 interface BitwardenVaultService {
+    suspend fun loginRequests(account: BitwardenVaultAccount): BitwardenLoginInbox =
+        throw BitwardenVaultException(BitwardenVaultError.UNSUPPORTED)
+    suspend fun answerLogin(account: BitwardenVaultAccount, shown: BitwardenLoginRequest, approve: Boolean,
+        password: String): BitwardenVaultAccount = throw BitwardenVaultException(BitwardenVaultError.UNSUPPORTED)
     val available: Boolean
     val queuedWritesAvailable: Boolean get() = false
     /** The callback must durably record the exact encrypted request before any POST/PUT. */

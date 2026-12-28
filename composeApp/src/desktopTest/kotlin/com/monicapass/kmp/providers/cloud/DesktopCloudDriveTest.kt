@@ -38,6 +38,32 @@ class DesktopCloudDriveTest {
         assertEquals(code, assertFailsWith<CloudFileException> { action() }.failure)
     }
 
+    @Test fun mdbxObjectIsCreateOnlyAndConflictsDoNotRetry(): Unit = runBlocking {
+        MockWebServer().use { server ->
+            val client = com.monicapass.kmp.providers.mdbx.OneDriveMdbxClient(drive(server))
+            val path = com.monicapass.kmp.providers.webdav.WebDavPath("bundle.mdbx")
+            val root = one("root", "My files", true)
+            val file = one(name = path.name)
+            server.enqueue(response(root))
+            server.enqueue(response(root))
+            server.enqueue(response(file).setResponseCode(201))
+            client.create(path, "abc".encodeToByteArray())
+            repeat(2) { server.takeRequest() }
+            val put = server.takeRequest()
+            assertEquals("PUT", put.method)
+            assertEquals("*", put.getHeader("If-None-Match"))
+            assertEquals("fail", put.requestUrl!!.queryParameter("@microsoft.graph.conflictBehavior"))
+            assertEquals("/graph/drives/drive/items/root:/bundle.mdbx:/content", put.requestUrl!!.encodedPath)
+            assertEquals("abc", put.body.readUtf8())
+            listOf(root, root, """{"value":[$file]}""", file, "abc", file).forEach { server.enqueue(response(it)) }
+            assertEquals("abc", client.read(path, 3).bytes.decodeToString())
+            server.enqueue(response(root))
+            server.enqueue(MockResponse().setResponseCode(409))
+            failure(CloudFileFailure.CONFLICT) { drive(server).createImmutable(key(id = "root"), path.name, byteArrayOf(1)) }
+            assertEquals(11, server.requestCount)
+        }
+    }
+
     @Test fun bothProviderRootsUseFullDriveAndStableAuthenticatedIdentity(): Unit = runBlocking {
         for (provider in CloudProvider.entries) MockWebServer().use { server ->
             server.enqueue(response(if (provider == CloudProvider.ONEDRIVE) one("root", "My files", true) else google("root", "My Drive", true)))

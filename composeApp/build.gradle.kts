@@ -291,7 +291,25 @@ val createBrowserRuntime = tasks.register<Exec>("createBrowserRuntime") {
         "--add-modules", "java.base,java.desktop,java.logging,jdk.crypto.ec,jdk.httpserver,java.smartcardio", "--strip-debug", "--no-header-files", "--no-man-pages",
         "--output", browserRuntime.get().asFile.absolutePath)
 }
+val nearbyTarget = layout.buildDirectory.dir("nearby")
+val nearbyExecutable = nearbyTarget.map { it.file("release/monica-lan-sync" + if (windowsDesktopHost) ".exe" else "") }
+val buildNearby = tasks.register<Exec>("buildNearby") {
+    val crate = rootProject.file("nearby")
+    inputs.files(rootProject.fileTree(crate) { include("src/**/*.rs", "Cargo.*") })
+    outputs.file(nearbyExecutable)
+    commandLine("cargo", "+1.97.0", "build", "--release", "--locked", "--manifest-path",
+        crate.resolve("Cargo.toml").absolutePath, "--target-dir", nearbyTarget.get().asFile.absolutePath)
+}
+tasks.withType<Test>().matching { it.name == "desktopTest" }.configureEach {
+    dependsOn(buildNearby)
+    systemProperty("monica.nearby.testExecutable", nearbyExecutable.get().asFile.absolutePath)
+}
 val prepareBrowserApplicationResources = tasks.register<Sync>("prepareBrowserApplicationResources") {
+    dependsOn(buildNearby)
+    from(nearbyExecutable) {
+        into("common/nearby")
+        filePermissions { unix("rwxr-xr-x") }
+    }
     dependsOn(buildDesktopGateway)
     from(gatewayResources) {
         into("common/client-access")

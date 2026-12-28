@@ -26,6 +26,28 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class SecureVaultServiceTest {
+    @Test fun deviceTrustIsLocalAndIncomingLoginsAreAdditiveAcrossRetries() = runTest {
+        val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        service.create("test-vault")
+        val generation = service.sessionGeneration
+        val peer = com.monicapass.kmp.nearby.NearbyPeer("a", "b", "device", "id", "synthetic", "127.0.0.1")
+        service.saveNearbyPeer(generation, null, peer)
+        val row = VaultEntry("nearby-1", "Test", "alice", "synthetic")
+        assertEquals(1, service.receiveNearby(generation, peer, listOf(row, row)))
+        assertEquals(0, service.receiveNearby(generation, peer, listOf(row.copy(password = "changed"))))
+        assertEquals(row.password, service.getAll().single().password)
+        val backup = service.exportEncryptedBackup()
+        service.lock()
+        service.unlock("test-vault")
+        assertEquals(peer, service.nearbySnapshot(service.sessionGeneration).peer)
+        kotlin.test.assertFails { service.receiveNearby(generation, peer, listOf(row)) }
+        val other = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        other.restoreEncryptedBackup(backup, "test-vault")
+        other.unlock("test-vault")
+        assertEquals(row.password, other.getAll().single().password)
+        assertEquals(null, other.nearbySnapshot(other.sessionGeneration).peer)
+    }
+
     @Test fun archivedCsvPasswordsRemainArchivedAcrossReplacementAndUnlock() = runTest {
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
         service.create("test-vault")

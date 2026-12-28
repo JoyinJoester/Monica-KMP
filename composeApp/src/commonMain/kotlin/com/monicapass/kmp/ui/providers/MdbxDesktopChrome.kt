@@ -359,7 +359,7 @@ private fun MdbxDesktopMoreMenu(
                 )
                 if (showRemote) {
                     MonicaDropdownMenuItem(
-                        text = { Text("WebDAV · " + stringResource(Res.string.mdbx_sync_status_label)) },
+                        text = { Text(state.remoteLabel + " · " + stringResource(Res.string.mdbx_sync_status_label)) },
                         leadingIcon = { Icon(MonicaIcons.Action.sync, null) },
                         enabled = remoteEnabled,
                         modifier = Modifier.testTag("mdbx-remote-config"),

@@ -1,0 +1,24 @@
+<resources>
+    <string name="bw_login_requests_title">Yêu cầu đăng nhập</string>
+    <string name="bw_login_requests_empty_title">Không có yêu cầu chờ duyệt</string>
+    <string name="bw_login_requests_phrase_hint">So sánh với thiết bị yêu cầu.</string>
+    <string name="bw_login_requests_match_label">Cụm từ trùng khớp</string>
+    <string name="bw_login_requests_approve">Duyệt</string>
+    <string name="bw_login_requests_deny">Từ chối</string>
+    <string name="bw_login_requests_expired">Đã hết hạn</string>
+    <string name="nearby_menu_sync">Đồng bộ hóa Wi-Fi thủ công</string>
+    <string name="nearby_pair_title">Kết nối thiết bị khác</string>
+    <string name="nearby_manual_both_hint">Giữ cả hai thiết bị ở trạng thái mở khóa. Gửi từ một thiết bị và nhận trên thiết bị còn lại.</string>
+    <string name="nearby_status_failed">Đồng bộ hóa không hoàn tất</string>
+    <string name="nearby_status_completed">Đồng bộ hóa đã hoàn tất</string>
+    <string name="nearby_add_device">Thêm thiết bị</string>
+    <string name="nearby_paste_hint">Dán liên kết được tạo trên thiết bị khác của bạn</string>
+    <string name="nearby_status_connecting">Đang kết nối với thiết bị được ghép nối</string>
+    <string name="nearby_cancel_pairing">Hủy ghép nối</string>
+    <string name="nearby_forget_body">Ghép nối lại để đồng bộ hóa với các thiết bị này. Nội dung được lưu cục bộ sẽ được giữ lại.</string>
+    <string name="nearby_intro">Giữ các thiết bị được đồng bộ hóa trên cùng một Wi-Fi. Kết nối giữa thiết bị với thiết bị được mã hóa mà không cần chuyển tiếp đám mây.</string>
+    <string name="nearby_share_hint">Quét mã QR này trên thiết bị khác của bạn hoặc sao chép liên kết ghép nối vào đó. Giữ cả hai thiết bị được mở khóa.</string>
+    <string name="nearby_cancel_sync">Hủy đồng bộ hóa này</string>
+    <string name="nearby_generate_hint">Tạo mã QR hoặc sao chép liên kết ghép nối</string>
+    <string name="nearby_login_scope">Gửi toàn bộ %1$d thông tin đăng nhập cục bộ phù hợp. Khi nhận, chỉ thêm mục mới và bỏ qua mục hiện có hoặc phức tạp.</string>
+</resources>

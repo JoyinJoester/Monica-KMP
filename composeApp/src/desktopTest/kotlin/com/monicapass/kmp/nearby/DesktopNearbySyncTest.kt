@@ -1,0 +1,47 @@
+package com.monicapass.kmp.nearby
+
+import com.monicapass.kmp.domain.VaultEntry
+import java.io.File
+import kotlin.test.*
+import kotlinx.coroutines.*
+
+class DesktopNearbySyncTest {
+    @Test fun twoProcessesPairWithoutSecretsThenTransferOnlyEligibleLogins() = runBlocking {
+        val binary = File(checkNotNull(System.getProperty("monica.nearby.testExecutable")))
+        val host = DesktopNearbySync(binary, loopback = true)
+        val guest = DesktopNearbySync(binary, loopback = true)
+        val entry = VaultEntry("id1", "Test site", "alice", "synthetic", "https://example.invalid", "note")
+        assertFalse(entry.copy(passkeyBindings = "bound").nearbyEligible())
+        assertFalse(entry.copy(mdbxDatabaseId = 12L).nearbyEligible())
+        assertFalse(entry.copy(wifiMetadata = "guest").nearbyEligible())
+        assertFalse(entry.copy(creditCardExpiry = "12/30").nearbyEligible())
+        val initial = NearbySnapshot(null, listOf(entry))
+        val code = CompletableDeferred<String>()
+        lateinit var left: NearbyPeer
+        lateinit var right: NearbyPeer
+        withTimeout(30000) {
+            val server = async { host.transfer(NearbyMode.PAIR, initial, "", { code.complete(it) }, { left = it }, { fail() }) }
+            guest.transfer(NearbyMode.PAIR, initial, code.await(), { fail() }, { right = it }, { fail() })
+            server.await()
+        }
+        assertEquals(left.remoteId, right.localId)
+        assertEquals(left.key, right.key)
+        assertEquals("", left.journal)
+        suspend fun transfer(login: VaultEntry): VaultEntry = withTimeout(25000) {
+            val sender = async { host.transfer(NearbyMode.SEND, NearbySnapshot(left, listOf(login)), "", { fail() }, { left = it }, { fail() }) }
+            lateinit var result: NearbyReceived
+            guest.transfer(NearbyMode.RECEIVE, NearbySnapshot(right, emptyList()), "", { fail() }, { fail() }, { result = it })
+            sender.await()
+            assertEquals(0, result.skipped)
+            result.entries.single()
+        }
+        val first = transfer(entry)
+        assertEquals(entry.password, first.password)
+        assertEquals(entry.notes, first.notes)
+        assertFalse(first.nearbyEligible())
+        val second = transfer(entry.copy(password = "revised"))
+        assertEquals(first.id, second.id)
+        assertEquals("revised", second.password)
+        assertFalse(left.journal.contains("synthetic"))
+    }
+}

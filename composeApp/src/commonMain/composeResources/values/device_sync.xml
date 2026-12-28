@@ -1,0 +1,24 @@
+<resources>
+    <string name="bw_login_requests_title">Login requests</string>
+    <string name="bw_login_requests_empty_title">No pending requests</string>
+    <string name="bw_login_requests_phrase_hint">Compare with the requesting device.</string>
+    <string name="bw_login_requests_match_label">Fingerprint phrase matches</string>
+    <string name="bw_login_requests_approve">Approve</string>
+    <string name="bw_login_requests_deny">Deny</string>
+    <string name="bw_login_requests_expired">Expired</string>
+    <string name="nearby_menu_sync">Manual Wi-Fi sync</string>
+    <string name="nearby_pair_title">Connect another device</string>
+    <string name="nearby_manual_both_hint">Keep both devices unlocked. Send from one device and receive on the other.</string>
+    <string name="nearby_status_failed">Sync did not complete</string>
+    <string name="nearby_status_completed">Sync completed</string>
+    <string name="nearby_add_device">Add a device</string>
+    <string name="nearby_paste_hint">Paste a link generated on your other device</string>
+    <string name="nearby_status_connecting">Connecting to a paired device</string>
+    <string name="nearby_cancel_pairing">Cancel pairing</string>
+    <string name="nearby_forget_body">Pair again to sync with these devices. Content saved locally will be kept.</string>
+    <string name="nearby_intro">Keep devices in sync on the same Wi-Fi. Encrypted device-to-device connections, without a cloud relay.</string>
+    <string name="nearby_share_hint">Scan this QR code on your other device, or copy the pairing link to it. Keep both devices unlocked.</string>
+    <string name="nearby_cancel_sync">Cancel this sync</string>
+    <string name="nearby_generate_hint">Generate a QR code or copy a pairing link</string>
+    <string name="nearby_login_scope">Send all %1$d eligible local logins. Receiving adds new logins only and skips existing or complex entries.</string>
+</resources>

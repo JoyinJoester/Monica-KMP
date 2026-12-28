@@ -17,6 +17,56 @@ import kotlinx.serialization.json.*
 
 /** Synthetic keys and injected HTTP only; no real account, filesystem vault or foreground UI. */
 class JvmBitwardenVaultServiceTest {
+    @Test fun approvalRechecksTheDisplayedRequestAndDoesNotReplayAnUncertainDenial() = runTest {
+        val account = verifiedAccount(key())
+        val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        var now = 1700000000000L
+        var device = "phone"
+        var writes = 0
+        val transport = Transport { request ->
+            if (request.method == "PUT") {
+                writes++
+                val body = Json.parseToJsonElement(request.body!!.decodeToString()).jsonObject
+                if (body.getValue("requestApproved").jsonPrimitive.boolean) {
+                    val envelope = body.getValue("key").jsonPrimitive.content
+                    assertTrue(envelope.startsWith("4."))
+                    val decrypt = Cipher.getInstance("RSA/ECB/OAEPWithSHA-1AndMGF1Padding")
+                    decrypt.init(Cipher.DECRYPT_MODE, pair.private)
+                    assertContentEquals(Base64.getDecoder().decode(account.vaultKeyBase64),
+                        decrypt.doFinal(Base64.getDecoder().decode(envelope.drop(2))))
+                    response(buildJsonObject {})
+                } else {
+                    assertEquals("", body.getValue("key").jsonPrimitive.content)
+                    response(buildJsonObject {}, 401)
+                }
+            } else {
+                assertTrue(request.url.endsWith("/auth-requests/pending"))
+                response(buildJsonObject {
+                    putJsonArray("data") { addJsonObject {
+                        put("id", "request-1")
+                        put("creationDate", "2023-11-14T22:13:20Z")
+                        put("requestDeviceIdentifier", device)
+                        put("publicKey", Base64.getEncoder().encodeToString(pair.public.encoded))
+                    } }
+                })
+            }
+        }
+        val service = JvmBitwardenVaultService(transport) { now }
+        service.restoreCached(account, snapshot(account, sync()))
+        val shown = service.loginRequests(account).requests.single()
+        assertTrue(shown.phrase.isNotBlank())
+        device = "other"
+        error(BitwardenVaultError.CONFLICT) { service.answerLogin(account, shown, true, "bitwarden-fixture") }
+        assertEquals(0, writes)
+        device = "phone"
+        service.answerLogin(account, shown, true, "bitwarden-fixture")
+        assertFailsWith<BitwardenVaultException> { service.answerLogin(account, shown, false, "") }
+        assertEquals(2, writes)
+        now += 900000
+        error(BitwardenVaultError.CONFLICT) { service.answerLogin(account, shown, true, "bitwarden-fixture") }
+        assertEquals(2, writes)
+    }
+
     @Test fun queuedCreateRecoversExactCiphertextAfterLostReplyWithoutASecondPost() = runTest {
         val key = key(); val account = account(key)
         var remote: JsonObject? = null

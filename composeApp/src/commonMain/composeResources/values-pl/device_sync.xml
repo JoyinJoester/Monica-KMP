@@ -1,0 +1,24 @@
+<resources>
+    <string name="bw_login_requests_title">Prośby o logowanie</string>
+    <string name="bw_login_requests_empty_title">Brak oczekujących próśb</string>
+    <string name="bw_login_requests_phrase_hint">Porównaj z frazą na drugim urządzeniu.</string>
+    <string name="bw_login_requests_match_label">Frazy są zgodne</string>
+    <string name="bw_login_requests_approve">Zatwierdź</string>
+    <string name="bw_login_requests_deny">Odrzuć</string>
+    <string name="bw_login_requests_expired">Wygasła</string>
+    <string name="nearby_menu_sync">Ręczna synchronizacja Wi-Fi</string>
+    <string name="nearby_pair_title">Podłącz kolejne urządzenie</string>
+    <string name="nearby_manual_both_hint">Pozostaw oba urządzenia odblokowane. Wyślij z jednego i odbierz na drugim.</string>
+    <string name="nearby_status_failed">Synchronizacja nie została ukończona</string>
+    <string name="nearby_status_completed">Synchronizacja zakończona</string>
+    <string name="nearby_add_device">Dodaj urządzenie</string>
+    <string name="nearby_paste_hint">Wklej link wygenerowany na innym urządzeniu</string>
+    <string name="nearby_status_connecting">Łączenie ze sparowanym urządzeniem</string>
+    <string name="nearby_cancel_pairing">Anuluj parowanie</string>
+    <string name="nearby_forget_body">Sparuj ponownie, aby zsynchronizować z tymi urządzeniami. Treści zapisane lokalnie zostaną zachowane.</string>
+    <string name="nearby_intro">Synchronizuj urządzenia w tej samej sieci Wi-Fi. Szyfrowane połączenia między urządzeniami, bez przekaźnika chmury.</string>
+    <string name="nearby_share_hint">Zeskanuj ten kod QR na swoim innym urządzeniu lub skopiuj do niego link parujący. Pozostaw oba urządzenia odblokowane.</string>
+    <string name="nearby_cancel_sync">Anuluj tę synchronizację</string>
+    <string name="nearby_generate_hint">Wygeneruj kod QR lub skopiuj link parujący</string>
+    <string name="nearby_login_scope">Wyślij wszystkie obsługiwane loginy lokalne (%1$d). Przy odbiorze dodawane są tylko nowe, proste wpisy.</string>
+</resources>

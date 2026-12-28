@@ -30,6 +30,12 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
         com.monicapass.kmp.providers.mdbx.sync.nativeRemoteSync(native, access, account, path, incomingBootstrap)
             .also { incomingBootstrap = null }
     }
+    override suspend fun synchronizeOneDrive(drive: com.monicapass.kmp.providers.cloud.CloudDrive, path: String,
+        registrationOnly: Boolean, reviewOnly: Boolean) = call {
+        com.monicapass.kmp.providers.mdbx.sync.nativeObjectSync(native, access, drive.accountIdentity,
+            "OneDrive", path, incomingBootstrap, registrationOnly, reviewOnly) { OneDriveMdbxClient(drive) }
+            .also { if (!reviewOnly) incomingBootstrap = null }
+    }
     override val completeBackupAvailable get() = !readOnlyRecovery && exporter != null
     override suspend fun exportComplete(expected: MdbxRevision): String? = call {
         val transport = exporter ?: throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)

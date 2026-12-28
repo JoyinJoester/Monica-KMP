@@ -2,6 +2,9 @@ package com.monicapass.kmp.presentation
 
 import androidx.compose.runtime.*
 import com.monicapass.kmp.providers.mdbx.*
+import com.monicapass.kmp.providers.cloud.*
+import com.monicapass.kmp.providers.ProviderConnections
+import com.monicapass.kmp.providers.webdav.createWebDavClient
 import com.monicapass.kmp.providers.webdav.WebDavErrorKind
 import com.monicapass.kmp.providers.webdav.WebDavException
 import com.monicapass.kmp.vault.SecureVaultService
@@ -17,6 +20,7 @@ class MdbxTokenReview internal constructor(internal val revision: MdbxRevision, 
 class MdbxWorkspaceState(private val vault: SecureVaultService, private val scope: CoroutineScope, private val gateway: MdbxWorkspaceGateway,
     private val onLocalChanged: suspend () -> Unit = {},
     recovery: com.monicapass.kmp.providers.backup.BackupPayloadStore = com.monicapass.kmp.providers.backup.UnavailableBackupPayloadStore,
+    private val cloud: CloudGateway = UnavailableCloudGateway,
     private val onConnections: (com.monicapass.kmp.providers.ProviderConnections) -> Unit = {}) {
     val available get() = gateway.available
     val remoteSyncAvailable get() = gateway.remoteSyncAvailable
@@ -32,12 +36,25 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     private var remoteJob: Job? = null
     private var retryMillis = 5_000L
     private val remoteCooldowns = mutableMapOf<String, kotlin.time.TimeMark>()
+    private val SavedCloudAccount.syncId get() = "onedrive:" + identity
+    private fun ProviderConnections.targets() = webDav.map { it.id to it.name } +
+        cloudAccounts.filter { it.provider == CloudProvider.ONEDRIVE && cloud.configured(it.provider) }
+            .map { it.syncId to ("OneDrive · " + it.email.ifBlank { it.displayName }) }
+
+    private fun ProviderConnections.oneDrive(id: String): SavedCloudAccount? {
+        if (!id.startsWith("onedrive:")) return null
+        return cloudAccounts.singleOrNull { it.provider == CloudProvider.ONEDRIVE && it.syncId == id }
+            ?: throw MdbxSyncException(MdbxSyncStatus.AUTH_REQUIRED)
+    }
+
     fun importRemote(accountId: String, remotePath: String, automatic: Boolean, ready: (SavedMdbxConnection) -> Unit) = run { token ->
         require(connection == null)
         val path = com.monicapass.kmp.providers.webdav.WebDavPath(remotePath)
         require(path.name.endsWith(".mdbx", true))
-        val account = vault.getProviderConnections().webDav.single { it.id == accountId }; check(token)
-        val client = com.monicapass.kmp.providers.webdav.createWebDavClient(account.account)
+        val connections = vault.getProviderConnections()
+        check(token)
+        val client = connections.oneDrive(accountId)?.let { OneDriveMdbxClient(cloud.drive(it)) }
+            ?: createWebDavClient(connections.webDav.single { it.id == accountId }.account)
         try {
             val bytes = client.read(path, com.monicapass.kmp.providers.webdav.WebDavClient.DEFAULT_MAX_FILE_BYTES).bytes
             try {
@@ -69,7 +86,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         }
         if (binding != null) {
             require(com.monicapass.kmp.providers.webdav.WebDavPath(binding.path).name.endsWith(".mdbx", true))
-            require(connections.webDav.any { it.id == binding.webDavId })
+            require(connections.targets().count { it.first == binding.webDavId } == 1)
         }
         val next = expected.copy(remoteSync = binding)
         val updated = connections.copy(localMdbx = connections.localMdbx.map { if (it == expected) next else it })
@@ -86,7 +103,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         }
         connection = next
         saved = committed.localMdbx
-        remoteAccounts = committed.webDav.map { it.id to it.name }
+        remoteAccounts = committed.targets()
         onConnections(committed)
         if (binding != null && (binding.automatic || changedTarget)) scheduleRemote(0, force = true)
     }
@@ -120,8 +137,9 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                     if (connections.localMdbx.singleOrNull { it.location == active.location } != active) {
                         throw MdbxWorkspaceException(MdbxProblem.CHANGED)
                     }
+                    val oneDrive = connections.oneDrive(config.webDavId)
                     val account = connections.webDav.singleOrNull { it.id == config.webDavId }
-                        ?: throw MdbxSyncException(MdbxSyncStatus.AUTH_REQUIRED)
+                    if ((account == null) == (oneDrive == null)) throw MdbxSyncException(MdbxSyncStatus.AUTH_REQUIRED)
                     val session = checkNotNull(native)
                     pendingOperations = session.pendingOperations().also { check(owned) }
                     if (pendingOperations.isNotEmpty()) {
@@ -129,17 +147,22 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                         remoteStatus = null
                         return@run
                     }
-                    val result = if (reviewOnly) null else session.synchronizeRemote(account, config.path)
-                    val status = if (reviewOnly) session.reviewRemote(account, config.path) else result?.status
+                    val result = when {
+                        oneDrive != null -> session.synchronizeOneDrive(cloud.drive(oneDrive), config.path, reviewOnly = reviewOnly)
+                        reviewOnly -> null
+                        else -> session.synchronizeRemote(checkNotNull(account), config.path)
+                    }
+                    val status = if (result == null) session.reviewRemote(checkNotNull(account), config.path) else result.status
                     check(owned)
                     val latest = vault.getProviderConnections()
                     check(owned)
                     if (connection !== active || latest.localMdbx.singleOrNull { it.location == active.location } != active ||
+                        latest.oneDrive(config.webDavId)?.identity != oneDrive?.identity ||
                         latest.webDav.singleOrNull { it.id == config.webDavId } != account) {
                         throw MdbxWorkspaceException(MdbxProblem.CHANGED)
                     }
                     remoteCooldowns.remove(config.webDavId)
-                    remoteReport = result
+                    remoteReport = result.takeUnless { reviewOnly }
                     remoteStatus = status
                     retryMillis = 5_000
                     if (!reviewOnly) reload(owned)
@@ -454,7 +477,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     fun show() {
         if (!available || !vault.isUnlocked) return
         retainedForPasswords = false; visible = true
-        run { token -> val c = vault.getProviderConnections(); check(token); saved = c.localMdbx; remoteAccounts = c.webDav.map { it.id to it.name } }
+        run { token -> val c = vault.getProviderConnections(); check(token); saved = c.localMdbx; remoteAccounts = c.targets() }
     }
     fun lock(clearSaved: Boolean = false) {
         loginTransfer.dismiss()
@@ -1003,8 +1026,12 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                 check(token)
                 if (initialBinding?.bootstrapDigest != null) {
                     check(pending.isEmpty() && !recoveryBlocked)
-                    val server = vault.getProviderConnections().webDav.single { it.id == initialBinding.webDavId }
-                    check(token); session.registerDownloadedRemote(server, initialBinding.path); check(token)
+                    val connections = vault.getProviderConnections()
+                    check(token)
+                    val drive = connections.oneDrive(initialBinding.webDavId)
+                    if (drive != null) session.synchronizeOneDrive(cloud.drive(drive), initialBinding.path, registrationOnly = true)
+                    else session.registerDownloadedRemote(connections.webDav.single { it.id == initialBinding.webDavId }, initialBinding.path)
+                    check(token)
                 }
                 val page = session.folders(expected = opened); check(token)
                 val current = vault.getProviderConnections()
@@ -1017,7 +1044,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
                 pendingOperations = pending
                 passkeyIntent = vault.mdbxPasskeyTransfer(); treeIntent = vault.pendingMdbxTree(); check(token)
                 tokenStacks = committed.mdbxTokenStacks.filter { it.source == value.location }
-                remoteAccounts = committed.webDav.map { it.id to it.name }
+                remoteAccounts = committed.targets()
                 onOpened()
                 if (initialBinding?.bootstrapDigest != null) scheduleRemote(0, force = true) else scheduleRemote(750)
             } catch (error: Throwable) { if (token == generation) native?.lock(); throw error }

@@ -98,6 +98,12 @@ internal fun PasswordMoreButton(
 ) {
     val sidebar = hasDatabaseSidebar
     var actionsMenuExpanded by remember { mutableStateOf(false) }
+    val nearby = remember { com.monicapass.kmp.nearby.nearbySync() }
+    var nearbyOpen by remember(state.desktopSessionVersion) { mutableStateOf(false) }
+    if (nearbyOpen && nearby != null && state.isUnlocked) {
+        if (state.steamForeground) NearbyDialog(state, nearby) { nearbyOpen = false }
+        else LaunchedEffect(Unit) { nearbyOpen = false }
+    }
     var tokenReview by remember { mutableStateOf(false) }
     if (tokenReview && state.isUnlocked) AndroidTokenDialog(state) { tokenReview = false }
     Box {
@@ -115,6 +121,10 @@ internal fun PasswordMoreButton(
             MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.common_account_templates_title)) },
                 onClick = { actionsMenuExpanded = false; onOpenCommonAccounts() },
                 leadingIcon = { Icon(MonicaIcons.Field.account, null) })
+            if (nearby != null) MonicaDropdownMenuItem(
+                text = { Text(stringResource(Res.string.nearby_menu_sync)) },
+                onClick = { actionsMenuExpanded = false; nearbyOpen = true },
+                leadingIcon = { Icon(MonicaIcons.Action.sync, null) })
             if (isDesktopUi) MonicaDropdownMenuItem(
                 text = { Text(stringResource(Res.string.import_data) + " · " + stringResource(Res.string.mdbx_token_collection)) },
                 onClick = { actionsMenuExpanded = false; tokenReview = true },

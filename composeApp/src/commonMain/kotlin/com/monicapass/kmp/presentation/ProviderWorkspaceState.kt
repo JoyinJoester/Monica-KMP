@@ -80,7 +80,7 @@ class ProviderWorkspaceState(
             activeKey = "cloud:${file.key.identity}"; activeName = connections.cloudLibraries.singleOrNull { it.key == file.key }?.name ?: file.name; page = ProviderPage.KEEPASS
             navigationRevision++
         }, onConnectionsChanged = { connections = it })
-    val mdbx = MdbxWorkspaceState(vault, scope, mdbxGateway, onLocalChanged = onLocalChanged, recovery = backupPayloads.maintenance) { connections = it }
+    val mdbx = MdbxWorkspaceState(vault, scope, mdbxGateway, onLocalChanged = onLocalChanged, recovery = backupPayloads.maintenance, cloud = cloudGateway) { connections = it }
     val maintenanceAvailable get() = backupPayloads.maintenance.available
     var maintenanceVisible by mutableStateOf(false)
         private set
@@ -263,6 +263,7 @@ class ProviderWorkspaceState(
     var bitwardenView: BitwardenVaultView?
         get() = currentBitwardenView
         private set(value) {
+            loginInbox = null
             val previous = currentBitwardenView
             if (previous != null && previous.account.providerIdentity() != value?.account?.providerIdentity()) {
                 rememberAccount(previous)
@@ -2594,6 +2595,35 @@ class ProviderWorkspaceState(
             syncIssue = BitwardenSyncIssue(stage, (failure as? BitwardenVaultException)?.error)
             if (stage == BitwardenSyncStage.CACHE && failure !is ProviderConnectionConflictException) throw BitwardenCacheFailure(failure)
             throw failure
+        }
+    }
+
+    var loginInbox by mutableStateOf<BitwardenLoginInbox?>(null)
+        private set
+    fun closeLoginInbox() { loginInbox = null }
+    fun reviewLogins() {
+        val view = bitwardenView ?: return
+        if (writeFrozen || busy) return
+        loginInbox = null
+        run { token ->
+            val result = bitwarden.loginRequests(view.account)
+            check(token)
+            if (bitwardenView !== view) return@run
+            if (view.account != result.account) publishBitwarden(view.copy(account = result.account), token)
+            loginInbox = result
+        }
+    }
+    fun answerLogin(shown: BitwardenLoginRequest, approve: Boolean, password: String) {
+        val view = bitwardenView ?: return
+        val inbox = loginInbox ?: return
+        if (busy || writeFrozen || inbox.account != view.account || inbox.requests.none { it === shown }) return
+        loginInbox = null
+        run { token ->
+            val updated = bitwarden.answerLogin(view.account, shown, approve, password)
+            check(token)
+            if (bitwardenView !== view) return@run
+            if (updated != view.account) publishBitwarden(view.copy(account = updated), token)
+            message = true
         }
     }
 

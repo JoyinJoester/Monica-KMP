@@ -233,6 +233,46 @@ class JvmBitwardenVaultService internal constructor(
         if (snapshot.accountId != account.accountId || snapshot.vaultUrl != account.vaultUrl || canonicalEmail(snapshot.email) != canonicalEmail(account.email)) mismatch()
         retain(account, parse(snapshot.encryptedSyncJson, SYNC_LIMIT, "sync"), timestamp = snapshot.syncedAtEpochMillis, publish = false)
     }
+    override suspend fun loginRequests(account: BitwardenVaultAccount) = operation { inbox(writableAccount(account)) }
+
+    private suspend fun inbox(account: BitwardenVaultAccount): BitwardenLoginInbox {
+        var result = request(account, "GET", "/auth-requests/pending")
+        if (result.second.statusCode in listOf(400, 404)) {
+            result.second.body.fill(0)
+            result = request(result.first, "GET", "/auth-requests")
+        }
+        val (updated, response) = result
+        requireSuccess(response)
+        val root = try {
+            require(response.body.size <= DOCUMENT_LIMIT)
+            BitwardenWireJson.parseObject(response.body.decodeToString(throwOnInvalidSequence = true), DOCUMENT_LIMIT)
+        } finally { response.body.fill(0) }
+        return BitwardenLoginInbox(updated, LoginRequestProtocol.pending(root, updated, fingerprint(updated), activeGeneration, nowEpochMillis()))
+    }
+
+    override suspend fun answerLogin(account: BitwardenVaultAccount, shown: BitwardenLoginRequest, approve: Boolean,
+        password: String): BitwardenVaultAccount = operation {
+        val current = writableAccount(account)
+        if (shown.owner != fingerprint(current) || shown.generation != activeGeneration || nowEpochMillis() >= shown.expiresAt) conflict()
+        if (approve) verifyPassword(current, password)
+        val fresh = inbox(current)
+        if (shown !in fresh.requests) conflict()
+        val body = LoginRequestProtocol.answer(shown, approve, fresh.account).toString().encodeToByteArray()
+        val job = currentCoroutineContext()[kotlinx.coroutines.Job]!!
+        val valid = { job.isActive && generation.get() == shown.generation && nowEpochMillis() < shown.expiresAt }
+        try {
+            if (!valid()) conflict()
+            val (updated, response) = requestBytes(fresh.account, "PUT", "/auth-requests/" + shown.id,
+                body, "application/json", write = false, allowBodyWrite = valid)
+            response.body.fill(0)
+            if (!response.isSuccessful) throw BitwardenVaultException(BitwardenVaultError.UNKNOWN_WRITE_RESULT)
+            updated
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: BitwardenVaultException) { throw failure }
+        catch (_: Exception) { throw BitwardenVaultException(BitwardenVaultError.UNKNOWN_WRITE_RESULT) }
+        finally { body.fill(0) }
+    }
+
     override suspend fun sync(account: BitwardenVaultAccount): BitwardenVaultView = operation { syncInternal(currentAccount(account)) }
     override suspend fun revealProtectedCipher(account: BitwardenVaultAccount, cipherId: String, expectedRevisionDate: String, password: String): BitwardenVaultCipher = operation {
         val current = currentAccount(account)
@@ -1275,7 +1315,8 @@ class JvmBitwardenVaultService internal constructor(
         val bytes = body?.toString()?.encodeToByteArray()
         try { return requestBytes(account, method, path, bytes, "application/json", write) } finally { bytes?.fill(0) }
     }
-    private suspend fun requestBytes(account: BitwardenVaultAccount, method: String, path: String, body: ByteArray?, contentType: String, write: Boolean): Pair<BitwardenVaultAccount, BitwardenHttpResponse> {
+    private suspend fun requestBytes(account: BitwardenVaultAccount, method: String, path: String, body: ByteArray?, contentType: String, write: Boolean,
+        allowBodyWrite: (() -> Boolean)? = null): Pair<BitwardenVaultAccount, BitwardenHttpResponse> {
         validateEnvironment(account)
         if (account.accountId.isNotBlank()) {
             val current = currentAccount(account)
@@ -1285,10 +1326,11 @@ class JvmBitwardenVaultService internal constructor(
             throw BitwardenVaultException(BitwardenVaultError.AUTHENTICATION, account.copy(requiresReauthentication = true))
         checkCurrent()
         val connection = BitwardenSendConnection(account.vaultUrl, account.identityUrl, account.apiUrl, account.email, account.deviceIdentifier, account.accessToken, account.refreshToken, account.accessTokenExpiresAtEpochMillis, account.vaultKeyBase64)
-        val (updated, response) = auth.authorizedRequest(connection) { current ->
+        val (updated, response) = auth.authorizedRequest(connection, replayable = allowBodyWrite == null) { current ->
             checkCurrent()
+            if (allowBodyWrite?.invoke() == false) conflict()
             if (write) writeAttempted = true
-            BitwardenHttpRequest(method, "${current.apiUrl}$path", mapOf("Authorization" to "Bearer ${current.accessToken}", "Content-Type" to contentType, "Accept" to "application/json", "Cache-Control" to "no-store", "Bitwarden-Client-Name" to "desktop", "Bitwarden-Client-Version" to "2025.9.1"), body)
+            BitwardenHttpRequest(method, "${current.apiUrl}$path", mapOf("Authorization" to "Bearer ${current.accessToken}", "Content-Type" to contentType, "Accept" to "application/json", "Cache-Control" to "no-store", "Bitwarden-Client-Name" to "desktop", "Bitwarden-Client-Version" to "2025.9.1"), body, allowBodyWrite = allowBodyWrite)
         }
         checkCurrent()
         if (write && response.isSuccessful) successfulWriteResponses++

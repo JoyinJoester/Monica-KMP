@@ -1,0 +1,24 @@
+<resources>
+    <string name="bw_login_requests_title">Giriş istekleri</string>
+    <string name="bw_login_requests_empty_title">Bekleyen istek yok</string>
+    <string name="bw_login_requests_phrase_hint">İstekte bulunan cihazla karşılaştırın.</string>
+    <string name="bw_login_requests_match_label">İfadeler eşleşiyor</string>
+    <string name="bw_login_requests_approve">Onayla</string>
+    <string name="bw_login_requests_deny">Reddet</string>
+    <string name="bw_login_requests_expired">Süresi doldu</string>
+    <string name="nearby_menu_sync">Manuel Wi-Fi senkronizasyonu</string>
+    <string name="nearby_pair_title">Başka bir cihazı bağlayın</string>
+    <string name="nearby_manual_both_hint">Her iki cihazın kilidini açık tutun. Birinden gönderin ve diğerinden alın.</string>
+    <string name="nearby_status_failed">Senkronizasyon tamamlanmadı</string>
+    <string name="nearby_status_completed">Senkronizasyon tamamlandı</string>
+    <string name="nearby_add_device">Bir cihaz ekleyin</string>
+    <string name="nearby_paste_hint">Diğer cihazınızda oluşturulan bir bağlantıyı yapıştırın</string>
+    <string name="nearby_status_connecting">Eşleştirilmiş bir cihaza bağlanılıyor</string>
+    <string name="nearby_cancel_pairing">Eşleştirmeyi iptal et</string>
+    <string name="nearby_forget_body">Bu cihazlarla senkronize etmek için tekrar eşleştirin. Yerel olarak kaydedilen içerik saklanacaktır.</string>
+    <string name="nearby_intro">Cihazları aynı Wi-Fi üzerinde senkronize tutun. Bulut aktarımı olmadan, şifrelenmiş cihazdan cihaza bağlantılar.</string>
+    <string name="nearby_share_hint">Bu QR kodunu diğer cihazınıza tarayın veya eşleştirme bağlantısını ona kopyalayın. Her iki cihazın kilidini açık tutun.</string>
+    <string name="nearby_cancel_sync">Bu senkronizasyonu iptal et</string>
+    <string name="nearby_generate_hint">Bir QR kodu oluşturun veya bir eşleştirme bağlantısını kopyalayın</string>
+    <string name="nearby_login_scope">Uygun %1$d yerel girişin tümünü gönder. Alırken yalnızca yeni girişler eklenir, mevcut ve karmaşık kayıtlar atlanır.</string>
+</resources>

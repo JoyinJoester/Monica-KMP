@@ -77,6 +77,9 @@ interface MdbxWorkspaceSession {
     val readOnlyRecovery: Boolean get() = false
     suspend fun openRecoveryReader(password: String, key: ByteArray?): MdbxRevision = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     val remoteSyncAvailable: Boolean get() = false
+    suspend fun synchronizeOneDrive(drive: com.monicapass.kmp.providers.cloud.CloudDrive, path: String,
+        registrationOnly: Boolean = false, reviewOnly: Boolean = false): MdbxSyncSummary =
+        throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     suspend fun checkDownloadedBootstrap(digest: String) { throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED) }
     suspend fun registerDownloadedRemote(account: com.monicapass.kmp.providers.SavedWebDavConnection, path: String): Unit =
         throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)

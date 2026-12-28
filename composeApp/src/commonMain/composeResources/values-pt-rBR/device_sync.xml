@@ -1,0 +1,24 @@
+<resources>
+    <string name="bw_login_requests_title">Pedidos de acesso</string>
+    <string name="bw_login_requests_empty_title">Sem pedidos pendentes</string>
+    <string name="bw_login_requests_phrase_hint">Compare com a do dispositivo solicitante.</string>
+    <string name="bw_login_requests_match_label">As frases coincidem</string>
+    <string name="bw_login_requests_approve">Aprovar</string>
+    <string name="bw_login_requests_deny">Recusar</string>
+    <string name="bw_login_requests_expired">Expirado</string>
+    <string name="nearby_menu_sync">"Sincronização Wi-Fi manual"</string>
+    <string name="nearby_pair_title">"Conectar outro dispositivo"</string>
+    <string name="nearby_manual_both_hint">Mantenha os dois dispositivos desbloqueados. Envie de um e receba no outro.</string>
+    <string name="nearby_status_failed">"A sincronização não foi concluída"</string>
+    <string name="nearby_status_completed">"Sincronização concluída"</string>
+    <string name="nearby_add_device">"Adicionar um dispositivo"</string>
+    <string name="nearby_paste_hint">"Cole um link gerado no outro dispositivo"</string>
+    <string name="nearby_status_connecting">"Conectando a um dispositivo pareado"</string>
+    <string name="nearby_cancel_pairing">"Cancelar pareamento"</string>
+    <string name="nearby_forget_body">"Pareie novamente para sincronizar com estes dispositivos. O conteúdo salvo localmente será mantido."</string>
+    <string name="nearby_intro">"Mantenha os dispositivos sincronizados na mesma rede Wi-Fi. Conexões criptografadas entre dispositivos, sem retransmissão pela nuvem."</string>
+    <string name="nearby_share_hint">"Escaneie este código QR no outro dispositivo ou copie para ele o link de pareamento. Mantenha ambos os dispositivos desbloqueados."</string>
+    <string name="nearby_cancel_sync">"Cancelar esta sincronização"</string>
+    <string name="nearby_generate_hint">"Gere um código QR ou copie um link de pareamento"</string>
+    <string name="nearby_login_scope">Enviar os %1$d acessos locais compatíveis. Ao receber, adicionam-se apenas acessos novos e simples.</string>
+</resources>

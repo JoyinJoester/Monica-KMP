@@ -1,0 +1,24 @@
+<resources>
+    <string name="bw_login_requests_title">Permintaan login</string>
+    <string name="bw_login_requests_empty_title">Tidak ada permintaan tertunda</string>
+    <string name="bw_login_requests_phrase_hint">Bandingkan dengan perangkat pemohon.</string>
+    <string name="bw_login_requests_match_label">Frasa cocok</string>
+    <string name="bw_login_requests_approve">Setujui</string>
+    <string name="bw_login_requests_deny">Tolak</string>
+    <string name="bw_login_requests_expired">Kedaluwarsa</string>
+    <string name="nearby_menu_sync">Sinkronisasi Wi-Fi manual</string>
+    <string name="nearby_pair_title">Hubungkan perangkat lain</string>
+    <string name="nearby_manual_both_hint">Biarkan kedua perangkat terbuka. Kirim dari satu perangkat dan terima di perangkat lainnya.</string>
+    <string name="nearby_status_failed">Sinkronisasi tidak selesai</string>
+    <string name="nearby_status_completed">Sinkronisasi selesai</string>
+    <string name="nearby_add_device">Tambahkan perangkat</string>
+    <string name="nearby_paste_hint">Tempel tautan yang dibuat di perangkat Anda yang lain</string>
+    <string name="nearby_status_connecting">Menghubungkan ke perangkat yang dipasangkan</string>
+    <string name="nearby_cancel_pairing">Batalkan pemasangan</string>
+    <string name="nearby_forget_body">Pasangkan lagi untuk menyinkronkan dengan perangkat ini. Konten yang disimpan secara lokal akan disimpan.</string>
+    <string name="nearby_intro">Jaga agar perangkat tetap sinkron pada Wi-Fi yang sama. Koneksi perangkat-ke-perangkat terenkripsi, tanpa relay cloud.</string>
+    <string name="nearby_share_hint">Pindai kode QR ini di perangkat Anda yang lain, atau salin tautan penyandingan ke perangkat tersebut. Jaga agar kedua perangkat tidak terkunci.</string>
+    <string name="nearby_cancel_sync">Batalkan sinkronisasi ini</string>
+    <string name="nearby_generate_hint">Buat kode QR atau salin tautan penyandingan</string>
+    <string name="nearby_login_scope">Kirim semua %1$d login lokal yang sesuai. Hanya login baru yang ditambahkan saat menerima. Entri lama atau kompleks dilewati.</string>
+</resources>

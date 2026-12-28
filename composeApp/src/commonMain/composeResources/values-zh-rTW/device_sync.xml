@@ -1,0 +1,24 @@
+<resources>
+    <string name="bw_login_requests_title">登入請求</string>
+    <string name="bw_login_requests_empty_title">暫無待處理請求</string>
+    <string name="bw_login_requests_phrase_hint">請與提出請求的裝置核對。</string>
+    <string name="bw_login_requests_match_label">確認指紋短語一致</string>
+    <string name="bw_login_requests_approve">核准</string>
+    <string name="bw_login_requests_deny">拒絕</string>
+    <string name="bw_login_requests_expired">已過期</string>
+    <string name="nearby_menu_sync">手動 Wi-Fi 同步</string>
+    <string name="nearby_pair_title">連接另一臺設備</string>
+    <string name="nearby_manual_both_hint">兩台裝置都保持解鎖，在一端傳送，另一端接收。</string>
+    <string name="nearby_status_failed">同步未完成</string>
+    <string name="nearby_status_completed">同步已完成</string>
+    <string name="nearby_add_device">新增設備</string>
+    <string name="nearby_paste_hint">貼上另一臺設備產生的鏈接</string>
+    <string name="nearby_status_connecting">正在連接已配對設備</string>
+    <string name="nearby_cancel_pairing">取消配對</string>
+    <string name="nearby_forget_body">刪除後需重新配對才能同步。本機儲存的內容不會被刪除。</string>
+    <string name="nearby_intro">同一 Wi-Fi，讓設備上的內容保持一致。設備之間加密直連，無需雲中轉。</string>
+    <string name="nearby_share_hint">讓另一臺設備掃描QR 碼，或將配對鏈接複製給它。配對時請保持兩臺設備解鎖。</string>
+    <string name="nearby_cancel_sync">取消本次同步</string>
+    <string name="nearby_generate_hint">產生QR 碼，也可複製配對鏈接</string>
+    <string name="nearby_login_scope">傳送全部 %1$d 筆符合條件的本機一般密碼。接收時只新增，略過既有及複雜項目。</string>
+</resources>

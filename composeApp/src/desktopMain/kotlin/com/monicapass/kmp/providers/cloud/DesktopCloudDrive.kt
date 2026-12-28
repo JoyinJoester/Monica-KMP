@@ -146,6 +146,28 @@ class DesktopCloudDrive internal constructor(
         value
     }
 
+    override suspend fun createImmutable(parent: CloudFileKey, name: String, bytes: ByteArray) = operation { grant ->
+        requireFolderName(name)
+        require(bytes.size <= CloudDrive.MAX_FILE_BYTES)
+        if (google || stat(parent, grant).kind != CloudFileKind.FOLDER) throw CloudFileException(CloudFileFailure.UNSUPPORTED)
+        val url = item(parent).newBuilder().apply {
+            setPathSegment(item(parent).pathSize - 1, parent.itemId + ":")
+            addPathSegment(name + ":")
+            addPathSegment("content")
+            addQueryParameter("@microsoft.graph.conflictBehavior", "fail")
+        }.build()
+        val upload = Request.Builder().url(url).header("Authorization", "Bearer ${grant.account.tokens.accessToken}")
+            .header("If-None-Match", "*").put(bytes.toRequestBody("application/octet-stream".toMediaType())).build()
+        grant.validate()
+        currentCoroutineContext().ensureActive()
+        val result = request(upload, grant, JSON_LIMIT, mutation = true)
+        val row = try { metadata(document(result), null, parent.driveId) }
+            catch (_: Exception) { throw CloudFileException(CloudFileFailure.WRITE_UNCERTAIN) }
+        if (result.code != 201 || row.kind != CloudFileKind.FILE || row.name != name || row.sizeBytes != bytes.size.toLong())
+            throw CloudFileException(CloudFileFailure.WRITE_UNCERTAIN)
+        row
+    }
+
     private fun bound(key: CloudFileKey) {
         if (key.accountIdentity != accountIdentity || (google && key.driveId != GOOGLE_DRIVE_ID)) throw CloudFileException(CloudFileFailure.IDENTITY)
     }
