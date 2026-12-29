@@ -1,0 +1,31 @@
+{
+  "id": "example.student",
+  "name": "校园卡",
+  "version": "1.0.0",
+  "author": "Monica",
+  "apiVersion": 1,
+  "runtime": "declarative",
+  "permissions": [],
+  "type": "wallet.template",
+  "face": "Library",
+  "fields": [
+    {
+      "id": "school",
+      "label": "学校"
+    },
+    {
+      "id": "number",
+      "label": "学号",
+      "sensitive": true
+    },
+    {
+      "id": "department",
+      "label": "院系"
+    },
+    {
+      "id": "library",
+      "label": "图书馆借阅",
+      "type": "boolean"
+    }
+  ]
+}

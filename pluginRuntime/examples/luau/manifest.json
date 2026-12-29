@@ -1,0 +1,10 @@
+{
+  "id": "example.lines",
+  "name": "去除重复行",
+  "version": "1.0.0",
+  "author": "Monica",
+  "apiVersion": 1,
+  "runtime": "luau",
+  "entry": "main.luau",
+  "permissions": []
+}

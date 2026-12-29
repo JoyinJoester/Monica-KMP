@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Colorize
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.ViewWeek
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
@@ -72,6 +73,7 @@ internal fun visibleSettingsGroups(state: VaultAppState, query: String): List<Pa
         ),
         Res.string.settings_group_data to listOfNotNull(
             SettingsPage.DATA,
+            SettingsPage.EXTENSIONS.takeIf { isDesktopUi },
             SettingsPage.AUTOFILL,
             SettingsPage.CATEGORIES.takeUnless { isDesktopUi },
             SettingsPage.COMMON_ACCOUNTS,
@@ -469,6 +471,7 @@ internal fun settingsPageIcon(page: SettingsPage): ImageVector = when (page) {
     SettingsPage.PASSKEY -> MonicaIcons.Navigation.passkey
     SettingsPage.SECURITY -> MonicaIcons.Navigation.passwords
     SettingsPage.AUTOFILL -> MonicaIcons.Field.key
+    SettingsPage.EXTENSIONS -> Icons.Default.Extension
     SettingsPage.CLI_CENTER -> MonicaIcons.Action.link
     SettingsPage.DATA -> MonicaIcons.Action.sync
     SettingsPage.IMPORT -> MonicaIcons.Action.importFile
@@ -504,6 +507,7 @@ internal fun settingsPageDescription(page: SettingsPage, state: VaultAppState): 
     SettingsPage.PASSKEY -> stringResource(Res.string.local_settings_passkey_metadata_count, state.passkeys.size)
     SettingsPage.SECURITY -> stringResource(Res.string.master_password_and_locking_description)
     SettingsPage.AUTOFILL -> if (state.browserBridgeCapability.available) stringResource(Res.string.local_settings_bridge_available) else stringResource(Res.string.local_settings_autofill_summary)
+    SettingsPage.EXTENSIONS -> stringResource(Res.string.plugin_summary)
     SettingsPage.CLI_CENTER -> stringResource(Res.string.cli_center_desc)
     SettingsPage.DATA -> stringResource(Res.string.sync_backup_description)
     SettingsPage.IMPORT, SettingsPage.EXPORT -> stringResource(Res.string.local_settings_data_summary)
@@ -514,6 +518,7 @@ internal fun settingsPageSearchKeywords(page: SettingsPage): String = when (page
     SettingsPage.SECURITY -> "auto lock clipboard biometric Windows Hello recovery master password 自动锁定 剪贴板 生物识别 指纹 密保 主密码"
     SettingsPage.SCREENSHOT_PROTECTION -> "screenshot screen capture 截图 截屏 录屏 屏幕保护"
     SettingsPage.PERMISSIONS -> "QR scanner SSH app discovery 二维码 扫描 SSH 应用发现 设备能力"
+    SettingsPage.EXTENSIONS -> "Lua Luau JSON plugins extensions 插件 扩展 拓展 卡包模板"
     SettingsPage.CLI_CENTER -> "AI MCP Claude Code Cursor Codex VS Code CLI proxy token model API GitHub GitLab OpenAI Anthropic 人工智能 智能体 令牌 代理 客户端 授权 模型"
     SettingsPage.DATA -> "database connections sync import export backup restore KeePass KDBX MDBX Bitwarden Vaultwarden WebDAV Monica Android 1Password JSON CSV 数据库 连接 同步 文件夹 导入 导出 备份 恢复"
     SettingsPage.NAVIGATION -> "Dock sidebar navigation 侧栏 侧边栏 导航栏 底部导航 排序 显示页面"

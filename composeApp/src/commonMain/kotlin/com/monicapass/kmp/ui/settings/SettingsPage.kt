@@ -9,6 +9,7 @@ internal enum class PasswordAction {
 }
 
 internal enum class SettingsPage(val label: StringResource) {
+    EXTENSIONS(Res.string.extensions_title),
     CLI_CENTER(Res.string.cli_center_title),
     SECURITY(Res.string.master_password_and_locking),
     SCREENSHOT_PROTECTION(Res.string.screenshot_protection),

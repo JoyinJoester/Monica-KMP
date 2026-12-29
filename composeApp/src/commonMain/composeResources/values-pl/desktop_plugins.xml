@@ -1,0 +1,15 @@
+<resources>
+    <string name="plugin_summary">Szablony kart i skrypty lokalne</string>
+    <string name="plugin_install">Zainstaluj rozszerzenie</string>
+    <string name="plugin_empty">Brak zainstalowanych rozszerzeń</string>
+    <string name="plugin_preset">Dodając kartę, wybierz ten szablon z menu typów kart.</string>
+    <string name="plugin_access">Skrypty otrzymują tylko wpisany tu tekst. Brak dostępu do sejfu, plików i sieci.</string>
+    <string name="plugin_input">Tekst wejściowy</string>
+    <string name="plugin_run">Uruchom</string>
+    <string name="plugin_result">Wynik</string>
+    <string name="plugin_invalid">Sprawdź format, wersję, uprawnienia lub wolne miejsce.</string>
+    <string name="plugin_failed">Skrypt niedostępny, błąd wykonania lub przekroczony limit.</string>
+    <string name="plugin_replace">Zastąpić zainstalowane rozszerzenie?</string>
+    <string name="plugin_input_limit">Tekst przekracza %1$d bajtów UTF-8. Wpisz krótszy tekst.</string>
+    <string name="plugin_unverified">Nie zweryfikowano tożsamości wydawcy. Instaluj tylko z zaufanych źródeł.</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="plugin_summary">Plantillas de tarjetas y scripts locales</string>
+    <string name="plugin_install">Instalar extensión</string>
+    <string name="plugin_empty">No hay extensiones instaladas</string>
+    <string name="plugin_preset">Al añadir una tarjeta, elige esta plantilla en el menú de tipos.</string>
+    <string name="plugin_access">Los scripts solo reciben el texto introducido aquí. Sin acceso a la bóveda, los archivos ni la red.</string>
+    <string name="plugin_input">Texto de entrada</string>
+    <string name="plugin_run">Ejecutar</string>
+    <string name="plugin_result">Resultado</string>
+    <string name="plugin_invalid">Comprueba el formato, la versión, los permisos o el espacio disponible.</string>
+    <string name="plugin_failed">Script no disponible, fallido o con límite superado.</string>
+    <string name="plugin_replace">¿Reemplazar la extensión instalada?</string>
+    <string name="plugin_input_limit">El texto supera los %1$d bytes UTF-8. Introduce un texto más corto.</string>
+    <string name="plugin_unverified">La identidad del editor no se ha verificado. Instala solo desde fuentes de confianza.</string>
+</resources>

@@ -1,0 +1,166 @@
+package com.monicapass.kmp.extensions
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.*
+import com.monicapass.kmp.App
+import com.monicapass.kmp.domain.*
+import com.monicapass.kmp.exchange.*
+import com.monicapass.kmp.presentation.*
+import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
+import com.monicapass.kmp.ui.*
+import com.monicapass.kmp.ui.secondary.MigratedWalletDraftEditor
+import com.monicapass.kmp.ui.secondary.secureWalletAttachmentAccess
+import com.monicapass.kmp.vault.*
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.util.Locale
+import kotlin.test.*
+
+@OptIn(ExperimentalTestApi::class)
+class ExtensionInteractionTest {
+    @get:Rule val temp = TemporaryFolder()
+    private val master = "Synthetic-extension-test-vault!"
+
+    @Test fun installDisableReplaceRemoveRunAndLock() = withVault { vault ->
+        val files = object : ExchangeFileGateway by UnavailableExchangeFileGateway {
+            override suspend fun openBounded(types: List<ExchangeFileType>, maxBytes: Int): ExchangeFile {
+                assertEquals(PACKAGE_LIMIT, maxBytes)
+                return ExchangeFile("upper.monicaplugin", scriptPackage("luau", "return string.upper(input)"))
+            }
+        }
+        val host = DesktopExtensions(temp.root, files, testRunner())
+        val store = ExtensionStore(temp.root)
+        var app: VaultAppState? = null
+        setContent {
+            CompositionLocalProvider(LocalExtensions provides host) {
+                App(vault, files, UnavailableRemoteTransportFactory, System::currentTimeMillis,
+                    desktopWorkspaceEnabled = true, onStateReady = { app = it })
+            }
+        }
+        waitUntil(timeoutMillis = 20_000) { app?.isInitialized == true }
+        runOnIdle { app!!.unlock(master) }
+        waitUntil(timeoutMillis = 20_000) { app?.isUnlocked == true && app?.isBusy == false }
+        onNodeWithTag("dock_settings").performMouseInput { click() }
+        onNode(hasAnyAncestor(hasTestTag("desktop_master_list")) and hasText("Extensions") and hasClickAction())
+            .performScrollTo().performClick()
+        awaitText("No extensions installed")
+        fun preview() {
+            onNode(hasText("Install extension") and hasClickAction()).performClick()
+            awaitText("Confirm")
+            onNodeWithText("Publisher identity is unverified.", substring = true).assertExists()
+        }
+        preview()
+        assertTrue(store.read().isEmpty())
+        onNodeWithText("Cancel").performClick()
+        assertTrue(store.read().isEmpty())
+        preview()
+        onNodeWithText("Confirm").performClick()
+        awaitText("Run")
+        onNodeWithTag("desktop_master_detail").capturePageDesign("extensions-installed")
+        onNodeWithContentDescription("Upper case").assertIsOn().performClick()
+        waitUntil(timeoutMillis = 10_000) { store.read().singleOrNull()?.enabled == false }
+        waitForIdle()
+        onNodeWithText("Run").assertIsNotEnabled()
+        preview()
+        onNodeWithText("Replace installed extension?").assertExists()
+        onNodeWithText("Confirm").performClick()
+        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Install extension") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithContentDescription("Upper case").assertIsOff()
+        onNodeWithContentDescription("Remove").performClick()
+        onNodeWithText("Confirm").performClick()
+        awaitText("No extensions installed")
+        assertTrue(store.read().isEmpty())
+        preview()
+        onNodeWithText("Confirm").performClick()
+        awaitText("Run")
+        onNodeWithText("Run").performClick()
+        val input = onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
+        val run = onNode(hasText("Run") and hasAnyAncestor(isDialog()))
+        input.performTextInput("字".repeat(1366))
+        onNodeWithText("Input exceeds 4096 UTF-8 bytes.", substring = true).assertExists()
+        run.assertIsNotEnabled()
+        input.performTextReplacement("local example")
+        run.assertIsEnabled().performClick()
+        awaitText("LOCAL EXAMPLE")
+        onNode(isDialog()).capturePageDesign("extension-result")
+        runOnIdle { app!!.lock() }
+        waitForIdle()
+        onNodeWithText("LOCAL EXAMPLE").assertDoesNotExist()
+        onNodeWithText("local example").assertDoesNotExist()
+        assertFalse(temp.root.resolve("extensions-v1.json").readText().contains("local example", ignoreCase = true))
+    }
+
+    @Test fun walletTypeMenuCreatesAnEditableNativePass() = withVault { vault ->
+        val host = DesktopExtensions(temp.root, UnavailableExchangeFileGateway)
+        val preset = parseExtension(student.encodeToByteArray())
+        val store = ExtensionStore(temp.root)
+        store.update(null, preset)
+        store.update(null, preset.copy(enabled = false, manifest = preset.manifest.copy(id = "off", name = "Disabled pass")))
+        val draft = VaultSecureItem("wallet", VaultSecureItemType.BANK_CARD, "")
+        var confirmed: VaultSecureItem? = null
+        setContent {
+            val scope = rememberCoroutineScope()
+            val state = remember { VaultAppState(vault, scope, System::currentTimeMillis) }
+            LaunchedEffect(state) { state.initialize(); state.unlock(master) }
+            CompositionLocalProvider(LocalExtensions provides host) {
+                MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
+                    Surface(Modifier.fillMaxSize()) {
+                        if (state.isUnlocked) MigratedWalletDraftEditor(draft, draft.id, state,
+                            secureWalletAttachmentAccess(draft.id, state), onConfirm = { confirmed = it },
+                            onCancel = {}, allowTypeChange = true, showItemMetadata = true)
+                    }
+                } }
+            }
+        }
+        waitUntil(timeoutMillis = 20_000) { onAllNodes(hasText("Bank Card") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        onNode(hasText("Bank Card") and hasClickAction()).performClick()
+        awaitText("Student pass")
+        onNodeWithText("Disabled pass").assertDoesNotExist()
+        onNodeWithText("Student pass").performScrollTo().performClick()
+        awaitText("School")
+        onAllNodes(hasContentDescription("Edit") and hasAnyAncestor(isDialog())).onFirst().performClick()
+        onNode(hasText("Field value") and hasSetTextAction()).performTextReplacement("Example University")
+        onNodeWithText("Save").performClick()
+        onNode(hasContentDescription("Back") and hasAnyAncestor(isDialog())).performClick()
+        onNodeWithContentDescription("Confirm").performClick()
+        waitUntil(timeoutMillis = 10_000) { confirmed != null }
+        runBlocking {
+            vault.saveSecureItem(assertNotNull(confirmed), 1234L)
+            vault.lock()
+            store.update(preset, null)
+            assertIs<VaultOpenResult.Success>(vault.unlock(master))
+        }
+        val pass = runBlocking { vault.getSecureItems().single() }
+        assertEquals("Student pass", pass.title)
+        assertEquals(VaultSecureItemType.DOCUMENT, pass.itemType)
+        assertEquals("Library", pass.document?.cardFace?.template)
+        assertEquals(3, pass.document?.customFields?.size)
+        assertEquals("Example University", pass.document?.customFields?.first()?.value)
+    }
+
+    private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 10_000) {
+        onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun withVault(block: ComposeUiTest.(SecureVaultService) -> Unit) {
+        val locale = Locale.getDefault()
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        try {
+            Locale.setDefault(Locale.US)
+            runBlocking {
+                vault.create(master)
+                vault.saveUiPreferences(VaultUiPreferences(defaultsVersion = 4, language = "en", quickSetupCompleted = true))
+                vault.lock()
+            }
+            runDesktopComposeUiTest(width = 1240, height = 900) { block(vault) }
+        } finally {
+            vault.close()
+            Locale.setDefault(locale)
+        }
+    }
+}

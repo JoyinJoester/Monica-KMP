@@ -304,6 +304,18 @@ val createBrowserRuntime = tasks.register<Exec>("createBrowserRuntime") {
         "--add-modules", "java.base,java.desktop,java.logging,jdk.crypto.ec,jdk.httpserver,java.smartcardio", "--strip-debug", "--no-header-files", "--no-man-pages",
         "--output", browserRuntime.get().asFile.absolutePath)
 }
+val pluginTarget = layout.buildDirectory.dir("plugin-runtime")
+val pluginRunners = listOf("lua54", "luau").map { runtime ->
+    val binary = "monica-plugin-$runtime" + if (windowsDesktopHost) ".exe" else ""
+    tasks.register<Exec>("buildPlugin" + runtime.replaceFirstChar { it.uppercase() }) {
+        val crate = rootProject.file("pluginRuntime")
+        inputs.files(rootProject.fileTree(crate) { include("src/**", "build.rs", "Cargo.*") })
+        outputs.file(pluginTarget.map { it.file("release/$binary") })
+        commandLine("cargo", "+1.97.0", "build", "--release", "--locked", "--manifest-path",
+            crate.resolve("Cargo.toml").absolutePath, "--target-dir", pluginTarget.get().asFile.absolutePath,
+            "--features", runtime)
+    }
+}
 val nearbyTarget = layout.buildDirectory.dir("nearby")
 val nearbyExecutable = nearbyTarget.map { it.file("release/monica-lan-sync" + if (windowsDesktopHost) ".exe" else "") }
 val buildNearby = tasks.register<Exec>("buildNearby") {
@@ -314,10 +326,17 @@ val buildNearby = tasks.register<Exec>("buildNearby") {
         crate.resolve("Cargo.toml").absolutePath, "--target-dir", nearbyTarget.get().asFile.absolutePath)
 }
 tasks.withType<Test>().matching { it.name == "desktopTest" }.configureEach {
+    dependsOn("prepareBrowserApplicationResources")
+    inputs.files(pluginRunners)
+    systemProperty("monica.plugins.testDir", browserApplicationResources.get().dir("common").asFile.absolutePath)
     dependsOn(buildNearby)
     systemProperty("monica.nearby.testExecutable", nearbyExecutable.get().asFile.absolutePath)
 }
 val prepareBrowserApplicationResources = tasks.register<Sync>("prepareBrowserApplicationResources") {
+    from(pluginRunners) {
+        into("common/plugins")
+        filePermissions { unix("rwxr-xr-x") }
+    }
     dependsOn(buildNearby)
     from(nearbyExecutable) {
         into("common/nearby")

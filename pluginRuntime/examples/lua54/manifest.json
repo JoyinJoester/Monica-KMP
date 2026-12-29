@@ -1,0 +1,10 @@
+{
+  "id": "example.trim",
+  "name": "去除首尾空白",
+  "version": "1.0.0",
+  "author": "Monica",
+  "apiVersion": 1,
+  "runtime": "lua54",
+  "entry": "main.lua",
+  "permissions": []
+}

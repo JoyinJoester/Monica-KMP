@@ -1,0 +1,15 @@
+<resources>
+    <string name="plugin_summary">Modelli di carte e script locali</string>
+    <string name="plugin_install">Installa estensione</string>
+    <string name="plugin_empty">Nessuna estensione installata</string>
+    <string name="plugin_preset">Quando aggiungi una carta, seleziona il modello dal menu dei tipi di carta.</string>
+    <string name="plugin_access">Gli script ricevono solo il testo inserito qui. Nessun accesso alla cassaforte, ai file o alla rete.</string>
+    <string name="plugin_input">Testo da elaborare</string>
+    <string name="plugin_run">Esegui</string>
+    <string name="plugin_result">Risultato</string>
+    <string name="plugin_invalid">Controlla formato, versione, permessi o spazio disponibile.</string>
+    <string name="plugin_failed">Script non disponibile, non riuscito o limite superato.</string>
+    <string name="plugin_replace">Sostituire l’estensione installata?</string>
+    <string name="plugin_input_limit">Il testo supera %1$d byte UTF-8. Inserisci un testo più breve.</string>
+    <string name="plugin_unverified">Identità dell’autore non verificata. Installa solo da fonti attendibili.</string>
+</resources>

@@ -2792,7 +2792,7 @@ class VaultAppState(
     // UI-owned jobs are revoked together, including file pickers and import previews.
     private val sessionJobs = mutableSetOf<Job>()
 
-    private fun launchInSession(block: suspend CoroutineScope.() -> Unit): Job {
+    internal fun launchInSession(block: suspend CoroutineScope.() -> Unit): Job {
         val generation = uiGeneration
         val job = scope.launch(start = CoroutineStart.LAZY) {
             if (generation == uiGeneration) block()

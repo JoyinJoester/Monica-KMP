@@ -1,0 +1,15 @@
+<resources>
+    <string name="plugin_summary">Modèles de cartes et scripts locaux</string>
+    <string name="plugin_install">Installer une extension</string>
+    <string name="plugin_empty">Aucune extension installée</string>
+    <string name="plugin_preset">À la création de la carte, sélectionnez ce modèle dans le menu des types de cartes.</string>
+    <string name="plugin_access">Les scripts reçoivent uniquement le texte saisi ici. Aucun accès au coffre, aux fichiers ou au réseau.</string>
+    <string name="plugin_input">Texte à traiter</string>
+    <string name="plugin_run">Exécuter</string>
+    <string name="plugin_result">Résultat</string>
+    <string name="plugin_invalid">Vérifiez le format, la version, les autorisations ou l’espace disponible.</string>
+    <string name="plugin_failed">Script indisponible, échec ou limite dépassée.</string>
+    <string name="plugin_replace">Remplacer l’extension installée ?</string>
+    <string name="plugin_input_limit">Le texte dépasse %1$d octets UTF-8. Saisissez un texte plus court.</string>
+    <string name="plugin_unverified">Identité de l’éditeur non vérifiée. Installez uniquement des extensions de sources fiables.</string>
+</resources>

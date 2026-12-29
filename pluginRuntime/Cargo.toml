@@ -1,0 +1,29 @@
+[package]
+name = "monica-plugin"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+lua54 = ["mlua/lua54"]
+luau = ["mlua/luau"]
+
+[dependencies]
+mlua = { version = "0.12.3", features = ["vendored"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_JobObjects", "Win32_System_Threading", "Win32_Security"] }
+
+[[bin]]
+name = "monica-plugin-lua54"
+path = "src/lua54.rs"
+required-features = ["lua54"]
+
+[[bin]]
+name = "monica-plugin-luau"
+path = "src/luau.rs"
+required-features = ["luau"]
+
+[profile.release]
+opt-level = "s"
+strip = true

@@ -1,0 +1,15 @@
+<resources>
+    <string name="plugin_summary">Mẫu thẻ và tập lệnh cục bộ</string>
+    <string name="plugin_install">Cài tiện ích</string>
+    <string name="plugin_empty">Chưa cài tiện ích nào</string>
+    <string name="plugin_preset">Khi thêm thẻ, hãy chọn mẫu này trong trình đơn loại thẻ.</string>
+    <string name="plugin_access">Tập lệnh chỉ nhận văn bản nhập ở đây, không thể truy cập kho, tệp hay mạng.</string>
+    <string name="plugin_input">Văn bản đầu vào</string>
+    <string name="plugin_run">Chạy</string>
+    <string name="plugin_result">Kết quả</string>
+    <string name="plugin_invalid">Kiểm tra định dạng, phiên bản, quyền hoặc dung lượng trống.</string>
+    <string name="plugin_failed">Tập lệnh không có sẵn, thất bại hoặc vượt giới hạn.</string>
+    <string name="plugin_replace">Thay thế tiện ích đã cài?</string>
+    <string name="plugin_input_limit">Văn bản vượt quá %1$d byte UTF-8. Hãy nhập văn bản ngắn hơn.</string>
+    <string name="plugin_unverified">Chưa xác minh danh tính nhà phát hành. Chỉ cài đặt từ nguồn đáng tin cậy.</string>
+</resources>

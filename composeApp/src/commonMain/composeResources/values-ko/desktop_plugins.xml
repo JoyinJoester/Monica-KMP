@@ -1,0 +1,15 @@
+<resources>
+    <string name="plugin_summary">지갑 템플릿 및 로컬 스크립트</string>
+    <string name="plugin_install">확장 프로그램 설치</string>
+    <string name="plugin_empty">설치된 확장 프로그램 없음</string>
+    <string name="plugin_preset">카드 추가 시 카드 유형 메뉴에서 이 템플릿을 선택하세요.</string>
+    <string name="plugin_access">스크립트는 여기에 입력한 텍스트만 받습니다. 보관함, 파일, 네트워크에 접근할 수 없습니다.</string>
+    <string name="plugin_input">입력 텍스트</string>
+    <string name="plugin_run">실행</string>
+    <string name="plugin_result">실행 결과</string>
+    <string name="plugin_invalid">형식, 버전, 권한 또는 여유 공간을 확인하세요.</string>
+    <string name="plugin_failed">스크립트를 사용할 수 없거나 실행에 실패했거나 제한을 초과했습니다.</string>
+    <string name="plugin_replace">설치된 확장 프로그램을 교체할까요?</string>
+    <string name="plugin_input_limit">입력이 UTF-8 기준 %1$d바이트를 초과합니다. 더 짧은 텍스트를 입력하세요.</string>
+    <string name="plugin_unverified">게시자 신원이 확인되지 않았습니다. 신뢰할 수 있는 출처에서만 설치하세요.</string>
+</resources>

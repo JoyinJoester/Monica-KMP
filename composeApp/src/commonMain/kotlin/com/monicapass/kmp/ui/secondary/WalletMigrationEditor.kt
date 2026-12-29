@@ -188,13 +188,33 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
                         Icon(MonicaIcons.Navigation.wallet, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
                         Text(defaultTitle); Icon(MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
                     }
-                    MonicaDropdownMenu(typeMenu, { typeMenu = false },
-                        style = MonicaMenuStyle.CHOICE) { MigratedWalletType.entries.filter { it != MigratedWalletType.ALL }.forEach { value ->
-                        MonicaDropdownMenuItem(text = { Text(stringResource(if (value == MigratedWalletType.BANK) Res.string.migration_wallet_bank_card_default_title else value.label)) }, onClick = {
-                            kind = value; if (value.type == VaultSecureItemType.DOCUMENT) doc = doc.copy(walletTemplate = value.template?.name.orEmpty()); typeMenu = false
-                        },
-                            selected = kind == value)
-                    } }
+                    MonicaDropdownMenu(typeMenu, { typeMenu = false }, style = MonicaMenuStyle.CHOICE) {
+                        MigratedWalletType.entries.filter { it != MigratedWalletType.ALL }.forEach { value ->
+                            val label = if (value == MigratedWalletType.BANK) {
+                                Res.string.migration_wallet_bank_card_default_title
+                            } else value.label
+                            MonicaDropdownMenuItem(
+                                text = { Text(stringResource(label)) },
+                                onClick = {
+                                    kind = value
+                                    if (value.type == VaultSecureItemType.DOCUMENT) {
+                                        doc = doc.copy(walletTemplate = value.template?.name.orEmpty())
+                                    }
+                                    typeMenu = false
+                                },
+                                selected = kind == value,
+                            )
+                        }
+                        if (typeMenu && !embeddedContent) {
+                            com.monicapass.kmp.ui.LocalExtensions.current?.WalletMenu { preset ->
+                                kind = MigratedWalletType.MEMBERSHIP
+                                if (title.isBlank()) title = preset.name
+                                doc = preset.applyTo(doc)
+                                typeMenu = false
+                                editing = "custom"
+                            }
+                        }
+                    }
                 }
                 if (showItemMetadata || embeddedContent) IconButton(onClick = { favorite = !favorite }) { Icon(if (favorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder, stringResource(Res.string.migration_wallet_favorite)) }
             }

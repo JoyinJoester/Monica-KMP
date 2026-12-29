@@ -533,6 +533,9 @@ private fun SettingsScreenContent(
                     )
                 }
 
+                if (page == SettingsPage.EXTENSIONS && state.isUnlocked) {
+                    com.monicapass.kmp.ui.LocalExtensions.current?.Settings(state)
+                }
                 if (page == SettingsPage.CLI_CENTER && isDesktopUi) DesktopGatewaySettings()
                 if (page == SettingsPage.SECURITY) {
                   SettingsControlGroup({

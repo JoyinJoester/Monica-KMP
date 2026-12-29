@@ -1,0 +1,15 @@
+<resources>
+    <string name="plugin_summary">Шаблоны карт и локальные скрипты</string>
+    <string name="plugin_install">Установить расширение</string>
+    <string name="plugin_empty">Нет установленных расширений</string>
+    <string name="plugin_preset">При добавлении карты выберите этот шаблон в меню типов карт.</string>
+    <string name="plugin_access">Скрипты получают только введённый здесь текст. Доступа к хранилищу, файлам и сети нет.</string>
+    <string name="plugin_input">Входной текст</string>
+    <string name="plugin_run">Запустить</string>
+    <string name="plugin_result">Результат</string>
+    <string name="plugin_invalid">Проверьте формат, версию, разрешения или свободное место.</string>
+    <string name="plugin_failed">Скрипт недоступен, завершился с ошибкой или превысил лимит.</string>
+    <string name="plugin_replace">Заменить установленное расширение?</string>
+    <string name="plugin_input_limit">Текст превышает %1$d байт в UTF-8. Введите более короткий текст.</string>
+    <string name="plugin_unverified">Личность издателя не проверена. Устанавливайте расширения только из надёжных источников.</string>
+</resources>

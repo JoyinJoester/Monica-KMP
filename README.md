@@ -1,5 +1,7 @@
 # Monica KMP
 
+[桌面扩展开发与示例](pluginRuntime/README.md)涵盖 JSON 卡包模板、Lua 5.4 和 Luau 脚本的安装、权限与运行限制。
+
 [桌面客户端访问](docs/desktop-cli-mcp.md)：在「设置 → 客户端访问」连接仓库、分发模型代理配置或授权密码库访问。
 
 Monica KMP 是 Monica 的 Kotlin Multiplatform 客户端，优先开发桌面工作流。Windows 与 Linux 已有分发验证记录，macOS 适配仍待实机验收。移动产品走原生开发，仓库保留现有 KMP Android 目标。功能优先级和分平台验收见[桌面与 MDBX-3 计划](plans/desktop-mdbx3.md)。

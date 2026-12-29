@@ -1,0 +1,15 @@
+<resources>
+    <string name="plugin_summary">卡式與本機腳本</string>
+    <string name="plugin_install">裝擴充</string>
+    <string name="plugin_empty">尚無擴充</string>
+    <string name="plugin_preset">新建卡時，於卡類中擇此式。</string>
+    <string name="plugin_access">腳本僅得此處所輸之文，不得讀庫、檔案或聯網。</string>
+    <string name="plugin_input">輸文</string>
+    <string name="plugin_run">執行</string>
+    <string name="plugin_result">所得</string>
+    <string name="plugin_invalid">請核格式、版本、權限及餘量。</string>
+    <string name="plugin_failed">腳本不可用、執行失敗或逾限。</string>
+    <string name="plugin_replace">易已裝之擴充乎？</string>
+    <string name="plugin_input_limit">文逾 UTF-8 %1$d 位元組，請刪繁重輸。</string>
+    <string name="plugin_unverified">發行者身分未驗，惟可信者可裝。</string>
+</resources>

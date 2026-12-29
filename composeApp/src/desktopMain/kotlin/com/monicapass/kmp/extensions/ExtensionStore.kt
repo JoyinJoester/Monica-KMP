@@ -1,0 +1,154 @@
+package com.monicapass.kmp.extensions
+
+import com.monicapass.kmp.domain.VaultSecureField
+import com.monicapass.kmp.domain.VaultSecureFieldType
+import com.monicapass.kmp.providers.StrictVaultJson
+import com.monicapass.kmp.ui.WalletPreset
+import com.monicapass.kmp.ui.secondary.WalletFaceTemplate
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.util.zip.ZipInputStream
+
+internal const val PACKAGE_LIMIT = 128 * 1024
+private const val MANIFEST_LIMIT = 16 * 1024
+private const val SCRIPT_LIMIT = 64 * 1024
+private const val CATALOG_LIMIT = 4 * 1024 * 1024
+private val identifier = Regex("[a-z][a-z0-9_-]*(?:[.][a-z0-9_-]+)*")
+
+private fun String.isLabel() = length in 1..64 && isNotBlank() && trim() == this &&
+    none { it.isISOControl() || it.category == CharCategory.FORMAT || it.code in 0x2028..0x2029 }
+
+@Serializable
+internal data class TemplateField(val id: String, val label: String, val type: String = "text", val sensitive: Boolean = false) {
+    fun toField(): VaultSecureField {
+        require(id.length in 1..48 && identifier.matches(id) && label.isLabel())
+        require(type in setOf("text", "boolean") && !(type == "boolean" && sensitive))
+        val kind = when {
+            sensitive -> VaultSecureFieldType.HIDDEN
+            type == "boolean" -> VaultSecureFieldType.BOOLEAN
+            else -> VaultSecureFieldType.TEXT
+        }
+        return VaultSecureField(label, if (type == "boolean") "false" else "", kind)
+    }
+}
+
+@Serializable
+internal data class ExtensionManifest(
+    val id: String,
+    val name: String,
+    val version: String,
+    val runtime: String,
+    val apiVersion: Int = 1,
+    val author: String? = null,
+    val permissions: List<String> = emptyList(),
+    val entry: String? = null,
+    val type: String? = null,
+    val face: String? = null,
+    val fields: List<TemplateField> = emptyList(),
+) {
+    val declarative get() = runtime == "declarative"
+    fun preset(): WalletPreset {
+        require(declarative && type == "wallet.template" && entry == null)
+        require(fields.size in 1..16 && fields.distinctBy { it.id }.size == fields.size)
+        require(fields.distinctBy { it.label.lowercase() }.size == fields.size)
+        val design = face ?: "Membership"
+        require(WalletFaceTemplate.entries.any { it.name == design })
+        return WalletPreset(name, design, fields.map { it.toField() })
+    }
+}
+
+@Serializable
+internal data class LocalExtension(val manifest: ExtensionManifest, val source: String? = null, val enabled: Boolean = true) {
+    fun validate() = with(manifest) {
+        require(apiVersion == 1 && permissions.isEmpty())
+        require(id.length in 1..64 && identifier.matches(id) && name.isLabel())
+        require(version.matches(Regex("[0-9][a-zA-Z0-9.+_-]{0,31}")) && author?.isLabel() != false)
+        if (declarative) {
+            require(source == null)
+            preset()
+        } else {
+            require(type == null && face == null && fields.isEmpty())
+            require(runtime == "lua54" && entry == "main.lua" || runtime == "luau" && entry == "main.luau")
+            require(!source.isNullOrBlank() && source.encodeToByteArray().size <= SCRIPT_LIMIT)
+            require(source.none { it.code == 0 || it.code == 27 })
+        }
+        Unit
+    }
+}
+
+/** No extraction. Only fixed root names can be consumed, irrespective of ZIP size metadata. */
+internal fun parseExtension(bytes: ByteArray): LocalExtension {
+    require(bytes.size in 1..PACKAGE_LIMIT)
+    val files = mutableMapOf<String, String>()
+    if (bytes[0] == 'P'.code.toByte()) {
+        ZipInputStream(bytes.inputStream()).use { zip ->
+            while (true) {
+                val name = zip.nextEntry?.name ?: break
+                require(name in setOf("manifest.json", "main.lua", "main.luau") && name !in files && files.size < 2)
+                val limit = if (name == "manifest.json") MANIFEST_LIMIT else SCRIPT_LIMIT
+                val data = zip.readNBytes(limit + 1)
+                require(data.size <= limit)
+                files[name] = data.decodeToString(throwOnInvalidSequence = true)
+            }
+        }
+    } else {
+        require(bytes.size <= MANIFEST_LIMIT)
+        files["manifest.json"] = bytes.decodeToString(throwOnInvalidSequence = true)
+    }
+    val json = requireNotNull(files.remove("manifest.json")).removePrefix("\uFEFF")
+    val manifest = Json.decodeFromJsonElement<ExtensionManifest>(StrictVaultJson.parseObject(json, MANIFEST_LIMIT))
+    val script = manifest.entry?.let { files.remove(it) }
+    require(files.isEmpty())
+    return LocalExtension(manifest, script).also { it.validate() }
+}
+
+/** Shared by the settings pane and wallet in the exclusive desktop workspace. */
+internal class ExtensionStore(directory: File) {
+    private val catalog = directory.toPath().resolve("extensions-v1.json")
+
+    @Synchronized
+    fun read(): List<LocalExtension> {
+        if (Files.notExists(catalog, NOFOLLOW_LINKS)) return emptyList()
+        require(Files.isRegularFile(catalog, NOFOLLOW_LINKS))
+        val bytes = Files.newInputStream(catalog, NOFOLLOW_LINKS).use { it.readNBytes(CATALOG_LIMIT + 1) }
+        require(bytes.size <= CATALOG_LIMIT)
+        val items = Json.decodeFromString<List<LocalExtension>>(bytes.decodeToString(throwOnInvalidSequence = true))
+        require(items.size <= 64 && items.distinctBy { it.manifest.id }.size == items.size)
+        items.forEach { it.validate() }
+        return items
+    }
+
+    @Synchronized
+    fun update(previous: LocalExtension?, next: LocalExtension?): List<LocalExtension> {
+        val id = (previous ?: requireNotNull(next)).manifest.id
+        next?.validate()
+        require(next == null || next.manifest.id == id)
+        val items = read().toMutableList()
+        val index = items.indexOfFirst { it.manifest.id == id }
+        check(items.getOrNull(index) == previous)
+        when {
+            next == null -> items.removeAt(index)
+            index < 0 -> items.add(next)
+            else -> items[index] = next
+        }
+        require(items.size <= 64)
+        val bytes = Json.encodeToString(items).encodeToByteArray()
+        require(bytes.size <= CATALOG_LIMIT)
+        Files.createDirectories(catalog.parent)
+        val pending = Files.createTempFile(catalog.parent, "extensions-", ".tmp")
+        try {
+            Files.write(pending, bytes)
+            Files.move(pending, catalog, ATOMIC_MOVE, REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(pending)
+        }
+        return items
+    }
+}

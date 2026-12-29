@@ -1,0 +1,15 @@
+<resources>
+    <string name="plugin_summary">Kart şablonları ve yerel betikler</string>
+    <string name="plugin_install">Uzantı yükle</string>
+    <string name="plugin_empty">Yüklü uzantı yok</string>
+    <string name="plugin_preset">Kart eklerken kart türü menüsünden bu şablonu seçin.</string>
+    <string name="plugin_access">Betikler yalnızca buraya girdiğiniz metni alır. Kasaya, dosyalara veya ağa erişemez.</string>
+    <string name="plugin_input">Giriş metni</string>
+    <string name="plugin_run">Çalıştır</string>
+    <string name="plugin_result">Sonuç</string>
+    <string name="plugin_invalid">Biçimi, sürümü, izinleri veya boş alanı kontrol edin.</string>
+    <string name="plugin_failed">Betik kullanılamıyor, başarısız oldu veya sınırı aştı.</string>
+    <string name="plugin_replace">Yüklü uzantı değiştirilsin mi?</string>
+    <string name="plugin_input_limit">Giriş %1$d UTF-8 baytını aşıyor. Daha kısa bir metin girin.</string>
+    <string name="plugin_unverified">Yayıncı kimliği doğrulanmadı. Yalnızca güvenilir kaynaklardan yükleyin.</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="plugin_summary">Modelos de cartões e scripts locais</string>
+    <string name="plugin_install">Instalar extensão</string>
+    <string name="plugin_empty">Sem extensões instaladas</string>
+    <string name="plugin_preset">Ao adicionar um cartão, escolha este modelo no menu de tipos de cartão.</string>
+    <string name="plugin_access">Os scripts recebem apenas o texto inserido aqui. Sem acesso ao cofre, arquivos ou rede.</string>
+    <string name="plugin_input">Texto de entrada</string>
+    <string name="plugin_run">Executar</string>
+    <string name="plugin_result">Resultado</string>
+    <string name="plugin_invalid">Verifique o formato, a versão, as permissões ou o espaço livre.</string>
+    <string name="plugin_failed">Script indisponível, falha ou limite excedido.</string>
+    <string name="plugin_replace">Substituir a extensão instalada?</string>
+    <string name="plugin_input_limit">O texto excede %1$d bytes UTF-8. Digite um texto mais curto.</string>
+    <string name="plugin_unverified">A identidade do editor não foi verificada. Instale apenas de fontes confiáveis.</string>
+</resources>

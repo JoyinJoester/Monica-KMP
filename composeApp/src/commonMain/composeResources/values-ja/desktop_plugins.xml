@@ -1,0 +1,15 @@
+<resources>
+    <string name="plugin_summary">ウォレットのテンプレートとローカルスクリプト</string>
+    <string name="plugin_install">拡張機能をインストール</string>
+    <string name="plugin_empty">拡張機能はありません</string>
+    <string name="plugin_preset">カードの追加時に種類のメニューからこのテンプレートを選びます。</string>
+    <string name="plugin_access">スクリプトに渡すのはここで入力したテキストだけです。保管庫、ファイル、ネットワークにはアクセスできません。</string>
+    <string name="plugin_input">入力テキスト</string>
+    <string name="plugin_run">実行</string>
+    <string name="plugin_result">実行結果</string>
+    <string name="plugin_invalid">形式、バージョン、権限、空き容量を確認してください。</string>
+    <string name="plugin_failed">スクリプトが利用できないか、実行に失敗したか、制限を超えました。</string>
+    <string name="plugin_replace">インストール済みの拡張機能を置き換えますか？</string>
+    <string name="plugin_input_limit">入力が UTF-8 で %1$d バイトを超えています。短くして再入力してください。</string>
+    <string name="plugin_unverified">発行元の身元は未確認です。信頼できる提供元の拡張機能のみをインストールしてください。</string>
+</resources>
