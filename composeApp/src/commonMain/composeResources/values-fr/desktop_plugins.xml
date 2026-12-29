@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">Modèles de cartes et scripts locaux</string>
+    <string name="plugin_summary">Modèles de portefeuille, thèmes du menu radial et scripts locaux</string>
     <string name="plugin_install">Installer une extension</string>
     <string name="plugin_empty">Aucune extension installée</string>
     <string name="plugin_preset">À la création de la carte, sélectionnez ce modèle dans le menu des types de cartes.</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">Le remplacement de cette extension effacera ses réglages et autorisations.</string>
     <string name="pointer_menu">Menu radial</string>
     <string name="pointer_menu_hint">Après déverrouillage, appuyez sur %1$s. Déplacez le pointeur vers l’extérieur pour afficher plus d’actions et cliquez pour choisir.</string>
+    <string name="wheel_theme">Thème du menu radial</string>
+    <string name="wheel_theme_preview">Aperçu du thème</string>
+    <string name="wheel_theme_active">Thème du menu radial actif</string>
 </resources>

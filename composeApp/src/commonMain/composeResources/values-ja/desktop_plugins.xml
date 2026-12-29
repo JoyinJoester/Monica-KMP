@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">ウォレットのテンプレートとローカルスクリプト</string>
+    <string name="plugin_summary">ウォレットのテンプレート、ホイールのテーマ、ローカルスクリプト</string>
     <string name="plugin_install">拡張機能をインストール</string>
     <string name="plugin_empty">拡張機能はありません</string>
     <string name="plugin_preset">カードの追加時に種類のメニューからこのテンプレートを選びます。</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">拡張機能を置き換えると、設定と権限が消去されます。</string>
     <string name="pointer_menu">クイックホイール</string>
     <string name="pointer_menu_hint">ロック解除後に %1$s を押します。外側に移動すると他の操作が表示され、クリックで選択できます。</string>
+    <string name="wheel_theme">クイックホイールのテーマ</string>
+    <string name="wheel_theme_preview">ホイールのテーマをプレビュー</string>
+    <string name="wheel_theme_active">使用中のホイールテーマ</string>
 </resources>

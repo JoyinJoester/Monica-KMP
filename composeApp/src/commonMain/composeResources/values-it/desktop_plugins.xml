@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">Modelli di carte e script locali</string>
+    <string name="plugin_summary">Modelli del portafoglio, temi del menu radiale e script locali</string>
     <string name="plugin_install">Installa estensione</string>
     <string name="plugin_empty">Nessuna estensione installata</string>
     <string name="plugin_preset">Quando aggiungi una carta, seleziona il modello dal menu dei tipi di carta.</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">La sostituzione di questa estensione cancellerà le sue impostazioni e autorizzazioni.</string>
     <string name="pointer_menu">Menu radiale</string>
     <string name="pointer_menu_hint">Dopo lo sblocco premi %1$s. Sposta il puntatore verso l’esterno per altre azioni e fai clic per scegliere.</string>
+    <string name="wheel_theme">Tema del menu radiale</string>
+    <string name="wheel_theme_preview">Anteprima del tema</string>
+    <string name="wheel_theme_active">Tema del menu radiale in uso</string>
 </resources>

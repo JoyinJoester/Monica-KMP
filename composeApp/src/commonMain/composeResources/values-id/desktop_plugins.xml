@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">Templat kartu dan skrip lokal</string>
+    <string name="plugin_summary">Templat dompet, tema roda, dan skrip lokal</string>
     <string name="plugin_install">Pasang ekstensi</string>
     <string name="plugin_empty">Belum ada ekstensi terpasang</string>
     <string name="plugin_preset">Saat menambah kartu, pilih templat ini dari menu jenis kartu.</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">Mengganti ekstensi akan menghapus pengaturan dan izinnya.</string>
     <string name="pointer_menu">Menu melingkar</string>
     <string name="pointer_menu_hint">Tekan %1$s setelah membuka kunci. Arahkan ke luar untuk melihat tindakan lain dan klik untuk memilih.</string>
+    <string name="wheel_theme">Tema roda pintasan</string>
+    <string name="wheel_theme_preview">Pratinjau tema roda</string>
+    <string name="wheel_theme_active">Tema roda aktif</string>
 </resources>

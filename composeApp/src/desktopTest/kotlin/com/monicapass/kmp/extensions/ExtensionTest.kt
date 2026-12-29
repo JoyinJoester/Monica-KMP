@@ -1,6 +1,7 @@
 package com.monicapass.kmp.extensions
 
 import com.monicapass.kmp.domain.*
+import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -10,6 +11,8 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.test.*
+
+internal val lagoon get() = File("../pluginRuntime/examples/lagoon.json").readText()
 
 internal const val student = """{"id":"com.example.card","name":"Student pass","version":"1.0",
     "runtime":"declarative","type":"wallet.template","face":"Library",
@@ -69,6 +72,47 @@ internal fun testRunner() = ScriptRunner(File(System.getProperty("monica.plugins
 
 class ExtensionTest {
     @get:Rule val temp = TemporaryFolder()
+
+    @Test fun wheelThemesAreOptInExclusiveAndIndependentOfScriptPermissions() = runBlocking {
+        val store = ExtensionStore(temp.root)
+        val host = DesktopExtensions(temp.root, UnavailableExchangeFileGateway)
+        val theme = parseExtension(lagoon.encodeToByteArray())
+        val active = theme.copy(themeApplied = true)
+        val tool = entryTool("luau").let {
+            it.copy(manifest = it.manifest.copy(wheelTheme = WheelTheme(center = "burst"), wheel = WheelStyle("Label")))
+        }
+        assertFails { store.update(null, active) }
+        store.update(null, theme)
+        store.update(null, tool)
+        assertEquals(WheelContent(), host.wheelContent())
+        store.update(theme, active)
+        assertEquals(theme.manifest.wheelTheme, host.wheelContent().theme)
+        val appliedTool = tool.copy(themeApplied = true)
+        store.update(tool, appliedTool)
+        assertEquals(listOf(theme, appliedTool), ExtensionStore(temp.root).read())
+        assertFalse(appliedTool.canRun)
+        assertEquals(WheelContent(theme = WheelTheme(center = "burst")), host.wheelContent())
+        assertFails { store.update(active, null) }
+        store.update(appliedTool, tool.copy(enabled = false))
+        assertEquals(WheelContent(), host.wheelContent())
+        store.update(theme, active)
+        store.update(active, null)
+        assertEquals(WheelContent(), host.wheelContent())
+    }
+
+    @Test fun wheelThemeRejectsInvalidVisualsAndMixedPayloads() {
+        for (theme in listOf(WheelTheme(primary = "#00000000"), WheelTheme(secondary = "red"),
+            WheelTheme(center = "unknown"), WheelTheme(cornerRadius = 37), WheelTheme(iconSize = 0))) {
+            assertFails { theme.validate() }
+        }
+        val manifest = parseExtension(lagoon.encodeToByteArray()).manifest
+        assertFails { LocalExtension(manifest.copy(wheelTheme = null)).validate() }
+        assertFails { LocalExtension(manifest.copy(permissions = listOf("entry.preview"))).validate() }
+        assertFails { LocalExtension(manifest.copy(entry = "main.lua"), "return input").validate() }
+        assertFails { LocalExtension(manifest.copy(fields = listOf(TemplateField("a", "A")))).validate() }
+        assertFails { LocalExtension(manifest, enabled = false, themeApplied = true).validate() }
+        assertFails { parseExtension(lagoon.replace("#006A68", "file:///palette").encodeToByteArray()) }
+    }
 
     @Test fun templatesCreateNativeFieldsAndPreserveUserValues() {
         val preset = parseExtension(student.encodeToByteArray()).manifest.preset()

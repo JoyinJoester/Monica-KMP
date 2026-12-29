@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">Mẫu thẻ và tập lệnh cục bộ</string>
+    <string name="plugin_summary">Mẫu ví, chủ đề vòng thao tác và tập lệnh cục bộ</string>
     <string name="plugin_install">Cài tiện ích</string>
     <string name="plugin_empty">Chưa cài tiện ích nào</string>
     <string name="plugin_preset">Khi thêm thẻ, hãy chọn mẫu này trong trình đơn loại thẻ.</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">Thay thế tiện ích sẽ xóa cài đặt và quyền của tiện ích đó.</string>
     <string name="pointer_menu">Menu vòng tròn</string>
     <string name="pointer_menu_hint">Nhấn %1$s sau khi mở khóa. Di chuyển con trỏ ra ngoài để xem thêm thao tác và nhấp để chọn.</string>
+    <string name="wheel_theme">Chủ đề vòng thao tác nhanh</string>
+    <string name="wheel_theme_preview">Xem trước chủ đề vòng</string>
+    <string name="wheel_theme_active">Chủ đề vòng đang dùng</string>
 </resources>

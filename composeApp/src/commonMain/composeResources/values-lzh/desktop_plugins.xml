@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">卡式與本機腳本</string>
+    <string name="plugin_summary">卡囊範本、輪式與本機腳本</string>
     <string name="plugin_install">裝擴充</string>
     <string name="plugin_empty">尚無擴充</string>
     <string name="plugin_preset">新建卡時，於卡類中擇此式。</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">易此擴充，則盡清其設定與授權。</string>
     <string name="pointer_menu">捷徑輪盤</string>
     <string name="pointer_menu_hint">解鎖後按 %1$s，移標於外以見諸項，點之以選。</string>
+    <string name="wheel_theme">捷輪之式</string>
+    <string name="wheel_theme_preview">預覽輪式</string>
+    <string name="wheel_theme_active">此輪式正用</string>
 </resources>

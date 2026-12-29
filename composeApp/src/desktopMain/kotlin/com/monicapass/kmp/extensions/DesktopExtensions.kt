@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.exchange.ExchangeFileGateway
 import com.monicapass.kmp.exchange.ExchangeFileType
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.platform.PointerMenuPreview
 import com.monicapass.kmp.ui.ExtensionHost
 import com.monicapass.kmp.ui.WalletPreset
 import com.monicapass.kmp.ui.icons.MonicaIcons
@@ -38,13 +39,17 @@ internal class DesktopExtensions(
 ) : ExtensionHost {
     private val store = ExtensionStore(directory)
 
-    suspend fun wheelTools(): List<LocalExtension> = withContext(Dispatchers.IO) {
+    suspend fun wheelContent(): WheelContent = withContext(Dispatchers.IO) {
         try {
-            store.read().filter { it.canRun && it.manifest.wheel != null }.take(3)
+            val items = store.read()
+            WheelContent(
+                tools = items.filter { it.canRun && it.manifest.wheel != null }.take(3),
+                theme = items.singleOrNull { it.themeApplied }?.manifest?.wheelTheme ?: WheelTheme(),
+            )
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            emptyList()
+            WheelContent()
         }
     }
 
@@ -61,7 +66,7 @@ internal class DesktopExtensions(
         LaunchedEffect(store) {
             presets = withContext(Dispatchers.IO) {
                 try {
-                    store.read().filter { it.enabled && it.manifest.declarative }.map { it.manifest.preset() }
+                    store.read().filter { it.enabled && it.manifest.type == "wallet.template" }.map { it.manifest.preset() }
                 } catch (_: Exception) {
                     emptyList() // A broken catalog must leave the built-in card types available.
                 }
@@ -156,6 +161,7 @@ internal class DesktopExtensions(
         var busy by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
         var pending by remember { mutableStateOf<LocalExtension?>(null) }
+        var previewTheme by remember { mutableStateOf<LocalExtension?>(null) }
         var removing by remember { mutableStateOf<LocalExtension?>(null) }
         var options by remember { mutableStateOf<LocalExtension?>(null) }
         var tool by remember { mutableStateOf<LocalExtension?>(null) }
@@ -205,13 +211,20 @@ internal class DesktopExtensions(
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(manifest.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                Switch(item.enabled, { update(item, item.copy(enabled = it, allowEntryPicker = false)) }, enabled = ready,
+                                Switch(item.enabled, { update(item, item.copy(enabled = it, allowEntryPicker = false, themeApplied = false)) }, enabled = ready,
                                     modifier = Modifier.semantics { contentDescription = manifest.name })
                                 IconButton(onClick = { removing = item }, enabled = ready) {
                                     Icon(Icons.Default.Delete, remove)
                                 }
                             }
                             Description(manifest)
+                            if (manifest.wheelTheme != null) {
+                                FilledTonalButton(onClick = { previewTheme = item }, enabled = ready) {
+                                    Icon(if (item.themeApplied) MonicaIcons.Action.check else MonicaIcons.Settings.palette, null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(if (item.themeApplied) Res.string.wheel_theme_active else Res.string.wheel_theme_preview))
+                                }
+                            }
                             if (!manifest.declarative) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     FilledTonalButton(onClick = { tool = item }, enabled = ready && item.canRun) {
@@ -230,6 +243,20 @@ internal class DesktopExtensions(
                 }
             }
         }
+        previewTheme?.let { item ->
+            AlertDialog(
+                onDismissRequest = { previewTheme = null },
+                title = { Text(item.manifest.name) },
+                text = { PointerMenuPreview(requireNotNull(item.manifest.wheelTheme)) },
+                confirmButton = {
+                    Button(enabled = ready && item.enabled, onClick = {
+                        update(item, item.copy(themeApplied = !item.themeApplied))
+                        previewTheme = null
+                    }) { Text(stringResource(if (item.themeApplied) Res.string.plugin_reset else Res.string.global_fill_apply)) }
+                },
+                dismissButton = { TextButton(onClick = { previewTheme = null }) { Text(stringResource(Res.string.cancel)) } },
+            )
+        }
         val candidate = pending ?: removing
         if (candidate != null) {
             val previous = installed?.find { it.manifest.id == candidate.manifest.id }
@@ -245,7 +272,7 @@ internal class DesktopExtensions(
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (previous != null && pending != null) {
-                            if (previous.allowEntryPicker || previous.defaults.isNotEmpty()) {
+                            if (previous.allowEntryPicker || previous.defaults.isNotEmpty() || previous.themeApplied) {
                                 Text(stringResource(Res.string.plugin_replace_reset), color = MaterialTheme.colorScheme.error)
                             }
                             val old = previous.manifest
@@ -253,7 +280,8 @@ internal class DesktopExtensions(
                         }
                         Text(candidate.manifest.name, style = MaterialTheme.typography.titleMedium)
                         Description(candidate.manifest)
-                        if (candidate.manifest.declarative) Text(candidate.manifest.fields.joinToString { it.label })
+                        if (pending != null) candidate.manifest.wheelTheme?.let { PointerMenuPreview(it) }
+                        if (candidate.manifest.fields.isNotEmpty()) Text(candidate.manifest.fields.joinToString { it.label })
                         if (candidate.manifest.form.isNotEmpty()) Text(candidate.manifest.form.joinToString { it.label })
                         if (pending != null) Text(stringResource(Res.string.plugin_unverified))
                     }
@@ -281,11 +309,14 @@ internal class DesktopExtensions(
         val runtime = when (manifest.runtime) {
             "lua54" -> "Lua 5.4"
             "luau" -> "Luau"
-            else -> stringResource(Res.string.migration_wallet_wallet_membership_card)
+            else -> stringResource(if (manifest.type == "wheel.theme") Res.string.wheel_theme
+                else Res.string.migration_wallet_wallet_membership_card)
         }
         Text(listOfNotNull(runtime, manifest.version, manifest.author, manifest.id).joinToString(" · "),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         manifest.wheel?.let { Text(stringResource(Res.string.pointer_menu) + " · " + it.label) }
+        if (manifest.type == "wheel.theme") return
+        if (manifest.wheelTheme != null) Text(stringResource(Res.string.wheel_theme))
         val access = when {
             manifest.declarative -> Res.string.plugin_preset
             manifest.requestsEntry -> Res.string.plugin_entry_access

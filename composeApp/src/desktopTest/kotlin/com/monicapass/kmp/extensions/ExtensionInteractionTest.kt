@@ -95,13 +95,48 @@ class ExtensionInteractionTest {
         assertFalse(temp.root.resolve("extensions-v1.json").readText().contains("local example", ignoreCase = true))
     }
 
+    @Test fun wheelThemePreviewAppliesOnlyOnConfirmationAndCanBeReset() = withVault { vault ->
+        val files = object : ExchangeFileGateway by UnavailableExchangeFileGateway {
+            override suspend fun openBounded(types: List<ExchangeFileType>, maxBytes: Int) =
+                ExchangeFile("lagoon.json", lagoon.encodeToByteArray())
+        }
+        val host = DesktopExtensions(temp.root, files)
+        setContent {
+            val scope = rememberCoroutineScope()
+            val state = remember { VaultAppState(vault, scope, System::currentTimeMillis) }
+            LaunchedEffect(state) { state.initialize(); state.unlock(master) }
+            MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
+                Surface(Modifier.fillMaxSize()) { host.Settings(state) }
+            } }
+        }
+        awaitText("No extensions installed")
+        onNodeWithText("Install extension").performClick()
+        awaitText("Confirm")
+        onNodeWithTag("wheel_theme_sample").assertExists()
+        onNodeWithText("Confirm").performClick()
+        awaitText("Preview wheel theme")
+        onNodeWithText("Run").assertDoesNotExist()
+        onNodeWithText("Preview wheel theme").performClick()
+        onNode(isDialog()).capturePageDesign("pointer-preview")
+        onNodeWithText("Cancel").performClick()
+        assertEquals(WheelContent(), runBlocking { host.wheelContent() })
+        onNodeWithText("Preview wheel theme").performClick()
+        onNodeWithText("Apply").performClick()
+        awaitText("Wheel theme in use")
+        assertEquals("clover", runBlocking { host.wheelContent() }.theme.center)
+        onNodeWithText("Wheel theme in use").performClick()
+        onNodeWithText("Restore defaults").performClick()
+        awaitText("Preview wheel theme")
+        assertEquals(WheelContent(), runBlocking { host.wheelContent() })
+    }
+
     @Test fun wheelToolRequiresConfirmationAndChecksTheInstalledVersionAgain() = withVault { vault ->
         val base = formTool("lua54")
         val tool = base.copy(manifest = base.manifest.copy(wheel = WheelStyle("Format", "list")))
         val store = ExtensionStore(temp.root)
         store.update(null, tool)
         val host = DesktopExtensions(temp.root, UnavailableExchangeFileGateway, testRunner())
-        val shortcut = runBlocking { host.wheelTools().single() }
+        val shortcut = runBlocking { host.wheelContent().tools.single() }
         lateinit var app: VaultAppState
         setContent {
             val scope = rememberCoroutineScope()
@@ -304,6 +339,7 @@ class ExtensionInteractionTest {
         val preset = parseExtension(student.encodeToByteArray())
         val store = ExtensionStore(temp.root)
         store.update(null, preset)
+        store.update(null, parseExtension(lagoon.encodeToByteArray()))
         store.update(null, preset.copy(enabled = false, manifest = preset.manifest.copy(id = "off", name = "Disabled pass")))
         val draft = VaultSecureItem("wallet", VaultSecureItemType.BANK_CARD, "")
         var confirmed: VaultSecureItem? = null

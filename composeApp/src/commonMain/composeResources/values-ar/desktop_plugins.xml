@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">قوالب البطاقات والبرامج النصية المحلية</string>
+    <string name="plugin_summary">قوالب المحفظة ومظاهر العجلة والبرامج النصية المحلية</string>
     <string name="plugin_install">تثبيت إضافة</string>
     <string name="plugin_empty">لا توجد إضافات مثبتة</string>
     <string name="plugin_preset">اختر هذا القالب من قائمة أنواع البطاقات عند إضافة بطاقة.</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">سيؤدي استبدال الإضافة إلى مسح إعداداتها وأذوناتها.</string>
     <string name="pointer_menu">العجلة السريعة</string>
     <string name="pointer_menu_hint">اضغط على %1$s بعد فتح القفل. حرّك المؤشر للخارج لعرض إجراءات إضافية وانقر للاختيار.</string>
+    <string name="wheel_theme">مظهر العجلة السريعة</string>
+    <string name="wheel_theme_preview">معاينة مظهر العجلة</string>
+    <string name="wheel_theme_active">مظهر العجلة المستخدم</string>
 </resources>

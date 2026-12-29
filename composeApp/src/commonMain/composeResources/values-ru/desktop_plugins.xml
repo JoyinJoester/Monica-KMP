@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">Шаблоны карт и локальные скрипты</string>
+    <string name="plugin_summary">Шаблоны кошелька, темы колеса и локальные скрипты</string>
     <string name="plugin_install">Установить расширение</string>
     <string name="plugin_empty">Нет установленных расширений</string>
     <string name="plugin_preset">При добавлении карты выберите этот шаблон в меню типов карт.</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">При замене расширения его настройки и разрешения будут удалены.</string>
     <string name="pointer_menu">Круговое меню</string>
     <string name="pointer_menu_hint">После разблокировки нажмите %1$s. Переместите указатель наружу, чтобы увидеть другие действия, и щёлкните для выбора.</string>
+    <string name="wheel_theme">Тема колеса быстрого доступа</string>
+    <string name="wheel_theme_preview">Просмотреть тему колеса</string>
+    <string name="wheel_theme_active">Текущая тема колеса</string>
 </resources>

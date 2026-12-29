@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">卡包模板和本地脚本</string>
+    <string name="plugin_summary">卡包模板、轮盘主题和本地脚本</string>
     <string name="plugin_install">安装扩展</string>
     <string name="plugin_empty">尚未安装扩展</string>
     <string name="plugin_preset">新建卡片时，在卡片类型菜单中选择此模板。</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">替换扩展将清除其设置和授权。</string>
     <string name="pointer_menu">快捷轮盘</string>
     <string name="pointer_menu_hint">解锁后按 %1$s 在鼠标处打开轮盘。向外移动查看更多操作，点击选择。</string>
+    <string name="wheel_theme">快捷轮盘主题</string>
+    <string name="wheel_theme_preview">预览轮盘主题</string>
+    <string name="wheel_theme_active">正在使用此轮盘主题</string>
 </resources>

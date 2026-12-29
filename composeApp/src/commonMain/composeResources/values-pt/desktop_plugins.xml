@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">Modelos de cartões e scripts locais</string>
+    <string name="plugin_summary">Modelos de carteira, temas do menu radial e scripts locais</string>
     <string name="plugin_install">Instalar extensão</string>
     <string name="plugin_empty">Sem extensões instaladas</string>
     <string name="plugin_preset">Ao adicionar um cartão, escolha este modelo no menu de tipos de cartão.</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">A substituição desta extensão elimina as respetivas definições e permissões.</string>
     <string name="pointer_menu">Menu radial</string>
     <string name="pointer_menu_hint">Após desbloquear, prima %1$s. Mova o ponteiro para fora para ver mais ações e clique para escolher.</string>
+    <string name="wheel_theme">Tema do menu radial</string>
+    <string name="wheel_theme_preview">Pré-visualizar tema do menu</string>
+    <string name="wheel_theme_active">Tema do menu radial em utilização</string>
 </resources>

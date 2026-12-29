@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">Plantillas de tarjetas y scripts locales</string>
+    <string name="plugin_summary">Plantillas de cartera, temas del menú radial y scripts locales</string>
     <string name="plugin_install">Instalar extensión</string>
     <string name="plugin_empty">No hay extensiones instaladas</string>
     <string name="plugin_preset">Al añadir una tarjeta, elige esta plantilla en el menú de tipos.</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">Al reemplazar la extensión se borrarán sus ajustes y permisos.</string>
     <string name="pointer_menu">Menú radial</string>
     <string name="pointer_menu_hint">Pulsa %1$s tras desbloquear. Mueve el puntero hacia fuera para ver más acciones y haz clic para elegir.</string>
+    <string name="wheel_theme">Tema del menú radial</string>
+    <string name="wheel_theme_preview">Vista previa del tema</string>
+    <string name="wheel_theme_active">Tema del menú radial en uso</string>
 </resources>

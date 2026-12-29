@@ -3,6 +3,7 @@ package com.monicapass.kmp.platform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
+import java.awt.BasicStroke
 import java.awt.GraphicsDevice
 import java.awt.Point
 import java.awt.Rectangle
@@ -18,8 +19,11 @@ private const val STEP = 360f / WHEEL_COUNT
 private const val MAX_FAN = 78f
 internal const val RIM = 166f
 internal const val INNER = 82f
-internal const val OUTER = 143f
-internal const val ACTIVE = 157f
+internal const val OUTER = 155f
+internal const val ACTIVE = 159f
+internal const val FAN_RADIUS = 192f
+internal const val FAN_STROKE = 60f
+internal const val FAN_INSET = 8.8f
 internal const val CHILD_INNER = 164f
 internal const val CHILD_OUTER = 211f
 
@@ -45,8 +49,12 @@ internal fun pointerMenuShape(side: Int, fan: WheelArc?): Area {
     val inset = (WHEEL_SIZE / 2 - RIM) * scale
     val area = Area(Ellipse2D.Double(inset, inset, side - 2 * inset, side - 2 * inset))
     if (fan != null) {
-        area.add(Area(Arc2D.Double(0.0, 0.0, side.toDouble(), side.toDouble(),
-            -fan.start.toDouble(), -fan.sweep.toDouble(), Arc2D.PIE)))
+        val radius = FAN_RADIUS * scale
+        val origin = side / 2.0 - radius
+        val arc = Arc2D.Double(origin, origin, radius * 2, radius * 2,
+            -(fan.start + FAN_INSET).toDouble(), -(fan.sweep - 2 * FAN_INSET).toDouble(), Arc2D.OPEN)
+        val rim = BasicStroke((FAN_STROKE * scale).toFloat(), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+        area.add(Area(rim.createStrokedShape(arc)))
     }
     return area
 }
@@ -61,25 +69,36 @@ internal data class WheelArc(val start: Float, val sweep: Float) {
     val middle get() = start + sweep / 2
     fun contains(angle: Float) = (angle - start + 720f) % 360f < sweep
 
-    fun path(inner: Float, outer: Float): Path = Path().apply {
+    fun path(inner: Float, outer: Float, rounding: Float, expansion: Float = 0f): Path = Path().apply {
         val end = start + sweep
-        val corner = min(10f, inner * sweep * 0.004f)
-        fun turn(radius: Float) = Math.toDegrees((corner / radius).toDouble()).toFloat()
-        fun arc(radius: Float, from: Float, to: Float) = arcTo(Rect(Offset.Zero, radius), from, to - from, false)
-        fun round(radius: Float, angle: Float, target: Offset) {
-            val bend = polar(radius, angle)
-            quadraticTo(bend.x, bend.y, target.x, target.y)
-        }
-        val first = polar(outer - corner, start)
-        moveTo(first.x, first.y)
-        round(outer, start, polar(outer, start + turn(outer)))
-        arc(outer, start + turn(outer), end - turn(outer))
-        round(outer, end, polar(outer - corner, end))
-        val inside = polar(inner + corner, end)
-        lineTo(inside.x, inside.y)
-        round(inner, end, polar(inner, end - turn(inner)))
-        arc(inner, end - turn(inner), start + turn(inner))
-        round(inner, start, polar(inner + corner, start))
+        val half = Math.toRadians(sweep / 2.0)
+        val sine = sin(half).toFloat()
+        val cosine = cos(half).toFloat()
+        // Limit the outer fillets so their tangent points never cross as a sector narrows.
+        val radius = minOf(rounding, (outer - inner) / 2f, outer * sine / (1f + sine))
+        val track = outer - radius
+        val turn = Math.toDegrees(asin((radius / track).toDouble())).toFloat()
+        arcTo(Rect(Offset.Zero, outer), start + turn, (sweep - 2 * turn).coerceAtLeast(0f), true)
+        arcTo(Rect(polar(track, end - turn), radius), end - turn, 90f + turn, false)
+
+        // A straight inner edge at rest bends around the hub as the card expands.
+        val corner = minOf(radius * 0.7f, inner * sine / (1f - sine))
+        val flatSide = (inner + corner - corner * sine) / cosine
+        val curvedSide = sqrt(inner * (inner + 2f * corner))
+        val side = flatSide + (curvedSide - flatSide) * expansion
+        val depth = side * cosine + corner * sine
+        val width = side * sine - corner * cosine
+        val bend = atan2(width, depth) * expansion
+        val degrees = Math.toDegrees(bend.toDouble()).toFloat()
+        val endCenter = polar(depth, middle) + polar(width, middle + 90f)
+        val startCenter = polar(depth, middle) - polar(width, middle + 90f)
+        val cornerSweep = 90f - sweep / 2f + degrees
+        arcTo(Rect(endCenter, corner), end + 90f, cornerSweep, false)
+        val control = polar(depth + width * tan(bend) - corner / cos(bend), middle)
+        val tip = startCenter - polar(corner, middle - degrees)
+        quadraticTo(control.x, control.y, tip.x, tip.y)
+        arcTo(Rect(startCenter, corner), middle - degrees + 180f, cornerSweep, false)
+        arcTo(Rect(polar(track, start + turn), radius), start - 90f, 90f + turn, false)
         close()
     }
 }
@@ -91,7 +110,7 @@ internal fun wheelArcs(weights: List<Float>): List<WheelArc> {
         return wheelAngle(index) - STEP / 2 + (weight(-1) - weight(0)) * 16.5f +
             (weight(-2) - weight(1)) * 6f
     }
-    return List(WHEEL_COUNT) { index -> WheelArc(edge(index) + 1.25f, edge(index + 1) - edge(index) - 2.5f) }
+    return List(WHEEL_COUNT) { index -> WheelArc(edge(index) + 1.45f, edge(index + 1) - edge(index) - 2.9f) }
 }
 
 internal fun childFan(parent: Int?, count: Int): WheelArc? {

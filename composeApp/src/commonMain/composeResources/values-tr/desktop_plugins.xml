@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">Kart şablonları ve yerel betikler</string>
+    <string name="plugin_summary">Cüzdan şablonları, çark temaları ve yerel betikler</string>
     <string name="plugin_install">Uzantı yükle</string>
     <string name="plugin_empty">Yüklü uzantı yok</string>
     <string name="plugin_preset">Kart eklerken kart türü menüsünden bu şablonu seçin.</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">Uzantı değiştirildiğinde ayarları ve izinleri silinir.</string>
     <string name="pointer_menu">Dairesel menü</string>
     <string name="pointer_menu_hint">Kilidi açtıktan sonra %1$s tuşlarına basın. Daha fazla işlem için işaretçiyi dışa doğru hareket ettirin ve seçmek için tıklayın.</string>
+    <string name="wheel_theme">Hızlı çark teması</string>
+    <string name="wheel_theme_preview">Çark temasını önizle</string>
+    <string name="wheel_theme_active">Etkin çark teması</string>
 </resources>

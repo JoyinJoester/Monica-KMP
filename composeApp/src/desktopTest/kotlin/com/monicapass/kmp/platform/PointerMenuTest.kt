@@ -2,7 +2,9 @@ package com.monicapass.kmp.platform
 
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.awt.ComposeDialog
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.*
 import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
@@ -75,6 +77,7 @@ class PointerMenuTest {
                     waitUntil(timeoutMillis = 10_000) { frame.ownedWindows.any { it.isVisible && it.shape != null } }
                     EventQueue.invokeAndWait {
                         val popup = frame.ownedWindows.single { it.isVisible }
+                        assertTrue(assertIs<ComposeDialog>(popup).isTransparent)
                         assertEquals(popup.width, popup.height)
                         assertFalse(popup.shape.contains(0.0, 0.0))
                         if (index == 0) controller.showPointerMenu() else controller.updateSession(false, Long.MIN_VALUE)
@@ -126,19 +129,19 @@ class PointerMenuTest {
             permissions = listOf("entry.preview")))
         store.update(null, item)
         store.update(null, other)
-        assertEquals(listOf(item), host.wheelTools())
+        assertEquals(listOf(item), host.wheelContent().tools)
         store.update(item, item.copy(enabled = false))
-        assertTrue(host.wheelTools().isEmpty())
+        assertTrue(host.wheelContent().tools.isEmpty())
         val approved = other.copy(allowEntryPicker = true)
         store.update(other, approved)
-        assertEquals(listOf(approved), host.wheelTools())
+        assertEquals(listOf(approved), host.wheelContent().tools)
         store.update(approved, null)
-        assertTrue(host.wheelTools().isEmpty())
+        assertTrue(host.wheelContent().tools.isEmpty())
         val tools = (1..4).map { item.copy(manifest = item.manifest.copy(id = "tool.$it")) }
         tools.forEach { store.update(null, it) }
-        assertEquals(tools.take(3), host.wheelTools())
+        assertEquals(tools.take(3), host.wheelContent().tools)
         store.update(tools.first(), null)
-        assertEquals(tools.drop(1), host.wheelTools())
+        assertEquals(tools.drop(1), host.wheelContent().tools)
     }
 
     @Test fun hoverPreviewsAndOnlyPrimaryReleaseChoosesAField() = runDesktopComposeUiTest(width = 448, height = 448) {
@@ -149,11 +152,16 @@ class PointerMenuTest {
         } } }
         val menu = onNodeWithTag("pointer_menu").assertIsFocused()
         menu.capturePageDesign("pointer-idle")
+        val idle = menu.captureToImage().toPixelMap()
+        assertEquals(0f, idle[224, 146].alpha)
+        assertEquals(0f, idle[269, 115].alpha)
+        assertEquals(1f, idle[224, 128].alpha)
         menu.performMouseInput { moveTo(center); press(); moveTo(center + Offset(0f, -110f)) }
         waitForIdle()
         menu.performMouseInput { moveTo(center + Offset(0f, -187f)) }
         waitForIdle()
         menu.capturePageDesign("pointer-fill")
+        assertEquals(0f, menu.captureToImage().toPixelMap()[224, 63].alpha)
         assertTrue(actions.isEmpty())
         menu.performMouseInput { release() }
         assertEquals(listOf<WheelAction>(WheelAction.Fill(GlobalFillField.PASSWORD)), actions)
@@ -167,6 +175,20 @@ class PointerMenuTest {
         menu.performMouseInput { click(center) }
         assertEquals(1, cancellations)
         assertEquals(2, actions.size)
+    }
+
+    @Test fun customThemeKeepsTheSameTargetsWithMotionDisabled() = runDesktopComposeUiTest(width = 448, height = 448) {
+        val theme = requireNotNull(parseExtension(lagoon.encodeToByteArray()).manifest.wheelTheme)
+        val actions = mutableListOf<WheelAction>()
+        setContent { MonicaResourceProvider(VaultLanguage.CHINESE) { MonicaTheme(VaultThemeMode.LIGHT, reduceAnimations = true) {
+            PointerMenu(listOf(item), { actions += it }, {}, theme)
+        } } }
+        val menu = onNodeWithTag("pointer_menu")
+        menu.capturePageDesign("pointer-lagoon")
+        menu.performMouseInput { moveTo(center + Offset(0f, -110f)) }
+        waitForIdle()
+        menu.performMouseInput { click(center + Offset(0f, -187f)) }
+        assertEquals(listOf<WheelAction>(WheelAction.Fill(GlobalFillField.PASSWORD)), actions)
     }
 
     @Test fun arrowsChooseOuterActionAndEscapeCancels() = runDesktopComposeUiTest(width = 672, height = 672) {

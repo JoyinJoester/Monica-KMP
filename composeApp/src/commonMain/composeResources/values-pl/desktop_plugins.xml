@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">Szablony kart i skrypty lokalne</string>
+    <string name="plugin_summary">Szablony portfela, motywy koła i skrypty lokalne</string>
     <string name="plugin_install">Zainstaluj rozszerzenie</string>
     <string name="plugin_empty">Brak zainstalowanych rozszerzeń</string>
     <string name="plugin_preset">Dodając kartę, wybierz ten szablon z menu typów kart.</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">Zastąpienie rozszerzenia usunie jego ustawienia i uprawnienia.</string>
     <string name="pointer_menu">Menu kołowe</string>
     <string name="pointer_menu_hint">Po odblokowaniu naciśnij %1$s. Przesuń wskaźnik na zewnątrz, aby zobaczyć więcej działań, i kliknij, aby wybrać.</string>
+    <string name="wheel_theme">Motyw koła skrótów</string>
+    <string name="wheel_theme_preview">Podgląd motywu koła</string>
+    <string name="wheel_theme_active">Aktywny motyw koła</string>
 </resources>

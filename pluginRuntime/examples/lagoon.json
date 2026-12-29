@@ -1,0 +1,16 @@
+{
+  "id": "example.lagoon",
+  "name": "浅海 · Lagoon",
+  "version": "1.0.0",
+  "author": "Monica",
+  "runtime": "declarative",
+  "type": "wheel.theme",
+  "wheelTheme": {
+    "primary": "#006A68",
+    "secondary": "#527CA9",
+    "tertiary": "#C55822",
+    "center": "clover",
+    "cornerRadius": 16,
+    "iconSize": 30
+  }
+}

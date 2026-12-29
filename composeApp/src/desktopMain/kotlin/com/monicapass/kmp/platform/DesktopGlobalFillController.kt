@@ -3,11 +3,12 @@ package com.monicapass.kmp.platform
 import androidx.compose.runtime.*
 import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.awt.ComposeDialog
 import androidx.compose.ui.awt.ComposePanel
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import com.monicapass.kmp.extensions.DesktopExtensions
-import com.monicapass.kmp.extensions.LocalExtension
+import com.monicapass.kmp.extensions.WheelContent
 import com.monicapass.kmp.domain.generateVaultOtp
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.platform.globalfill.*
@@ -257,28 +258,29 @@ class DesktopGlobalFillController internal constructor(
         onEdt { closePopup() }
         scope.launch {
             // Capture before showing any UI. The original target and its expiry travel to the picker.
-            val tools = if (kind == PopupKind.WHEEL) async { extensions?.wheelTools().orEmpty() } else null
+            val content = if (kind == PopupKind.WHEEL) async { extensions?.wheelContent() ?: WheelContent() } else null
             val target = try { withContext(Dispatchers.IO) {
                 engine.capture { !closed.get() && activation.get() == expected }
             } }
                 catch (_: CancellationException) { activity.endCapture(expected); return@launch }
                 catch (_: Exception) { null }
-            val shortcuts = tools?.await()
+            val wheel = content?.await()
             onEdt {
                 try {
                     if (closed.get() || activation.get() != expected) return@onEdt
                     if (kind == PopupKind.FILL) showPicker(target, anchor = anchor)
-                    else showMenu(target, expected, anchor, shortcuts)
+                    else showMenu(target, expected, anchor, wheel)
                 } finally { activity.endCapture(expected) }
             }
         }
     }
 
-    private fun showMenu(target: WindowsFillTarget?, expected: Long, anchor: Point?, tools: List<LocalExtension>?) {
+    private fun showMenu(target: WindowsFillTarget?, expected: Long, anchor: Point?, wheel: WheelContent?) {
         check(EventQueue.isDispatchThread())
         if (closed.get() || activation.get() != expected) return
         closePopup()
-        val dialog = JDialog(owner).apply {
+        val dialog = if (wheel == null) JDialog(owner) else ComposeDialog(owner, Dialog.ModalityType.MODELESS)
+        dialog.apply {
             iconImages = DesktopMonicaIcon.sizes
             title = "Monica"
             isUndecorated = true
@@ -287,7 +289,12 @@ class DesktopGlobalFillController internal constructor(
             defaultCloseOperation = WindowConstants.DO_NOTHING_ON_CLOSE
             type = Window.Type.POPUP
         }
-        val panel = ComposePanel()
+        // The wheel needs a transparent Skia surface as well as a transparent native window.
+        val panel = if (dialog is ComposeDialog) {
+            dialog.isResizable = false
+            dialog.isTransparent = true
+            null
+        } else ComposePanel()
         fun current() = !closed.get() && activation.get() == expected && popup === dialog
         fun action(callback: () -> Unit) { if (current()) { dismiss(); callback() } }
         fun choose(item: WheelAction) {
@@ -307,7 +314,7 @@ class DesktopGlobalFillController internal constructor(
                 }
             }
         }
-        panel.setContent {
+        val menuContent: @Composable () -> Unit = {
             val state = stateProvider()
             MonicaResourceProvider(state?.language ?: VaultLanguage.SYSTEM) {
                 val base = LocalDensity.current
@@ -320,13 +327,15 @@ class DesktopGlobalFillController internal constructor(
                         val popupColor = MaterialTheme.colorScheme.surfaceContainer
                         val popupText = MaterialTheme.colorScheme.onSurface
                         SideEffect {
-                            panel.background = java.awt.Color(popupColor.toArgb(), true)
-                            applyDesktopWindowAppearance(dialog, popupColor.toArgb(), popupText.toArgb(), popupColor.luminance() < 0.5f)
+                            if (panel != null) {
+                                panel.background = java.awt.Color(popupColor.toArgb(), true)
+                                applyDesktopWindowAppearance(dialog, popupColor.toArgb(), popupText.toArgb(), popupColor.luminance() < 0.5f)
+                            }
                             setPlatformScreenCaptureProtection(dialog, state?.isUnlocked != true || state.screenshotProtectionEnabled)
                         }
-                        if (tools != null) {
+                        if (wheel != null) {
                             if (state?.isUnlocked == true && uiUnlocked) {
-                                PointerMenu(tools, ::choose, onDismiss = { if (current()) dismiss() }, onFan = { fan ->
+                                PointerMenu(wheel.tools, ::choose, theme = wheel.theme, onDismiss = { if (current()) dismiss() }, onFan = { fan ->
                                     if (current()) dialog.applyPointerMenuShape(fan)
                                 })
                             }
@@ -341,9 +350,14 @@ class DesktopGlobalFillController internal constructor(
                 }
             }
         }
-        dialog.contentPane.add(panel)
+        if (dialog is ComposeDialog) {
+            dialog.setContent { menuContent() }
+        } else {
+            requireNotNull(panel).setContent { menuContent() }
+            dialog.contentPane.add(panel)
+        }
         val scale = (stateProvider()?.interfaceScalePercent ?: 100).coerceIn(75, 200) / 100.0
-        if (tools != null) {
+        if (wheel != null) {
             dialog.bounds = pointerMenuBounds(anchor, (WHEEL_SIZE * scale).roundToInt(),
                 runCatching { desktopPopupDisplays() }.getOrDefault(emptyList()), owner.bounds)
             dialog.applyPointerMenuShape(null)
@@ -364,7 +378,6 @@ class DesktopGlobalFillController internal constructor(
         dialog.isVisible = true
         setPlatformScreenCaptureProtection(dialog, stateProvider()?.let { !it.isUnlocked || it.screenshotProtectionEnabled } ?: true)
         dialog.toFront(); dialog.requestFocus()
-        if (tools != null) panel.requestFocusInWindow()
         menuTimeout = scope.launch {
             val remainingMillis = target?.let { (60_000L - (System.nanoTime() - it.capturedAtNanos) / 1_000_000L).coerceIn(0, 60_000) } ?: 60_000L
             delay(remainingMillis)

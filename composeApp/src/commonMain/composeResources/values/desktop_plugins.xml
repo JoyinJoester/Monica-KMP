@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">Wallet templates and local scripts</string>
+    <string name="plugin_summary">Wallet templates, wheel themes and local scripts</string>
     <string name="plugin_install">Install extension</string>
     <string name="plugin_empty">No extensions installed</string>
     <string name="plugin_preset">Choose this template from the card type menu when adding a wallet item.</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">Replacing this extension clears its settings and permissions.</string>
     <string name="pointer_menu">Quick wheel</string>
     <string name="pointer_menu_hint">Press %1$s while unlocked. Point outward for more actions and click to choose.</string>
+    <string name="wheel_theme">Quick wheel theme</string>
+    <string name="wheel_theme_preview">Preview wheel theme</string>
+    <string name="wheel_theme_active">Wheel theme in use</string>
 </resources>

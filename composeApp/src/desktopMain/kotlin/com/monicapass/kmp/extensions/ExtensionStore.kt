@@ -80,6 +80,28 @@ internal data class ToolField(
 }
 
 @Serializable
+internal data class WheelTheme(
+    val primary: String? = null,
+    val secondary: String? = null,
+    val tertiary: String? = null,
+    val center: String = "flower",
+    val cornerRadius: Int = 24,
+    val iconSize: Int = 28,
+) {
+    fun validate() {
+        val rgb = Regex("#[a-fA-F0-9]{6}")
+        require(listOfNotNull(primary, secondary, tertiary).all(rgb::matches))
+        require(center in setOf("flower", "clover", "circle", "burst"))
+        require(cornerRadius in 8..36 && iconSize in 24..32)
+    }
+}
+
+internal data class WheelContent(
+    val tools: List<LocalExtension> = emptyList(),
+    val theme: WheelTheme = WheelTheme(),
+)
+
+@Serializable
 internal data class WheelStyle(val label: String, val icon: String = "code", val tone: String = "primary") {
     fun validate() {
         require(label.isLabel() && label.length <= 16)
@@ -103,6 +125,7 @@ internal data class ExtensionManifest(
     val fields: List<TemplateField> = emptyList(),
     val form: List<ToolField> = emptyList(),
     val wheel: WheelStyle? = null,
+    val wheelTheme: WheelTheme? = null,
 ) {
     val requestsEntry get() = permissions == listOf("entry.preview")
     val declarative get() = runtime == "declarative"
@@ -123,12 +146,15 @@ internal data class LocalExtension(
     val enabled: Boolean = true,
     val defaults: Map<String, String> = emptyMap(),
     val allowEntryPicker: Boolean = false,
+    val themeApplied: Boolean = false,
 ) {
     val canRun get() = enabled && (!manifest.requestsEntry || allowEntryPicker)
     fun initialValues() = manifest.form.associate { it.id to (defaults[it.id] ?: it.initialValue) }
 
     fun validate() = with(manifest) {
         require(apiVersion == 1 && (permissions.isEmpty() || requestsEntry && !declarative))
+        wheelTheme?.validate()
+        require(!themeApplied || enabled && wheelTheme != null)
         require(!allowEntryPicker || requestsEntry && enabled)
         if (requestsEntry) {
             require(form.size <= 14 && form.none { it.id == "entry.title" || it.id == "entry.host" })
@@ -141,7 +167,12 @@ internal data class LocalExtension(
         require(version.matches(Regex("[0-9][a-zA-Z0-9.+_-]{0,31}")) && author?.isLabel() != false)
         if (declarative) {
             require(source == null && wheel == null)
-            preset()
+            if (type == "wheel.theme") {
+                require(wheelTheme != null && face == null && entry == null && form.isEmpty() && fields.isEmpty())
+            } else {
+                require(wheelTheme == null)
+                preset()
+            }
         } else {
             wheel?.validate()
             require(type == null && face == null && fields.isEmpty())
@@ -194,6 +225,7 @@ internal class ExtensionStore(directory: File) {
         require(bytes.size <= CATALOG_LIMIT)
         val items = Json.decodeFromString<List<LocalExtension>>(bytes.decodeToString(throwOnInvalidSequence = true))
         require(items.size <= 64 && items.distinctBy { it.manifest.id }.size == items.size)
+        require(items.count { it.themeApplied } <= 1)
         items.forEach { it.validate() }
         return items
     }
@@ -203,12 +235,17 @@ internal class ExtensionStore(directory: File) {
         val id = (previous ?: requireNotNull(next)).manifest.id
         next?.validate()
         if (next != null && (previous == null || previous.manifest != next.manifest || previous.source != next.source)) {
-            require(!next.allowEntryPicker && next.defaults.isEmpty())
+            require(!next.allowEntryPicker && next.defaults.isEmpty() && !next.themeApplied)
         }
         require(next == null || next.manifest.id == id)
         val items = read().toMutableList()
         val index = items.indexOfFirst { it.manifest.id == id }
         check(items.getOrNull(index) == previous)
+        // Persist selection and deselection in the same atomic catalog replacement.
+        if (next?.themeApplied == true) {
+            val active = items.indexOfFirst { it.themeApplied }
+            if (active >= 0 && active != index) items[active] = items[active].copy(themeApplied = false)
+        }
         when {
             next == null -> items.removeAt(index)
             index < 0 -> items.add(next)

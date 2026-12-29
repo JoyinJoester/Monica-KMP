@@ -2,7 +2,7 @@ package com.monicapass.kmp.platform
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
@@ -14,8 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -30,7 +31,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import androidx.graphics.shapes.Morph
+import com.monicapass.kmp.domain.CustomColorSeeds
 import com.monicapass.kmp.extensions.LocalExtension
+import com.monicapass.kmp.extensions.WheelTheme
+import com.monicapass.kmp.ui.components.MorphPolygonShape
+import com.monicapass.kmp.ui.generateCustomMaterialColorScheme
 import com.monicapass.kmp.platform.globalfill.GlobalFillField
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
@@ -80,21 +86,23 @@ private fun wheelItems(tools: List<LocalExtension>): List<Slice> {
         Slice(stringResource(it.fullLabel), it.icon, WheelAction.Navigate(it.destination), stringResource(it.shortLabel))
     }
     return listOf(
-        Slice(stringResource(Res.string.global_fill_title), MonicaIcons.Action.login, WheelAction.Fill(), children = fill),
+        Slice(stringResource(Res.string.global_fill_title), MonicaIcons.Action.login, WheelAction.Fill(), children = fill, tone = "primary"),
         Slice(stringResource(Res.string.providers_search_all), MonicaIcons.Action.search, WheelAction.Search, stringResource(Res.string.search)),
         pages[0], pages[1],
         Slice(stringResource(Res.string.plugin_toolbox), MonicaIcons.Settings.terminal, WheelAction.Tool(),
-            stringResource(Res.string.extensions_title), shortcuts),
+            stringResource(Res.string.extensions_title), shortcuts, tone = "tertiary"),
         pages[2], pages[3],
         Slice(stringResource(Res.string.global_fill_lock), MonicaIcons.Navigation.passwords, WheelAction.Lock),
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PointerMenu(
     tools: List<LocalExtension>,
     onChoose: (WheelAction) -> Unit,
     onDismiss: () -> Unit,
+    theme: WheelTheme = WheelTheme(),
     onFan: (WheelArc?) -> Unit = {},
 ) {
     val items = wheelItems(tools)
@@ -107,19 +115,13 @@ internal fun PointerMenu(
     LaunchedEffect(fan) { onFan(fan) }
     val motion = desktopMotionEnabled()
     val weights = List(WHEEL_COUNT) { index ->
-        animateFloatAsState(if (parent == index) 1f else 0f, if (motion) tween(155) else snap()).value
+        animateFloatAsState(if (parent == index) 1f else 0f, if (motion) MaterialTheme.motionScheme.fastSpatialSpec() else snap()).value.coerceIn(0f, 1f)
     }
     val arcs = wheelArcs(weights)
     val outerArcs = remember(fan, children.size) { childArcs(fan, children.size) }
-    val colors = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     val title = child?.title ?: selected?.title ?: stringResource(Res.string.pointer_menu)
-    val subtitle = when {
-        child != null -> selected?.label
-        children.isNotEmpty() -> children.joinToString(" · ") { it.label }
-        else -> "Monica"
-    }
     val choose by rememberUpdatedState(onChoose)
     val dismiss by rememberUpdatedState(onDismiss)
     val hit by rememberUpdatedState<(Offset) -> WheelSelection?> { wheelHit(it, arcs, parent, outerArcs) }
@@ -169,7 +171,12 @@ internal fun PointerMenu(
                         if (target != null || offset.getDistance() < INNER || offset.getDistance() > CHILD_OUTER) selection = target
                         else selection = selection?.copy(child = null)
                     }
-                    PointerEventType.Exit -> if (!pressed) selection = null
+                    PointerEventType.Exit -> if (!pressed) {
+                        // Windows can report an exit in the transparent gap on the way to a child.
+                        val active = selection?.parent
+                        selection = if (active != null && items[active].children.isNotEmpty() &&
+                            offset.getDistance() in INNER..CHILD_OUTER) WheelSelection(active) else null
+                    }
                     PointerEventType.Press -> {
                         pressed = event.buttons.isPrimaryPressed
                         if (!pressed) dismiss()
@@ -182,89 +189,146 @@ internal fun PointerMenu(
             }
         }
     }, contentAlignment = Alignment.Center) {
-        val unit = constraints.maxWidth.toFloat() / WHEEL_SIZE
-        CompositionLocalProvider(LocalDensity provides Density(unit)) {
-            Canvas(Modifier.fillMaxSize()) {
-                translate(center.x, center.y) {
-                    scale(unit, Offset.Zero) {
-                        drawCircle(colors.surface, RIM, Offset.Zero)
-                        if (fan != null) {
-                            drawArc(colors.surface, fan.start, fan.sweep, true,
-                                topLeft = Offset(-WHEEL_SIZE / 2f, -WHEEL_SIZE / 2f),
-                                size = Size(WHEEL_SIZE.toFloat(), WHEEL_SIZE.toFloat()))
-                        }
-                        drawCircle(colors.surfaceContainerHigh, INNER - 6, Offset.Zero)
-                        repeat(120) { tick ->
-                            val angle = tick * 3f
-                            val outer = if (fan?.contains(angle) == true) 215f else 159f
-                            val major = tick % 5 == 0
-                            drawLine(colors.onSurface.copy(alpha = if (major) 0.55f else 0.28f),
-                                polar(outer, angle), polar(outer + if (major) 6 else 3, angle), 1f)
-                        }
-                        arcs.forEachIndexed { index, arc ->
-                            val weight = weights[index]
-                            drawPath(arc.path(INNER, OUTER + weight * (ACTIVE - OUTER)),
-                                lerp(colors.surfaceContainerHighest, colors.onSurface, weight))
-                            if (items[index].children.isNotEmpty() && parent != index) {
-                                drawCircle(colors.primary, 2.5f, polar(OUTER - 9, arc.middle))
-                            }
-                        }
-                        outerArcs.forEachIndexed { i, arc ->
-                            val item = children[i]
-                            val color = when (item.tone) {
-                                "primary" -> colors.primaryContainer
-                                "secondary" -> colors.secondaryContainer
-                                "tertiary" -> colors.tertiaryContainer
-                                else -> colors.surfaceContainerHighest
-                            }
-                            drawPath(arc.path(CHILD_INNER, CHILD_OUTER), if (item == child) colors.onSurface else color)
-                        }
+        WheelFace(items, selection, weights, arcs, outerArcs, theme)
+    }
+}
+
+@Composable
+internal fun PointerMenuPreview(theme: WheelTheme) {
+    val weights = remember { List(WHEEL_COUNT) { 0f } }
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f).testTag("wheel_theme_sample"),
+        contentAlignment = Alignment.Center) {
+        WheelFace(wheelItems(emptyList()), null, weights, wheelArcs(weights), emptyList(), theme,
+            diameter = RIM * 2)
+    }
+}
+
+@Composable
+private fun wheelColors(theme: WheelTheme): ColorScheme {
+    val base = MaterialTheme.colorScheme
+    return remember(base, theme) {
+        if (theme.primary == null && theme.secondary == null && theme.tertiary == null) return@remember base
+        fun seed(rgb: String?, fallback: Color): Long = rgb?.let { 0xFF000000L or it.drop(1).toLong(16) }
+            ?: fallback.toArgb().toLong()
+        generateCustomMaterialColorScheme(base.surface.luminance() < 0.5f, CustomColorSeeds(
+            primary = seed(theme.primary, base.primary), secondary = seed(theme.secondary, base.secondary),
+            tertiary = seed(theme.tertiary, base.tertiary), neutral = base.surface.toArgb().toLong(),
+            neutralVariant = base.surfaceVariant.toArgb().toLong(),
+        ))
+    }
+}
+
+private data class WheelTone(val fill: Color, val ink: Color, val active: Color, val activeInk: Color)
+
+private fun ColorScheme.tone(name: String?) = when (name) {
+    "tertiary" -> WheelTone(tertiaryContainer, onTertiaryContainer, tertiary, onTertiary)
+    "secondary" -> WheelTone(secondaryContainer, onSecondaryContainer, secondary, onSecondary)
+    "primary" -> WheelTone(primaryContainer, onPrimaryContainer, primary, onPrimary)
+    else -> WheelTone(lerp(surface, secondaryContainer, 0.6f), onSecondaryContainer, primary, onPrimary)
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun BoxWithConstraintsScope.WheelFace(
+    items: List<Slice>, selection: WheelSelection?, weights: List<Float>, arcs: List<WheelArc>,
+    outerArcs: List<WheelArc>, theme: WheelTheme,
+    diameter: Float = WHEEL_SIZE.toFloat(),
+) {
+    val unit = constraints.maxWidth.toFloat() / diameter
+    val selected = selection?.let { items[it.parent] }
+    val children = selected?.children.orEmpty()
+    val child = selection?.child?.let(children::get)
+    val colors = wheelColors(theme)
+    val tones = remember(colors, items) { items.map { colors.tone(it.tone) } }
+    val outerTones = remember(colors, selected) { children.map { colors.tone(it.tone ?: selected?.tone) } }
+    val rounding = theme.cornerRadius.toFloat()
+    val centerTone = colors.tone(child?.tone ?: selected?.tone ?: "primary")
+    val progress = weights.max()
+    val morph = remember(theme.center) {
+        val shape = when (theme.center) {
+            "burst" -> MaterialShapes.SoftBurst
+            "circle" -> MaterialShapes.Circle
+            "clover" -> MaterialShapes.Clover4Leaf
+            else -> MaterialShapes.Cookie9Sided
+        }
+        Morph(shape, MaterialShapes.Circle)
+    }
+    CompositionLocalProvider(LocalDensity provides Density(unit)) {
+        Canvas(Modifier.fillMaxSize()) {
+            translate(center.x, center.y) {
+                scale(unit, Offset.Zero) {
+                    arcs.forEachIndexed { index, arc ->
+                        val weight = weights[index]
+                        val tone = tones[index]
+                        drawPath(arc.path(INNER, OUTER + weight * (ACTIVE - OUTER), rounding, weight),
+                            lerp(tone.fill, tone.active, weight))
+                    }
+                    outerArcs.forEachIndexed { index, arc ->
+                        val tone = outerTones[index]
+                        drawPath(arc.path(CHILD_INNER, CHILD_OUTER, rounding),
+                            if (selection?.child == index) tone.active else tone.fill)
                     }
                 }
             }
-            Column(Modifier.width(134.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
-                    color = colors.onSurface, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.labelMedium,
-                    color = colors.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Box(Modifier.size(150.dp).graphicsLayer { rotationZ = progress * 16f }
+            .background(lerp(centerTone.active, centerTone.fill, progress), MorphPolygonShape(morph, progress)))
+        val ink = if (progress < 0.5f) centerTone.activeInk else centerTone.ink
+        Column(Modifier.width(126.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(child?.icon ?: selected?.icon ?: MonicaIcons.Field.security, null, Modifier.size(32.dp), tint = ink)
+            Text(child?.title ?: selected?.title ?: stringResource(Res.string.pointer_menu),
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                color = ink, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(14.sp, 22.sp, 1.sp))
+            if (child != null || selected == null) {
+                Text(selected?.label ?: "Monica", style = MaterialTheme.typography.labelMedium,
+                    color = ink, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            items.forEachIndexed { i, item ->
-                val active = weights[i] > 0.55f
-                WheelLabel(item, arcs[i], 111f + weights[i] * 7f, active, false,
-                    if (active) colors.surface else colors.onSurface)
+        }
+        items.forEachIndexed { i, item ->
+            val active = weights[i] >= 0.5f
+            val tone = tones[i]
+            val tint = if (active) tone.activeInk else tone.ink
+            val arc = arcs[i]
+            val offset = polar(if (item.children.isEmpty()) 118f else 114f, arc.middle)
+            Icon(item.icon, null, Modifier.graphicsLayer {
+                translationX = offset.x * density
+                translationY = offset.y * density
+                scaleX = 1f + 0.18f * weights[i]
+                scaleY = scaleX
+            }.size(theme.iconSize.dp), tint = tint)
+            if (item.children.isNotEmpty()) {
+                val arrow = polar(143f, arc.middle)
+                Icon(MonicaIcons.Action.expandLess, null, Modifier.graphicsLayer {
+                    translationX = arrow.x * density
+                    translationY = arrow.y * density
+                    rotationZ = arc.middle + 90f
+                }.size(16.dp), tint = tint)
             }
-            children.forEachIndexed { i, item ->
-                val ink = when {
-                    item == child -> colors.surface
-                    item.tone == "primary" -> colors.onPrimaryContainer
-                    item.tone == "secondary" -> colors.onSecondaryContainer
-                    item.tone == "tertiary" -> colors.onTertiaryContainer
-                    else -> colors.onSurface
-                }
-                WheelLabel(item, outerArcs[i], 187f, true, true, ink)
-            }
+        }
+        children.forEachIndexed { i, item ->
+            val tone = outerTones[i]
+            WheelLabel(item, outerArcs[i], if (item == child) tone.activeInk else tone.ink)
         }
     }
 }
 
 @Composable
-private fun WheelLabel(item: Slice, arc: WheelArc, radius: Float, expanded: Boolean, outer: Boolean, ink: Color) {
+private fun WheelLabel(item: Slice, arc: WheelArc, ink: Color) {
+    val radius = (CHILD_INNER + CHILD_OUTER) / 2f
     val offset = polar(radius, arc.middle)
     val angle = (arc.middle + 450f) % 360f
     val turn = if (angle in 90.01f..269.99f) angle - 180f else angle
     val width = (Math.toRadians(arc.sweep.toDouble()) * radius - 12).toFloat()
-    Row(Modifier.graphicsLayer {
+    Column(Modifier.graphicsLayer {
         translationX = offset.x * density
         translationY = offset.y * density
-        rotationZ = if (expanded) turn else 0f
-    }.widthIn(max = width.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (!outer || item.tone != null) {
-            Icon(item.icon, null, Modifier.size(if (outer) 16.dp else 24.dp), tint = ink)
-        }
-        if (expanded) Text(item.label, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            autoSize = if (outer) TextAutoSize.StepBased(9.sp, 12.sp, 0.5.sp) else null,
-            style = if (outer) MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp) else MaterialTheme.typography.labelLarge)
+        rotationZ = turn
+    }.widthIn(max = width.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(item.icon, null, Modifier.size(17.dp), tint = ink)
+        Text(item.label, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(9.sp, 12.sp, 0.5.sp),
+            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp))
     }
 }

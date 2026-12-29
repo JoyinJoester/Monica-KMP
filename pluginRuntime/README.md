@@ -35,7 +35,7 @@ return string.upper(input)
 
 ## Windows 快捷轮盘
 
-解锁 Monica 后按 `Ctrl+Alt+M`，在指针位置打开轮盘。可在「设置 → 自动填充」更改快捷键。点击扇区，或按住鼠标左键拖动后松开。带圆点的扇区有外圈操作。点击中心、按 Esc 或再次按快捷键关闭。键盘可用左右键切换，上键进入子项，下键返回，Enter 选择。
+解锁 Monica 后按 `Ctrl+Alt+M`，在指针位置打开轮盘。可在「设置 → 自动填充」更改快捷键。点击扇区，或按住鼠标左键拖动后松开。带箭头的扇区有外圈操作。点击中心、按 Esc 或再次按快捷键关闭。键盘可用左右键切换，上键进入子项，下键返回，Enter 选择。
 
 「全局填充」打开账号选择器，外圈可以限定用户名、密码或当前验证码。选择账号并确认后才会尝试填充唤出轮盘前的目标。直接点击「扩展工具箱」可查看全部工具。
 
@@ -47,8 +47,37 @@ Lua 5.4 和 Luau 工具可在 `manifest.json` 中添加可选的 `wheel` 字段�
 
 - `label` 是必填短标签，最多 16 个 UTF-16 代码单元。中心显示工具全名。
 - `icon` 可选 `code`（默认）、`edit`、`list`、`link`、`quote`、`favorite`。随主题变化的 `tone` 可选 `primary`（默认）、`secondary`、`tertiary`。
-- 外圈按安装顺序显示前三个声明了轮盘且已启用、已获所需授权的脚本。停用或更改授权后，下次打开轮盘即生效。样式只作用于该工具的扇区。
+- 外圈按安装顺序显示前三个声明了轮盘且已启用、已获所需授权的脚本。停用或更改授权后，下次打开轮盘即生效。`wheel` 中的样式只作用于该工具的扇区。
 - 展开轮盘时读取本地扩展目录，悬停只预览名称与样式。选择工具后可在 Monica 中填写表单，再确认运行。脚本接收原有 API 允许的输入。轮盘提供的样式和入口不增加权限。
+
+## 快捷轮盘主题
+
+在「设置 → 功能拓展 → 安装扩展」安装 [浅海 · Lagoon](examples/lagoon.json)，点击「预览轮盘主题」，确认后点「应用」。按 `Ctrl+Alt+M` 查看轮盘。点击「正在使用此轮盘主题 → 恢复默认值」可回到 Monica 的配色与形状。每次只能应用一个主题，停用、移除或替换当前主题会恢复默认。重新启用后可再次预览和应用。
+
+纯样式插件使用 `runtime = "declarative"` 和 `type = "wheel.theme"`，只需一个 UTF-8 JSON 文件。Lua 5.4 与 Luau 工具也可在清单顶层添加同一个 `wheelTheme` 对象。`wheel` 描述脚本自己的快捷入口，`wheelTheme` 定义用户可以选择的整套轮盘外观。两者可独立使用。
+
+```json
+{
+  "id": "example.lagoon",
+  "name": "浅海 · Lagoon",
+  "version": "1.0.0",
+  "author": "Monica",
+  "runtime": "declarative",
+  "type": "wheel.theme",
+  "wheelTheme": {
+    "primary": "#006A68",
+    "secondary": "#527CA9",
+    "tertiary": "#C55822",
+    "center": "clover",
+    "cornerRadius": 16,
+    "iconSize": 30
+  }
+}
+```
+
+- `primary`、`secondary`、`tertiary` 接受 `#RRGGBB` 色值。Monica 按当前浅色或深色模式生成容器色、选中色和前景色。省略颜色时使用应用主题作为来源。
+- `center` 控制中心造型，可选 `flower`（默认）、`clover`、`circle`、`burst`。`cornerRadius` 是 8 到 36 的整数（默认 24），实际圆角随扇区空间收缩。`iconSize` 是 24 到 32 的整数（默认 28），随界面缩放。
+- 安装、预览和应用主题只读取声明的样式。主题权限与脚本授权独立，操作名称、图标含义、点击目标和填充确认流程由 Monica 控制。
 
 ## 声明式工具表单
 

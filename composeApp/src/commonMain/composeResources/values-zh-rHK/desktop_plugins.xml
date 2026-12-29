@@ -1,5 +1,5 @@
 <resources>
-    <string name="plugin_summary">卡包範本和本機指令碼</string>
+    <string name="plugin_summary">卡包範本、輪盤主題及本機腳本</string>
     <string name="plugin_install">安裝擴充功能</string>
     <string name="plugin_empty">尚未安裝擴充功能</string>
     <string name="plugin_preset">新增卡片時，從卡片類型選單選取此範本。</string>
@@ -25,4 +25,7 @@
     <string name="plugin_replace_reset">取代擴充功能會清除其設定和授權。</string>
     <string name="pointer_menu">快捷輪盤</string>
     <string name="pointer_menu_hint">解鎖後按 %1$s 在滑鼠位置開啟輪盤。向外移動以查看更多操作，按一下選擇。</string>
+    <string name="wheel_theme">快捷輪盤主題</string>
+    <string name="wheel_theme_preview">預覽輪盤主題</string>
+    <string name="wheel_theme_active">正在使用此輪盤主題</string>
 </resources>
