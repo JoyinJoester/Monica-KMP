@@ -6,6 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposePanel
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import com.monicapass.kmp.extensions.DesktopExtensions
+import com.monicapass.kmp.extensions.LocalExtension
 import com.monicapass.kmp.domain.generateVaultOtp
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.platform.globalfill.*
@@ -105,7 +107,7 @@ internal class DesktopGlobalFillOutcomeReminder {
 }
 
 /** One owned popup. Fields are resolved on the EDT only after an explicit selection. */
-class DesktopGlobalFillController(
+class DesktopGlobalFillController internal constructor(
     private val owner: Window,
     private val preferences: DesktopWorkspacePreferences,
     dataDirectory: File,
@@ -113,9 +115,14 @@ class DesktopGlobalFillController(
     private val onOpenMain: () -> Unit,
     private val onExit: () -> Unit,
     private val onLock: () -> Unit = { stateProvider()?.lock() },
+    private val extensions: DesktopExtensions? = null,
+    private val engine: WindowsAccessibilityFill = WindowsAccessibilityFill(),
 ) : AutoCloseable {
+    internal companion object {
+        val DEFAULT_WHEEL_SHORTCUT = checkNotNull(GlobalFillShortcut.parse("Ctrl+Alt+M"))
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val engine = WindowsAccessibilityFill()
     private val session = DesktopGlobalFillSessionGate()
     private val activation = AtomicLong()
     private val nativeRead = AtomicLong()
@@ -126,6 +133,17 @@ class DesktopGlobalFillController(
     private val shortcutMutex = Mutex()
     private val shortcutStore = DesktopGlobalFillPreferences(File(dataDirectory, "global-fill-shortcut.txt"))
     private val hotkey = WindowsGlobalHotkey(::showFill)
+    private val wheelHotkey = WindowsGlobalHotkey(::showPointerMenu)
+    private val wheelStore = DesktopGlobalFillPreferences(File(dataDirectory, "pointer-menu-shortcut.txt"))
+    internal var wheelShortcut by mutableStateOf<String?>(null)
+        private set
+    internal var wheelBusy by mutableStateOf(false)
+        private set
+    internal var wheelStatus by mutableStateOf(GlobalFillMessage.NONE)
+        private set
+    private var wheelActivation: Long? = null
+    private var wheelRequest by mutableStateOf<WheelAction?>(null)
+    private var menuTimeout: Job? = null
     private val searchHotkey = WindowsGlobalHotkey(::showQuickSearch)
     private val searchStore = DesktopGlobalFillPreferences(File(dataDirectory, "quick-search-shortcut.txt"))
     private var searchRequested by mutableStateOf(false)
@@ -151,7 +169,7 @@ class DesktopGlobalFillController(
     val hotkeyTermination: CompletableFuture<Unit> get() = hotkey.termination
 
     internal fun lockedTraySettings(): LockedTraySettings? {
-        if (!isTrayAvailable || session.unlocked || shortcutMutex.isLocked || shortcutBusy || searchShortcutBusy ||
+        if (!isTrayAvailable || session.unlocked || shortcutMutex.isLocked || shortcutBusy || searchShortcutBusy || wheelBusy ||
             searchRequested || !activity.idle || outcomeReminder.hasPendingOutcome || owner.ownedWindows.any { it.isVisible }) return null
         return LockedTraySettings(tray.currentLabels, hotkey.currentShortcut, searchHotkey.currentShortcut)
     }
@@ -178,8 +196,12 @@ class DesktopGlobalFillController(
                 // Register fill first so an existing custom binding always wins.
                 val search = withContext(Dispatchers.IO) { searchStore.read() } ?: checkNotNull(GlobalFillShortcut.parse("Ctrl+Alt+K"))
                 val registration = searchHotkey.update(search).await()
+                val wheel = withContext(Dispatchers.IO) { wheelStore.read() } ?: DEFAULT_WHEEL_SHORTCUT
+                val menuRegistration = wheelHotkey.update(wheel).await()
                 onEdt {
                     if (!closed.get()) {
+                        wheelShortcut = menuRegistration.shortcut?.canonicalLabel
+                        wheelStatus = shortcutStatus(menuRegistration.status)
                         searchShortcut = registration.shortcut?.canonicalLabel
                         searchStatus = shortcutStatus(registration.status)
                         refreshTrayLabels()
@@ -196,7 +218,12 @@ class DesktopGlobalFillController(
             if (activity.filling) outcomeReminder.interrupted()
             activation.incrementAndGet()
             engine.cancel()
-            onEdt { uiUnlocked = unlocked; closePopup(); status = GlobalFillMessage.NONE }
+            onEdt {
+                uiUnlocked = unlocked
+                wheelRequest = null
+                closePopup()
+                status = GlobalFillMessage.NONE
+            }
         }
         onEdt {
             val currentLanguage = stateProvider()?.language
@@ -205,49 +232,49 @@ class DesktopGlobalFillController(
     }
 
     /** Called from either the WM_HOTKEY worker or AWT tray; native capture completes before showing UI. */
-    fun showFill() {
-        if (closed.get()) return
+    fun showFill() = captureForPopup(PopupKind.FILL, pointerPosition())
+
+    private fun showTrayMenu(clickPosition: Point) = captureForPopup(PopupKind.TRAY, Point(clickPosition))
+
+    internal fun showPointerMenu() {
         val anchor = pointerPosition()
-        if (activity.filling) outcomeReminder.interrupted()
-        val expected = activation.incrementAndGet()
-        activity.beginCapture(expected)
-        onEdt { closePopup() }
-        scope.launch {
-            val target = try { withContext(Dispatchers.IO) {
-                engine.capture { !closed.get() && activation.get() == expected }
-            } }
-                catch (_: CancellationException) { activity.endCapture(expected); return@launch }
-                catch (_: Exception) { null }
-            onEdt {
-                try { if (!closed.get() && activation.get() == expected) showPicker(target, anchor = anchor) }
-                finally { activity.endCapture(expected) }
-            }
+        onEdt {
+            if (closed.get()) return@onEdt
+            if (wheelActivation == activation.get()) dismiss()
+            else if (!session.unlocked || stateProvider()?.isUnlocked != true) onOpenMain()
+            else captureForPopup(PopupKind.WHEEL, anchor)
         }
     }
 
-    private fun showTrayMenu(clickPosition: Point) {
+    private enum class PopupKind { FILL, TRAY, WHEEL }
+
+    private fun captureForPopup(kind: PopupKind, anchor: Point?) {
         if (closed.get()) return
-        val anchor = Point(clickPosition)
         if (activity.filling) outcomeReminder.interrupted()
         val expected = activation.incrementAndGet()
+        if (kind == PopupKind.WHEEL) wheelActivation = expected
         activity.beginCapture(expected)
         onEdt { closePopup() }
         scope.launch {
-            // Do not cancel the engine here: that would erase the recently verified external
-            // target when Windows focuses the taskbar. The activation gate revokes old writes.
+            // Capture before showing any UI. The original target and its expiry travel to the picker.
+            val tools = if (kind == PopupKind.WHEEL) async { extensions?.wheelTools().orEmpty() } else null
             val target = try { withContext(Dispatchers.IO) {
                 engine.capture { !closed.get() && activation.get() == expected }
             } }
                 catch (_: CancellationException) { activity.endCapture(expected); return@launch }
                 catch (_: Exception) { null }
+            val shortcuts = tools?.await()
             onEdt {
-                try { if (!closed.get() && activation.get() == expected) showTrayMenu(target, expected, anchor) }
-                finally { activity.endCapture(expected) }
+                try {
+                    if (closed.get() || activation.get() != expected) return@onEdt
+                    if (kind == PopupKind.FILL) showPicker(target, anchor = anchor)
+                    else showMenu(target, expected, anchor, shortcuts)
+                } finally { activity.endCapture(expected) }
             }
         }
     }
 
-    private fun showTrayMenu(target: WindowsFillTarget?, expected: Long, anchor: Point) {
+    private fun showMenu(target: WindowsFillTarget?, expected: Long, anchor: Point?, tools: List<LocalExtension>?) {
         check(EventQueue.isDispatchThread())
         if (closed.get() || activation.get() != expected) return
         closePopup()
@@ -263,6 +290,23 @@ class DesktopGlobalFillController(
         val panel = ComposePanel()
         fun current() = !closed.get() && activation.get() == expected && popup === dialog
         fun action(callback: () -> Unit) { if (current()) { dismiss(); callback() } }
+        fun choose(item: WheelAction) {
+            if (!current() || !session.unlocked || stateProvider()?.isUnlocked != true) return
+            when (item) {
+                is WheelAction.Fill -> {
+                    wheelActivation = null
+                    closePopup()
+                    showPicker(target, anchor = anchor, field = item.field)
+                }
+                WheelAction.Lock -> action(onLock)
+                WheelAction.Search -> showQuickSearch()
+                else -> action {
+                    onOpenMain()
+                    searchRequested = false
+                    if (owner.ownedWindows.none { it is Dialog && it.isVisible }) wheelRequest = item
+                }
+            }
+        }
         panel.setContent {
             val state = stateProvider()
             MonicaResourceProvider(state?.language ?: VaultLanguage.SYSTEM) {
@@ -271,15 +315,22 @@ class DesktopGlobalFillController(
                 CompositionLocalProvider(LocalDensity provides density) {
                     MonicaTheme(state?.themeMode ?: com.monicapass.kmp.presentation.VaultThemeMode.SYSTEM,
                         state?.colorScheme ?: com.monicapass.kmp.presentation.VaultColorScheme.DEFAULT,
-                        state?.customColorSeeds ?: com.monicapass.kmp.domain.CustomColorSeeds(), state?.oledPureBlackEnabled ?: false) {
+                        state?.customColorSeeds ?: com.monicapass.kmp.domain.CustomColorSeeds(), state?.oledPureBlackEnabled ?: false,
+                        reduceAnimations = state?.reduceAnimations == true) {
                         val popupColor = MaterialTheme.colorScheme.surfaceContainer
                         val popupText = MaterialTheme.colorScheme.onSurface
                         SideEffect {
                             panel.background = java.awt.Color(popupColor.toArgb(), true)
                             applyDesktopWindowAppearance(dialog, popupColor.toArgb(), popupText.toArgb(), popupColor.luminance() < 0.5f)
-                            setPlatformScreenCaptureProtection(dialog, state?.isUnlocked != true || (state?.screenshotProtectionEnabled ?: true))
+                            setPlatformScreenCaptureProtection(dialog, state?.isUnlocked != true || state.screenshotProtectionEnabled)
                         }
-                        DesktopTrayMenu(onShowFill = {
+                        if (tools != null) {
+                            if (state?.isUnlocked == true && uiUnlocked) {
+                                PointerMenu(tools, ::choose, onDismiss = { if (current()) dismiss() }, onFan = { fan ->
+                                    if (current()) dialog.applyPointerMenuShape(fan)
+                                })
+                            }
+                        } else DesktopTrayMenu(onShowFill = {
                             // Keep the pre-menu descriptor and its original expiry. Recapturing
                             // here would target our own popup, and dismiss() would revoke it.
                             if (current()) { closePopup(); showPicker(target, anchor = anchor) }
@@ -292,10 +343,16 @@ class DesktopGlobalFillController(
         }
         dialog.contentPane.add(panel)
         val scale = (stateProvider()?.interfaceScalePercent ?: 100).coerceIn(75, 200) / 100.0
-        dialog.bounds = popupBounds(anchor, Dimension(
-            (com.monicapass.kmp.ui.desktop.DesktopMenuDefaults.trayWidth.value * scale).toInt(),
-            (com.monicapass.kmp.ui.desktop.DesktopMenuDefaults.trayHeight.value * scale).toInt()))
-        roundDesktopPopup(dialog, com.monicapass.kmp.ui.desktop.DesktopMenuDefaults.radius.value * scale)
+        if (tools != null) {
+            dialog.bounds = pointerMenuBounds(anchor, (WHEEL_SIZE * scale).roundToInt(),
+                runCatching { desktopPopupDisplays() }.getOrDefault(emptyList()), owner.bounds)
+            dialog.applyPointerMenuShape(null)
+        } else {
+            dialog.bounds = popupBounds(anchor, Dimension(
+                (com.monicapass.kmp.ui.desktop.DesktopMenuDefaults.trayWidth.value * scale).toInt(),
+                (com.monicapass.kmp.ui.desktop.DesktopMenuDefaults.trayHeight.value * scale).toInt()))
+            roundDesktopPopup(dialog, com.monicapass.kmp.ui.desktop.DesktopMenuDefaults.radius.value * scale)
+        }
         val focus = object : WindowAdapter() {
             override fun windowLostFocus(event: WindowEvent) { if (current()) dismiss() }
             override fun windowClosing(event: WindowEvent) { if (current()) dismiss() }
@@ -307,7 +364,8 @@ class DesktopGlobalFillController(
         dialog.isVisible = true
         setPlatformScreenCaptureProtection(dialog, stateProvider()?.let { !it.isUnlocked || it.screenshotProtectionEnabled } ?: true)
         dialog.toFront(); dialog.requestFocus()
-        scope.launch {
+        if (tools != null) panel.requestFocusInWindow()
+        menuTimeout = scope.launch {
             val remainingMillis = target?.let { (60_000L - (System.nanoTime() - it.capturedAtNanos) / 1_000_000L).coerceIn(0, 60_000) } ?: 60_000L
             delay(remainingMillis)
             onEdt { if (current()) dismiss() }
@@ -327,7 +385,7 @@ class DesktopGlobalFillController(
     fun rememberExternalTarget() { captureTrayTarget() }
 
     private fun showPicker(target: WindowsFillTarget?, initialMessage: GlobalFillMessage = GlobalFillMessage.NONE,
-        anchor: Point? = pointerPosition()) {
+        anchor: Point? = pointerPosition(), field: GlobalFillField? = null) {
         check(EventQueue.isDispatchThread())
         if (closed.get()) return
         closePopup()
@@ -368,7 +426,7 @@ class DesktopGlobalFillController(
                         }
                         val available = uiUnlocked && state?.isUnlocked == true
                         val external = if (available && state != null) desktopNativeFillRows(state.providers) else emptyList()
-                        GlobalFillPicker(unlocked = available,
+                        GlobalFillPicker(unlocked = available, requestedField = field,
                             accounts = if (available && state != null) globalFillAccounts(state.entries, state.secureItems).map { it.copy(id = "local:" + it.id) } +
                                 external.map { it.account } else emptyList(),
                             matchingIds = { text, keys ->
@@ -524,6 +582,7 @@ class DesktopGlobalFillController(
 
     internal fun revokeQuickSearch() {
         searchRequested = false
+        wheelRequest = null
         stateProvider()?.providers?.revokeQuickSearch()
     }
 
@@ -531,19 +590,34 @@ class DesktopGlobalFillController(
     internal fun QuickSearchHost(app: VaultAppState) {
         val providers = app.providers
         val depth = com.monicapass.kmp.ui.LocalModalDepth.current
-        LaunchedEffect(searchRequested, app.isBusy) {
-            if (!searchRequested || app.isBusy) return@LaunchedEffect
+        var tool by remember(app.desktopSessionVersion) { mutableStateOf<WheelAction.Tool?>(null) }
+        LaunchedEffect(searchRequested, wheelRequest, app.isBusy) {
+            val request = wheelRequest
+            if ((!searchRequested && request == null) || app.isBusy) return@LaunchedEffect
             // Restored editors and modal owners register during the first frame.
             withFrameNanos { }
-            if (!searchRequested) return@LaunchedEffect
+            if (request != wheelRequest || (!searchRequested && request == null)) return@LaunchedEffect
             searchRequested = false
+            wheelRequest = null
             if ((depth?.intValue ?: 0) == 0 && app.canReceiveDesktopDrop && !app.isQuickSetupVisible &&
                 !app.desktopWorkspace.hasUnsavedChanges && !app.desktopWorkspace.leaveConfirmationVisible &&
                 !app.desktopCloseBlocked && !app.desktopSecurityTool.isOpenFor(app.isUnlocked, app.desktopSessionVersion) &&
                 !providers.searchVisible && !providers.mdbx.busy && !providers.cloud.busy &&
                 owner.ownedWindows.none { it is Dialog && it.isVisible }) {
-                providers.searchConnectedVaults(quick = true)
+                when (request) {
+                    is WheelAction.Tool -> tool = request
+                    is WheelAction.Navigate -> app.selectDestination(request.destination)
+                    null -> providers.searchConnectedVaults(quick = true)
+                    else -> Unit
+                }
             }
+        }
+        tool?.let { selected ->
+            if (selected.item != null) extensions?.WheelTool(app, selected.item) { tool = null }
+            else extensions?.Toolbox(app, onManage = {
+                tool = null
+                app.desktopWorkspace.requestLeave { app.openSettingsPage("EXTENSIONS") }
+            }, onClose = { tool = null })
         }
         if (providers.quickSearchVisible) DesktopQuickSearchDialog(
             results = providers.searchResults, sources = providers.searchSources, busy = providers.searchBusy,
@@ -555,47 +629,59 @@ class DesktopGlobalFillController(
         )
     }
 
+    internal fun changeWheelShortcut(text: String) {
+        if (wheelBusy) return
+        val shortcut = GlobalFillShortcut.parse(text) ?: run { wheelStatus = GlobalFillMessage.SHORTCUT_INVALID; return }
+        updateShortcut(shortcut, wheelHotkey, wheelStore, { wheelBusy = it }) { label, message ->
+            wheelShortcut = label
+            wheelStatus = message
+        }
+    }
+
     private fun changeSearchShortcut(text: String) {
+        if (searchShortcutBusy) return
         val shortcut = GlobalFillShortcut.parse(text) ?: run { searchStatus = GlobalFillMessage.SHORTCUT_INVALID; return }
-        if (closed.get() || searchShortcutBusy) return
-        searchShortcutBusy = true
-        scope.launch {
-            try {
-                shortcutMutex.withLock {
-                    val result = searchHotkey.update(shortcut).await()
-                    val saved = result.status == GlobalHotkeyUpdateStatus.SUCCESS && withContext(Dispatchers.IO) { searchStore.write(shortcut) }
-                    onEdt {
-                        if (!closed.get()) {
-                            searchShortcut = result.shortcut?.canonicalLabel
-                            searchStatus = if (result.status == GlobalHotkeyUpdateStatus.SUCCESS && !saved)
-                                GlobalFillMessage.SHORTCUT_SAVE_FAILED else shortcutStatus(result.status)
-                            refreshTrayLabels()
-                        }
-                    }
-                }
-            } finally { onEdt { searchShortcutBusy = false } }
+        updateShortcut(shortcut, searchHotkey, searchStore, { searchShortcutBusy = it }) { label, message ->
+            searchShortcut = label
+            searchStatus = message
+            refreshTrayLabels()
         }
     }
 
     private fun changeShortcut(text: String) {
+        if (shortcutBusy) return
         val shortcut = GlobalFillShortcut.parse(text) ?: run { status = GlobalFillMessage.SHORTCUT_INVALID; return }
-        if (closed.get() || shortcutBusy) return
-        shortcutBusy = true
+        updateShortcut(shortcut, hotkey, shortcutStore, { shortcutBusy = it }) { label, message ->
+            registeredShortcut = label
+            if (label != null) shortcutLabel = label
+            status = message
+            refreshTrayLabels()
+        }
+    }
+
+    private fun updateShortcut(
+        shortcut: GlobalFillShortcut,
+        binding: WindowsGlobalHotkey,
+        store: DesktopGlobalFillPreferences,
+        setBusy: (Boolean) -> Unit,
+        onResult: (String?, GlobalFillMessage) -> Unit,
+    ) {
+        if (closed.get()) return
+        setBusy(true)
         scope.launch {
             try {
                 shortcutMutex.withLock {
-                    val result = hotkey.update(shortcut).await()
-                    val saved = if (result.status == GlobalHotkeyUpdateStatus.SUCCESS) withContext(Dispatchers.IO) { shortcutStore.write(shortcut) } else false
-                    onEdt {
-                        if (!closed.get()) {
-                            registeredShortcut = result.shortcut?.canonicalLabel
-                            registeredShortcut?.let { shortcutLabel = it }
-                            status = if (result.status == GlobalHotkeyUpdateStatus.SUCCESS && !saved) GlobalFillMessage.SHORTCUT_SAVE_FAILED else shortcutStatus(result.status)
-                            refreshTrayLabels()
-                        }
+                    val result = binding.update(shortcut).await()
+                    val message = when {
+                        result.status != GlobalHotkeyUpdateStatus.SUCCESS -> shortcutStatus(result.status)
+                        withContext(Dispatchers.IO) { store.write(shortcut) } -> GlobalFillMessage.NONE
+                        else -> GlobalFillMessage.SHORTCUT_SAVE_FAILED
                     }
+                    onEdt { if (!closed.get()) onResult(result.shortcut?.canonicalLabel, message) }
                 }
-            } finally { onEdt { shortcutBusy = false } }
+            } finally {
+                onEdt { setBusy(false) }
+            }
         }
     }
 
@@ -611,12 +697,19 @@ class DesktopGlobalFillController(
 
     fun dismiss() {
         if (activity.filling) outcomeReminder.interrupted()
-        activation.incrementAndGet(); engine.cancel(); onEdt { closePopup() }
+        activation.incrementAndGet()
+        engine.cancel()
+        onEdt {
+            wheelRequest = null
+            closePopup()
+        }
     }
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     private fun closePopup() {
         val previous = popup ?: return
         popup = null
+        menuTimeout?.cancel()
+        menuTimeout = null
         activity.popupClosed()
         popupFocus?.let { previous.removeWindowFocusListener(it); previous.removeWindowListener(it) }
         popupFocus = null
@@ -627,7 +720,7 @@ class DesktopGlobalFillController(
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         activation.incrementAndGet(); session.update(false, Long.MIN_VALUE)
-        engine.cancel(); hotkey.close(); searchHotkey.close(); tray.close(); scope.cancel()
+        engine.cancel(); hotkey.close(); searchHotkey.close(); wheelHotkey.close(); tray.close(); scope.cancel()
         onEdt { closePopup() }
         Thread({ engine.close() }, "Monica-global-fill-cleanup").apply { isDaemon = true; start() }
     }

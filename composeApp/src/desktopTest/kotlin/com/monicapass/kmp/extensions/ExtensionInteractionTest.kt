@@ -95,6 +95,37 @@ class ExtensionInteractionTest {
         assertFalse(temp.root.resolve("extensions-v1.json").readText().contains("local example", ignoreCase = true))
     }
 
+    @Test fun wheelToolRequiresConfirmationAndChecksTheInstalledVersionAgain() = withVault { vault ->
+        val base = formTool("lua54")
+        val tool = base.copy(manifest = base.manifest.copy(wheel = WheelStyle("Format", "list")))
+        val store = ExtensionStore(temp.root)
+        store.update(null, tool)
+        val host = DesktopExtensions(temp.root, UnavailableExchangeFileGateway, testRunner())
+        val shortcut = runBlocking { host.wheelTools().single() }
+        lateinit var app: VaultAppState
+        setContent {
+            val scope = rememberCoroutineScope()
+            app = remember { VaultAppState(vault, scope, System::currentTimeMillis) }
+            MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
+                host.WheelTool(app, shortcut) {}
+            } }
+        }
+        onNodeWithTag("tool_field_lines").assertDoesNotExist()
+        runOnIdle { app.unlock(master) }
+        awaitText("Run")
+        val run = onNodeWithText("Run").assertIsNotEnabled()
+        onNodeWithTag("tool_field_lines").performTextInput("sample")
+        onNodeWithText("Original:false:sample").assertDoesNotExist()
+        run.performClick()
+        awaitText("Original:false:sample")
+        store.update(tool, tool.copy(enabled = false))
+        run.performClick()
+        awaitText("Script unavailable, failed or exceeded a limit.")
+        runOnIdle { app.lock() }
+        waitForIdle()
+        onNodeWithTag("tool_field_lines").assertDoesNotExist()
+    }
+
     @Test fun toolboxFiltersToolsRunsFormAndClearsSessionData() = withVault { vault ->
         val store = ExtensionStore(temp.root)
         val tool = formTool("luau")

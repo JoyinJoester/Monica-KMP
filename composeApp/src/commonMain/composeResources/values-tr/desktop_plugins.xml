@@ -23,4 +23,6 @@
     <string name="plugin_defaults">Varsayılan seçenekler</string>
     <string name="plugin_reset">Varsayılanlara dön</string>
     <string name="plugin_replace_reset">Uzantı değiştirildiğinde ayarları ve izinleri silinir.</string>
+    <string name="pointer_menu">Dairesel menü</string>
+    <string name="pointer_menu_hint">Kilidi açtıktan sonra %1$s tuşlarına basın. Daha fazla işlem için işaretçiyi dışa doğru hareket ettirin ve seçmek için tıklayın.</string>
 </resources>

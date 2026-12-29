@@ -23,4 +23,6 @@
     <string name="plugin_defaults">Opciones predeterminadas</string>
     <string name="plugin_reset">Restaurar valores predeterminados</string>
     <string name="plugin_replace_reset">Al reemplazar la extensión se borrarán sus ajustes y permisos.</string>
+    <string name="pointer_menu">Menú radial</string>
+    <string name="pointer_menu_hint">Pulsa %1$s tras desbloquear. Mueve el puntero hacia fuera para ver más acciones y haz clic para elegir.</string>
 </resources>

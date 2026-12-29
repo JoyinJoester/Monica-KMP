@@ -23,4 +23,6 @@
     <string name="plugin_defaults">Default options</string>
     <string name="plugin_reset">Restore defaults</string>
     <string name="plugin_replace_reset">Replacing this extension clears its settings and permissions.</string>
+    <string name="pointer_menu">Quick wheel</string>
+    <string name="pointer_menu_hint">Press %1$s while unlocked. Point outward for more actions and click to choose.</string>
 </resources>

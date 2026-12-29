@@ -23,4 +23,6 @@
     <string name="plugin_defaults">既定のオプション</string>
     <string name="plugin_reset">既定値に戻す</string>
     <string name="plugin_replace_reset">拡張機能を置き換えると、設定と権限が消去されます。</string>
+    <string name="pointer_menu">クイックホイール</string>
+    <string name="pointer_menu_hint">ロック解除後に %1$s を押します。外側に移動すると他の操作が表示され、クリックで選択できます。</string>
 </resources>

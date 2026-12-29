@@ -33,6 +33,23 @@ return string.upper(input)
 
 也可用 `local m = require("@monica/sdk")` 读取 `m.input`，用 `m.commands.register({ execute = function(text) ... end })` 注册一个命令。回调返回字符串，或调用 `m.ui.toast(text)` 并返回 nil。结果只显示在当前对话框。脚本可使用 math、string、table、utf8 及基础函数，具体列表见 [运行器](src/lib.rs)。
 
+## Windows 快捷轮盘
+
+解锁 Monica 后按 `Ctrl+Alt+M`，在指针位置打开轮盘。可在「设置 → 自动填充」更改快捷键。点击扇区，或按住鼠标左键拖动后松开。带圆点的扇区有外圈操作。点击中心、按 Esc 或再次按快捷键关闭。键盘可用左右键切换，上键进入子项，下键返回，Enter 选择。
+
+「全局填充」打开账号选择器，外圈可以限定用户名、密码或当前验证码。选择账号并确认后才会尝试填充唤出轮盘前的目标。直接点击「扩展工具箱」可查看全部工具。
+
+Lua 5.4 和 Luau 工具可在 `manifest.json` 中添加可选的 `wheel` 字段。例见[整理文本行](examples/format-lines/manifest.json)与[登录标签](examples/entry-label/manifest.json)。
+
+```json
+"wheel": { "label": "整理行", "icon": "list", "tone": "tertiary" }
+```
+
+- `label` 是必填短标签，最多 16 个 UTF-16 代码单元。中心显示工具全名。
+- `icon` 可选 `code`（默认）、`edit`、`list`、`link`、`quote`、`favorite`。随主题变化的 `tone` 可选 `primary`（默认）、`secondary`、`tertiary`。
+- 外圈按安装顺序显示前三个声明了轮盘且已启用、已获所需授权的脚本。停用或更改授权后，下次打开轮盘即生效。样式只作用于该工具的扇区。
+- 展开轮盘时读取本地扩展目录，悬停只预览名称与样式。选择工具后可在 Monica 中填写表单，再确认运行。脚本接收原有 API 允许的输入。轮盘提供的样式和入口不增加权限。
+
 ## 声明式工具表单
 
 Lua 5.4 和 Luau 都可在脚本清单中添加 `form`。控件由 Monica 按顺序渲染，见[示例清单](examples/format-lines/manifest.json)和[脚本](examples/format-lines/main.lua)。

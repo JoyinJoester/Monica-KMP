@@ -178,9 +178,13 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
         fun openMain() {
             mainRestorer.restore()
         }
-        val fillController = remember(window) {
+        val fileGateway = remember(window) { DesktopExchangeFileGateway(window, preferences) }
+        val extensions = remember(fileGateway) {
+            com.monicapass.kmp.extensions.DesktopExtensions(defaultAppDirectory(), fileGateway)
+        }
+        val fillController = remember(window, extensions) {
             DesktopGlobalFillController(window, preferences, defaultAppDirectory(), { appState },
-                onOpenMain = ::openMain,
+                onOpenMain = ::openMain, extensions = extensions,
                 onExit = { openMain(); appState?.requestDesktopClose(::exitApplication) ?: exitApplication() })
         }
         val loginBridge = remember(window) {
@@ -232,7 +236,6 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
             onDispose { fillController.close(); globalController = null }
         }
         ObserveDesktopGlobalFillSession(appState, fillController::updateSession)
-        val fileGateway = remember(window) { DesktopExchangeFileGateway(window, preferences) }
         val lifecycleLock = remember(window) { DesktopAppLifecycleLock(window) }
         val sensitiveClipboard = remember(window) { DesktopSensitiveClipboard() }
         var privacyShieldVisible by remember(window) { mutableStateOf(!window.isFocused) }
@@ -271,9 +274,8 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
         }
         DisposableEffect(helloAuthenticator) { onDispose { (helloAuthenticator as? AutoCloseable)?.close() } }
         androidx.compose.runtime.CompositionLocalProvider(com.monicapass.kmp.ui.desktop.LocalDesktopToolOwner provides window,
-            com.monicapass.kmp.ui.LocalExtensions provides remember(fileGateway) {
-                com.monicapass.kmp.extensions.DesktopExtensions(defaultAppDirectory(), fileGateway)
-            },
+            com.monicapass.kmp.ui.LocalExtensions provides extensions,
+            com.monicapass.kmp.ui.settings.LocalPointerMenuController provides fillController,
             com.monicapass.kmp.platform.LocalProxyManager provides proxy,
             com.monicapass.kmp.platform.LocalCommandOwner provides commandOwner,
             com.monicapass.kmp.platform.LocalClientAccess provides clientAccess,

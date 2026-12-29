@@ -23,4 +23,6 @@
     <string name="plugin_defaults">Opções padrão</string>
     <string name="plugin_reset">Restaurar padrões</string>
     <string name="plugin_replace_reset">Substituir esta extensão apagará as configurações e permissões dela.</string>
+    <string name="pointer_menu">Menu radial</string>
+    <string name="pointer_menu_hint">Após desbloquear, pressione %1$s. Mova o ponteiro para fora para ver mais ações e clique para escolher.</string>
 </resources>

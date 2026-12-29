@@ -106,6 +106,7 @@ fun GlobalFillPicker(
     onPlacementChange: (DesktopFillPlacement) -> Unit = {},
     onDrag: (Offset) -> Unit = {},
     matchingIds: ((String, Map<String, String>) -> Set<String>)? = null,
+    requestedField: GlobalFillField? = null,
 ) {
     val currentDrag by rememberUpdatedState(onDrag)
     var query by remember { mutableStateOf("") }
@@ -125,8 +126,15 @@ fun GlobalFillPicker(
             titles.associateWith { ensureActive(); unifiedVaultTitleSortKey(it) }
         }
     }
-    val visible = remember(unlocked, accounts, query, keys, matchingIds) {
-        when {
+    val fieldLabel = when (requestedField) {
+        GlobalFillField.LOGIN -> Res.string.global_fill_login
+        GlobalFillField.USERNAME -> Res.string.global_fill_username
+        GlobalFillField.PASSWORD -> Res.string.global_fill_password
+        GlobalFillField.OTP -> Res.string.global_fill_otp
+        null -> null
+    }
+    val visible = remember(unlocked, accounts, query, keys, matchingIds, requestedField) {
+        val matches = when {
             !unlocked -> emptyList()
             query.isBlank() -> accounts
             matchingIds != null -> {
@@ -136,6 +144,14 @@ fun GlobalFillPicker(
             else -> {
                 val search = VaultSearchQuery(query)
                 accounts.filter { search.matches(it.title, it.sourceName, it.website, emptyList(), keys[it.title]) }
+            }
+        }
+        if (requestedField == null) matches else matches.filter { account ->
+            when (requestedField) {
+                GlobalFillField.LOGIN -> account.hasUsername && account.hasPassword
+                GlobalFillField.USERNAME -> account.hasUsername
+                GlobalFillField.PASSWORD -> account.hasPassword
+                GlobalFillField.OTP -> account.hasOtp
             }
         }
     }
@@ -183,7 +199,7 @@ fun GlobalFillPicker(
                     }
                 }
                 Text(
-                    stringResource(Res.string.global_fill_title),
+                    stringResource(fieldLabel ?: Res.string.global_fill_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -338,54 +354,66 @@ fun GlobalFillPicker(
                     DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
                 if (selected != null) {
-                    Text(stringResource(Res.string.global_fill_choose_field), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                    if (requestedField == null) {
+                        Text(stringResource(Res.string.global_fill_choose_field), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                    }
                     if (supportsKeyboard) Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(allowKeyboard, { allowKeyboard = it }, Modifier.testTag("global_fill_allow_keyboard"))
                         Text(stringResource(Res.string.global_fill_keyboard_permission), style = MaterialTheme.typography.bodySmall)
                     }
-                    Button(
-                        onClick = { onFill(selected.id, GlobalFillField.LOGIN, false) },
-                        enabled = targetName != null && supportsLogin && selected.hasUsername && selected.hasPassword,
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.fillMaxWidth().testTag("global_fill_login"),
-                    ) { Text(stringResource(Res.string.global_fill_login)) }
-                    if (fontScale > 1.25f) {
-                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(
-                                onClick = { onFill(selected.id, GlobalFillField.USERNAME, allowKeyboard) },
-                                enabled = canFocused && selected.hasUsername,
-                                shapes = ButtonDefaults.shapes(),
-                                modifier = Modifier.fillMaxWidth().testTag("global_fill_username"),
-                            ) { Text(stringResource(Res.string.global_fill_username)) }
-                            FilledTonalButton(
-                                onClick = { onFill(selected.id, GlobalFillField.PASSWORD, allowKeyboard) },
-                                enabled = canFocused && selected.hasPassword,
-                                shapes = ButtonDefaults.shapes(),
-                                modifier = Modifier.fillMaxWidth().testTag("global_fill_password"),
-                            ) { Text(stringResource(Res.string.global_fill_password)) }
+                    if (requestedField != null && fieldLabel != null) {
+                        val login = requestedField == GlobalFillField.LOGIN
+                        Button(onClick = { onFill(selected.id, requestedField, !login && allowKeyboard) },
+                            enabled = if (login) targetName != null && supportsLogin else canFocused,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.fillMaxWidth().testTag("global_fill_requested")) {
+                            Text(stringResource(fieldLabel))
                         }
                     } else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(
-                                onClick = { onFill(selected.id, GlobalFillField.USERNAME, allowKeyboard) },
-                                enabled = canFocused && selected.hasUsername,
-                                shapes = ButtonDefaults.shapes(),
-                                modifier = Modifier.weight(1f).testTag("global_fill_username"),
-                            ) { Text(stringResource(Res.string.global_fill_username), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                            FilledTonalButton(
-                                onClick = { onFill(selected.id, GlobalFillField.PASSWORD, allowKeyboard) },
-                                enabled = canFocused && selected.hasPassword,
-                                shapes = ButtonDefaults.shapes(),
-                                modifier = Modifier.weight(1f).testTag("global_fill_password"),
-                            ) { Text(stringResource(Res.string.global_fill_password), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        Button(
+                            onClick = { onFill(selected.id, GlobalFillField.LOGIN, false) },
+                            enabled = targetName != null && supportsLogin && selected.hasUsername && selected.hasPassword,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.fillMaxWidth().testTag("global_fill_login"),
+                        ) { Text(stringResource(Res.string.global_fill_login)) }
+                        if (fontScale > 1.25f) {
+                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilledTonalButton(
+                                    onClick = { onFill(selected.id, GlobalFillField.USERNAME, allowKeyboard) },
+                                    enabled = canFocused && selected.hasUsername,
+                                    shapes = ButtonDefaults.shapes(),
+                                    modifier = Modifier.fillMaxWidth().testTag("global_fill_username"),
+                                ) { Text(stringResource(Res.string.global_fill_username)) }
+                                FilledTonalButton(
+                                    onClick = { onFill(selected.id, GlobalFillField.PASSWORD, allowKeyboard) },
+                                    enabled = canFocused && selected.hasPassword,
+                                    shapes = ButtonDefaults.shapes(),
+                                    modifier = Modifier.fillMaxWidth().testTag("global_fill_password"),
+                                ) { Text(stringResource(Res.string.global_fill_password)) }
+                            }
+                        } else {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilledTonalButton(
+                                    onClick = { onFill(selected.id, GlobalFillField.USERNAME, allowKeyboard) },
+                                    enabled = canFocused && selected.hasUsername,
+                                    shapes = ButtonDefaults.shapes(),
+                                    modifier = Modifier.weight(1f).testTag("global_fill_username"),
+                                ) { Text(stringResource(Res.string.global_fill_username), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                FilledTonalButton(
+                                    onClick = { onFill(selected.id, GlobalFillField.PASSWORD, allowKeyboard) },
+                                    enabled = canFocused && selected.hasPassword,
+                                    shapes = ButtonDefaults.shapes(),
+                                    modifier = Modifier.weight(1f).testTag("global_fill_password"),
+                                ) { Text(stringResource(Res.string.global_fill_password), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            }
                         }
+                        FilledTonalButton(
+                            onClick = { onFill(selected.id, GlobalFillField.OTP, allowKeyboard) },
+                            enabled = canFocused && selected.hasOtp,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.fillMaxWidth().testTag("global_fill_otp"),
+                        ) { Text(stringResource(Res.string.global_fill_otp)) }
                     }
-                    FilledTonalButton(
-                        onClick = { onFill(selected.id, GlobalFillField.OTP, allowKeyboard) },
-                        enabled = canFocused && selected.hasOtp,
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.fillMaxWidth().testTag("global_fill_otp"),
-                    ) { Text(stringResource(Res.string.global_fill_otp)) }
                 }
                 Text(stringResource(Res.string.global_fill_no_submit), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }

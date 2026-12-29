@@ -23,4 +23,6 @@
     <string name="plugin_defaults">Opcje domyślne</string>
     <string name="plugin_reset">Przywróć domyślne</string>
     <string name="plugin_replace_reset">Zastąpienie rozszerzenia usunie jego ustawienia i uprawnienia.</string>
+    <string name="pointer_menu">Menu kołowe</string>
+    <string name="pointer_menu_hint">Po odblokowaniu naciśnij %1$s. Przesuń wskaźnik na zewnątrz, aby zobaczyć więcej działań, i kliknij, aby wybrać.</string>
 </resources>

@@ -6,6 +6,7 @@
   "runtime": "luau",
   "entry": "main.luau",
   "permissions": ["entry.preview"],
+  "wheel": { "label": "标签", "icon": "link", "tone": "primary" },
   "form": [
     { "id": "order", "label": "排列方式", "type": "radio", "options": ["标题在前", "主机名在前"] },
     { "id": "number", "label": "编号", "type": "counter" }

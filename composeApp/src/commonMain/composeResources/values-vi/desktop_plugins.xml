@@ -23,4 +23,6 @@
     <string name="plugin_defaults">Tùy chọn mặc định</string>
     <string name="plugin_reset">Khôi phục mặc định</string>
     <string name="plugin_replace_reset">Thay thế tiện ích sẽ xóa cài đặt và quyền của tiện ích đó.</string>
+    <string name="pointer_menu">Menu vòng tròn</string>
+    <string name="pointer_menu_hint">Nhấn %1$s sau khi mở khóa. Di chuyển con trỏ ra ngoài để xem thêm thao tác và nhấp để chọn.</string>
 </resources>

@@ -80,6 +80,15 @@ internal data class ToolField(
 }
 
 @Serializable
+internal data class WheelStyle(val label: String, val icon: String = "code", val tone: String = "primary") {
+    fun validate() {
+        require(label.isLabel() && label.length <= 16)
+        require(icon in setOf("code", "edit", "list", "link", "quote", "favorite"))
+        require(tone in setOf("primary", "secondary", "tertiary"))
+    }
+}
+
+@Serializable
 internal data class ExtensionManifest(
     val id: String,
     val name: String,
@@ -93,6 +102,7 @@ internal data class ExtensionManifest(
     val face: String? = null,
     val fields: List<TemplateField> = emptyList(),
     val form: List<ToolField> = emptyList(),
+    val wheel: WheelStyle? = null,
 ) {
     val requestsEntry get() = permissions == listOf("entry.preview")
     val declarative get() = runtime == "declarative"
@@ -130,9 +140,10 @@ internal data class LocalExtension(
         require(id.length in 1..64 && identifier.matches(id) && name.isLabel())
         require(version.matches(Regex("[0-9][a-zA-Z0-9.+_-]{0,31}")) && author?.isLabel() != false)
         if (declarative) {
-            require(source == null)
+            require(source == null && wheel == null)
             preset()
         } else {
+            wheel?.validate()
             require(type == null && face == null && fields.isEmpty())
             require(form.size <= 16 && form.distinctBy { it.id }.size == form.size)
             require(form.distinctBy { it.label.lowercase() }.size == form.size)

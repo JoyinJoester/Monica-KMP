@@ -23,4 +23,6 @@
     <string name="plugin_defaults">기본 옵션</string>
     <string name="plugin_reset">기본값 복원</string>
     <string name="plugin_replace_reset">확장 기능을 교체하면 해당 설정과 권한이 삭제됩니다.</string>
+    <string name="pointer_menu">빠른 원형 메뉴</string>
+    <string name="pointer_menu_hint">잠금을 해제한 후 %1$s 키를 누르세요. 포인터를 바깥쪽으로 움직이면 더 많은 작업이 표시됩니다. 클릭하여 선택하세요.</string>
 </resources>

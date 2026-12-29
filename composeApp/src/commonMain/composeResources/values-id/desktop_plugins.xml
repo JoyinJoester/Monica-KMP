@@ -23,4 +23,6 @@
     <string name="plugin_defaults">Opsi bawaan</string>
     <string name="plugin_reset">Pulihkan bawaan</string>
     <string name="plugin_replace_reset">Mengganti ekstensi akan menghapus pengaturan dan izinnya.</string>
+    <string name="pointer_menu">Menu melingkar</string>
+    <string name="pointer_menu_hint">Tekan %1$s setelah membuka kunci. Arahkan ke luar untuk melihat tindakan lain dan klik untuk memilih.</string>
 </resources>

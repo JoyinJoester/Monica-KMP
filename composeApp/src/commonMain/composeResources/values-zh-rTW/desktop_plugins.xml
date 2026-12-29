@@ -23,4 +23,6 @@
     <string name="plugin_defaults">預設選項</string>
     <string name="plugin_reset">還原預設值</string>
     <string name="plugin_replace_reset">替換擴充功能將清除其設定與授權。</string>
+    <string name="pointer_menu">快捷輪盤</string>
+    <string name="pointer_menu_hint">解鎖後按 %1$s 在滑鼠位置開啟輪盤。向外移動以查看更多操作，按一下選擇。</string>
 </resources>

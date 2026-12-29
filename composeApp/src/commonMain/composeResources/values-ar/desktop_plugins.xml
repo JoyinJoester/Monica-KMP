@@ -23,4 +23,6 @@
     <string name="plugin_defaults">الخيارات الافتراضية</string>
     <string name="plugin_reset">استعادة الإعدادات الافتراضية</string>
     <string name="plugin_replace_reset">سيؤدي استبدال الإضافة إلى مسح إعداداتها وأذوناتها.</string>
+    <string name="pointer_menu">العجلة السريعة</string>
+    <string name="pointer_menu_hint">اضغط على %1$s بعد فتح القفل. حرّك المؤشر للخارج لعرض إجراءات إضافية وانقر للاختيار.</string>
 </resources>

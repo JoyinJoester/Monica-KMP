@@ -23,4 +23,6 @@
     <string name="plugin_defaults">Options par défaut</string>
     <string name="plugin_reset">Rétablir les valeurs par défaut</string>
     <string name="plugin_replace_reset">Le remplacement de cette extension effacera ses réglages et autorisations.</string>
+    <string name="pointer_menu">Menu radial</string>
+    <string name="pointer_menu_hint">Après déverrouillage, appuyez sur %1$s. Déplacez le pointeur vers l’extérieur pour afficher plus d’actions et cliquez pour choisir.</string>
 </resources>

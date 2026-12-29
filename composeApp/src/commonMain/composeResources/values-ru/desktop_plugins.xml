@@ -23,4 +23,6 @@
     <string name="plugin_defaults">Параметры по умолчанию</string>
     <string name="plugin_reset">Сбросить настройки</string>
     <string name="plugin_replace_reset">При замене расширения его настройки и разрешения будут удалены.</string>
+    <string name="pointer_menu">Круговое меню</string>
+    <string name="pointer_menu_hint">После разблокировки нажмите %1$s. Переместите указатель наружу, чтобы увидеть другие действия, и щёлкните для выбора.</string>
 </resources>

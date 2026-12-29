@@ -6,6 +6,7 @@
   "runtime": "lua54",
   "entry": "main.lua",
   "permissions": [],
+  "wheel": { "label": "整理行", "icon": "list", "tone": "tertiary" },
   "form": [
     { "id": "lines", "label": "每行一项", "required": true },
     { "id": "order", "label": "排列方式", "type": "select", "options": ["原顺序", "升序", "降序"] },

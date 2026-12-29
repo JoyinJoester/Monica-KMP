@@ -23,4 +23,6 @@
     <string name="plugin_defaults">默认选项</string>
     <string name="plugin_reset">恢复默认值</string>
     <string name="plugin_replace_reset">替换扩展将清除其设置和授权。</string>
+    <string name="pointer_menu">快捷轮盘</string>
+    <string name="pointer_menu_hint">解锁后按 %1$s 在鼠标处打开轮盘。向外移动查看更多操作，点击选择。</string>
 </resources>

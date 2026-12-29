@@ -38,6 +38,23 @@ internal class DesktopExtensions(
 ) : ExtensionHost {
     private val store = ExtensionStore(directory)
 
+    suspend fun wheelTools(): List<LocalExtension> = withContext(Dispatchers.IO) {
+        try {
+            store.read().filter { it.canRun && it.manifest.wheel != null }.take(3)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    @Composable
+    fun WheelTool(state: VaultAppState, item: LocalExtension, close: () -> Unit) {
+        if (state.isUnlocked && item.canRun && item.manifest.wheel != null) {
+            key(state.desktopSessionVersion, item) { RunDialog(state, item, close = close) }
+        }
+    }
+
     @Composable
     override fun WalletMenu(onApply: (WalletPreset) -> Unit) {
         var presets by remember { mutableStateOf(emptyList<WalletPreset>()) }
@@ -268,6 +285,7 @@ internal class DesktopExtensions(
         }
         Text(listOfNotNull(runtime, manifest.version, manifest.author, manifest.id).joinToString(" · "),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        manifest.wheel?.let { Text(stringResource(Res.string.pointer_menu) + " · " + it.label) }
         val access = when {
             manifest.declarative -> Res.string.plugin_preset
             manifest.requestsEntry -> Res.string.plugin_entry_access

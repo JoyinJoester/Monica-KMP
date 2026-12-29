@@ -23,4 +23,6 @@
     <string name="plugin_defaults">初設之項</string>
     <string name="plugin_reset">復初設</string>
     <string name="plugin_replace_reset">易此擴充，則盡清其設定與授權。</string>
+    <string name="pointer_menu">捷徑輪盤</string>
+    <string name="pointer_menu_hint">解鎖後按 %1$s，移標於外以見諸項，點之以選。</string>
 </resources>
