@@ -1,13 +1,17 @@
 package com.monicapass.kmp.browser
 
 import com.monicapass.kmp.platform.SecureSecretStore
+import com.monicapass.kmp.platform.desktopAppDirectory
 import com.monicapass.kmp.platform.desktopSecureSecretStore
+import com.monicapass.kmp.platform.lockedTrayActive
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketException
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.*
 
@@ -19,6 +23,8 @@ internal class BrowserNativeHost(
 ) {
     fun run(input: InputStream, output: OutputStream, origin: String): Int {
         if (origin !in origins) return 2
+        val directory = desktopAppDirectory()
+        if (lockedTrayActive(directory)) return runLockedBrowserHost(input, output) { lockedTrayActive(directory) }
         val descriptor = runCatching { runBlocking {
             secrets.withSecret(BrowserNativeProtocol.DESCRIPTOR_ALIAS) { bytes ->
                 bytes?.let { BrowserNativeProtocol.json.decodeFromString<BrowserNativeDescriptor>(it.decodeToString(throwOnInvalidSequence = true)) }
@@ -62,6 +68,38 @@ internal class BrowserNativeHost(
             }
         } catch (_: Exception) { 3 }
     }
+}
+
+/** A locked tray has no credential channel. Never promote this connection when the desktop wakes. */
+internal fun runLockedBrowserHost(input: InputStream, output: OutputStream, active: () -> Boolean): Int {
+    fun send(message: JsonObject) {
+        val bytes = message.toString().encodeToByteArray()
+        try { BrowserNativeFrames.write(output, bytes) } finally { bytes.fill(0) }
+    }
+    val lastFrame = AtomicLong(System.nanoTime())
+    var result = 0
+    // Browser stdin can remain blocked across a wake. The dedicated host exits with its daemon reader.
+    val reader = kotlin.concurrent.thread(isDaemon = true, name = "monica-locked-browser") {
+        try {
+            send(buildJsonObject { put("type", "ready"); put("version", 2) })
+            while (true) {
+                val bytes = BrowserNativeFrames.read(input) ?: break
+                try {
+                    val message = BrowserNativeProtocol.objectFrom(bytes)
+                    if (BrowserNativeProtocol.string(message, "type") == "ping") {
+                        require(message.keys == setOf("type"))
+                        send(buildJsonObject { put("type", "pong") })
+                    } else lockedBrowserReply(message)?.let(::send)
+                    lastFrame.set(System.nanoTime())
+                } finally { bytes.fill(0) }
+            }
+        } catch (_: Exception) { result = 3 }
+    }
+    while (reader.isAlive) {
+        reader.join(500)
+        if (!active() || System.nanoTime() - lastFrame.get() >= TimeUnit.SECONDS.toNanos(30)) return 0
+    }
+    return result
 }
 
 /** Filled with the pinned KMP extension identity before the adapter is enabled. */

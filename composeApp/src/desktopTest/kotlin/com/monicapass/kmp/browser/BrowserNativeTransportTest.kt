@@ -17,6 +17,22 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 
 class BrowserNativeTransportTest {
+    @Test fun nativeTrayHostHandlesOnlyKeepaliveAndCancellation() {
+        val id = "abcdefghijklmnop"
+        val frames = ByteArrayOutputStream()
+        fun frame(value: String) = BrowserNativeFrames.write(frames, value.encodeToByteArray())
+        frame("""{"type":"ping"}""")
+        frame("""{"type":"request","context":{},"request":{"version":2,"id":"$id","operation":"fill_login","options":{}}}""")
+        val output = ByteArrayOutputStream()
+        assertEquals(0, runLockedBrowserHost(frames.toByteArray().inputStream(), output) { true })
+        val replies = output.toByteArray().inputStream()
+        fun reply() = BrowserNativeProtocol.objectFrom(assertNotNull(BrowserNativeFrames.read(replies)))
+        assertEquals("ready", BrowserNativeProtocol.string(reply(), "type"))
+        assertEquals("pong", BrowserNativeProtocol.string(reply(), "type"))
+        assertEquals(browserResult(id), reply())
+        assertNull(BrowserNativeFrames.read(replies))
+    }
+
     private class Secrets : SecureSecretStore {
         @Volatile var value: ByteArray? = null
         override suspend fun put(alias: String, secret: ByteArray) { value = secret.copyOf() }

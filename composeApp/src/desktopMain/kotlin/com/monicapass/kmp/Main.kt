@@ -41,10 +41,9 @@ import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.platform.JvmUpdateDelivery
 import com.monicapass.kmp.platform.DesktopWorkspaceInstance
 import com.monicapass.kmp.platform.DesktopShowGate
-import com.monicapass.kmp.platform.LOCKED_TRAY_ARGUMENT
+import com.monicapass.kmp.platform.acquireDesktopWorkspace
 import com.monicapass.kmp.platform.handOffLockedTray
-import com.monicapass.kmp.platform.packagedWindowsLauncher
-import com.monicapass.kmp.platform.waitInLockedTray
+import com.monicapass.kmp.platform.packagedWindowsTray
 import com.monicapass.kmp.platform.DesktopWorkspacePreferences
 import com.monicapass.kmp.platform.DesktopWindowPreferencesObserver
 import com.monicapass.kmp.platform.desktopUsableScreens
@@ -77,13 +76,11 @@ fun main(args: Array<String>) {
         kotlin.system.exitProcess(2)
     }
     val directory = defaultAppDirectory()
-    val instance = if (args.singleOrNull() == LOCKED_TRAY_ARGUMENT) {
-        runCatching { waitInLockedTray(directory) }.getOrNull() ?: kotlin.system.exitProcess(0)
-    } else runCatching { DesktopWorkspaceInstance.acquire(directory) }.getOrElse {
+    val launchRequest = DesktopLaunchRequest.parse(args)
+    val instance = runCatching { acquireDesktopWorkspace(directory, launchRequest == DesktopLaunchRequest.Startup) }.getOrElse {
         JOptionPane.showMessageDialog(null, "Monica could not open its application directory.", "Monica KMP", JOptionPane.ERROR_MESSAGE)
         return
     }
-    val launchRequest = DesktopLaunchRequest.parse(args)
     if (instance == null) {
         if (launchRequest == DesktopLaunchRequest.Startup) return
         if (DesktopWorkspaceInstance.requestShow(directory)) return
@@ -140,7 +137,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
     if (!mainVisible) {
         LaunchedEffect(appState, appState?.desktopSessionVersion, appState?.isInitialized, appState?.isBusy) {
             val state = appState ?: return@LaunchedEffect
-            val launcher = packagedWindowsLauncher() ?: return@LaunchedEffect
+            val launcher = packagedWindowsTray() ?: return@LaunchedEffect
             val generation = vaultService.sessionGeneration
             fun idle() = !mainVisible && appState === state && state.isInitialized && !state.isBusy &&
                 !state.isUnlocked && !vaultService.isUnlocked && vaultService.sessionGeneration == generation

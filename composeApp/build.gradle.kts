@@ -253,6 +253,19 @@ val compileBrowserNativeLauncher = tasks.register<Exec>("compileBrowserNativeLau
     commandLine("C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe", "/nologo", "/target:exe", "/platform:x64", "/optimize+",
         "/out:${output.get().asFile.absolutePath}", source.absolutePath)
 }
+val lockedTrayExecutable = layout.buildDirectory.file("windows-tray/MonicaLockedTray.exe")
+val compileWindowsLockedTray = tasks.register<Exec>("compileWindowsLockedTray") {
+    val output = lockedTrayExecutable.get().asFile
+    val windows = windowsDesktopHost
+    onlyIf { windows }
+    val source = rootProject.file("windowsTray/LockedTray.cs")
+    val icon = project.file("src/desktopMain/resources/icons/monica.ico")
+    inputs.files(source, icon)
+    outputs.file(output)
+    doFirst { output.parentFile.mkdirs() }
+    commandLine("C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe", "/nologo", "/target:winexe", "/platform:x64",
+        "/optimize+", "/win32icon:${icon.absolutePath}", "/out:${output.absolutePath}", source.absolutePath)
+}
 val browserApplicationResources = layout.buildDirectory.dir("browser-application-resources")
 val gatewayResources = layout.buildDirectory.dir("client-access")
 val buildDesktopGateway = tasks.register<Exec>("buildDesktopGateway") {
@@ -327,7 +340,11 @@ val prepareBrowserApplicationResources = tasks.register<Sync>("prepareBrowserApp
     from("src/desktopMain/appResources") {
         exclude("common/native-messaging/*.json.template")
     }
-    if (windowsDesktopHost) from(browserLauncherDirectory) { into("windows/native-messaging") }
+    if (windowsDesktopHost) {
+        dependsOn(compileWindowsLockedTray)
+        from(lockedTrayExecutable) { into("windows/tray") }
+        from(browserLauncherDirectory) { into("windows/native-messaging") }
+    }
     else from(rootProject.file("browserNative")) {
         include("install-unix.py")
         into("common/native-messaging")

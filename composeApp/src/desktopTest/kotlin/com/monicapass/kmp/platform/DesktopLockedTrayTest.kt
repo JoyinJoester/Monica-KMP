@@ -5,7 +5,6 @@ import com.monicapass.kmp.browser.lockedBrowserReply
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
-import java.io.EOFException
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -13,18 +12,18 @@ import kotlinx.serialization.json.jsonObject
 import kotlin.test.*
 
 class DesktopLockedTrayTest {
-    @Test fun metadataRequiresSameWorkspaceAndCompleteBindings() {
+    @Test fun nativeTrayReceivesOnlyWorkspaceLabelsAndValidatedShortcutCodes() {
         val directory = File(System.getProperty("java.io.tmpdir"))
         val settings = LockedTraySettings(DesktopFillTrayLabels(openMonica = "打开 Monica", search = "查找"),
             null, GlobalFillShortcut.parse("Ctrl+Shift+M"))
         val bytes = ByteArrayOutputStream().also { settings.write(DataOutputStream(it), directory) }.toByteArray()
-        assertEquals(settings, LockedTraySettings.read(DataInputStream(bytes.inputStream()), directory))
-        assertFailsWith<IllegalArgumentException> {
-            LockedTraySettings.read(DataInputStream(bytes.inputStream()), File(directory, "other"))
-        }
-        assertFailsWith<EOFException> {
-            LockedTraySettings.read(DataInputStream(bytes.copyOf(bytes.size - 1).inputStream()), directory)
-        }
+        val input = DataInputStream(bytes.inputStream())
+        fun text() = input.readNBytes(input.readInt()).decodeToString(throwOnInvalidSequence = true)
+        assertEquals(1, input.readUnsignedByte())
+        assertEquals(directory.canonicalPath, text())
+        assertEquals("Local\\MonicaLockedTray-" + desktopSecretAccount(directory, "locked-tray-v1"), text())
+        assertEquals(listOf("Monica", "Show fill", "打开 Monica", "查找", "Lock", "Exit"), List(6) { text() })
+        assertContentEquals(byteArrayOf(0, 0, 6, 77), input.readAllBytes())
     }
 
     @Test fun failedCommitAndInterveningRestoreKeepOriginalOwner() {
