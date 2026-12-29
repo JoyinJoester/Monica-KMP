@@ -15,7 +15,7 @@ const FORM_OVERHEAD: usize = 1 + MAX_FIELDS * (1 + MAX_ID + 1 + 2);
 // One invocation per process. Only source and explicitly submitted values cross stdin.
 pub fn run() -> ExitCode {
     #[cfg(windows)]
-    if confine().is_err() {
+    if confine().is_err() || restrict_vm_thread().is_err() {
         return ExitCode::from(2);
     }
     let mut packet = Vec::new();
@@ -73,6 +73,14 @@ fn decode_form(lua: &Lua, mut data: &[u8]) -> mlua::Result<mlua::Table> {
             tag @ (1 | 2) => {
                 remaining = remaining.checked_sub(1).ok_or_else(invalid)?;
                 values.set(key, tag == 2)?;
+            }
+            3 => {
+                let number = *data.split_off_first().ok_or_else(invalid)?;
+                if !(1..=100).contains(&number) {
+                    return Err(invalid());
+                }
+                remaining = remaining.checked_sub(1).ok_or_else(invalid)?;
+                values.set(key, number)?;
             }
             _ => return Err(invalid()),
         }
@@ -187,4 +195,69 @@ fn confine() -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+// The VM runs synchronously on this thread. The extra access check uses a
+// restricting SID that ordinary user files do not grant. Existing stdio pipes
+// remain usable. Do not start VM work on unconfined threads.
+#[cfg(windows)]
+fn restrict_vm_thread() -> io::Result<()> {
+    use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+    use std::ptr::{null, null_mut};
+    use windows_sys::Win32::{Security::*, System::Threading::*};
+    unsafe {
+        let mut token = null_mut();
+        if OpenProcessToken(
+            GetCurrentProcess(),
+            TOKEN_DUPLICATE | TOKEN_QUERY,
+            &mut token,
+        ) == 0
+        {
+            return Err(io::Error::last_os_error());
+        }
+        let token = OwnedHandle::from_raw_handle(token);
+        let mut sid_storage = [0u32; SECURITY_MAX_SID_SIZE as usize / 4];
+        let mut length = SECURITY_MAX_SID_SIZE;
+        let sid = sid_storage.as_mut_ptr().cast();
+        if CreateWellKnownSid(WinNullSid, null_mut(), sid, &mut length) == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let restriction = SID_AND_ATTRIBUTES {
+            Sid: sid,
+            Attributes: 0,
+        };
+        let mut restricted = null_mut();
+        if CreateRestrictedToken(
+            token.as_raw_handle(),
+            DISABLE_MAX_PRIVILEGE,
+            0,
+            null(),
+            0,
+            null(),
+            1,
+            &restriction,
+            &mut restricted,
+        ) == 0
+        {
+            return Err(io::Error::last_os_error());
+        }
+        let restricted = OwnedHandle::from_raw_handle(restricted);
+        if IsTokenRestricted(restricted.as_raw_handle()) == 0
+            || ImpersonateLoggedOnUser(restricted.as_raw_handle()) == 0
+        {
+            return Err(io::Error::last_os_error());
+        }
+    }
+    Ok(())
+}
+
+#[cfg(all(windows, test))]
+#[test]
+fn vm_thread_cannot_reopen_an_ordinary_host_file() {
+    let path = std::env::current_exe().unwrap();
+    std::fs::File::open(&path).unwrap();
+    restrict_vm_thread().unwrap();
+    let opened = std::fs::File::open(path);
+    assert_ne!(unsafe { windows_sys::Win32::Security::RevertToSelf() }, 0);
+    assert_eq!(opened.unwrap_err().kind(), io::ErrorKind::PermissionDenied);
 }

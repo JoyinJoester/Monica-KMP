@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -74,7 +75,7 @@ internal class DesktopExtensions(
         LaunchedEffect(store) {
             try {
                 tools = withContext(Dispatchers.IO) {
-                    store.read().filter { it.enabled && !it.manifest.declarative }.sortedBy { it.manifest.name.lowercase() }
+                    store.read().filter { it.canRun && !it.manifest.declarative }.sortedBy { it.manifest.name.lowercase() }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -139,6 +140,7 @@ internal class DesktopExtensions(
         var failed by remember { mutableStateOf(false) }
         var pending by remember { mutableStateOf<LocalExtension?>(null) }
         var removing by remember { mutableStateOf<LocalExtension?>(null) }
+        var options by remember { mutableStateOf<LocalExtension?>(null) }
         var tool by remember { mutableStateOf<LocalExtension?>(null) }
         val install = stringResource(Res.string.plugin_install)
         val remove = stringResource(Res.string.remove)
@@ -186,7 +188,7 @@ internal class DesktopExtensions(
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(manifest.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                Switch(item.enabled, { update(item, item.copy(enabled = it)) }, enabled = ready,
+                                Switch(item.enabled, { update(item, item.copy(enabled = it, allowEntryPicker = false)) }, enabled = ready,
                                     modifier = Modifier.semantics { contentDescription = manifest.name })
                                 IconButton(onClick = { removing = item }, enabled = ready) {
                                     Icon(Icons.Default.Delete, remove)
@@ -194,8 +196,16 @@ internal class DesktopExtensions(
                             }
                             Description(manifest)
                             if (!manifest.declarative) {
-                                FilledTonalButton(onClick = { tool = item }, enabled = ready && item.enabled) {
-                                    Text(stringResource(Res.string.plugin_run))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilledTonalButton(onClick = { tool = item }, enabled = ready && item.canRun) {
+                                        Text(stringResource(Res.string.plugin_run))
+                                    }
+                                    if (manifest.requestsEntry || manifest.form.any { it.configurable }) {
+                                        OutlinedButton(onClick = { options = item }, enabled = ready,
+                                            modifier = Modifier.testTag("tool_options_" + manifest.id)) {
+                                            Text(stringResource(Res.string.settings))
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -218,6 +228,9 @@ internal class DesktopExtensions(
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (previous != null && pending != null) {
+                            if (previous.allowEntryPicker || previous.defaults.isNotEmpty()) {
+                                Text(stringResource(Res.string.plugin_replace_reset), color = MaterialTheme.colorScheme.error)
+                            }
                             val old = previous.manifest
                             Text(listOfNotNull(old.name, old.version, old.author).joinToString(" · ") + " →")
                         }
@@ -237,6 +250,12 @@ internal class DesktopExtensions(
                 dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(Res.string.cancel)) } },
             )
         }
+        options?.let { item ->
+            ToolOptions(item, onSave = { next ->
+                update(item, next)
+                options = null
+            }, close = { options = null })
+        }
         tool?.let { item -> key(item.manifest.id) { RunDialog(state, item) { tool = null } } }
     }
 
@@ -249,20 +268,28 @@ internal class DesktopExtensions(
         }
         Text(listOfNotNull(runtime, manifest.version, manifest.author, manifest.id).joinToString(" · "),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        Text(stringResource(if (manifest.declarative) Res.string.plugin_preset else Res.string.plugin_access),
+        val access = when {
+            manifest.declarative -> Res.string.plugin_preset
+            manifest.requestsEntry -> Res.string.plugin_entry_access
+            else -> Res.string.plugin_access
+        }
+        Text(stringResource(access),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
     @Composable
     private fun RunDialog(state: VaultAppState, item: LocalExtension, fromToolbox: Boolean = false, close: () -> Unit) {
         val session = state.desktopSessionVersion
-        val legacy = item.manifest.form.isEmpty()
+        val needsEntry = item.manifest.requestsEntry
+        val legacy = item.manifest.form.isEmpty() && !needsEntry
+        var picking by remember { mutableStateOf(false) }
+        var preview by remember { mutableStateOf<EntryPreview?>(null) }
         val fields = if (legacy) listOf(ToolField("input", stringResource(Res.string.plugin_input))) else item.manifest.form
-        var values by remember { mutableStateOf(fields.associate { it.id to it.initialValue }) }
-        val bytes = fields.inputBytes(values)
+        var values by remember { mutableStateOf(if (legacy) mapOf("input" to "") else item.initialValues()) }
+        val bytes = fields.inputBytes(values, preview)
         var rejectedFields by remember { mutableStateOf(emptySet<String>()) }
         val tooLong = rejectedFields.isNotEmpty() || bytes > TEXT_LIMIT
-        val incomplete = fields.any { it.required && values.getValue(it.id).isBlank() }
+        val incomplete = (needsEntry && preview == null) || fields.any { !it.accepts(values.getValue(it.id)) }
         val scroll = rememberScrollState()
         var result by remember { mutableStateOf<String?>(null) }
         var failed by remember { mutableStateOf(false) }
@@ -271,13 +298,24 @@ internal class DesktopExtensions(
         LaunchedEffect(result, failed, scroll.maxValue) {
             if (result != null || failed) scroll.scrollTo(scroll.maxValue)
         }
+        if (picking) {
+            EntryPicker(state, onPick = {
+                preview = it
+                result = null
+                failed = false
+                picking = false
+            }, close = { picking = false })
+            return
+        }
         AlertDialog(
             onDismissRequest = close,
             title = { Text(item.manifest.name) },
             text = {
                 Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(Res.string.plugin_access), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!needsEntry) {
+                        Text(stringResource(Res.string.plugin_access), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     fields.forEach { field ->
                         ToolControl(field, values.getValue(field.id), running == null, field.id in rejectedFields) { value ->
                             // Losing focus can re-emit the old text after a rejected paste.
@@ -291,6 +329,19 @@ internal class DesktopExtensions(
                             }
                             result = null
                             failed = false
+                        }
+                    }
+                    if (needsEntry) {
+                        HorizontalDivider()
+                        Text(item.manifest.id, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(Res.string.plugin_entry_access), style = MaterialTheme.typography.bodyMedium)
+                        preview?.let {
+                            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
+                                PreviewFields(it)
+                            }
+                        }
+                        OutlinedButton(onClick = { picking = true }, enabled = running == null, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(Res.string.plugin_pick_entry))
                         }
                     }
                     if (tooLong) {
@@ -313,15 +364,23 @@ internal class DesktopExtensions(
                     failed = false
                     result = null
                     val submitted = values
+                    val selection = preview
+                    preview = null
                     val job = state.launchInSession {
                         try {
-                            check(withContext(Dispatchers.IO) { item in store.read() })
+                            suspend fun checkAccess() {
+                                check(withContext(Dispatchers.IO) { item in store.read() })
+                                check(state.isUnlocked && session == state.desktopSessionVersion)
+                                check(selection == null || selection.isCurrent(state.entries))
+                            }
+                            checkAccess()
                             val output = if (legacy) {
                                 runner.run(item, submitted.getValue("input"))
                             } else {
-                                runner.run(item, values = submitted)
+                                runner.run(item, values = submitted, preview = selection)
                             }
-                            if (state.isUnlocked && session == state.desktopSessionVersion) result = output
+                            checkAccess()
+                            result = output
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {
@@ -331,7 +390,7 @@ internal class DesktopExtensions(
                         }
                     }
                     running = job.takeIf { it.isActive }
-                }) { Text(stringResource(Res.string.plugin_run)) }
+                }) { Text(stringResource(if (needsEntry) Res.string.plugin_share_once else Res.string.plugin_run)) }
             },
             dismissButton = {
                 TextButton(onClick = close) { Text(stringResource(if (fromToolbox) Res.string.back else Res.string.close)) }

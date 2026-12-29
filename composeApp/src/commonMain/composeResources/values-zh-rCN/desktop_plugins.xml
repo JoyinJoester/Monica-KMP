@@ -16,4 +16,11 @@
     <string name="plugin_tools_empty">暂无已启用的脚本工具</string>
     <string name="plugin_manage">管理扩展</string>
     <string name="plugin_required">必填</string>
+    <string name="plugin_allow_picker">允许选择登录记录</string>
+    <string name="plugin_entry_access">每次运行都需确认。仅分享你选中那条本地登录记录的标题和网站主机名。</string>
+    <string name="plugin_pick_entry">选择本地登录记录</string>
+    <string name="plugin_share_once">仅本次分享并运行</string>
+    <string name="plugin_defaults">默认选项</string>
+    <string name="plugin_reset">恢复默认值</string>
+    <string name="plugin_replace_reset">替换扩展将清除其设置和授权。</string>
 </resources>

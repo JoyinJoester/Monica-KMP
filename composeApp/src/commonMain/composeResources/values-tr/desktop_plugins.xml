@@ -16,4 +16,11 @@
     <string name="plugin_tools_empty">Etkin betik aracı yok</string>
     <string name="plugin_manage">Eklentileri yönet</string>
     <string name="plugin_required">Zorunlu</string>
+    <string name="plugin_allow_picker">Kayıt seçimine izin ver</string>
+    <string name="plugin_entry_access">Her çalıştırmada seçtiğiniz tek bir yerel giriş kaydının başlığını ve site sunucu adını paylaşmayı onaylayın.</string>
+    <string name="plugin_pick_entry">Yerel giriş kaydı seç</string>
+    <string name="plugin_share_once">Bir kez paylaş ve çalıştır</string>
+    <string name="plugin_defaults">Varsayılan seçenekler</string>
+    <string name="plugin_reset">Varsayılanlara dön</string>
+    <string name="plugin_replace_reset">Uzantı değiştirildiğinde ayarları ve izinleri silinir.</string>
 </resources>

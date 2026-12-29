@@ -16,4 +16,11 @@
     <string name="plugin_tools_empty">No hay herramientas de script activadas</string>
     <string name="plugin_manage">Gestionar extensiones</string>
     <string name="plugin_required">Obligatorio</string>
+    <string name="plugin_allow_picker">Permitir elegir una entrada</string>
+    <string name="plugin_entry_access">Cada ejecución requiere confirmar que deseas compartir el título y el host del sitio de un único inicio de sesión local elegido por ti.</string>
+    <string name="plugin_pick_entry">Elegir un inicio de sesión local</string>
+    <string name="plugin_share_once">Compartir una vez y ejecutar</string>
+    <string name="plugin_defaults">Opciones predeterminadas</string>
+    <string name="plugin_reset">Restaurar valores predeterminados</string>
+    <string name="plugin_replace_reset">Al reemplazar la extensión se borrarán sus ajustes y permisos.</string>
 </resources>

@@ -26,22 +26,25 @@ internal class ScriptRunner(private val resources: File?) {
         return binary
     }
 
-    suspend fun run(extension: LocalExtension, input: String = "", values: Map<String, String> = emptyMap()): String =
-        withContext(Dispatchers.IO) { execute(extension, input, values) }
-
-    private suspend fun execute(extension: LocalExtension, input: String, values: Map<String, String>): String {
+    suspend fun run(
+        extension: LocalExtension,
+        input: String = "",
+        values: Map<String, String> = emptyMap(),
+        preview: EntryPreview? = null,
+    ): String = withContext(Dispatchers.IO) {
         extension.validate()
-        check(extension.enabled)
+        check(extension.canRun && extension.manifest.requestsEntry == (preview != null))
         val source = requireNotNull(extension.source).encodeToByteArray()
         val fields = extension.manifest.form
-        require(fields.isEmpty() || input.isEmpty())
+        val typed = fields.isNotEmpty() || preview != null
+        require(!typed || input.isEmpty())
         require(values.size == fields.size)
-        val payload = if (fields.isEmpty()) {
+        val payload = if (!typed) {
             input.encodeToByteArray(throwOnInvalidSequence = true).also { require(it.size <= TEXT_LIMIT) }
-        } else encodeForm(fields, values)
+        } else encodeForm(fields, values, preview)
         val binary = executable(extension.manifest.runtime)
         // The parent also enforces a wall clock deadline, including compilation and blocking pipe IO.
-        return withTimeoutOrNull(1500) {
+        withTimeoutOrNull(1500) {
             suspendCancellableCoroutine<String> { continuation ->
                 val builder = ProcessBuilder(binary.absolutePath).directory(binary.parentFile)
                     .redirectError(ProcessBuilder.Redirect.DISCARD)
@@ -51,7 +54,7 @@ internal class ScriptRunner(private val resources: File?) {
                 try {
                     DataOutputStream(child.outputStream).use {
                         // The high bit distinguishes typed form data from the original UTF-8 payload.
-                        it.writeInt(if (fields.isEmpty()) source.size else source.size or Int.MIN_VALUE)
+                        it.writeInt(if (typed) source.size or Int.MIN_VALUE else source.size)
                         it.write(source)
                         it.write(payload)
                     }
@@ -68,30 +71,49 @@ internal class ScriptRunner(private val resources: File?) {
     }
 }
 
-internal fun List<ToolField>.inputBytes(values: Map<String, String>): Int = sumOf { field ->
-    if (field.type == "boolean") 1 else values.getValue(field.id).encodeToByteArray().size
+internal fun List<ToolField>.inputBytes(values: Map<String, String>, preview: EntryPreview? = null): Int {
+    val extra = if (preview == null) 0 else preview.title.encodeToByteArray().size + preview.host.length
+    return extra + sumOf { field ->
+        if (field.type == "boolean" || field.type == "counter") 1 else values.getValue(field.id).encodeToByteArray().size
+    }
 }
 
-private fun encodeForm(fields: List<ToolField>, values: Map<String, String>): ByteArray {
-    require(fields.inputBytes(values) <= TEXT_LIMIT)
+private fun encodeForm(fields: List<ToolField>, values: Map<String, String>, preview: EntryPreview?): ByteArray {
+    require(fields.inputBytes(values, preview) <= TEXT_LIMIT)
     val buffer = ByteArrayOutputStream()
     DataOutputStream(buffer).use { out ->
-        out.writeByte(fields.size)
+        out.writeByte(fields.size + if (preview == null) 0 else 2)
         for (field in fields) {
             val value = values.getValue(field.id)
-            out.writeByte(field.id.length)
-            out.writeBytes(field.id) // Validated ASCII identifier.
-            if (field.type == "boolean") {
-                out.writeByte(if (value.toBooleanStrict()) 2 else 1)
-            } else {
-                require(!field.required || value.isNotBlank())
-                require(field.type != "select" || value in field.options)
-                val bytes = value.encodeToByteArray(throwOnInvalidSequence = true)
-                out.writeByte(0)
-                out.writeShort(bytes.size)
-                out.write(bytes)
+            require(field.accepts(value))
+            out.writeKey(field.id)
+            when (field.type) {
+                "boolean" -> out.writeByte(if (value.toBooleanStrict()) 2 else 1)
+                "counter" -> {
+                    out.writeByte(3)
+                    out.writeByte(value.toInt())
+                }
+                else -> out.writeText(value)
             }
+        }
+        if (preview != null) {
+            out.writeKey("entry.title")
+            out.writeText(preview.title)
+            out.writeKey("entry.host")
+            out.writeText(preview.host)
         }
     }
     return buffer.toByteArray()
+}
+
+private fun DataOutputStream.writeKey(id: String) {
+    writeByte(id.length)
+    writeBytes(id) // Validated ASCII identifier.
+}
+
+private fun DataOutputStream.writeText(value: String) {
+    val bytes = value.encodeToByteArray(throwOnInvalidSequence = true)
+    writeByte(0)
+    writeShort(bytes.size)
+    write(bytes)
 }

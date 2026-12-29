@@ -16,4 +16,11 @@
     <string name="plugin_tools_empty">Brak włączonych narzędzi skryptowych</string>
     <string name="plugin_manage">Zarządzaj rozszerzeniami</string>
     <string name="plugin_required">Wymagane</string>
+    <string name="plugin_allow_picker">Zezwalaj na wybór wpisu</string>
+    <string name="plugin_entry_access">Przed każdym uruchomieniem potwierdź udostępnienie tytułu i nazwy hosta witryny jednego wybranego lokalnego wpisu logowania.</string>
+    <string name="plugin_pick_entry">Wybierz lokalny wpis logowania</string>
+    <string name="plugin_share_once">Udostępnij raz i uruchom</string>
+    <string name="plugin_defaults">Opcje domyślne</string>
+    <string name="plugin_reset">Przywróć domyślne</string>
+    <string name="plugin_replace_reset">Zastąpienie rozszerzenia usunie jego ustawienia i uprawnienia.</string>
 </resources>

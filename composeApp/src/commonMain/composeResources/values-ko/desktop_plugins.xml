@@ -16,4 +16,11 @@
     <string name="plugin_tools_empty">사용 중인 스크립트 도구가 없습니다</string>
     <string name="plugin_manage">확장 기능 관리</string>
     <string name="plugin_required">필수</string>
+    <string name="plugin_allow_picker">항목 선택 허용</string>
+    <string name="plugin_entry_access">실행할 때마다 확인이 필요합니다. 선택한 로컬 로그인 한 건의 제목과 웹사이트 호스트 이름만 공유합니다.</string>
+    <string name="plugin_pick_entry">로컬 로그인 선택</string>
+    <string name="plugin_share_once">이번만 공유하고 실행</string>
+    <string name="plugin_defaults">기본 옵션</string>
+    <string name="plugin_reset">기본값 복원</string>
+    <string name="plugin_replace_reset">확장 기능을 교체하면 해당 설정과 권한이 삭제됩니다.</string>
 </resources>

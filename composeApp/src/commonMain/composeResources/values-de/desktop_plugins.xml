@@ -16,4 +16,11 @@
     <string name="plugin_tools_empty">Keine Skriptwerkzeuge aktiviert</string>
     <string name="plugin_manage">Erweiterungen verwalten</string>
     <string name="plugin_required">Pflichtfeld</string>
+    <string name="plugin_allow_picker">Eintragsauswahl erlauben</string>
+    <string name="plugin_entry_access">Bestätige vor jedem Start die Freigabe von Titel und Website-Host eines ausgewählten lokalen Logins.</string>
+    <string name="plugin_pick_entry">Lokalen Login auswählen</string>
+    <string name="plugin_share_once">Einmal teilen und starten</string>
+    <string name="plugin_defaults">Standardoptionen</string>
+    <string name="plugin_reset">Standardwerte wiederherstellen</string>
+    <string name="plugin_replace_reset">Beim Ersetzen werden Einstellungen und Berechtigungen dieser Erweiterung gelöscht.</string>
 </resources>

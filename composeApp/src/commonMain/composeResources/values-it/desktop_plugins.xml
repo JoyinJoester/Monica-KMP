@@ -16,4 +16,11 @@
     <string name="plugin_tools_empty">Nessuno strumento di script attivo</string>
     <string name="plugin_manage">Gestisci estensioni</string>
     <string name="plugin_required">Obbligatorio</string>
+    <string name="plugin_allow_picker">Consenti selezione voce</string>
+    <string name="plugin_entry_access">A ogni esecuzione, conferma la condivisione del titolo e del nome host del sito di un solo accesso locale a tua scelta.</string>
+    <string name="plugin_pick_entry">Scegli un accesso locale</string>
+    <string name="plugin_share_once">Condividi una volta ed esegui</string>
+    <string name="plugin_defaults">Opzioni predefinite</string>
+    <string name="plugin_reset">Ripristina valori predefiniti</string>
+    <string name="plugin_replace_reset">La sostituzione di questa estensione cancellerà le sue impostazioni e autorizzazioni.</string>
 </resources>

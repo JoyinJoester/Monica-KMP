@@ -147,6 +147,100 @@ class ExtensionInteractionTest {
         assertFalse(temp.root.resolve("extensions-v1.json").readText().contains("session-only"))
     }
 
+    @Test fun entrySelectionRequiresPermissionAndEachRunConsumesThePreview() = withVault { vault ->
+        runBlocking {
+            vault.unlock(master)
+            vault.saveEntry(VaultEntry("login", "Example", "name", "private", "https://example.org/path?q=secret"), 1L)
+            vault.lock()
+        }
+        val store = ExtensionStore(temp.root)
+        val tool = entryTool("luau")
+        store.update(null, tool)
+        val app = openToolbox(vault)
+        awaitText("No script tools enabled")
+        onNodeWithText("Manage extensions").performClick()
+        awaitText("Run")
+        val options = onNodeWithTag("tool_options_example.labels")
+        val run = onNodeWithText("Run")
+        run.assertIsNotEnabled()
+        options.performClick()
+        val permission = onNodeWithTag("tool_permission")
+        permission.assertIsOff().performClick()
+        onNodeWithText("Host first").performClick()
+        onNode(hasContentDescription("Add") and hasAnyAncestor(isDialog())).performClick()
+        onNode(isDialog()).capturePageDesign("extension-permission")
+        onNodeWithText("Save").performClick()
+        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText("Run") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("2", store.read().single().defaults["number"])
+        run.performClick()
+        val share = onNodeWithText("Share once and run")
+        share.assertIsNotEnabled()
+        onNodeWithText("Host first").assertIsSelected()
+        onNodeWithText("Choose a local login").performClick()
+        val search = onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
+        search.performTextInput("secret")
+        onNodeWithText("No results found").assertExists()
+        search.performTextReplacement("example.org")
+        onNode(isDialog()).capturePageDesign("extension-picker")
+        onNode(hasText("Example") and hasText("example.org") and hasClickAction()).performClick()
+        onNode(hasText("Example") and hasAnyAncestor(isDialog())).assertExists()
+        onNodeWithText("secret", substring = true).assertDoesNotExist()
+        onNode(isDialog()).capturePageDesign("extension-share")
+        share.assertIsEnabled().performClick()
+        awaitText("2. example.org / Example")
+        share.assertIsNotEnabled()
+        onNode(hasText("Close") and hasAnyAncestor(isDialog())).performClick()
+        options.performClick()
+        permission.assertIsOn().performClick()
+        onNodeWithText("Restore defaults").performClick()
+        onNodeWithText("Save").performClick()
+        waitUntil(timeoutMillis = 10_000) { store.read().single() == tool }
+        waitForIdle()
+        run.assertIsNotEnabled()
+        assertFalse(temp.root.resolve("extensions-v1.json").readText().contains("example.org"))
+        runOnIdle { app.lock() }
+    }
+
+    @Test fun disablingRevokesAccessAndLockingDropsTheSelectedLogin() = withVault { vault ->
+        runBlocking {
+            vault.unlock(master)
+            vault.saveEntry(VaultEntry("single", "Local example", "account", "secret", "https://monica.example"), 1L)
+            vault.lock()
+        }
+        val store = ExtensionStore(temp.root)
+        val tool = entryTool("lua54")
+        store.update(null, tool)
+        store.update(tool, tool.copy(allowEntryPicker = true))
+        val app = openToolbox(vault)
+        awaitText("Labels")
+        onNodeWithText("Manage extensions").performClick()
+        awaitText("Run")
+        val enabled = onNodeWithContentDescription("Labels")
+        enabled.assertIsOn().performClick()
+        waitUntil(timeoutMillis = 10_000) { store.read().single() == tool.copy(enabled = false) }
+        waitForIdle()
+        enabled.assertIsOff().performClick()
+        waitUntil(timeoutMillis = 10_000) { store.read().single() == tool }
+        waitForIdle()
+        onNodeWithText("Run").assertIsNotEnabled()
+        onNodeWithTag("tool_options_example.labels").performClick()
+        onNodeWithTag("tool_permission").assertIsOff().performClick()
+        onNodeWithText("Save").performClick()
+        waitUntil(timeoutMillis = 10_000) { store.read().single().canRun }
+        waitForIdle()
+        onNodeWithTag("dock_toolbox").performClick()
+        awaitText("Manage extensions")
+        onNode(hasText("Labels") and hasAnyAncestor(isDialog())).performClick()
+        onNodeWithText("Choose a local login").performClick()
+        onNode(hasText("Local example") and hasAnyAncestor(isDialog())).performClick()
+        onNodeWithText("Share once and run").assertIsEnabled()
+        runOnIdle { app.lock() }
+        waitForIdle()
+        onNodeWithText("monica.example").assertDoesNotExist()
+        onNodeWithText("Local example").assertDoesNotExist()
+        onNodeWithText("Share once and run").assertDoesNotExist()
+    }
+
     @Test fun compactToolboxOpensExtensionManagementWhenEmpty() = withVault(width = 780) { vault ->
         openToolbox(vault, compact = true)
         awaitText("No script tools enabled")

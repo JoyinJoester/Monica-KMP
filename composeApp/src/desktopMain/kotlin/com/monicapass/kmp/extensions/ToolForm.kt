@@ -1,7 +1,12 @@
 package com.monicapass.kmp.extensions
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,6 +47,36 @@ internal fun ToolControl(
             ) {
                 Text(field.label, Modifier.weight(1f))
                 Switch(checked, onCheckedChange = null, enabled = enabled)
+            }
+        }
+        "counter" -> {
+            val number = value.toInt()
+            Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+                Text(field.label, Modifier.weight(1f))
+                IconButton(onClick = { onChange((number - 1).toString()) }, enabled = enabled && number > 1) {
+                    Icon(Icons.Default.Remove, stringResource(Res.string.remove))
+                }
+                Box(Modifier.width(40.dp), contentAlignment = Alignment.Center) {
+                    Text(value, style = MaterialTheme.typography.titleMedium)
+                }
+                IconButton(onClick = { onChange((number + 1).toString()) }, enabled = enabled && number < 100) {
+                    Icon(Icons.Default.Add, stringResource(Res.string.add))
+                }
+            }
+        }
+        "radio" -> Column(modifier.selectableGroup()) {
+            Text(field.label, style = MaterialTheme.typography.labelLarge)
+            field.options.forEach { option ->
+                val selected = value == option
+                Row(
+                    Modifier.fillMaxWidth().selectable(selected, enabled, Role.RadioButton) { onChange(option) }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    RadioButton(selected, onClick = null, enabled = enabled)
+                    Text(option)
+                }
             }
         }
         "select" -> {

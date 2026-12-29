@@ -48,6 +48,23 @@ internal fun formTool(runtime: String): LocalExtension {
     return parseExtension(archive("manifest.json" to manifest, entry to script))
 }
 
+internal fun entryTool(runtime: String): LocalExtension {
+    val entry = if (runtime == "lua54") "main.lua" else "main.luau"
+    val manifest = """{"id":"example.labels","name":"Labels","version":"1","entry":"$entry","runtime":"$runtime",
+        "permissions":["entry.preview"],"form":[
+            {"id":"style","label":"Order","type":"radio","options":["Title first","Host first"]},
+            {"id":"number","label":"Number","type":"counter"}]}"""
+    val source = """local v = require("@monica/sdk").values
+        local count = 0
+        for key in pairs(v) do count = count + 1 end
+        assert(count == 4 and input == "" and type(v.number) == "number")
+        assert(not v.username and not v.password and not v.id and not v.notes)
+        local title, host = v["entry.title"], v["entry.host"]
+        if v.style == "Host first" then title, host = host, title end
+        return tostring(v.number) .. ". " .. title .. " / " .. host"""
+    return parseExtension(archive("manifest.json" to manifest, entry to source))
+}
+
 internal fun testRunner() = ScriptRunner(File(System.getProperty("monica.plugins.testDir")))
 
 class ExtensionTest {
@@ -148,6 +165,86 @@ class ExtensionTest {
             assertFails { runner.run(tool, "extra", values) }
             val legacy = parseExtension(scriptPackage(runtime, "return input"))
             assertFails { runner.run(legacy, values = values) }
+        }
+    }
+
+    @Test fun defaultsAndGrantsAreLocalToTheInstalledCode() {
+        val tool = entryTool("luau")
+        val defaults = mapOf("style" to "Host first", "number" to "2")
+        val allowed = tool.copy(allowEntryPicker = true, defaults = defaults)
+        val store = ExtensionStore(temp.root)
+        assertFails { store.update(null, allowed) }
+        store.update(null, tool)
+        store.update(tool, allowed)
+        val other = formTool("lua54")
+        store.update(null, other)
+        assertEquals(defaults, ExtensionStore(temp.root).read().first().initialValues())
+        assertFails { store.update(other, other.copy(defaults = mapOf("lines" to "user input"))) }
+        assertFails { store.update(other, other.copy(allowEntryPicker = true)) }
+        assertFails { store.update(allowed, allowed.copy(enabled = false)) }
+        assertFails { store.update(allowed, allowed.copy(source = "return 'replacement'")) }
+        for (value in listOf("0", "01", "101", "1.0", "-1")) {
+            assertFails { store.update(allowed, allowed.copy(defaults = mapOf("number" to value))) }
+        }
+        val replacement = tool.copy(manifest = tool.manifest.copy(version = "2"))
+        store.update(allowed, replacement)
+        assertFalse(store.read().first().canRun)
+        assertEquals(mapOf("style" to "Title first", "number" to "1"), store.read().first().initialValues())
+        assertEquals(other, store.read().last())
+    }
+
+    @Test fun permissionIsLimitedToScriptsWithRoomForBothReservedFields() {
+        val tool = entryTool("lua54")
+        val template = parseExtension(student.encodeToByteArray())
+        assertFails { template.copy(manifest = template.manifest.copy(permissions = listOf("entry.preview"))).validate() }
+        for (extra in listOf("network", "entry.preview", "vault.read")) {
+            assertFails { tool.copy(manifest = tool.manifest.copy(permissions = listOf("entry.preview", extra))).validate() }
+        }
+        for (form in listOf(listOf(ToolField("entry.title", "Title")), listOf(ToolField("entry.host", "Host")),
+            List(15) { ToolField("item$it", "Field $it") },
+            listOf(ToolField("r", "Radio", "radio", options = List(6) { it.toString() })))) {
+            assertFails { tool.copy(manifest = tool.manifest.copy(form = form)).validate() }
+        }
+    }
+
+    @Test fun pickerExcludesNonLocalAndStaleEntriesAndStripsUrlDetails() {
+        val entry = VaultEntry("test", "Example", "user", "secret", "https://example.org:8080/private?q=hidden#fragment")
+        val preview = assertNotNull(EntryPreview.from(entry))
+        assertEquals("example.org", preview.host)
+        assertTrue(preview.isCurrent(listOf(entry)))
+        assertFalse(preview.isCurrent(listOf(entry, entry)))
+        assertFalse(preview.isCurrent(listOf(entry.copy(title = "Changed"))))
+        assertFalse(preview.isCurrent(listOf(entry.copy(website = "https://other.org"))))
+        for (url in listOf("https://user:pass@example.com/", "file:///local", "https://invalid host", "", "mailto:test")) {
+            assertEquals("", EntryPreview.from(entry.copy(website = url))?.host)
+        }
+        for (bad in listOf(entry.copy(isArchived = true), entry.copy(isDeleted = true), entry.copy(isGroupCover = true),
+            entry.copy(title = "x\ny"), entry.copy(loginType = VaultEntry.LOGIN_TYPE_WIFI), entry.copy(keepassDatabaseId = 1),
+            entry.copy(bitwardenVaultId = 1), entry.copy(bitwardenCipherId = "old"), entry.copy(mdbxDatabaseId = 1))) {
+            assertNull(EntryPreview.from(bad))
+            assertFalse(preview.isCurrent(listOf(bad)))
+        }
+    }
+
+    @Test fun bothRuntimesRequireAnExplicitSelectionAndOnlyReceivePreviewFields() = runBlocking {
+        val runner = testRunner()
+        val preview = assertNotNull(EntryPreview.from(VaultEntry("id", "名字", "name", "private", "https://example.org/path")))
+        for (runtime in listOf("lua54", "luau")) {
+            val tool = entryTool(runtime)
+            val values = tool.initialValues()
+            assertFails { runner.run(tool, values = values, preview = preview) }
+            val allowed = tool.copy(allowEntryPicker = true)
+            assertFails { runner.run(allowed, values = values) }
+            assertFails { runner.run(formTool(runtime), preview = preview) }
+            assertFails { runner.run(allowed, values = values + ("entry.host" to "other"), preview = preview) }
+            assertEquals("1. 名字 / example.org", runner.run(allowed, values = values, preview = preview))
+            val simple = allowed.copy(manifest = tool.manifest.copy(form = emptyList()),
+                source = "return require('@monica/sdk').values['entry.title']")
+            assertEquals("名字", runner.run(simple, preview = preview))
+            val withText = simple.copy(manifest = simple.manifest.copy(form = listOf(ToolField("x", "Extra"))))
+            val exact = "a".repeat(TEXT_LIMIT - 17)
+            assertEquals("名字", runner.run(withText, values = mapOf("x" to exact), preview = preview))
+            assertFails { runner.run(withText, values = mapOf("x" to exact + "!"), preview = preview) }
         }
     }
 

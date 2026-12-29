@@ -22,7 +22,7 @@ private const val SCRIPT_LIMIT = 64 * 1024
 private const val CATALOG_LIMIT = 4 * 1024 * 1024
 private val identifier = Regex("[a-z][a-z0-9_-]*(?:[.][a-z0-9_-]+)*")
 
-private fun String.isLabel() = length in 1..64 && isNotBlank() && trim() == this &&
+internal fun String.isLabel() = length in 1..64 && isNotBlank() && trim() == this &&
     none { it.isISOControl() || it.category == CharCategory.FORMAT || it.code in 0x2028..0x2029 }
 
 @Serializable
@@ -47,12 +47,23 @@ internal data class ToolField(
     val required: Boolean = false,
     val options: List<String> = emptyList(),
 ) {
+    val configurable get() = type != "text"
+
+    fun accepts(value: String): Boolean = when (type) {
+        "text" -> !required || value.isNotBlank()
+        "boolean" -> value.toBooleanStrictOrNull() != null
+        "select", "radio" -> value in options
+        "counter" -> value.toIntOrNull()?.let { it in 1..100 && it.toString() == value } == true
+        else -> false
+    }
+
     fun validate() {
         require(id.length in 1..48 && identifier.matches(id) && label.isLabel())
         require(!required || type == "text")
         when (type) {
-            "text", "boolean" -> require(options.isEmpty())
-            "select" -> {
+            "text", "boolean", "counter" -> require(options.isEmpty())
+            "select", "radio" -> {
+                if (type == "radio") require(options.size <= 5)
                 require(options.size in 2..16 && options.all { it.isLabel() })
                 require(options.distinct().size == options.size)
             }
@@ -61,7 +72,8 @@ internal data class ToolField(
     }
 
     val initialValue: String get() = when (type) {
-        "select" -> options.first()
+        "select", "radio" -> options.first()
+        "counter" -> "1"
         "boolean" -> "false"
         else -> ""
     }
@@ -82,6 +94,7 @@ internal data class ExtensionManifest(
     val fields: List<TemplateField> = emptyList(),
     val form: List<ToolField> = emptyList(),
 ) {
+    val requestsEntry get() = permissions == listOf("entry.preview")
     val declarative get() = runtime == "declarative"
     fun preset(): WalletPreset {
         require(declarative && type == "wallet.template" && entry == null && form.isEmpty())
@@ -94,9 +107,26 @@ internal data class ExtensionManifest(
 }
 
 @Serializable
-internal data class LocalExtension(val manifest: ExtensionManifest, val source: String? = null, val enabled: Boolean = true) {
+internal data class LocalExtension(
+    val manifest: ExtensionManifest,
+    val source: String? = null,
+    val enabled: Boolean = true,
+    val defaults: Map<String, String> = emptyMap(),
+    val allowEntryPicker: Boolean = false,
+) {
+    val canRun get() = enabled && (!manifest.requestsEntry || allowEntryPicker)
+    fun initialValues() = manifest.form.associate { it.id to (defaults[it.id] ?: it.initialValue) }
+
     fun validate() = with(manifest) {
-        require(apiVersion == 1 && permissions.isEmpty())
+        require(apiVersion == 1 && (permissions.isEmpty() || requestsEntry && !declarative))
+        require(!allowEntryPicker || requestsEntry && enabled)
+        if (requestsEntry) {
+            require(form.size <= 14 && form.none { it.id == "entry.title" || it.id == "entry.host" })
+        }
+        defaults.forEach { (key, value) ->
+            val field = form.single { it.id == key }
+            require(field.configurable && field.accepts(value))
+        }
         require(id.length in 1..64 && identifier.matches(id) && name.isLabel())
         require(version.matches(Regex("[0-9][a-zA-Z0-9.+_-]{0,31}")) && author?.isLabel() != false)
         if (declarative) {
@@ -161,6 +191,9 @@ internal class ExtensionStore(directory: File) {
     fun update(previous: LocalExtension?, next: LocalExtension?): List<LocalExtension> {
         val id = (previous ?: requireNotNull(next)).manifest.id
         next?.validate()
+        if (next != null && (previous == null || previous.manifest != next.manifest || previous.source != next.source)) {
+            require(!next.allowEntryPicker && next.defaults.isEmpty())
+        }
         require(next == null || next.manifest.id == id)
         val items = read().toMutableList()
         val index = items.indexOfFirst { it.manifest.id == id }

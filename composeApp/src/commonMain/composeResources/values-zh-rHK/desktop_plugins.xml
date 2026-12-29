@@ -16,4 +16,11 @@
     <string name="plugin_tools_empty">尚未啟用任何指令碼工具</string>
     <string name="plugin_manage">管理擴充功能</string>
     <string name="plugin_required">必填</string>
+    <string name="plugin_allow_picker">允許選取登入記錄</string>
+    <string name="plugin_entry_access">每次執行均需確認。只分享所選一筆本機登入記錄的標題和網站主機名稱。</string>
+    <string name="plugin_pick_entry">選取本機登入記錄</string>
+    <string name="plugin_share_once">只分享今次並執行</string>
+    <string name="plugin_defaults">預設選項</string>
+    <string name="plugin_reset">還原預設值</string>
+    <string name="plugin_replace_reset">取代擴充功能會清除其設定和授權。</string>
 </resources>
