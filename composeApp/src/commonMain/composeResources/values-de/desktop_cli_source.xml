@@ -23,4 +23,8 @@
     <string name="agent_environments">Entwicklungsumgebungen</string>
     <string name="agent_env_help">Als verschlüsselte lokale Notizen gespeichert. Pro Zeile einen Variablennamen ohne Wert eingeben.</string>
     <string name="agent_keys">Variablennamen</string>
+    <string name="agent_client_reason">Vom Client angegebener Zweck</string>
+    <string name="agent_review_scope">Wähle einen Login zum Öffnen in Monica. Die KI erfährt nur, ob er geöffnet wurde.</string>
+    <string name="agent_search_once">Nur passende Titel auf dieser Seite teilen. Öffnen und erneutes Suchen erfordern eine neue Freigabe.</string>
+    <string name="agent_review_open">Einmal in Monica öffnen</string>
 </resources>

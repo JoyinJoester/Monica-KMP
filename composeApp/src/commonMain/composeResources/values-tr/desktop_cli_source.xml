@@ -23,4 +23,8 @@
     <string name="agent_environments">Geliştirme ortamları</string>
     <string name="agent_env_help">Şifrelenmiş yerel notlar olarak saklanır. Her satıra değer olmadan bir değişken adı girin.</string>
     <string name="agent_keys">Değişken adları</string>
+    <string name="agent_client_reason">İstemcinin belirttiği amaç</string>
+    <string name="agent_review_scope">Monica’da açılacak bir giriş seçin. Yapay zekâ yalnızca açılıp açılmadığını öğrenir.</string>
+    <string name="agent_search_once">Sadece bu sayfadaki eşleşen başlıklar paylaşılır. Açmak veya tekrar aramak için yeni izin gerekir.</string>
+    <string name="agent_review_open">Monica’da bir kez aç</string>
 </resources>

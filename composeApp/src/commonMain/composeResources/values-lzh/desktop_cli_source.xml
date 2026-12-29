@@ -23,4 +23,8 @@
     <string name="agent_environments">開發環境</string>
     <string name="agent_env_help">存為本機加密筆記。每行一變數名，勿書其值。</string>
     <string name="agent_keys">變數名</string>
+    <string name="agent_client_reason">客端所陳之由</string>
+    <string name="agent_review_scope">擇一登入項於 Monica 啟之。AI 僅知啟否。</string>
+    <string name="agent_search_once">僅示此頁相符之題。啟項或再索，須另許之。</string>
+    <string name="agent_review_open">於 Monica 啟此一次</string>
 </resources>

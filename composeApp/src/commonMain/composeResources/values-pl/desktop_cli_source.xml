@@ -23,4 +23,8 @@
     <string name="agent_environments">Środowiska programistyczne</string>
     <string name="agent_env_help">Zapisywane jako zaszyfrowane notatki lokalne. Wpisz po jednej nazwie zmiennej w wierszu, bez wartości.</string>
     <string name="agent_keys">Nazwy zmiennych</string>
+    <string name="agent_client_reason">Cel podany przez klienta</string>
+    <string name="agent_review_scope">Wybierz login do otwarcia w Monica. AI otrzyma tylko informację, czy został otwarty.</string>
+    <string name="agent_search_once">Udostępnij tylko pasujące tytuły na tej stronie. Otwarcie wpisu lub kolejne wyszukiwanie wymaga nowej zgody.</string>
+    <string name="agent_review_open">Otwórz raz w Monica</string>
 </resources>

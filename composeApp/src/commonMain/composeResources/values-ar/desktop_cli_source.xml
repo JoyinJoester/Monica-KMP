@@ -23,4 +23,8 @@
     <string name="agent_environments">بيئات التطوير</string>
     <string name="agent_env_help">تُحفظ كملاحظات محلية مشفرة. أدخل اسم متغير واحد في كل سطر دون قيم.</string>
     <string name="agent_keys">أسماء المتغيرات</string>
+    <string name="agent_client_reason">الغرض الذي ذكره العميل</string>
+    <string name="agent_review_scope">اختر تسجيل دخول لفتحه في Monica. يتلقى الذكاء الاصطناعي حالة الفتح فقط.</string>
+    <string name="agent_search_once">ستتم مشاركة العناوين المطابقة في هذه الصفحة فقط. يتطلب فتح العناصر أو البحث مجددًا إذنًا آخر.</string>
+    <string name="agent_review_open">فتح مرة واحدة في Monica</string>
 </resources>

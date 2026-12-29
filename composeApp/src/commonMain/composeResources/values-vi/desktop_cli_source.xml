@@ -23,4 +23,8 @@
     <string name="agent_environments">Môi trường phát triển</string>
     <string name="agent_env_help">Được lưu dưới dạng ghi chú cục bộ đã mã hóa. Nhập mỗi dòng một tên biến, không kèm giá trị.</string>
     <string name="agent_keys">Tên biến</string>
+    <string name="agent_client_reason">Mục đích do ứng dụng khách cung cấp</string>
+    <string name="agent_review_scope">Chọn mục đăng nhập để mở trong Monica. AI chỉ nhận được trạng thái mở.</string>
+    <string name="agent_search_once">Chỉ chia sẻ tiêu đề khớp trên trang này. Cần cấp quyền riêng để mở mục hoặc tìm lại.</string>
+    <string name="agent_review_open">Mở một lần trong Monica</string>
 </resources>

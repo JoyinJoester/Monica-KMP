@@ -2,6 +2,7 @@ package com.monicapass.kmp.ui.settings
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -29,6 +30,7 @@ import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import java.io.File
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -43,12 +45,18 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
         var minutes by remember { mutableIntStateOf(5) }
         var prefix by remember { mutableStateOf("") }
         var limited by remember { mutableStateOf(false) }
+        val review = prompt.action == Action.REVIEW
+        var choice by remember { mutableStateOf<Decision.Review?>(null) }
         val environments = if (prompt.namesOnly) agents.environments() else emptyList()
-        val allowed = if (prompt.namesOnly) environment != null && environment in environments
-            else selected.isNotEmpty() && selected.all { it.current() } && (!limited || isValidTitlePrefix(prefix))
+        val allowed = when {
+            review -> choice?.source?.current() == true
+            prompt.namesOnly -> environment != null && environment in environments
+            else -> selected.isNotEmpty() && selected.all { it.current() } && (!limited || isValidTitlePrefix(prefix))
+        }
         val colors = MaterialTheme.colorScheme
         fun decline() { prompt.decline() }
         AlertDialog(
+            modifier = Modifier.testTag("agent-prompt"),
             onDismissRequest = ::decline,
             shape = DesktopExpressive.dialog,
             containerColor = colors.surfaceContainerHigh,
@@ -81,12 +89,36 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                         message = stringResource(Res.string.agent_identity_hint),
                         tone = DesktopBannerTone.INFO,
                     )
+                    if (!prompt.namesOnly || prompt.reason != null) {
+                        Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLow) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (!prompt.namesOnly) {
+                                    val query = prompt.query.ifEmpty { stringResource(Res.string.ai_all_titles) }
+                                    val page = if (prompt.offset == 0) "" else " · +${prompt.offset}"
+                                    Text(stringResource(Res.string.search) + " · " + query + page,
+                                        style = MaterialTheme.typography.titleSmall, modifier = Modifier.testTag("agent-query"))
+                                }
+                                prompt.reason?.let {
+                                    Text(stringResource(Res.string.agent_client_reason), style = MaterialTheme.typography.labelMedium,
+                                        color = colors.primary)
+                                    Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("agent-reason"))
+                                }
+                            }
+                        }
+                    }
                     Text(
-                        stringResource(if (prompt.namesOnly) Res.string.agent_share_names else Res.string.desktop_ai_scope),
+                        stringResource(when {
+                            review -> Res.string.agent_review_scope
+                            prompt.namesOnly -> Res.string.agent_share_names
+                            minutes == 0 -> Res.string.agent_search_once
+                            else -> Res.string.desktop_ai_scope
+                        }),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant,
                     )
-                    if (prompt.namesOnly) {
+                    if (review) {
+                        PrivateLoginPicker(agents, prompt) { choice = it }
+                    } else if (prompt.namesOnly) {
                         if (environments.isEmpty()) {
                             Text(stringResource(Res.string.agent_empty), color = colors.onSurfaceVariant)
                         } else {
@@ -130,13 +162,14 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                             }
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(1 to Res.string.auto_lock_1_minute, 5 to Res.string.auto_lock_5_minutes,
+                            listOf(0 to Res.string.ca_allow_once, 1 to Res.string.auto_lock_1_minute, 5 to Res.string.auto_lock_5_minutes,
                                 10 to Res.string.auto_lock_10_minutes).forEach { (duration, label) ->
                                 ExpressiveFilterChip(
                                     selected = minutes == duration,
                                     onClick = { minutes = duration },
                                     selectionRole = Role.RadioButton,
                                     label = { Text(stringResource(label)) },
+                                    modifier = Modifier.testTag("agent-minutes-$duration"),
                                 )
                             }
                         }
@@ -172,14 +205,95 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
             confirmButton = {
                 Button({
                     if (agents.pending === prompt && allowed) prompt.answer.complete(
-                        if (prompt.namesOnly) Decision.Names(checkNotNull(environment))
-                        else Decision.Login(selected.toList(), minutes, prefix.takeIf { limited })
+                        when {
+                            review -> checkNotNull(choice)
+                            prompt.namesOnly -> Decision.Names(checkNotNull(environment))
+                            else -> Decision.Login(selected.toList(), minutes, prefix.takeIf { limited })
+                        }
                     )
                 }, enabled = allowed, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("agent-approve")) {
-                    Text(stringResource(if (prompt.namesOnly) Res.string.ca_allow_once else Res.string.desktop_source_read))
+                    Text(stringResource(when {
+                        review -> Res.string.agent_review_open
+                        prompt.namesOnly || minutes == 0 -> Res.string.ca_allow_once
+                        else -> Res.string.desktop_source_read
+                    }))
                 }
             },
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PrivateLoginPicker(
+    agents: DesktopAgentConnections, prompt: DesktopAgentConnections.Prompt, onSelect: (Decision.Review?) -> Unit,
+) {
+    var source by remember { mutableStateOf(prompt.sources.singleOrNull()) }
+    var offset by remember { mutableIntStateOf(0) }
+    fun changePage(library: DesktopLoginLibrary, start: Int) {
+        onSelect(null)
+        source = library
+        offset = start
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        prompt.sources.forEach { library ->
+            ExpressiveFilterChip(
+                selected = source === library, enabled = library.current(), selectionRole = Role.RadioButton,
+                onClick = { if (source !== library) changePage(library, 0) }, label = { Text(library.displayName()) },
+            )
+        }
+    }
+    val library = source ?: return
+    key(library, offset) {
+        var page by remember { mutableStateOf<DesktopAgentConnections.ReviewPage?>(null) }
+        var failed by remember { mutableStateOf(false) }
+        var selection by remember { mutableIntStateOf(-1) }
+        LaunchedEffect(Unit) {
+            try {
+                page = agents.reviewPage(prompt, library, offset)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                failed = true
+            }
+        }
+        val result = page
+        when {
+            failed -> Text(stringResource(Res.string.kmp_ui_operation_failed), color = MaterialTheme.colorScheme.error)
+            result == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            else -> {
+                if (result.titles.isEmpty()) Text(stringResource(Res.string.no_results))
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    result.titles.forEachIndexed { index, title ->
+                        val selected = index == selection
+                        Surface(
+                            shape = RoundedCornerShape(if (selected) 20.dp else 12.dp),
+                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("agent-match-$index")
+                                    .selectable(selected, role = Role.RadioButton, onClick = {
+                                        selection = index
+                                        onSelect(result.select(index))
+                                    }).padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                RadioButton(selected, onClick = null)
+                                Text(title, style = MaterialTheme.typography.titleSmall)
+                            }
+                        }
+                    }
+                }
+                if (offset > 0 || result.next != null) Row {
+                    if (offset > 0) TextButton({ changePage(library, (offset - 25).coerceAtLeast(0)) }) {
+                        Text(stringResource(Res.string.desktop_shortcut_previous_page))
+                    }
+                    result.next?.let { next ->
+                        TextButton({ changePage(library, next) }) { Text(stringResource(Res.string.desktop_shortcut_next_page)) }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -316,6 +430,9 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                             val operation = stringResource(when (event.action) {
                                 Action.SEARCH -> Res.string.search
                                 Action.OPEN -> Res.string.providers_open
+                                Action.REVIEW -> Res.string.agent_review_open
+                                Action.ONCE -> Res.string.ca_allow_once
+                                Action.GRANT -> Res.string.permission_status_granted
                                 Action.NAMES -> Res.string.agent_keys
                                 Action.REVOKE -> Res.string.desktop_source_revoke
                             })

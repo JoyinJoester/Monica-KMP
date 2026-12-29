@@ -1,6 +1,6 @@
 # Monica KMP 与 Rowel 个人版功能对照 · 2026-12-29
 
-参考 [Rowel 功能说明](https://github.com/fwdai/rowel/blob/6ba7a5c7c159bea90bb27dab371b62290d6877e7/README.md#why-rowel)、[客户端授权](https://github.com/fwdai/rowel/blob/6ba7a5c7c159bea90bb27dab371b62290d6877e7/docs/agents.md) 和 [SSH 签名](https://github.com/fwdai/rowel/blob/6ba7a5c7c159bea90bb27dab371b62290d6877e7/docs/ssh-agent.md)。下表依据公开说明与 Monica 源码核对，本轮实际运行的范围另列。
+AI 协作参考 Rowel 的[客户端授权](https://github.com/fwdai/rowel/blob/6ba7a5c7c159bea90bb27dab371b62290d6877e7/docs/agents.md)。其余产品功能和交互以 Monica Android 为准。下表保留此前按 [Rowel 功能说明](https://github.com/fwdai/rowel/blob/6ba7a5c7c159bea90bb27dab371b62290d6877e7/README.md#why-rowel)、[SSH 签名](https://github.com/fwdai/rowel/blob/6ba7a5c7c159bea90bb27dab371b62290d6877e7/docs/ssh-agent.md) 和 Monica 源码核对的历史差异，实际运行的范围另列。
 
 | 用户操作 | Monica 已有入口或实现 | 仍需完成或验证 |
 | --- | --- | --- |
@@ -18,13 +18,14 @@
 | 查看密码健康 | PasswordSecurityAnalyzer 检查弱密码、复用组、过期和 HTTP 网站 | 隐私保护的泄漏查询、用户指定文件的本机风险检查及可恢复迁移 |
 | 限时分享单条记录 | Bitwarden Send 提供过期、停用和删除等操作 | 本地单项加密链接、24 小时到期、撤销和收件端验证 |
 | 从卡片或护照照片填写字段 | 卡包、图片附件和二维码识别 | 设备端 OCR、字段校对和确认写入 |
-| 客户端授权与审计 | [CLI 和 MCP](../desktop-cli-mcp.md) 支持范围、时限、次数、撤销及最近操作。环境变量名按次批准 | 按操作授予登录和 API 使用权限、可追溯审计、锁定和撤销后的并发验收 |
+| 客户端授权与审计 | [CLI 和 MCP](../desktop-cli-mcp.md) 支持范围、时限、次数、撤销和最近操作。MCP 可按次请求用户在本机选取并打开登录项、分享单页标题或环境变量名，审批时可核对客户端用途 | 面向具体站点的登录授权、按 API 操作授权、长期审计和撤销后的并发验收 |
 | SSH 与 Git 签名 | SSH 密钥管理和本地指纹图 | 默认关闭的系统 SSH agent、逐次授权或规则审批、Git 签名与撤销 |
 | 导出与换机 | 设置中的登录 CSV、Bitwarden JSON 登录项导出、加密备份与恢复 | Bitwarden 官方客户端导入验证、其他项目类型的迁移、CXF 导出及跨应用验证 |
 | 桌面发布与快捷操作 | 更新检查、全局快捷键、指针轮盘、设置搜索、多语言 | 签名验证后安装更新、构建来源证明及全局命令面板覆盖 |
 
 ## 本轮交互与数据验证
 
+- 通过桌面网关进程发送 MCP 请求，使用合成库检查用途展示、无效参数拒绝、单页标题授权和本机选择。单次标题结果只含标题，私下选取成功只返回打开状态。核对拒绝、审批期间修改记录、黑名单过滤、已有授权时再次确认和锁定中断。尚未在外部 AI 客户端实测。
 - 在密码编辑器中添加 .env 内容块，导入合成 UTF-8 文件，保存父条目后重新打开。核对换行、非 ASCII 文本、跨分块存取、默认掩码、主动明文导出和失败后保留草稿。256 KiB 上限包含序列化后的块元数据和转义开销。
 - 在 API Key 模板中保存环境和权限范围，再次解锁检查原有字段。用公开 Ed25519 测试向量对照 OpenSSH 指纹图，指纹不匹配时隐藏图形。
 - 验证器导入只接受受支持的明文备份，最多 4 MiB、256 项，支持 TOTP 和 HOTP。用合成数据核对选中项、重复项、周期、计数器、备注、异常整批拒绝，以及取消或锁定后迟到的读取结果。

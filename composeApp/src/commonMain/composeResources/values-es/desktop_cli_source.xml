@@ -23,4 +23,8 @@
     <string name="agent_environments">Entornos de desarrollo</string>
     <string name="agent_env_help">Se guardan como notas locales cifradas. Escribe un nombre de variable por línea, sin valores.</string>
     <string name="agent_keys">Nombres de variables</string>
+    <string name="agent_client_reason">Motivo indicado por el cliente</string>
+    <string name="agent_review_scope">Elige un inicio de sesión para abrir en Monica. La IA solo sabrá si se abrió.</string>
+    <string name="agent_search_once">Solo se comparten los títulos coincidentes de esta página. Abrir o volver a buscar requiere otro permiso.</string>
+    <string name="agent_review_open">Abrir una vez en Monica</string>
 </resources>

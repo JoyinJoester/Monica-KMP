@@ -23,4 +23,8 @@
     <string name="agent_environments">開発環境</string>
     <string name="agent_env_help">ローカルの暗号化メモに保存します。値を含めずに変数名を 1 行に 1 つ入力してください。</string>
     <string name="agent_keys">変数名</string>
+    <string name="agent_client_reason">クライアントが申告した目的</string>
+    <string name="agent_review_scope">Monica で開くログイン項目を選びます。AI には開いたかどうかだけが伝わります。</string>
+    <string name="agent_search_once">このページで一致したタイトルだけを共有します。項目を開く場合や再検索には別途許可が必要です。</string>
+    <string name="agent_review_open">今回だけ Monica で開く</string>
 </resources>

@@ -120,6 +120,11 @@ class DesktopAgentInteractionTest {
                         val search = "monica_search_login_titles"
                         val names = "monica_environment_keys"
                         val open = "monica_open_login"
+                        val review = "monica_request_login_review"
+                        val request = buildJsonObject {
+                            put("query", "Login")
+                            put("reason", "Review the team account before deployment")
+                        }
                         fun prompt() = waitUntil(timeoutMillis = 10_000) { agents.pending != null }
                         fun approveSearch() {
                             prompt()
@@ -140,6 +145,42 @@ class DesktopAgentInteractionTest {
                         onNodeWithTag("agent-config").assertIsDisplayed()
                         assertTrue(prefs.agentRequestsEnabled())
                         assertTrue(agents.file.isFile)
+                        client.call(review, buildJsonObject { put("query", "Login") }).denied()
+                        client.call(review, buildJsonObject { put("query", " "); put("reason", "Review") }).denied()
+                        client.call(review, buildJsonObject { put("query", "Login"); put("reason", "a\nb") }).denied()
+                        client.call(search, buildJsonObject { put("reason", "x".repeat(161)) }).denied()
+                        assertNull(agents.pending)
+                        val once = client.call(search, request)
+                        prompt()
+                        onNodeWithTag("agent-query").assertTextContains("Login", substring = true)
+                        onNodeWithTag("agent-reason").assertTextEquals("Review the team account before deployment")
+                        onNodeWithTag("agent-source-local").performClick()
+                        onNodeWithTag("agent-minutes-0").performClick()
+                        onNodeWithTag("agent-approve").performClick()
+                        val page = once.data()
+                        assertEquals(setOf("items"), page.keys)
+                        assertEquals(2, page.getValue("items").jsonArray.size)
+                        assertTrue(page.getValue("items").jsonArray.all { it.jsonObject.keys == setOf("title") })
+                        assertTrue(agents.active.isEmpty())
+                        assertEquals(DesktopAgentConnections.Action.ONCE, agents.recent[1].action)
+                        val cancelled = client.call(review, request)
+                        prompt()
+                        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("agent-match-1").fetchSemanticsNodes().isNotEmpty() }
+                        onNodeWithTag("agent-approve").assertIsNotEnabled()
+                        onNodeWithTag("agent-match-0").performClick()
+                        onNodeWithTag("agent-deny").performClick()
+                        cancelled.denied()
+                        assertTrue(agents.recent.first().declined)
+                        assertTrue(agents.active.isEmpty())
+                        val changed = client.call(review, request)
+                        prompt()
+                        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("agent-match-1").fetchSemanticsNodes().isNotEmpty() }
+                        onNode(hasText("Other/Login") and hasClickAction()).performClick()
+                        runOnIdle { state.saveEntry("other-id", "Other/Login", "fixture-private", "updated", "", "", "Work") }
+                        waitUntil(timeoutMillis = 10_000) { state.entries.any { it.id == "other-id" && it.password == "updated" } && !state.editorSaveBusy }
+                        onNodeWithTag("agent-approve").performClick()
+                        changed.denied()
+                        assertTrue(agents.active.isEmpty())
                         val denied = client.call(search)
                         prompt()
                         onNodeWithTag("agent-deny").performClick()
@@ -234,8 +275,26 @@ class DesktopAgentInteractionTest {
                         onNodeWithTag("agent-source-local").performClick()
                         onNodeWithTag("agent-approve").performClick()
                         assertEquals(JsonPrimitive("Team/Login"), narrowed.data().getValue("items").jsonArray.single().jsonObject["title"])
+                        val privateReview = client.call(review, request)
+                        prompt()
+                        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("agent-match-0").fetchSemanticsNodes().isNotEmpty() }
+                        onNodeWithTag("agent-match-1").assertDoesNotExist()
+                        onNodeWithTag("agent-match-0").assertTextContains("Team/Login").performClick()
+                        onNodeWithTag("agent-prompt").capturePageDesign("agent-private-review")
+                        onNodeWithTag("agent-approve").performClick()
+                        val response = privateReview.result()
+                        assertFalse("Team/Login" in response.toString() || "handle" in response.toString())
+                        assertEquals(Json.parseToJsonElement("""{"status":"opened"}"""), response["structuredContent"])
+                        assertEquals("agent-id", state.requestedPasswordDetailId)
+                        assertEquals(DesktopAgentConnections.Action.REVIEW, agents.recent.first().action)
+                        assertFalse(agents.recent.toString().contains("deployment"))
+                        val lockedReview = client.call(review, request)
+                        prompt()
+                        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("agent-match-0").fetchSemanticsNodes().isNotEmpty() }
+                        onNodeWithTag("agent-match-0").performClick()
                         val saved = state.agentReadPolicy
                         runOnIdle { state.lock() }
+                        lockedReview.denied()
                         runOnIdle { state.unlock("fixture-master") }
                         waitUntil(timeoutMillis = 20_000) { state.isUnlocked && state.entries.size == 2 }
                         assertEquals(saved, state.agentReadPolicy)
@@ -263,7 +322,7 @@ class DesktopAgentInteractionTest {
                     read()
                     send("""{"jsonrpc":"2.0","method":"notifications/initialized"}""")
                     send("""{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}""")
-                    assertEquals(setOf("monica_environment_keys", "monica_search_login_titles", "monica_open_login"),
+                    assertEquals(setOf("monica_environment_keys", "monica_search_login_titles", "monica_open_login", "monica_request_login_review"),
                         read()["tools"]!!.jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }.toSet())
                 }.get(10, TimeUnit.SECONDS)
             } catch (e: Exception) { close(); throw e }

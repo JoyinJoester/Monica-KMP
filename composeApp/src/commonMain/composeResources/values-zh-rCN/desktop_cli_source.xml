@@ -23,4 +23,8 @@
     <string name="agent_environments">开发环境</string>
     <string name="agent_env_help">保存为本地加密笔记。每行输入一个变量名，不要填写值。</string>
     <string name="agent_keys">变量名</string>
+    <string name="agent_client_reason">客户端填写的用途</string>
+    <string name="agent_review_scope">选择要在 Monica 中打开的登录项。AI 只会收到是否已打开的结果。</string>
+    <string name="agent_search_once">仅分享本页匹配的标题。打开条目和再次搜索均需另行授权。</string>
+    <string name="agent_review_open">在 Monica 中打开一次</string>
 </resources>

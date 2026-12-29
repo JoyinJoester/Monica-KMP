@@ -30,17 +30,23 @@ internal class DesktopAgentConnections(
     private val events = mutableStateListOf<Event>()
     val recent: List<Event> get() = events
 
-    enum class Action { SEARCH, OPEN, NAMES, REVOKE }
+    enum class Action { SEARCH, OPEN, REVIEW, NAMES, REVOKE, ONCE, GRANT }
     data class Event(val time: LocalTime, val client: String, val action: Action, val success: Boolean, val declined: Boolean = false)
-    class Prompt(val client: UUID, val sources: List<DesktopLoginLibrary>, val namesOnly: Boolean) {
+    class Prompt(
+        val client: UUID, val sources: List<DesktopLoginLibrary>, val action: Action,
+        val query: String, val reason: String?, val offset: Int,
+    ) {
+        val namesOnly get() = action == Action.NAMES
         val answer = CompletableDeferred<Decision?>()
         fun decline() { answer.completeExceptionally(Declined()) }
     }
+    class ReviewPage(val titles: List<String>, val next: Int?, val select: (Int) -> Decision.Review)
     sealed interface Decision {
         class Login(val sources: List<DesktopLoginLibrary>, val minutes: Int, val prefix: String?) : Decision {
             constructor(source: DesktopLoginLibrary, minutes: Int, prefix: String?) : this(listOf(source), minutes, prefix)
         }
         class Names(val environment: AgentEnvironment) : Decision
+        class Review(val prompt: Prompt, val source: DesktopLoginLibrary, val open: suspend () -> Unit) : Decision
     }
     inner class Lease(val client: UUID, val scope: Decision.Login) {
         private val until = System.nanoTime() + scope.minutes * 60_000_000_000L
@@ -116,8 +122,30 @@ internal class DesktopAgentConnections(
         events.add(0, Event(LocalTime.now().withNano(0), client.toString().take(8), action, success, declined))
         if (events.size > 8) events.removeAt(events.lastIndex)
     }
-    private suspend fun ask(client: UUID, names: Boolean): Decision {
-        val prompt = Prompt(client, if (names) bridge.choices() else bridge.readChoices(), names)
+    // Handles stay inside the dialog. Reuse the same policy, revision and single-use checks as catalogOpen.
+    suspend fun reviewPage(prompt: Prompt, source: DesktopLoginLibrary, offset: Int): ReviewPage {
+        require(prompt.action == Action.REVIEW && source in prompt.sources && pending === prompt)
+        val server = checkNotNull(endpoint)
+        val request = bridge.scoped(listOf(source)).newSession(false, null) {
+            endpoint === server && server.live() && pending === prompt
+        }
+        val result = request(buildJsonObject {
+            put("op", "catalogSearch"); put("query", prompt.query); put("offset", offset)
+        })
+        val items = result.getValue("items").jsonArray
+        return ReviewPage(items.map { it.jsonObject.getValue("title").jsonPrimitive.content },
+            result["nextOffset"]?.jsonPrimitive?.int) { index ->
+            val handle = items[index].jsonObject.getValue("handle")
+            Decision.Review(prompt, source) {
+                request(buildJsonObject { put("op", "catalogOpen"); put("handle", handle) })
+            }
+        }
+    }
+
+    private suspend fun ask(client: UUID, action: Action, input: JsonObject, reason: String?): Decision {
+        val sources = if (action == Action.NAMES) bridge.choices() else bridge.readChoices()
+        val prompt = Prompt(client, sources, action, input["query"]?.jsonPrimitive?.content.orEmpty(), reason,
+            input["offset"]?.jsonPrimitive?.int ?: 0)
         check(prompt.sources.isNotEmpty() && pending == null)
         pending = prompt
         try {
@@ -125,10 +153,14 @@ internal class DesktopAgentConnections(
             val answer = withTimeoutOrNull(25_000) { prompt.answer.await() } ?: throw SecurityException()
             check(pending === prompt && prompt.sources.first().sameSession())
             when (answer) {
-                is Decision.Login -> require(!names && answer.sources.isNotEmpty() &&
+                is Decision.Login -> require(action == Action.SEARCH && answer.sources.isNotEmpty() &&
                     answer.sources.all { it in prompt.sources && it.current() } &&
-                    answer.minutes in listOf(1, 5, 10) && (answer.prefix == null || isValidTitlePrefix(answer.prefix)))
-                is Decision.Names -> require(names && answer.environment in environments())
+                    answer.minutes in listOf(0, 1, 5, 10) && (answer.prefix == null || isValidTitlePrefix(answer.prefix)))
+                is Decision.Names -> require(action == Action.NAMES && answer.environment in environments())
+                is Decision.Review -> {
+                    require(action == Action.REVIEW && answer.prompt === prompt && answer.source in sources && answer.source.current())
+                    answer.open()
+                }
             }
             return answer
         } finally {
@@ -141,17 +173,23 @@ internal class DesktopAgentConnections(
     private suspend fun dispatch(envelope: JsonObject): JsonObject {
         require(envelope.keys == setOf("op", "client", "request") && envelope["op"] == JsonPrimitive("interactive"))
         val client = UUID.fromString(envelope.getValue("client").jsonPrimitive.content)
-        val input = envelope.getValue("request").jsonObject
+        val raw = envelope.getValue("request").jsonObject
+        val reason = raw["reason"]?.let { displayText(it, 160).also { text -> require(text.isNotBlank()) } }
+        val input = JsonObject(raw - "reason")
         val action = when (input["op"]) {
             JsonPrimitive("catalogSearch") -> {
                 require(input.keys == setOf("op", "query", "offset"))
-                val query = input.getValue("query").jsonPrimitive
+                displayText(input.getValue("query"), 128)
                 val offset = input.getValue("offset").jsonPrimitive
-                require(query.isString && query.content.length <= 128 && query.content.none(Char::isISOControl))
                 require(!offset.isString && offset.int in 0..100000)
                 Action.SEARCH
             }
-            JsonPrimitive("catalogOpen") -> Action.OPEN
+            JsonPrimitive("reviewLogin") -> {
+                require(reason != null && input.keys == setOf("op", "query"))
+                require(displayText(input.getValue("query"), 128).isNotBlank())
+                Action.REVIEW
+            }
+            JsonPrimitive("catalogOpen") -> { require(reason == null); Action.OPEN }
             JsonPrimitive("environmentKeys") -> { require(input.size == 1); Action.NAMES }
             else -> throw SecurityException()
         }
@@ -160,16 +198,18 @@ internal class DesktopAgentConnections(
         var declined = false
         var success = false
         try {
-            val result = if (action == Action.NAMES) {
-                val env = (ask(client, true) as Decision.Names).environment
-                buildJsonObject { put("environment", env.name); putJsonArray("keys") { env.keys.forEach { add(it) } } }
-            } else {
-                val lease = leases[client] ?: run {
-                    if (action != Action.SEARCH || leases.size >= 16) throw SecurityException()
-                    val scope = ask(client, false) as Decision.Login
-                    Lease(client, scope).also { leases[client] = it }
+            val result = when (action) {
+                Action.NAMES -> {
+                    val env = (ask(client, action, input, reason) as Decision.Names).environment
+                    buildJsonObject { put("environment", env.name); putJsonArray("keys") { env.keys.forEach { add(it) } } }
                 }
-                lease.call(input)
+                Action.REVIEW -> {
+                    ask(client, action, input, reason)
+                    buildJsonObject { put("status", "opened") }
+                }
+                Action.SEARCH -> leases[client]?.call(input) ?: approveSearch(client, input, reason, server)
+                Action.OPEN -> (leases[client] ?: throw SecurityException()).call(input)
+                else -> throw SecurityException()
             }
             check(endpoint === server && server.live())
             success = true
@@ -180,6 +220,30 @@ internal class DesktopAgentConnections(
         } finally {
             if (endpoint === server) record(client, action, success, declined)
         }
+    }
+
+    private suspend fun approveSearch(client: UUID, input: JsonObject, reason: String?, server: DesktopLoginGrant): JsonObject {
+        val scope = ask(client, Action.SEARCH, input, reason) as Decision.Login
+        check(endpoint === server && server.live())
+        if (scope.minutes == 0) {
+            record(client, Action.ONCE, true)
+            val search = bridge.scoped(scope.sources).newSession(false, scope.prefix) { endpoint === server && server.live() }
+            val result = search(JsonObject(input + ("op" to JsonPrimitive("search"))))
+            return JsonObject(result - "source")
+        }
+        if (leases.size >= 16) throw SecurityException()
+        val lease = Lease(client, scope)
+        leases[client] = lease
+        record(client, Action.GRANT, true)
+        return lease.call(input)
+    }
+
+    private fun displayText(value: JsonElement, limit: Int): String {
+        val text = value.jsonPrimitive
+        require(text.isString && text.content.length <= limit && text.content.none {
+            it.isISOControl() || it in '\u2028'..'\u202E' || it in '\u2066'..'\u2069'
+        })
+        return text.content
     }
     override fun close() {
         pending?.answer?.complete(null)

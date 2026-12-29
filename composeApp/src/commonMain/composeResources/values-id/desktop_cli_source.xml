@@ -23,4 +23,8 @@
     <string name="agent_environments">Lingkungan pengembangan</string>
     <string name="agent_env_help">Disimpan sebagai catatan lokal terenkripsi. Masukkan satu nama variabel per baris tanpa nilai.</string>
     <string name="agent_keys">Nama variabel</string>
+    <string name="agent_client_reason">Tujuan menurut klien</string>
+    <string name="agent_review_scope">Pilih login untuk dibuka di Monica. AI hanya menerima status pembukaan.</string>
+    <string name="agent_search_once">Hanya judul yang cocok di halaman ini yang dibagikan. Membuka item atau mencari lagi memerlukan izin baru.</string>
+    <string name="agent_review_open">Buka sekali di Monica</string>
 </resources>

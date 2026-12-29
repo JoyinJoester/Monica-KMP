@@ -23,4 +23,8 @@
     <string name="agent_environments">Development environments</string>
     <string name="agent_env_help">Stored as encrypted local notes. Enter one variable name per line, without values.</string>
     <string name="agent_keys">Variable names</string>
+    <string name="agent_client_reason">Purpose stated by the client</string>
+    <string name="agent_review_scope">Choose a login to open in Monica. The AI receives only the opening status.</string>
+    <string name="agent_search_once">Share only matching titles on this page. Opening items or searching again requires new approval.</string>
+    <string name="agent_review_open">Open once in Monica</string>
 </resources>

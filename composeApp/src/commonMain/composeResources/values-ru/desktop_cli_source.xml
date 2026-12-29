@@ -23,4 +23,8 @@
     <string name="agent_environments">Окружения разработки</string>
     <string name="agent_env_help">Хранятся в зашифрованных локальных заметках. Введите по одному имени переменной в строке без значений.</string>
     <string name="agent_keys">Имена переменных</string>
+    <string name="agent_client_reason">Цель со слов клиента</string>
+    <string name="agent_review_scope">Выберите запись для открытия в Monica. ИИ узнает только, открылась ли она.</string>
+    <string name="agent_search_once">Передаются только совпавшие названия на этой странице. Для открытия и повторного поиска нужно отдельное разрешение.</string>
+    <string name="agent_review_open">Открыть один раз в Monica</string>
 </resources>

@@ -58,11 +58,16 @@ impl ServerHandler for Catalog {
             .ask(json!({"op":"catalog"}))
             .await
             .map_err(|_| ErrorData::internal_error("Desktop grant unavailable", None))?;
-        let schema = json!({"type":"object","additionalProperties":false,"properties":{"query":{"type":"string","maxLength":128},"offset":{"type":"integer","minimum":0,"maximum":100000}}});
+        let interactive = matches!(self, Self::Interactive { .. });
+        let reason = json!({"type":"string","minLength":1,"maxLength":160,"description":"Brief purpose shown to the person. Never include secrets."});
+        let mut schema = json!({"type":"object","additionalProperties":false,"properties":{"query":{"type":"string","maxLength":128},"offset":{"type":"integer","minimum":0,"maximum":100000}}});
+        if interactive {
+            schema["properties"]["reason"] = reason.clone();
+        }
         let mut tools = vec![
             Tool::new(
                 "monica_search_login_titles",
-                "Find login titles in the approved desktop source.",
+                "Find login titles in approved sources. A one-time search returns titles without handles. Only use monica_open_login when a handle is present.",
                 schema.as_object().unwrap().clone(),
             )
             .with_annotations(
@@ -92,11 +97,17 @@ impl ServerHandler for Catalog {
                     .open_world(false),
             ));
         }
-        if matches!(self, Self::Interactive { .. }) {
+        if interactive {
+            tools.push(Tool::new(
+                "monica_request_login_review",
+                "Prefer this when a person needs to review a login. They choose a match privately in Monica for this request. Returns only opened status, never titles, handles or credentials. Does not sign in.",
+                json!({"type":"object","additionalProperties":false,"required":["query","reason"],"properties":{"query":{"type":"string","minLength":1,"maxLength":128},"reason":reason}})
+                    .as_object().unwrap().clone(),
+            ).with_annotations(ToolAnnotations::new().read_only(false).destructive(false).idempotent(false).open_world(false)));
             tools.push(Tool::new(
                 "monica_environment_keys",
                 "Ask the person to choose a development environment in Monica. Returns its name and variable names only. Never request or include values.",
-                json!({"type":"object","additionalProperties":false,"properties":{}})
+                json!({"type":"object","additionalProperties":false,"properties":{"reason":reason}})
                     .as_object().unwrap().clone(),
             ).with_annotations(ToolAnnotations::new().read_only(true).destructive(false).open_world(false)));
         }
@@ -107,11 +118,20 @@ impl ServerHandler for Catalog {
         p: CallToolRequestParams,
         _: RequestContext<RoleServer>,
     ) -> std::result::Result<CallToolResponse, ErrorData> {
-        let a = p.arguments.unwrap_or_default();
+        let mut a = p.arguments.unwrap_or_default();
         if p.input_responses.is_some() || p.request_state.is_some() {
             return Ok(CallToolResult::structured_error(E::InvalidRequest.response()).into());
         }
-        let request = match &*p.name {
+        let interactive = matches!(self, Self::Interactive { .. });
+        let reason = if interactive && matches!(&*p.name, "monica_environment_keys" | "monica_search_login_titles" | "monica_request_login_review") {
+            a.remove("reason")
+        } else {
+            None
+        };
+        let mut request = match &*p.name {
+            "monica_request_login_review" if interactive && reason.is_some() && a.len() == 1 && a.get("query").is_some_and(Value::is_string) => {
+                json!({"op":"reviewLogin","query":a["query"]})
+            }
             "monica_environment_keys"
                 if a.is_empty() && matches!(self, Self::Interactive { .. }) =>
             {
@@ -128,6 +148,9 @@ impl ServerHandler for Catalog {
             }
             _ => return Ok(CallToolResult::structured_error(E::InvalidRequest.response()).into()),
         };
+        if let Some(reason) = reason {
+            request["reason"] = reason;
+        }
         let v = self.ask(request).await;
         Ok(match v {
             Ok(rows) => CallToolResult::structured(rows),
