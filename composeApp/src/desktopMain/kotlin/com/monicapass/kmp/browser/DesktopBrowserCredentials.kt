@@ -91,9 +91,7 @@ internal class DesktopBrowserCredentials(
                 require(message.keys == setOf("type", "context", "request"))
                 val context = document(message.getValue("context").jsonObject)
                 val request = message.getValue("request").jsonObject
-                require(request.keys == setOf("version", "id", "operation", "options") && BrowserNativeProtocol.version(request))
-                val id = BrowserNativeProtocol.string(request, "id")
-                require(id.matches(Regex("[A-Za-z0-9_-]{16,128}")))
+                val id = BrowserNativeProtocol.requestId(request)
                 val operation = BrowserNativeProtocol.string(request, "operation")
                 val login = if (operation == "fill_login" || operation == "save_login") {
                     BrowserLoginAction.decode(operation, request.getValue("options").jsonObject)
@@ -110,7 +108,7 @@ internal class DesktopBrowserCredentials(
                     if (closed.get() || !peer.isCurrent() || pending != null || history.size >= 128 || !history.add(id)) null
                     else Request(peer, id, context, BrowserDocumentLease(context, decoded?.timeoutMillis ?: 120_000), generation, ::sourcesCurrent).also { pending = it }
                 }
-                if (owned == null) { peer.send(result(id, error = "busy")); return }
+                if (owned == null) { peer.send(browserResult(id, error = "busy")); return }
                 onEdt {
                     if (current(owned)) show(owned, decoded, login) else cancel(owned)
                 }
@@ -122,11 +120,7 @@ internal class DesktopBrowserCredentials(
         request.lease.isCurrent() && vault.sessionGeneration == request.generation && request.sourcesCurrent()
     private fun publish(request: Request, payload: JsonObject) {
         check(current(request) && vault.isUnlocked)
-        check(request.peer.send(result(request.id, payload), { current(request) && vault.isUnlocked }, { complete(request) }))
-    }
-    private fun result(id: String, payload: JsonObject? = null, error: String = "cancelled") = buildJsonObject {
-        put("type", "result"); put("id", id); put("ok", payload != null)
-        if (payload == null) put("error", error) else put("result", payload)
+        check(request.peer.send(browserResult(request.id, payload), { current(request) && vault.isUnlocked }, { complete(request) }))
     }
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     private fun show(request: Request, decoded: BrowserPasskeyRequest?, login: BrowserLoginAction?) {
@@ -240,7 +234,7 @@ internal class DesktopBrowserCredentials(
         scope.launch { delay(decoded?.timeoutMillis ?: 120_000); cancel(request) }
     }
     private fun cancel(request: Request) {
-        if (request.live.getAndSet(false)) request.peer.send(result(request.id))
+        if (request.live.getAndSet(false)) request.peer.send(browserResult(request.id))
         request.lease.cancel(); complete(request)
     }
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)

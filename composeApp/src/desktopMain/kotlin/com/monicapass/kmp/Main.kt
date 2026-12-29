@@ -40,6 +40,11 @@ import com.monicapass.kmp.platform.runDesktopWindowsDiagnostics
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.platform.JvmUpdateDelivery
 import com.monicapass.kmp.platform.DesktopWorkspaceInstance
+import com.monicapass.kmp.platform.DesktopShowGate
+import com.monicapass.kmp.platform.LOCKED_TRAY_ARGUMENT
+import com.monicapass.kmp.platform.handOffLockedTray
+import com.monicapass.kmp.platform.packagedWindowsLauncher
+import com.monicapass.kmp.platform.waitInLockedTray
 import com.monicapass.kmp.platform.DesktopWorkspacePreferences
 import com.monicapass.kmp.platform.DesktopWindowPreferencesObserver
 import com.monicapass.kmp.platform.desktopUsableScreens
@@ -72,7 +77,9 @@ fun main(args: Array<String>) {
         kotlin.system.exitProcess(2)
     }
     val directory = defaultAppDirectory()
-    val instance = runCatching { DesktopWorkspaceInstance.acquire(directory) }.getOrElse {
+    val instance = if (args.singleOrNull() == LOCKED_TRAY_ARGUMENT) {
+        runCatching { waitInLockedTray(directory) }.getOrNull() ?: kotlin.system.exitProcess(0)
+    } else runCatching { DesktopWorkspaceInstance.acquire(directory) }.getOrElse {
         JOptionPane.showMessageDialog(null, "Monica could not open its application directory.", "Monica KMP", JOptionPane.ERROR_MESSAGE)
         return
     }
@@ -116,6 +123,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
     var appState by remember { mutableStateOf<VaultAppState?>(null) }
     var mainVisible by remember { mutableStateOf(true) }
     var globalController by remember { mutableStateOf<DesktopGlobalFillController?>(null) }
+    val showGate = remember { DesktopShowGate() }
     val windowState = rememberWindowState(
         position = restoredBounds?.let { WindowPosition(it.x.dp, it.y.dp) } ?: WindowPosition(Alignment.Center),
         width = restoredBounds?.width?.dp ?: 1180.dp,
@@ -127,6 +135,22 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
         LaunchedEffect(appState?.isUnlocked) {
             delay(3_000)
             withContext(Dispatchers.Default) { System.gc() }
+        }
+    }
+    if (!mainVisible) {
+        LaunchedEffect(appState, appState?.desktopSessionVersion, appState?.isInitialized, appState?.isBusy) {
+            val state = appState ?: return@LaunchedEffect
+            val launcher = packagedWindowsLauncher() ?: return@LaunchedEffect
+            val generation = vaultService.sessionGeneration
+            fun idle() = !mainVisible && appState === state && state.isInitialized && !state.isBusy &&
+                !state.isUnlocked && !vaultService.isUnlocked && vaultService.sessionGeneration == generation
+            if (!idle()) return@LaunchedEffect
+            delay(30_000)
+            if (!idle() || !vaultService.isLockCleanupComplete()) return@LaunchedEffect
+            val settings = globalController?.lockedTraySettings() ?: return@LaunchedEffect
+            handOffLockedTray(launcher, defaultAppDirectory(), settings, showGate,
+                stillIdle = { idle() && globalController?.lockedTraySettings() == settings },
+                exit = ::exitApplication)
         }
     }
     Window(
@@ -147,7 +171,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
                 onShowRequested = { mainVisible = true; windowState.isMinimized = false })
         }
         DisposableEffect(mainRestorer) {
-            val listener = runCatching { DesktopWorkspaceInstance.listenForShow(defaultAppDirectory(), mainRestorer::restore) }.getOrNull()
+            val listener = runCatching { DesktopWorkspaceInstance.listenForShow(defaultAppDirectory(), showGate, mainRestorer::restore) }.getOrNull()
             onDispose { listener?.close(); mainRestorer.close() }
         }
         DisposableEffect(window) {

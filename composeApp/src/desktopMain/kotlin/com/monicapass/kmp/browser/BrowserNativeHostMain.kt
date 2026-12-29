@@ -6,6 +6,8 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.*
 
@@ -30,10 +32,15 @@ internal class BrowserNativeHost(
                 socket.tcpNoDelay = true
                 val hello = buildJsonObject { put("version", 2); put("origin", origin); put("token", descriptor.token) }.toString().encodeToByteArray()
                 try { BrowserNativeFrames.write(socket.getOutputStream(), hello) } finally { hello.fill(0) }
+                val inputEnded = AtomicBoolean(false)
                 val feeder = Thread({
                     try {
                         while (!socket.isClosed) {
-                            val bytes = BrowserNativeFrames.read(input) ?: break
+                            val bytes = BrowserNativeFrames.read(input)
+                            if (bytes == null) {
+                                inputEnded.set(true)
+                                break
+                            }
                             try { BrowserNativeFrames.write(socket.getOutputStream(), bytes) } finally { bytes.fill(0) }
                         }
                     } catch (_: Exception) { }
@@ -41,7 +48,13 @@ internal class BrowserNativeHost(
                 }, "monica-browser-stdin").apply { isDaemon = true; start() }
                 try {
                     while (!socket.isClosed) {
-                        val bytes = BrowserNativeFrames.read(socket.getInputStream()) ?: break
+                        val bytes = try {
+                            BrowserNativeFrames.read(socket.getInputStream()) ?: break
+                        } catch (failure: SocketException) {
+                            // A normal browser disconnect closes the socket under this blocking read.
+                            if (inputEnded.get()) break
+                            throw failure
+                        }
                         try { BrowserNativeFrames.write(output, bytes) } finally { bytes.fill(0) }
                     }
                 } finally { socket.close(); feeder.interrupt() }

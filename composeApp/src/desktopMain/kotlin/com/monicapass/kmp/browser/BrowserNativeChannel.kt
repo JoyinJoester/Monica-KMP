@@ -30,6 +30,28 @@ internal object BrowserNativeProtocol {
     fun string(value: JsonObject, key: String): String = (value[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
         ?: throw IllegalArgumentException("Expected a native string")
     fun version(value: JsonObject) = (value["version"] as? JsonPrimitive)?.let { !it.isString && it.intOrNull == 2 } == true
+
+    fun requestId(request: JsonObject): String {
+        require(request.keys == setOf("version", "id", "operation", "options") && version(request))
+        return string(request, "id").also { require(it.matches(Regex("[A-Za-z0-9_-]{16,128}"))) }
+    }
+}
+
+internal fun browserResult(id: String, payload: JsonObject? = null, error: String = "cancelled") = buildJsonObject {
+    put("type", "result"); put("id", id); put("ok", payload != null)
+    if (payload == null) put("error", error) else put("result", payload)
+}
+
+/** The locked tray only acknowledges cancellation. No vault or confirmation UI is constructed. */
+internal fun lockedBrowserReply(message: JsonObject): JsonObject? {
+    return when (BrowserNativeProtocol.string(message, "type")) {
+        "request" -> {
+            require(message.keys == setOf("type", "context", "request"))
+            browserResult(BrowserNativeProtocol.requestId(message.getValue("request").jsonObject))
+        }
+        "cancel", "observe" -> null
+        else -> error("Unknown native operation")
+    }
 }
 
 @Serializable

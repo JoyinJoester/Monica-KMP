@@ -49,6 +49,7 @@ class DesktopFillTray internal constructor(
     @Volatile private var callbacks: Callbacks? = Callbacks(onShowFill, onOpenMonica, onLock, onExit, onInteractionStart, onShowMenu, onSearch)
     private val customMenu = onShowMenu != null
     @Volatile private var labels = labels
+    internal val currentLabels: DesktopFillTrayLabels get() = labels
     private var icon: TrayIcon? = null
     private val menuItems = mutableMapOf<Action, MenuItem>()
     val isStarted: Boolean get() = started.get() && !closed.get()

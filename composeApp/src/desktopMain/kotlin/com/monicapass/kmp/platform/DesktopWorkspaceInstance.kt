@@ -38,7 +38,10 @@ class DesktopWorkspaceInstance private constructor(
             !Files.exists(signal, NOFOLLOW_LINKS)
         }.getOrDefault(false)
 
-        internal fun listenForShow(directory: File, show: () -> Unit): AutoCloseable {
+        internal fun listenForShow(directory: File, show: () -> Unit): AutoCloseable =
+            listenForShow(directory, DesktopShowGate(), show)
+
+        internal fun listenForShow(directory: File, gate: DesktopShowGate, show: () -> Unit): AutoCloseable {
             val path = directory.canonicalFile.toPath()
             val signal = path.resolve(SHOW_REQUEST)
             val watch = path.fileSystem.newWatchService()
@@ -46,7 +49,11 @@ class DesktopWorkspaceInstance private constructor(
                 path.register(watch, java.nio.file.StandardWatchEventKinds.ENTRY_CREATE)
             } catch (failure: Exception) { watch.close(); throw failure }
             fun consume() {
-                if (Files.isRegularFile(signal, NOFOLLOW_LINKS) && Files.deleteIfExists(signal)) show()
+                if (Files.isRegularFile(signal, NOFOLLOW_LINKS)) gate.consume {
+                    val consumed = Files.deleteIfExists(signal)
+                    if (consumed) show()
+                    consumed
+                }
             }
             kotlin.concurrent.thread(isDaemon = true, name = "Monica window activation") {
                 try {
@@ -88,5 +95,23 @@ class DesktopWorkspaceInstance private constructor(
                 throw failure
             }
         }
+    }
+}
+
+/** A request arriving during handoff either cancels it or remains on disk for the new owner. */
+internal class DesktopShowGate {
+    @Volatile var revision = 0L
+        private set
+    private var retired = false
+
+    @Synchronized fun consume(show: () -> Boolean) {
+        if (!retired && show()) revision++
+    }
+
+    @Synchronized fun retire(expected: Long, commit: () -> Unit): Boolean {
+        if (retired || revision != expected) return false
+        commit()
+        retired = true
+        return true
     }
 }

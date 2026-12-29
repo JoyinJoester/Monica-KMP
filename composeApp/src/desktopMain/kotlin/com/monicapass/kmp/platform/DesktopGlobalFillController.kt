@@ -67,7 +67,9 @@ internal class DesktopGlobalFillSessionGate {
 
 /** A passive capture is authorized for one idle interval, never across a popup or fill. */
 internal class DesktopGlobalFillActivityGate {
-    private data class Activity(val capture: Long? = null, val popup: Boolean = false, val fills: Int = 0)
+    private data class Activity(val capture: Long? = null, val popup: Boolean = false, val fills: Int = 0) {
+        val idle get() = capture == null && !popup && fills == 0
+    }
     private val current = AtomicReference(Activity())
     private fun update(transform: (Activity) -> Activity) {
         while (true) {
@@ -85,14 +87,15 @@ internal class DesktopGlobalFillActivityGate {
     val filling: Boolean get() = current.get().fills > 0
     fun passiveAuthorization(): () -> Boolean {
         val expected = current.get()
-        val idle = expected.capture == null && !expected.popup && expected.fills == 0
-        return { idle && current.get() === expected }
+        return { expected.idle && current.get() === expected }
     }
+    val idle get() = current.get().idle
 }
 
 /** No target/account data is retained when a native result cannot be confirmed. */
 internal class DesktopGlobalFillOutcomeReminder {
     private val pending = AtomicBoolean(false)
+    val hasPendingOutcome get() = pending.get()
     fun interrupted() { pending.set(true) }
     fun observe(result: WindowsFillStatus) {
         if (result in setOf(WindowsFillStatus.PARTIAL, WindowsFillStatus.TIMEOUT, WindowsFillStatus.FAILED,
@@ -146,6 +149,12 @@ class DesktopGlobalFillController(
     private var fillPlacement by mutableStateOf(preferences.fillPlacement())
     val isTrayAvailable: Boolean get() = tray.isStarted && !closed.get()
     val hotkeyTermination: CompletableFuture<Unit> get() = hotkey.termination
+
+    internal fun lockedTraySettings(): LockedTraySettings? {
+        if (!isTrayAvailable || session.unlocked || shortcutMutex.isLocked || shortcutBusy || searchShortcutBusy ||
+            searchRequested || !activity.idle || outcomeReminder.hasPendingOutcome || owner.ownedWindows.any { it.isVisible }) return null
+        return LockedTraySettings(tray.currentLabels, hotkey.currentShortcut, searchHotkey.currentShortcut)
+    }
 
     fun start() {
         if (!started.compareAndSet(false, true) || closed.get()) return

@@ -98,6 +98,27 @@ class BrowserNativeTransportTest {
         }
     }
 
+    @Test fun lockedTrayHostExitsCleanlyWhenBrowserClosesItsInput() = runBlocking {
+        val secrets = Secrets()
+        val origins = KmpBrowserExtensionIdentity.allowedOrigins
+        val ready = CountDownLatch(1)
+        val input = object : InputStream() {
+            override fun read(): Int {
+                check(ready.await(4, TimeUnit.SECONDS))
+                return -1
+            }
+        }
+        val output = object : ByteArrayOutputStream() {
+            override fun flush() = ready.countDown()
+        }
+        BrowserNativeChannel(origins, { _, _ -> error("Unexpected request") }, {}, secrets).use { channel ->
+            channel.start()
+            assertEquals(0, BrowserNativeHost(origins, secrets).run(input, output, origins.single()))
+            val frame = assertNotNull(BrowserNativeFrames.read(output.toByteArray().inputStream()))
+            assertEquals("ready", BrowserNativeProtocol.string(BrowserNativeProtocol.objectFrom(frame), "type"))
+        }
+    }
+
     @Test fun wrongTokenOrExtensionNeverGetsReadyAndHostRejectsBeforeReadingStdin() = runBlocking {
         val secrets = Secrets()
         BrowserNativeChannel(KmpBrowserExtensionIdentity.allowedOrigins, { _, _ -> error("Untrusted message") }, {}, secrets).use { channel ->

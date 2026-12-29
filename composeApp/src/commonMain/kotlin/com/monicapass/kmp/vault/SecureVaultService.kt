@@ -148,6 +148,9 @@ class SecureVaultService(
         sessionAccess.update { VaultSessionAccess(generation = it.generation + 1L) }
     }
 
+    /** Wait behind in-flight storage work before a locked desktop process can retire. */
+    internal suspend fun isLockCleanupComplete(): Boolean = withVaultLock { !isUnlocked && sessionKey == null }
+
     suspend fun readAutofillSnapshot(): VaultSessionSnapshot? = withVaultLock withLock@{
         val access = sessionAccess.value
         if (!access.unlocked) null else VaultSessionSnapshot(access.generation, snapshot.entries.toList())
