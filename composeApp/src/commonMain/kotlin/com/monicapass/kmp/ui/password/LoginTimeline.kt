@@ -8,6 +8,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.VaultAppState
@@ -40,7 +42,7 @@ internal fun loginActivities(entries: List<VaultEntry>, notes: Map<String, List<
 internal fun LoginTimeline(state: VaultAppState, entries: List<VaultEntry>, open: ((String) -> Unit)? = null) {
     val events = remember(entries, state.loginNoteHistory) { loginActivities(entries, state.loginNoteHistory) }
     var comparison by remember(events) { mutableStateOf<LoginActivity?>(null) }
-    LazyColumn(Modifier.fillMaxWidth().heightIn(max = if (open == null) 300.dp else 560.dp),
+    LazyColumn(Modifier.testTag("login_timeline").fillMaxWidth().heightIn(max = if (open == null) 300.dp else 560.dp),
         contentPadding = PaddingValues(if (open == null) 0.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (events.isEmpty()) item { Text(stringResource(Res.string.no_results)) }
         items(events) { event ->
@@ -50,7 +52,13 @@ internal fun LoginTimeline(state: VaultAppState, entries: List<VaultEntry>, open
                 enabled = compare || open != null, shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    if (open != null) Text(entry.title, style = MaterialTheme.typography.titleSmall)
+                    if (open != null) {
+                        Text(entry.title, style = MaterialTheme.typography.titleSmall)
+                        if (entry.username.isNotBlank()) {
+                            Text(entry.username, style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
                     Text(stringResource(event.label) + " · " + passwordTimestampLabel(event.time),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

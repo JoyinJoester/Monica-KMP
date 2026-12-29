@@ -439,7 +439,9 @@ private fun UnifiedImportHeroCard(
         pills = {
             DesktopMetaPill(label = "Portable JSON")
             DesktopMetaPill(label = "Bitwarden JSON")
-            DesktopMetaPill(label = stringResource(Res.string.local_settings_password_csv) + " · 1Password")
+            DesktopMetaPill(label = stringResource(Res.string.local_settings_password_csv) + " · 1Password / LastPass")
+            DesktopMetaPill(label = stringResource(Res.string.import_type_csv_bitwarden_title))
+            DesktopMetaPill(label = stringResource(Res.string.import_type_csv_keepass_title))
         },
     ) {
         Button(

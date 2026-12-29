@@ -302,8 +302,21 @@ class SettingsOwnershipInteractionTest {
         toggle.performClick().assertIsOn()
         onNode(hasTestTag("settings-overview-search")).performTextInput("1password")
         onNode(hasTestTag("settings-overview-search")).performKeyInput { pressKey(Key.Enter) }
-        onNode(hasText("Password CSV · 1Password") and inDetail).performScrollTo().assertIsDisplayed()
+        onNode(hasText("Password CSV · 1Password / LastPass") and inDetail).performScrollTo().assertIsDisplayed()
         assertTrue(app.screenshotProtectionEnabled)
+    }
+
+    @Test fun csvSourceSearchOpensTheFilePickerPageWithoutStartingImport() = withUi { app, storage, _ ->
+        val original = runBlocking { storage.read()!!.copyOf() }
+        for (query in listOf("LastPass", "Bitwarden CSV", "KeePass CSV")) {
+            onNodeWithTag("settings-overview-search").performTextReplacement(query)
+            onNode(hasText("Password CSV · " + query.removeSuffix(" CSV")) and inList).performScrollTo().performClick()
+            await(hasTestTag("transfer-choose-file"))
+            onNode(hasContentDescription("Back") and inDetail).performClick()
+            waitForIdle()
+        }
+        assertFalse(app.exchangeBusy)
+        assertContentEquals(original, runBlocking { storage.read() })
     }
 
     @Test fun screenshotSearchNavigatesWithoutWritingAndOnlyDetailTogglePersists() = withUi { app, storage, _ ->

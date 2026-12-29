@@ -5,7 +5,7 @@
     <string name="totp_migration_totp_parameters">%1$s · %2$s · %3$d rakamlar · %4$d'lar</string>
     <string name="totp_migration_hotp_parameters">%1$s · %2$s · %3$d haneler · sayaç %4$d</string>
     <string name="totp_migration_existing_item">Zaten mevcut: %1$s. Başka bir kopyayı içe aktarmak için manuel olarak seçin.</string>
-    <string name="totp_migration_batch_duplicate">Bu QR kodunda yinelenen giriş</string>
+    <string name="totp_migration_batch_duplicate">Bu aktarımda yinelenen kayıt</string>
     <string name="totp_migration_error_invalid">Bu Google Kimlik Doğrulayıcı geçişi QR kodu geçersiz veya eksik.</string>
     <string name="totp_migration_error_too_large">Bu geçiş QR kodu çok fazla veri içeriyor.</string>
     <string name="totp_migration_error_multiple_qr">Bu dışa aktarma birden fazla QR kodu içeriyor. Tek seferde tam bir tek QR dışa aktarımını içe aktarın.</string>
@@ -16,4 +16,6 @@
     <string name="google_migration_review_changed">Saklanan kimlik doğrulayıcılar değişti. Güncellenen kopyaları inceleyin ve tekrar onaylayın.</string>
     <string name="google_migration_imported">İçe aktarılan %1$d kimlik doğrulayıcıları.</string>
     <string name="google_migration_uri_help">Bir otpauth:// bağlantısı veya bir Google Authenticator otpauth-migration:// aktarımı yapıştırın.</string>
+    <string name="auth_backup_import">Aegis / 2FAS içe aktar</string>
+    <string name="auth_backup_invalid">Desteklenen en fazla 256 TOTP veya HOTP hesabı içeren geçerli, şifresiz bir Aegis veya 2FAS yedeği seçin (en fazla 4 MiB).</string>
 </resources>

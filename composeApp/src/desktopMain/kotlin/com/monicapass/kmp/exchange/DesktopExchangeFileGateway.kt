@@ -85,6 +85,8 @@ class DesktopExchangeFileGateway(
                         configureExport(suggestedName, existsMessage)
                     }
                     isAcceptAllFileFilterUsed = true
+                    // A project's literal .env is a hidden file on Unix desktops.
+                    if (!save && types.any { "env" in it.extensions }) isFileHidingEnabled = false
                     suggestedName?.let { name -> selectedFile = File(currentDirectory, File(name).name) }
                     types.forEach { type ->
                         addChoosableFileFilter(FileNameExtensionFilter(type.label, *type.extensions.toTypedArray()))

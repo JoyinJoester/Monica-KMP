@@ -5,7 +5,7 @@
     <string name="totp_migration_totp_parameters">%1$s · %2$s · %3$d 位 · %4$d 秒</string>
     <string name="totp_migration_hotp_parameters">%1$s · %2$s · %3$d 位 · 計數器 %4$d</string>
     <string name="totp_migration_existing_item">已存在：%1$s。仍可手動選中並匯入副本。</string>
-    <string name="totp_migration_batch_duplicate">該二維碼內的重複驗證器</string>
+    <string name="totp_migration_batch_duplicate">本次匯入中重複</string>
     <string name="totp_migration_error_invalid">Google 驗證器遷移二維碼無效或數據不完整。</string>
     <string name="totp_migration_error_too_large">遷移二維碼包含的數據過多。</string>
     <string name="totp_migration_error_multiple_qr">該匯出包含多張二維碼，請改為每次匯入一張完整的單二維碼匯出。</string>
@@ -16,4 +16,6 @@
     <string name="google_migration_review_changed">儲存的驗證器已變更。查看更新的副本並再次確認。</string>
     <string name="google_migration_imported">進口%1$d認證器。</string>
     <string name="google_migration_uri_help">貼上 otpauth:// 連結或 Google 驗證器 otpauth-migration:// 匯出。</string>
+    <string name="auth_backup_import">匯入 Aegis / 2FAS</string>
+    <string name="auth_backup_invalid">請選擇有效且未加密的 Aegis 或 2FAS 備份，最多包含 256 個支援的 TOTP 或 HOTP 帳號，檔案上限為 4 MiB。</string>
 </resources>

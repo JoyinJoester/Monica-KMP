@@ -61,7 +61,7 @@ internal fun IndependentCredentialEditor(
     reduceAnimations: Boolean,
     commonAccountTemplates: List<VaultCommonAccountTemplate>,
     commonBillingAddress: VaultBillingAddressData?,
-    onImportContentText: (suspend () -> String?)?,
+    onImportContentText: (suspend (environmentFile: Boolean) -> String?)?,
     onExportContentText: (suspend (String, String) -> Unit)?,
     onScanOtp: (((String) -> Unit) -> Unit)?,
     saveBusy: Boolean,
@@ -288,7 +288,9 @@ internal fun IndependentCredentialEditor(
                                 .passwordContentSizeMotion().testTag("independent_editor_content_$token")) {
                                 val stored = PasswordContentBlocks.read(draft.customFields).firstOrNull { it.token == token }
                                 if (stored != null) PasswordContentBlockEditor(stored, dragHandle = dragHandle, desktopShape = shape,
-                                    onChange = { block -> runCatching { updateDraft(contentOwnerId) { it.copy(customFields = PasswordContentBlocks.put(it.customFields, block)) } }.onFailure { saveError = true } },
+                                    onChange = { block ->
+                                        updateDraft(contentOwnerId) { it.copy(customFields = PasswordContentBlocks.put(it.customFields, block)) }
+                                    },
                                     onDelete = { updateDraft(contentOwnerId) { it.copy(customFields = PasswordContentBlocks.remove(it.customFields, token)) } })
                                 else PasswordContentSection.entries.firstOrNull { it.name == token }?.let { section ->
                                     PasswordContentPanel(section, passwordSectionSummary(section, draft),
@@ -331,9 +333,14 @@ internal fun IndependentCredentialEditor(
                 PasswordContentSection.CONTACT, PasswordContentSection.DOCUMENT, PasswordContentSection.PAYMENT, PasswordContentSection.ADDRESS,
                 PasswordContentSection.CUSTOM_FIELDS, PasswordContentSection.ATTACHMENTS, PasswordContentSection.BOUND_NOTE), includeBlocks = selected != null)
         newBlock?.let { (id, block) -> PasswordContentBlockEditor(PasswordContentBlocks.Stored(PasswordContentBlocks.token(block.id), block),
-            onChange = { saved -> runCatching { updateDraft(id) { it.copy(customFields = EntryContentFields.withOrder(
-                PasswordContentBlocks.put(it.customFields, saved), EntryContentFields.order(it.customFields) + PasswordContentBlocks.token(saved.id))) } }
-                .onSuccess { newBlock = null }.onFailure { saveError = true } },
+            onChange = { saved ->
+                updateDraft(id) {
+                    val fields = PasswordContentBlocks.put(it.customFields, saved)
+                    val order = EntryContentFields.order(it.customFields) + PasswordContentBlocks.token(saved.id)
+                    it.copy(customFields = EntryContentFields.withOrder(fields, order))
+                }
+                newBlock = null
+            },
             onDelete = { newBlock = null }, initiallyOpen = true, showCard = false, onEditorDismiss = { newBlock = null }) }
     }
     if (picker) IndependentCredentialPicker(session.accounts, selected, onSelect = { selected = it }, onRemove = { id ->

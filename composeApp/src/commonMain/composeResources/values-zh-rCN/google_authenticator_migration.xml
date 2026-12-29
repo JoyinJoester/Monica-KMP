@@ -1,0 +1,5 @@
+<resources>
+    <string name="auth_backup_import">导入 Aegis / 2FAS</string>
+    <string name="auth_backup_invalid">请选择有效的未加密 Aegis 或 2FAS 备份，最多包含 256 个受支持的 TOTP 或 HOTP 账号，文件上限为 4 MiB。</string>
+    <string name="totp_migration_batch_duplicate">本次导入中重复</string>
+</resources>

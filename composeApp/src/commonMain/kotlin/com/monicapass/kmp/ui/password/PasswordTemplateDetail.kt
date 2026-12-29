@@ -20,7 +20,7 @@ internal fun PasswordTemplateDetail(entry: VaultEntry) {
     val type = PasswordTemplateCodec.type(draft)
     val values = remember(entry) { runCatching {
         when (type) {
-            PasswordTemplateCodec.API_KEY -> mapOf("key" to entry.password, "url" to PasswordTemplateCodec.apiUrl(draft))
+            PasswordTemplateCodec.API_KEY -> PasswordTemplateCodec.apiFields(draft)
             PasswordTemplateCodec.GPG_KEY -> PasswordTemplateCodec.gpgFields(draft)
             VaultEntry.LOGIN_TYPE_SSH_KEY -> requireNotNull(passwordSshTemplateObject(entry.sshKeyData)).mapValues { (_, value) -> (value as? JsonPrimitive)?.content.orEmpty() }
             VaultEntry.LOGIN_TYPE_WIFI -> requireNotNull(WifiMetadataCodec.read(entry.wifiMetadata)).mapValues { (_, value) -> (value as? JsonPrimitive)?.content.orEmpty() }
@@ -40,7 +40,7 @@ internal fun PasswordTemplateDetail(entry: VaultEntry) {
         return
     }
     val keys = when (type) {
-        PasswordTemplateCodec.API_KEY -> listOf("key", "url")
+        PasswordTemplateCodec.API_KEY -> PasswordContentBlocks.editableKeys(PasswordContentBlocks.Kind.API_KEY)
         PasswordTemplateCodec.GPG_KEY -> listOf("publicKey", "privateKey", "fingerprint", "userId")
         VaultEntry.LOGIN_TYPE_SSH_KEY -> listOf("algorithm", "keySize", "format", "publicKeyOpenSsh", "privateKeyOpenSsh", "fingerprintSha256", "comment")
         else -> listOf("ssid", "password", "security", "hiddenNetwork")
@@ -59,6 +59,7 @@ internal fun PasswordTemplateDetail(entry: VaultEntry) {
                 "password" -> stringResource(Res.string.password)
                 else -> passwordContentFieldLabel(key)
             }, value, protected = key in secretContentKeys || key == "password")
+            if (key == "fingerprintSha256") SshFingerprintArt(values.getOrThrow()["publicKeyOpenSsh"].orEmpty(), value)
             if (key.contains("Key")) PasswordContentExportAction(key, value)
         } }
     }
@@ -73,11 +74,19 @@ internal fun PasswordContentExportAction(key: String, value: String) {
     TextButton(enabled = !busy, onClick = {
         scope.launch {
             busy = true
-            try { export(if (key.contains("private", true)) "private-key.txt" else "public-key.txt", value); failed = false }
+            val fileName = when {
+                key == "envText" -> "project.env"
+                key.contains("private", true) -> "private-key.txt"
+                else -> "public-key.txt"
+            }
+            try {
+                export(fileName, value)
+                failed = false
+            }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { failed = true }
             finally { busy = false }
         }
-    }) { Text(stringResource(Res.string.migration_content_block_export)) }
+    }) { Text(stringResource(if (key == "envText") Res.string.developer_env_export else Res.string.migration_content_block_export)) }
     if (failed) Text(stringResource(Res.string.migration_content_block_save_error), color = MaterialTheme.colorScheme.error)
 }

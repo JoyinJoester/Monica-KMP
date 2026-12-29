@@ -4,6 +4,26 @@ import org.junit.Test
 import kotlin.test.*
 
 class AuthenticatorMigrationTest {
+    @Test fun twoFasPreservesHotpAndRejectsEncryptedOrPartlyInvalidBackups() {
+        val row = """{"name":"Lab","secret":"jbswy3dpehpk3pxp","otp":{"tokenType":"HOTP","counter":12345678901,"account":"dev","algorithm":"SHA512","digits":8}}"""
+        fun parse(source: String) = decodeAuthenticatorBackup(source.encodeToByteArray(), { "id" }, 1000)
+        val item = parse("""{"schemaVersion":4,"services":[$row]}""").single()
+        kotlin.test.assertEquals(VaultAuthenticatorData("JBSWY3DPEHPK3PXP", issuer = "Lab", accountName = "dev",
+            algorithm = "SHA512", digits = 8, counter = 12345678901, otpType = VaultOtpType.HOTP), item.authenticator)
+        listOf(
+            """{"schemaVersion":4,"services":[$row],"servicesEncrypted":"invalid"}""",
+            """{"schemaVersion":4,"services":[$row,{}]}""",
+            """{"schemaVersion":4,"services":[$row]}""".replace("HOTP", "UNKNOWN"),
+            """{"schemaVersion":4,"services":[$row]}""".replace("SHA512", "UNKNOWN"),
+            """{"version":1,"db":"encrypted"}""",
+            """{"version":1,"db":{"entries":[]}}""",
+        ).forEach { bad ->
+            val error = kotlin.test.assertFailsWith<AuthenticatorMigrationException> { parse(bad) }
+            kotlin.test.assertEquals(AuthenticatorMigrationFailure.BACKUP, error.reason)
+            kotlin.test.assertEquals("BACKUP", error.message)
+        }
+    }
+
     @Test fun syntheticBatchPreservesNamesAlgorithmsDigitsCounterAndActualCode() {
         val items = GoogleMigrationFixture.items()
         assertEquals(listOf("Example", "Counter"), items.map { it.title })

@@ -4,7 +4,7 @@ import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 enum class AuthenticatorMigrationFailure {
-    MALFORMED, TOO_LARGE, VERSION, MULTIPLE_QR, ALGORITHM, DIGITS, OTP_TYPE, MISSING_NAME,
+    BACKUP, MALFORMED, TOO_LARGE, VERSION, MULTIPLE_QR, ALGORITHM, DIGITS, OTP_TYPE, MISSING_NAME,
 }
 
 class AuthenticatorMigrationException(val reason: AuthenticatorMigrationFailure) : IllegalArgumentException(reason.name)
@@ -55,7 +55,11 @@ fun validateMigrationItem(item: VaultSecureItem) {
     require(data.otpType in setOf(VaultOtpType.TOTP, VaultOtpType.HOTP) && data.secret.isNotBlank() &&
         data.secret.all { it in 'A'..'Z' || it in '2'..'7' } && data.secret.length <= 1640 &&
         data.algorithm in setOf("SHA1", "SHA256", "SHA512") && data.digits in setOf(6, 8) &&
-        data.period == 30 && data.counter >= 0 && data.pin.isEmpty())
+        data.pin.isEmpty() && when (data.otpType) {
+            VaultOtpType.HOTP -> data.period == 30 && data.counter >= 0
+            VaultOtpType.TOTP -> data.period in 1..86400 && data.counter == 0L
+            else -> false
+        })
     require(item == item.normalized(item.updatedAtEpochMillis)) { "Import values must already be normalized" }
 }
 

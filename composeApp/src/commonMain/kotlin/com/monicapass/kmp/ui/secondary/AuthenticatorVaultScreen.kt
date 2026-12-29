@@ -1242,6 +1242,11 @@ private fun AuthenticatorListScaffold(
                                         onClick = { showTopActionsMenu = false; state.scanQrCode(selectedCategoryId) })
                                 }
                                 MonicaDropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.auth_backup_import)) },
+                                    modifier = Modifier.testTag("authenticator_list_backup"),
+                                    leadingIcon = { Icon(MonicaIcons.Action.importFile, contentDescription = null) },
+                                    onClick = { showTopActionsMenu = false; state.chooseAuthenticatorBackup(selectedCategoryId) })
+                                MonicaDropdownMenuItem(
                                     text = { Text(stringResource(Res.string.totp_import_uri_action)) },
                                     modifier = Modifier.testTag("authenticator_list_import"),
                                     leadingIcon = { Icon(MonicaIcons.Action.add, contentDescription = null) },

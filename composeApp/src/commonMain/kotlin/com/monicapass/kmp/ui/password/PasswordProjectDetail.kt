@@ -321,7 +321,8 @@ private fun PasswordContentBlockDetailBody(stored: PasswordContentBlocks.Stored,
         PasswordContentBlocks.editableKeys(block.kind).forEach { key ->
             block.value(key).takeIf(String::isNotEmpty)?.let { value ->
                 PasswordDetailField(passwordContentFieldLabel(key), value, protected = key in secretContentKeys)
-                if (key.contains("Key")) PasswordContentExportAction(key, value)
+                if (key == "fingerprintSha256") SshFingerprintArt(block.value("publicKeyOpenSsh"), value)
+                if (key.contains("Key") || key == "envText") PasswordContentExportAction(key, value)
             }
         }
         if (block.kind == PasswordContentBlocks.Kind.QR_CODE) {
@@ -342,7 +343,7 @@ private fun PasswordContentBlockDetailBody(stored: PasswordContentBlocks.Stored,
     }
 }
 
-internal val secretContentKeys = setOf("key", "token", "privateKeyOpenSsh", "privateKey", "content")
+internal val secretContentKeys = setOf("key", "token", "privateKeyOpenSsh", "privateKey", "content", "envText")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -418,11 +419,15 @@ internal fun passwordContentKindLabel(kind: PasswordContentBlocks.Kind): String 
     PasswordContentBlocks.Kind.API_TOKEN -> Res.string.migration_content_block_api_token
     PasswordContentBlocks.Kind.SSH_KEY -> Res.string.migration_content_block_ssh
     PasswordContentBlocks.Kind.GPG_KEY -> Res.string.migration_content_block_gpg
+    PasswordContentBlocks.Kind.ENV_FILE -> Res.string.developer_env_file
     PasswordContentBlocks.Kind.QR_CODE -> Res.string.migration_content_block_qr
 })
 
 @Composable
 internal fun passwordContentFieldLabel(key: String): String = when (key) {
+    "environment" -> stringResource(Res.string.developer_environment)
+    "scopes" -> stringResource(Res.string.developer_scopes)
+    "envText" -> stringResource(Res.string.developer_env_contents)
     "key" -> stringResource(Res.string.migration_content_block_key)
     "token" -> stringResource(Res.string.migration_content_block_token)
     "provider" -> stringResource(Res.string.migration_content_block_provider)

@@ -254,7 +254,7 @@ private fun SettingsScreenContent(
         val groups = if (page == null) visibleSettingsGroups(state, settingsQuery) else emptyList()
         val firstMatch = groups.firstNotNullOfOrNull { it.second.firstOrNull() }
         val submitSearch: (() -> Unit)? = if (firstMatch != null && settingsQuery.isNotBlank() && overviewEnabled) ({
-            selectOverviewPage(if (firstMatch == SettingsPage.DATA && settingsQuery.trim().equals("1Password", true))
+            selectOverviewPage(if (firstMatch == SettingsPage.DATA && passwordCsvSource(settingsQuery.trim()) != null)
                 SettingsPage.IMPORT else firstMatch)
         }) else null
         val deletedEntries = if (page == SettingsPage.TRASH) state.entries.filter { it.isDeleted } else emptyList()

@@ -1,9 +1,11 @@
 package com.monicapass.kmp.exchange
 
-import com.monicapass.kmp.domain.QrImportPreview
 import com.monicapass.kmp.domain.VaultCustomField
 import com.monicapass.kmp.domain.VaultEntry
-import com.monicapass.kmp.domain.parseQrImport
+import com.monicapass.kmp.domain.VaultAuthenticatorData
+import com.monicapass.kmp.domain.buildOtpAuthUri
+import com.monicapass.kmp.domain.importBase32Secret
+import com.monicapass.kmp.domain.validateImportedOtpUri
 
 data class PasswordCsvRecord(
     val title: String,
@@ -99,7 +101,7 @@ object PasswordCsvCodec {
         val used = mutableSetOf<Int>()
         if (strict) {
             require(headers.distinct().size == headers.size && "data" !in headers)
-            require(headers.any { it in setOf("username", "loginusername", "user", "email", "password", "loginpassword", "pass", "otpauth", "website", "url", "loginuri", "uri") })
+            require(headers.any { it in setOf("username", "loginusername", "user", "email", "password", "loginpassword", "pass", "otpauth", "logintotp", "totp", "website", "url", "loginuri", "uri") })
         }
         val records = rows.drop(1).filter { row -> row.any(String::isNotBlank) }.map { row ->
             if (strict) require(row.size <= headers.size)
@@ -107,20 +109,25 @@ object PasswordCsvCodec {
                 index[alias]?.let { column -> used.add(column); row.getOrElse(column) { "" } }
             }.orEmpty()
 
-            val otpAuth = value("otpauth").trim()
-            if (otpAuth.isNotEmpty()) {
-                require(otpAuth.startsWith("otpauth://", ignoreCase = true)) { "Invalid OTPAuth column" }
-                val preview = parseQrImport(otpAuth, createId = { "csv" }, nowEpochMillis = 0)
-                require(preview is QrImportPreview.Authenticator) { "Invalid OTPAuth column" }
+            val title = value(*TITLE_HEADERS.toTypedArray())
+            val username = value("username", "loginusername", "user", "email")
+            val otpValues = listOf(value("otpauth"), value("logintotp"), value("totp"))
+                .map(String::trim).filter(String::isNotEmpty).distinct()
+            require(otpValues.size <= 1) { "Conflicting OTP columns" }
+            val raw = otpValues.singleOrNull().orEmpty()
+            val otpAuth = if (raw.isEmpty() || raw.startsWith("otpauth://", true)) raw else {
+                require(value("otpauth").isBlank()) { "Invalid OTPAuth column" }
+                buildOtpAuthUri(VaultAuthenticatorData(secret = importBase32Secret(raw), issuer = title, accountName = username))
             }
+            if (otpAuth.isNotEmpty()) validateImportedOtpUri(otpAuth)
             PasswordCsvRecord(
-                title = value(*TITLE_HEADERS.toTypedArray()),
-                username = value("username", "loginusername", "user", "email"),
+                title = title,
+                username = username,
                 password = value("password", "loginpassword", "pass"),
                 website = value("url", "website", "loginuri", "uri"),
                 notes = value("notes", "note", "extra"),
-                category = value("category", "folder", "group").ifBlank { "未分类" },
-                isFavorite = value("favorite", "favourite").trim().lowercase() in TRUE_VALUES,
+                category = value("category", "folder", "group", "grouping").ifBlank { "未分类" },
+                isFavorite = value("favorite", "favourite", "fav").trim().lowercase() in TRUE_VALUES,
                 otpAuth = otpAuth,
                 tags = value("tags"),
                 archived = value("archived").trim().lowercase() in TRUE_VALUES,

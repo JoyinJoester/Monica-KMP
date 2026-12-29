@@ -141,10 +141,29 @@ private fun parseWifi(value: String, createId: () -> String, now: Long): QrImpor
     )
 }
 
-private fun parseQuery(value: String): Map<String, String> = value.split('&').mapNotNull { part ->
-    val separator = part.indexOf('=')
-    if (separator <= 0) null else part.substring(0, separator).lowercase() to percentDecode(part.substring(separator + 1))
-}.toMap()
+/** CSV imports must reject malformed parameters before the interactive editor can normalize them. */
+internal fun validateImportedOtpUri(uri: String) {
+    require(uri.startsWith("otpauth://", ignoreCase = true))
+    val type = uri.substringAfter("://").substringBefore('/').lowercase()
+    require(type == "totp" || type == "hotp")
+    val query = parseQuery(uri.substringAfter('?', ""), rejectDuplicates = true)
+    importBase32Secret(requireNotNull(query["secret"]))
+    query["algorithm"]?.let { require(it.uppercase() in setOf("SHA1", "SHA256", "SHA512")) }
+    query["digits"]?.let { require(it.toIntOrNull() in numericOtpDigits) }
+    query["period"]?.let { require(it.toIntOrNull() in 1..86400) }
+    if (type == "hotp") require("counter" in query)
+    query["counter"]?.let { require(requireNotNull(it.toLongOrNull()) >= 0L) }
+}
+
+private fun parseQuery(value: String, rejectDuplicates: Boolean = false): Map<String, String> = buildMap {
+    for (part in value.split('&')) {
+        val separator = part.indexOf('=')
+        if (separator <= 0) continue
+        val key = part.substring(0, separator).lowercase()
+        require(!rejectDuplicates || key !in this)
+        put(key, percentDecode(part.substring(separator + 1)))
+    }
+}
 
 private fun percentDecode(value: String): String {
     val bytes = mutableListOf<Byte>()

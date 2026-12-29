@@ -1,6 +1,7 @@
 package com.monicapass.kmp.presentation
 
 import com.monicapass.kmp.domain.*
+import com.monicapass.kmp.exchange.*
 import com.monicapass.kmp.platform.QrScanner
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.CompletableDeferred
@@ -13,6 +14,35 @@ import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AuthenticatorMigrationStateTest {
+    @Test fun staleBackupResultIsClearedAfterDismissOrLockWithoutWriting() = runTest {
+        var response = CompletableDeferred<ExchangeFile?>()
+        val files = object : ExchangeFileGateway {
+            override suspend fun open(types: List<ExchangeFileType>) = withContext(NonCancellable) { response.await() }
+            override suspend fun save(request: ExchangeSaveRequest): String = error("Unexpected export")
+        }
+        val storage = MemoryVaultStorage()
+        val service = SecureVaultService(storage, JvmVaultCrypto(10_000))
+        val state = VaultAppState(service, this, { 1_000 }, fileGateway = files)
+        state.createVault("master", "master")
+        advanceUntilIdle()
+        val before = storage.read()!!
+        for (lock in listOf(false, true)) {
+            val bytes = """{"schemaVersion":4,"services":[{"name":"Demo","secret":"JBSWY3DPEHPK3PXP","otp":{}}]}""".encodeToByteArray()
+            response = CompletableDeferred()
+            state.chooseAuthenticatorBackup()
+            runCurrent()
+            if (lock) state.lock() else state.dismissAuthenticatorMigration()
+            runCurrent()
+            response.complete(ExchangeFile("backup.2fas", bytes))
+            advanceUntilIdle()
+            assertTrue(bytes.all { it == 0.toByte() })
+            assertNull(state.pendingAuthenticatorMigration)
+            assertNull(state.authenticatorMigrationFailure)
+            assertContentEquals(before, storage.read())
+        }
+        service.close()
+    }
+
     @Test fun passwordMigrationScanFillsFirstDraftWithoutCreatingAnImportReviewOrWriting() = runTest {
         val scanner = object : QrScanner {
             override val isAvailable = true

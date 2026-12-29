@@ -127,12 +127,17 @@ class MigrationPasswordInteractionTest {
             onNodeWithContentDescription("Edit").performClick()
             await(hasTestTag("password_content_editor"))
             scrollToField("API endpoint").performTextReplacement("https://api.example.invalid/v2/")
+            scrollToField("Environment").performTextInput("staging")
+            scrollToField("Scopes").performTextInput("read:issues, write:labels")
             onNodeWithTag("password_editor_save").performClick()
             await(hasContentDescription("Edit"))
             val saved = fixture.coldEntries().single()
             assertEquals(original.id, saved.id)
             assertEquals(PasswordTemplateCodec.API_KEY, PasswordTemplateCodec.type(PasswordEntryDraft.fromEntry(saved)))
             assertEquals("https://api.example.invalid/v2/", PasswordTemplateCodec.apiUrl(PasswordEntryDraft.fromEntry(saved)))
+            val fields = PasswordTemplateCodec.apiFields(PasswordEntryDraft.fromEntry(saved))
+            assertEquals("staging", fields["environment"])
+            assertEquals("read:issues, write:labels", fields["scopes"])
             assertEquals(extra, saved.customFields.single { it.id == extra.id })
             assertEquals(original.password, saved.password)
             capture(fixture, "api-key-detail")
@@ -174,6 +179,8 @@ class MigrationPasswordInteractionTest {
             assertTrue(public.endsWith(" synthetic@example.invalid"))
             assertTrue(private.startsWith("-----BEGIN OPENSSH PRIVATE KEY-----"))
             assertTrue(key.getValue("fingerprintSha256").jsonPrimitive.content.startsWith("SHA256:"))
+            onNodeWithTag("password_detail_list").performScrollToNode(hasTestTag("ssh_fingerprint_art"))
+            onNodeWithTag("ssh_fingerprint_art").assertExists()
             assertDetailField(fixture, "Private key", private, hidden = true)
             onAllNodesWithText("Export to file").assertCountEquals(2)
             onAllNodesWithText("Export to file")[1].performScrollTo().performClick()
@@ -309,6 +316,77 @@ class MigrationPasswordInteractionTest {
         assertTrue(fixture.coldEntries().isEmpty())
         assertContentEquals(before, fixture.file.readBytes())
         onNodeWithText("Cancelled parent").assertDoesNotExist()
+    }
+
+    @Test fun failedEnvironmentSaveKeepsDraftAvailableForCorrection() = runDesktopComposeUiTest {
+        val original = PasswordContentBlocks.create(PasswordContentBlocks.Kind.ENV_FILE)
+            .edited("Synthetic", mapOf("envText" to "KEY=test"))
+        var attempts = 0
+        var saved: PasswordContentBlocks.Block? = null
+        setContent {
+            PasswordContentBlockEditor(PasswordContentBlocks.Stored(PasswordContentBlocks.token(original.id), original),
+                onChange = {
+                    attempts++
+                    require(attempts > 1)
+                    saved = it
+                }, onDelete = {}, initiallyOpen = true, showCard = false)
+        }
+        onNodeWithTag("block_title").performTextReplacement("Edited")
+        onNodeWithTag("block_save").performClick()
+        waitForIdle()
+        assertEquals(1, attempts)
+        onNodeWithTag("block_title").assertTextContains("Edited")
+        onNodeWithTag("block_save").performClick()
+        waitForIdle()
+        assertEquals("Edited", saved?.title)
+        assertEquals("KEY=test", saved?.value("envText"))
+    }
+
+    @Test fun environmentImportRequiresParentSaveAndExportsExactTextFromMaskedDetail() {
+        val text = "# local only\r\n\r\nEXAMPLE=\"a=b\"\r\nREGION=東京\r\n" + "# test\r\n".repeat(230)
+        val bytes = text.encodeToByteArray()
+        val export = CompletableDeferred<Pair<String, String>>()
+        val files = object : ExchangeFileGateway {
+            override suspend fun open(types: List<ExchangeFileType>): ExchangeFile {
+                assertTrue("env" in types.single().extensions)
+                return ExchangeFile(".env", bytes)
+            }
+            override suspend fun save(request: ExchangeSaveRequest): String {
+                export.complete(request.suggestedName to request.bytes.decodeToString())
+                return request.suggestedName
+            }
+        }
+        withPasswordUi("environment", fileGateway = files) { fixture ->
+            startEntry("Development")
+            openBlock(PasswordContentBlocks.Kind.ENV_FILE)
+            onNodeWithTag("block_save").performClick()
+            await(hasText("Required"))
+            onNodeWithTag("block_title").performTextInput("Project settings")
+            onNodeWithTag("block_field_environment").performTextInput("staging")
+            onNodeWithContentDescription("Import from file").performScrollTo().performClick()
+            waitUntil(timeoutMillis = 5_000) { bytes.all { it == 0.toByte() } }
+            waitForIdle()
+            capture(fixture, "editor")
+            onNodeWithTag("block_save").performClick()
+            await(hasTestTag("password_editor_save"))
+            assertTrue(fixture.coldEntries().isEmpty())
+            onNodeWithTag("password_editor_save").performClick()
+            await(hasContentDescription("Edit"))
+            val entry = fixture.coldEntries().single()
+            val block = assertNotNull(PasswordContentBlocks.read(entry.customFields).single().block)
+            assertEquals("staging", block.value("environment"))
+            assertEquals(text, block.value("envText"))
+            assertTrue(entry.customFields.filter { PasswordContentBlocks.owns(it.title) }.all { it.isProtected })
+            onNodeWithTag("password_detail_list").performScrollToNode(hasText("Project settings"))
+            onNodeWithText("Project settings").performClick()
+            val parent = hasTestTag("password_detail_field_.env contents")
+            await(parent)
+            onNode(hasTestTag("sensitive_field_value") and hasAnyAncestor(parent)).assertTextEquals("••••••••")
+            capture(fixture, "masked")
+            onNodeWithText("Export plaintext .env").performScrollTo().performClick()
+            waitUntil(timeoutMillis = 5_000) { export.isCompleted }
+            assertEquals("project.env" to text, runBlocking { export.await() })
+        }
     }
 
     @Test

@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import com.monicapass.kmp.domain.*
+import com.monicapass.kmp.exchange.*
 import com.monicapass.kmp.platform.QrScanner
 import com.monicapass.kmp.platform.UnavailableQrScanner
 import com.monicapass.kmp.presentation.VaultAppState
@@ -17,6 +18,38 @@ import kotlin.test.*
 /** Real list/editor/dialog/state/storage. Only the camera boundary supplies a synthetic QR. */
 @OptIn(ExperimentalTestApi::class)
 class MigrationGoogleAuthenticatorInteractionTest {
+    @Test fun filePickerReviewsAegisDuplicatesBeforeWritingAndPreservesPeriodAndNotes() {
+        val row = """{"type":"totp","name":"demo","issuer":"Test","note":"keep","info":{"secret":"JBSWY3DPEHPK3PXP","algo":"SHA256","period":45,"digits":8}}"""
+        val bytes = """{"version":1,"db":{"entries":[$row,$row]}}""".encodeToByteArray()
+        val files = object : ExchangeFileGateway {
+            override suspend fun open(types: List<ExchangeFileType>) = ExchangeFile("test.json", bytes)
+            override suspend fun save(request: ExchangeSaveRequest): String = error("Unexpected export")
+        }
+        MigrationInteractionFixture().use { fixture ->
+            seed(fixture.service)
+            lateinit var state: VaultAppState
+            runDesktopComposeUiTest(width = 720, height = 900) {
+                content(fixture.service, files = files) { state = it }
+                await(hasTestTag("authenticator_list_more"))
+                val before = fixture.vaultFile.readBytes()
+                onNodeWithTag("authenticator_list_more").performClick()
+                onNodeWithTag("authenticator_list_backup").performClick()
+                await(hasTestTag("auth_migration_review"))
+                assertContentEquals(before, fixture.vaultFile.readBytes())
+                assertTrue(bytes.all { it == 0.toByte() })
+                onNodeWithTag("auth_migration_check_0").assertIsOn()
+                onNodeWithTag("auth_migration_check_1").assertIsOff().assertIsNotEnabled()
+                onNodeWithTag("auth_migration_import").performClick()
+                waitUntil(timeoutMillis = 15_000) { state.authenticatorMigrationImportedCount == 1 }
+                val item = state.secureItems.single()
+                assertEquals("keep", item.notes)
+                assertEquals(45, item.authenticator?.period)
+                assertEquals(8, item.authenticator?.digits)
+                assertEquals("SHA256", item.authenticator?.algorithm)
+            }
+        }
+    }
+
     @Test fun editorPasteReviewsDuplicatesAndExplicitCopyThenColdReadsTheSelectedBatch() {
         MigrationInteractionFixture().use { fixture ->
             val existing = GoogleMigrationFixture.items()[0].copy(id = "existing")
@@ -216,10 +249,11 @@ class MigrationGoogleAuthenticatorInteractionTest {
         await(hasTestTag("auth_migration_review"))
     }
 
-    private fun ComposeUiTest.content(service: SecureVaultService, scanner: QrScanner = UnavailableQrScanner, publish: (VaultAppState) -> Unit) {
+    private fun ComposeUiTest.content(service: SecureVaultService, scanner: QrScanner = UnavailableQrScanner,
+        files: ExchangeFileGateway = UnavailableExchangeFileGateway, publish: (VaultAppState) -> Unit) {
         setContent {
             val scope = rememberCoroutineScope()
-            val state = remember { VaultAppState(service, scope, System::currentTimeMillis, qrScanner = scanner) }
+            val state = remember { VaultAppState(service, scope, System::currentTimeMillis, qrScanner = scanner, fileGateway = files) }
             publish(state)
             LaunchedEffect(Unit) { state.initialize() }
             LaunchedEffect(state.isInitialized) { if (state.isInitialized) state.unlock(PASSWORD) }

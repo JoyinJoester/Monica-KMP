@@ -1,5 +1,5 @@
 <resources>
-    <string name="totp_migration_batch_duplicate">Дублирующаяся запись в этом QR-коде</string>
+    <string name="totp_migration_batch_duplicate">Повтор в этом импорте</string>
     <string name="totp_migration_error_invalid">Этот QR-код переноса Google Authenticator недействителен или неполный.</string>
     <string name="totp_migration_error_missing_name">У одного из аутентификаторов в этом переносе нет имени аккаунта.</string>
     <string name="totp_migration_error_multiple_qr">Этот экспорт содержит несколько QR-кодов. Импортируйте один полный QR-экспорт за раз.</string>
@@ -16,4 +16,6 @@
     <string name="google_migration_review_changed">Сохранённые аутентификаторы изменились. Проверьте дубликаты и подтвердите снова.</string>
     <string name="google_migration_imported">Импортировано аутентификаторов: %1$d.</string>
     <string name="google_migration_uri_help">Вставьте ссылку otpauth:// или экспорт Google Authenticator otpauth-migration://.</string>
+    <string name="auth_backup_import">Импорт из Aegis / 2FAS</string>
+    <string name="auth_backup_invalid">Выберите корректную незашифрованную копию Aegis или 2FAS с поддерживаемыми записями TOTP или HOTP (до 256 записей и 4 МиБ).</string>
 </resources>

@@ -40,7 +40,7 @@ internal fun MdbxTokenContentEditor(state: MdbxWorkspaceState, original: MdbxDet
         onMetadata(MdbxTokenContent.withFields(currentMetadata, PasswordContentBlocks.put(MdbxTokenContent.fields(currentMetadata), block)))
     }
     PasswordContentBlocks.read(fields).forEach { stored -> key(stored.token) {
-        PasswordContentBlockEditor(stored, onChange = { runCatching { putBlock(it) }.onFailure { failed = true } },
+        PasswordContentBlockEditor(stored, onChange = ::putBlock,
             onDelete = { runCatching { onMetadata(MdbxTokenContent.withFields(currentMetadata,
                 PasswordContentBlocks.remove(MdbxTokenContent.fields(currentMetadata), stored.token))) }.onFailure { failed = true } })
     } }
@@ -72,7 +72,7 @@ internal fun MdbxTokenContentEditor(state: MdbxWorkspaceState, original: MdbxDet
         }, onAddBlock = { adding = PasswordContentBlocks.create(it) })
     adding?.let { block -> key(block.id) {
         PasswordContentBlockEditor(PasswordContentBlocks.Stored(PasswordContentBlocks.token(block.id), block),
-            onChange = { runCatching { putBlock(it); adding = null }.onFailure { failed = true } }, onDelete = { adding = null },
+            onChange = { putBlock(it); adding = null }, onDelete = { adding = null },
             initiallyOpen = true, showCard = false, onEditorDismiss = { adding = null })
     } }
     sources?.let { choices ->

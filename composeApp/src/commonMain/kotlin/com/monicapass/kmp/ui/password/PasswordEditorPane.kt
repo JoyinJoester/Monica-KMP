@@ -120,7 +120,7 @@ fun PasswordEditorPane(
     reduceAnimations: Boolean = false,
     commonAccountTemplates: List<VaultCommonAccountTemplate> = emptyList(),
     commonBillingAddress: VaultBillingAddressData? = null,
-    onImportContentText: (suspend () -> String?)? = null,
+    onImportContentText: (suspend (environmentFile: Boolean) -> String?)? = null,
     onExportContentText: (suspend (String, String) -> Unit)? = null,
     initialDraft: PasswordEntryDraft? = null,
     saveBusy: Boolean = false,
@@ -555,8 +555,10 @@ fun PasswordEditorPane(
                                 onRemove = if (groups.size > 1) ({ groups = groups.filterNot { it.id == group.id } }) else null,
                                 onGeneratePassword = onGeneratePassword, primary = group.id == groups.firstOrNull()?.id)
                             stored != null -> PasswordContentBlockEditor(stored, dragHandle = dragHandle,
-                                onChange = { block -> runCatching { PasswordContentBlocks.put(draft.customFields, block) }
-                                    .onSuccess { draft = draft.copy(customFields = it); saveError = false }.onFailure { saveError = true } },
+                                onChange = { block ->
+                                    draft = draft.copy(customFields = PasswordContentBlocks.put(draft.customFields, block))
+                                    saveError = false
+                                },
                                 onDelete = { draft = draft.copy(customFields = PasswordContentBlocks.remove(draft.customFields, stored.token)) })
                             else -> PasswordContentSection.entries.firstOrNull { it.name == token }?.let { section ->
                                 val index = orderedTokens.indexOf(token)
@@ -666,10 +668,10 @@ fun PasswordEditorPane(
     )
     newBlock?.let { block -> PasswordContentBlockEditor(PasswordContentBlocks.Stored(PasswordContentBlocks.token(block.id), block),
         onChange = { saved ->
-            runCatching { EntryContentFields.withOrder(PasswordContentBlocks.put(draft.customFields, saved),
-                EntryContentFields.order(draft.customFields) + PasswordContentBlocks.token(saved.id)) }
-                .onSuccess { draft = draft.copy(customFields = it); newBlock = null }
-                .onFailure { saveError = true }
+            val fields = PasswordContentBlocks.put(draft.customFields, saved)
+            val order = EntryContentFields.order(draft.customFields) + PasswordContentBlocks.token(saved.id)
+            draft = draft.copy(customFields = EntryContentFields.withOrder(fields, order))
+            newBlock = null
         }, onDelete = { newBlock = null }, initiallyOpen = true, showCard = false, onEditorDismiss = { newBlock = null }) }
     }
 }

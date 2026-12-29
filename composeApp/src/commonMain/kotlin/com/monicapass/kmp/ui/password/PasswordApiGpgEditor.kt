@@ -16,7 +16,7 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 internal data class PasswordContentFiles(
-    val importText: (suspend () -> String?)? = null,
+    val importText: (suspend (environmentFile: Boolean) -> String?)? = null,
     val exportText: (suspend (String, String) -> Unit)? = null,
 )
 internal val LocalPasswordContentFiles = staticCompositionLocalOf { PasswordContentFiles() }
@@ -25,11 +25,10 @@ internal val LocalPasswordContentFiles = staticCompositionLocalOf { PasswordCont
 internal fun PasswordApiGpgTemplateFields(draft: PasswordEntryDraft, onChange: (PasswordEntryDraft) -> Unit) {
     val kind = PasswordTemplateCodec.type(draft)
     if (kind == PasswordTemplateCodec.API_KEY) {
-        val endpoint = remember(draft.customFields) { runCatching { PasswordTemplateCodec.apiUrl(draft) } }
-        if (endpoint.isFailure) { Text(stringResource(Res.string.migration_content_block_preserved), color = MaterialTheme.colorScheme.error); return }
+        val api = remember(draft.customFields, draft.password) { runCatching { PasswordTemplateCodec.apiFields(draft) } }
+        if (api.isFailure) { Text(stringResource(Res.string.migration_content_block_preserved), color = MaterialTheme.colorScheme.error); return }
         TemplateCredentialFields(PasswordContentBlocks.Kind.API_KEY,
-            mapOf("key" to draft.password, "url" to endpoint.getOrDefault("")),
-            { values -> onChange(PasswordTemplateCodec.withApiUrl(draft.copy(password = values["key"].orEmpty()), values["url"].orEmpty())) })
+            api.getOrThrow(), { values -> onChange(PasswordTemplateCodec.withApiFields(draft, values)) })
         return
     }
     val loaded = remember(draft.customFields, draft.password) { runCatching { PasswordTemplateCodec.gpgFields(draft) } }
@@ -90,7 +89,7 @@ internal fun PasswordKeyTools(kind: PasswordContentBlocks.Kind, values: Map<Stri
                 }) { Text(stringResource(Res.string.migration_gpg_generate)) }
             }
         }
-        files.importText?.let { import -> TextButton(enabled = !busy, onClick = { perform { import()?.let { parsePasswordGpgKey(it) } } }) {
+        files.importText?.let { import -> TextButton(enabled = !busy, onClick = { perform { import(false)?.let { parsePasswordGpgKey(it) } } }) {
             Text(stringResource(Res.string.migration_gpg_import))
         } }
     } else {
@@ -99,7 +98,7 @@ internal fun PasswordKeyTools(kind: PasswordContentBlocks.Kind, values: Map<Stri
         }) { Text(stringResource(Res.string.ssh_key_generate)) }
         files.importText?.let { import -> Row {
             listOf("publicKeyOpenSsh", "privateKeyOpenSsh").forEach { field -> TextButton(enabled = !busy, onClick = {
-                perform { import()?.let { latest + (field to it) } }
+                perform { import(false)?.let { latest + (field to it) } }
             }) { Text(passwordContentFieldLabel(field)) } }
         } }
     }

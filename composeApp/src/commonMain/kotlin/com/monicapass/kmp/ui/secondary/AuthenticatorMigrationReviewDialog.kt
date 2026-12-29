@@ -137,6 +137,7 @@ internal fun AuthenticatorMigrationDialogs(state: VaultAppState) {
 }
 
 private fun migrationFailureResource(reason: AuthenticatorMigrationFailure): StringResource = when (reason) {
+    AuthenticatorMigrationFailure.BACKUP -> Res.string.auth_backup_invalid
     AuthenticatorMigrationFailure.MALFORMED -> Res.string.totp_migration_error_invalid
     AuthenticatorMigrationFailure.TOO_LARGE -> Res.string.totp_migration_error_too_large
     AuthenticatorMigrationFailure.VERSION -> Res.string.totp_migration_error_version

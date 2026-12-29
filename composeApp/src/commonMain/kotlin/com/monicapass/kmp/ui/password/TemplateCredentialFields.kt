@@ -35,7 +35,7 @@ internal fun TemplateCredentialFields(kind: PasswordContentBlocks.Kind, values: 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ConnectedFieldGroup(*keys.map { key ->
             val field: @Composable () -> Unit = {
-                val missing = showValidationErrors && kind == PasswordContentBlocks.Kind.API_KEY && key == "key" && values[key].isNullOrBlank()
+                val missing = showValidationErrors && (key == "key" || key == "envText") && values[key].isNullOrBlank()
                 TemplateCredentialField(key, values[key].orEmpty(), values["algorithm"].orEmpty(),
                     { change(latest + (key to it)) }, modifier = Modifier.fillMaxWidth().testTag("$tagPrefix$key"),
                     onChoice = { value ->
@@ -43,11 +43,11 @@ internal fun TemplateCredentialFields(kind: PasswordContentBlocks.Kind, values: 
                         change(latest + patch)
                     }, enabled = enabled && !importing, isError = missing,
                     supporting = if (missing) {{ Text(stringResource(Res.string.migration_api_key_required)) }} else null,
-                    onImport = if (key.contains("Key") && files.importText != null) ({
+                    onImport = if ((key.contains("Key") || key == "envText") && files.importText != null) ({
                         scope.launch {
                             importing = true
                             try {
-                                files.importText.invoke()?.let { text ->
+                                files.importText.invoke(key == "envText")?.let { text ->
                                     val patch = if (kind == PasswordContentBlocks.Kind.GPG_KEY) parsePasswordGpgKey(text) else mapOf(key to text)
                                     change(latest + patch)
                                 }
@@ -79,7 +79,7 @@ internal fun TemplateCredentialField(key: String, value: String, algorithm: Stri
     LaunchedEffect(resumed, enabled) {
         if (!resumed || !enabled) { choosing = false; revealed = false }
     }
-    val secret = key in setOf("key", "token", "privateKey", "privateKeyOpenSsh", "password")
+    val secret = (key in secretContentKeys && key != "content") || key == "password"
     val choices = when (key) {
         "provider" -> listOf("github", "gitlab")
         "algorithm" -> listOf("ED25519", "RSA")
@@ -89,14 +89,19 @@ internal fun TemplateCredentialField(key: String, value: String, algorithm: Stri
     ExposedDropdownMenuBox(choosing, { if (enabled && choices.isNotEmpty()) choosing = it }) {
         PasswordCredentialField(value, onChange, label,
             modifier = modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable), shape = RoundedCornerShape(24.dp),
-            enabled = enabled, singleLine = false, maxLines = if (key.contains("Key")) 5 else 2,
+            enabled = enabled, singleLine = false, minLines = if (key == "envText") 5 else 1,
+            maxLines = when {
+                key == "envText" -> 10
+                key.contains("Key") -> 5
+                else -> 2
+            },
             keyboardType = if (key == "keySize") KeyboardType.Number else KeyboardType.Text,
-            visualTransformation = if (secret && !revealed) PasswordVisualTransformation() else VisualTransformation.None,
+            visualTransformation = if (secret && (!revealed || !resumed || !enabled)) PasswordVisualTransformation() else VisualTransformation.None,
             isError = isError, supporting = supporting,
             trailing = if (onImport != null || secret || choices.isNotEmpty()) {{
                 Row {
                     onImport?.let { action -> IconButton(onClick = action, enabled = enabled) {
-                        Icon(MonicaIcons.Action.importFile, stringResource(Res.string.migration_gpg_import))
+                        Icon(MonicaIcons.Action.importFile, stringResource(if (key == "envText") Res.string.migration_content_block_import else Res.string.migration_gpg_import))
                     } }
                     if (secret) IconButton(onClick = { revealed = !revealed }, enabled = enabled) {
                         Icon(if (revealed) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,

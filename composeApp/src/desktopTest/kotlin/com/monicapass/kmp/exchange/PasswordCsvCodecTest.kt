@@ -8,6 +8,34 @@ import kotlin.test.assertTrue
 import com.monicapass.kmp.ui.password.authenticatorCardCode
 
 class PasswordCsvCodecTest {
+    @Test fun lastPassAndBitwardenCsvPreserveGroupsAndCodesAndReportUnmappedColumns() {
+        val seed = "JBSWY3DPEHPK3PXP"
+        val lastPass = PasswordCsvCodec.decodeText(
+            "url,username,password,extra,name,grouping,fav,totp,other\nhttps://example.org,demo,pw,notes,Demo,Work,1,$seed,unused",
+            strict = true,
+        )
+        assertEquals(1, lastPass.omittedColumns)
+        val entry = lastPass.records.single().toVaultEntry("demo")
+        assertEquals("Work", entry.category)
+        assertEquals("notes", entry.notes)
+        assertTrue(entry.isFavorite)
+        assertEquals(6, entry.authenticatorCardCode(23L)?.length)
+        val uri = "otpauth://totp/Demo?secret=$seed&digits=8&period=45"
+        val bitwarden = PasswordCsvCodec.decodeText(
+            "folder,favorite,name,login_uri,login_username,login_password,login_totp\nWork,1,Demo,example.org,user,pw,$uri",
+            strict = true,
+        )
+        assertEquals(uri, bitwarden.records.single().otpAuth)
+        assertEquals(0, bitwarden.omittedColumns)
+        for (row in listOf("bad!seed,", "$seed,$uri", ",$uri&algorithm=unknown", ",$uri&secret=$seed",
+            "," + uri.replace("digits=8", "digits=abc"), "," + uri.replace("period=45", "period=0"),
+            "," + uri.replace("totp/", "hotp/"), "," + uri.replace(seed, "invalid!"))) {
+            assertFailsWith<IllegalArgumentException> {
+                PasswordCsvCodec.decodeText("title,password,totp,login_totp\nDemo,pw,$row", strict = true)
+            }
+        }
+    }
+
     @Test fun onePasswordImportPreservesMetadataAndUsesOtpParametersWithoutExportingTheSeed() {
         val uri = "otpauth://totp/Example%3Ademo?secret=JBSWY3DPEHPK3PXP&issuer=Example&algorithm=SHA256&digits=8&period=45"
         val csv = "\uFEFFTitle,Url,Username,Password,OTPAuth,Favorite,Archived,Tags,Notes\r\n" +

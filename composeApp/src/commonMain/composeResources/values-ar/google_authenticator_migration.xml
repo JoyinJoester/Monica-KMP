@@ -5,7 +5,7 @@
     <string name="totp_migration_totp_parameters">%1$s · %2$s · أرقام %3$d · %4$ds</string>
     <string name="totp_migration_hotp_parameters">%1$s · %2$s · أرقام %3$d · العداد %4$d</string>
     <string name="totp_migration_existing_item">موجود بالفعل: %1$s. حدد يدويًا لاستيراد نسخة أخرى.</string>
-    <string name="totp_migration_batch_duplicate">إدخال مكرر في رمز QR هذا</string>
+    <string name="totp_migration_batch_duplicate">عنصر مكرر في هذا الاستيراد</string>
     <string name="totp_migration_error_invalid">رمز ترحيل Google Authenticator QR غير صالح أو غير كامل.</string>
     <string name="totp_migration_error_too_large">يحتوي رمز الترحيل QR هذا على الكثير من البيانات.</string>
     <string name="totp_migration_error_multiple_qr">يحتوي هذا التصدير على رموز QR متعددة. قم باستيراد تصدير واحد كامل لـ QR في كل مرة.</string>
@@ -16,4 +16,6 @@
     <string name="google_migration_review_changed">تم تغيير المصادقات المخزنة. قم بمراجعة التكرارات المحدثة والتأكيد مرة أخرى.</string>
     <string name="google_migration_imported">موثقات %1$d المستوردة.</string>
     <string name="google_migration_uri_help">الصق رابط otpauth:// أو Google Authenticator otpauth-migration://export.</string>
+    <string name="auth_backup_import">استيراد Aegis / 2FAS</string>
+    <string name="auth_backup_invalid">اختر نسخة احتياطية صالحة وغير مشفرة من Aegis أو 2FAS تضم حتى 256 حساب TOTP أو HOTP مدعومًا (4 ميبيبايت كحد أقصى).</string>
 </resources>

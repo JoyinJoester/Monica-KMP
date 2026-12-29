@@ -141,7 +141,8 @@ internal fun PasswordContentMenu(
             }
             var more by remember { mutableStateOf(false) }
             val kinds = listOf(PasswordContentBlocks.Kind.API_KEY, PasswordContentBlocks.Kind.API_TOKEN,
-                PasswordContentBlocks.Kind.SSH_KEY, PasswordContentBlocks.Kind.QR_CODE) + if (more) listOf(PasswordContentBlocks.Kind.GPG_KEY) else emptyList()
+                PasswordContentBlocks.Kind.SSH_KEY, PasswordContentBlocks.Kind.QR_CODE,
+                PasswordContentBlocks.Kind.ENV_FILE) + if (more) listOf(PasswordContentBlocks.Kind.GPG_KEY) else emptyList()
             if (includeBlocks) kinds.forEachIndexed { index, kind -> Surface(
                 onClick = { onDismiss(); onAddBlock(kind) },
                 shape = passwordContentGroupShape(index, kinds.size),
@@ -237,6 +238,7 @@ internal fun PasswordContentBlockEditorFields(stored: PasswordContentBlocks.Stor
 }
 
 internal fun passwordContentBlockValid(block: PasswordContentBlocks.Block): Boolean = when (block.kind) {
+    PasswordContentBlocks.Kind.ENV_FILE -> block.value("envText").isNotBlank() && '\u0000' !in block.value("envText")
     PasswordContentBlocks.Kind.API_KEY -> block.value("key").isNotBlank()
     PasswordContentBlocks.Kind.SSH_KEY -> block.value("publicKeyOpenSsh").isNotBlank() || block.value("privateKeyOpenSsh").isNotBlank()
     PasswordContentBlocks.Kind.GPG_KEY -> block.value("publicKey").isNotBlank()
@@ -344,7 +346,8 @@ internal fun PasswordContentBlockEditor(
                                 } catch (cancelled: CancellationException) { throw cancelled }
                                 catch (_: Exception) { saveFailure = true }
                                 finally { saving = false }
-                            } else saveFailure = pending.kind != PasswordContentBlocks.Kind.API_KEY
+                            } else saveFailure = pending.kind != PasswordContentBlocks.Kind.API_KEY &&
+                                !(pending.kind == PasswordContentBlocks.Kind.ENV_FILE && pending.value("envText").isBlank())
                         }
                     },
                     shape = if (desktop) RoundedCornerShape(18.dp) else FloatingActionButtonDefaults.shape,

@@ -5,7 +5,7 @@
     <string name="totp_migration_totp_parameters">%1$s · %2$s · Chiffres %3$d · %4$d</string>
     <string name="totp_migration_hotp_parameters">%1$s · %2$s · %3$d chiffres · compteur %4$d</string>
     <string name="totp_migration_existing_item">Existe déjà : %1$s. Sélectionnez manuellement pour importer une autre copie.</string>
-    <string name="totp_migration_batch_duplicate">Entrée en double dans ce code QR</string>
+    <string name="totp_migration_batch_duplicate">Doublon dans cet import</string>
     <string name="totp_migration_error_invalid">Ce code QR de migration Google Authenticator est invalide ou incomplet.</string>
     <string name="totp_migration_error_too_large">Ce code QR de migration contient trop de données.</string>
     <string name="totp_migration_error_multiple_qr">Cette exportation contient plusieurs codes QR. Importez une seule exportation QR complète à la fois.</string>
@@ -16,4 +16,6 @@
     <string name="google_migration_review_changed">Les authentifiants stockés ont changé. Vérifiez les doublons mis à jour et confirmez à nouveau.</string>
     <string name="google_migration_imported">Authentificateurs %1$d importés.</string>
     <string name="google_migration_uri_help">Collez un lien otpauth:// ou une exportation otpauth-migration:// de Google Authenticator.</string>
+    <string name="auth_backup_import">Importer Aegis / 2FAS</string>
+    <string name="auth_backup_invalid">Choisissez une sauvegarde Aegis ou 2FAS valide et non chiffrée contenant au plus 256 comptes TOTP ou HOTP compatibles (4 Mio maximum).</string>
 </resources>

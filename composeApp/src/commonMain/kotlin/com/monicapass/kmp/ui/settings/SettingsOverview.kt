@@ -156,19 +156,19 @@ internal fun SettingsOverview(
                             } else {
                                 lerp(colors.onSurfaceVariant, colors.error, 0.8f)
                             }
-                            val onePassword = page == SettingsPage.DATA && normalized.equals("1Password", ignoreCase = true)
+                            val csvSource = passwordCsvSource(normalized).takeIf { page == SettingsPage.DATA }
                             SettingsOverviewItem(
                                 index = index,
                                 count = visiblePages.size,
                                 icon = settingsPageIcon(page),
                                 title = when {
-                                    onePassword -> stringResource(Res.string.local_settings_password_csv) + " · 1Password"
+                                    csvSource != null -> stringResource(Res.string.local_settings_password_csv) + " · " + csvSource
                                     page == SettingsPage.DATA && state.providers.available && normalized.equals("WebDAV", ignoreCase = true) ->
                                         stringResource(Res.string.webdav_backup)
                                     else -> stringResource(page.label)
                                 },
                                 subtitle = settingsPageDescription(page, state),
-                                onClick = { onSelect(if (onePassword) SettingsPage.IMPORT else page) },
+                                onClick = { onSelect(if (csvSource != null) SettingsPage.IMPORT else page) },
                                 enabled = enabled,
                                 selected = isSelected,
                                 checked = state.screenshotProtectionEnabled.takeIf {
@@ -513,6 +513,13 @@ internal fun settingsPageDescription(page: SettingsPage, state: VaultAppState): 
     SettingsPage.IMPORT, SettingsPage.EXPORT -> stringResource(Res.string.local_settings_data_summary)
     SettingsPage.TRASH -> stringResource(Res.string.local_settings_trash_count, state.entries.count { it.isDeleted } + state.secureItems.count { it.isDeleted })
 }
+private val csvSources = listOf("1Password", "LastPass", "Bitwarden", "KeePass", "Chrome", "Safari")
+
+internal fun passwordCsvSource(query: String): String? = csvSources.firstOrNull { source ->
+    query.equals("$source CSV", ignoreCase = true) ||
+        (source != "KeePass" && source != "Bitwarden" && query.equals(source, ignoreCase = true))
+}
+
 internal fun settingsPageSearchKeywords(page: SettingsPage): String = when (page) {
     SettingsPage.PAGE_CUSTOMIZATION -> "密码列表 快捷筛选 分类入口 密码卡片 堆叠 分组 网站匹配 验证器卡片 进度条 预设字段 自定义字段 图标"
     SettingsPage.SECURITY -> "auto lock clipboard biometric Windows Hello recovery master password 自动锁定 剪贴板 生物识别 指纹 密保 主密码"
@@ -520,7 +527,8 @@ internal fun settingsPageSearchKeywords(page: SettingsPage): String = when (page
     SettingsPage.PERMISSIONS -> "QR scanner SSH app discovery 二维码 扫描 SSH 应用发现 设备能力"
     SettingsPage.EXTENSIONS -> "Lua Luau JSON plugins extensions 插件 扩展 拓展 卡包模板"
     SettingsPage.CLI_CENTER -> "AI MCP Claude Code Cursor Codex VS Code CLI proxy token model API GitHub GitLab OpenAI Anthropic 人工智能 智能体 令牌 代理 客户端 授权 模型"
-    SettingsPage.DATA -> "database connections sync import export backup restore KeePass KDBX MDBX Bitwarden Vaultwarden WebDAV Monica Android 1Password JSON CSV 数据库 连接 同步 文件夹 导入 导出 备份 恢复"
+    SettingsPage.DATA -> "database connections sync import export backup restore KeePass KDBX MDBX Bitwarden Vaultwarden WebDAV Monica Android JSON CSV 数据库 连接 同步 文件夹 导入 导出 备份 恢复 " +
+        csvSources.joinToString(" ") { "$it CSV" }
     SettingsPage.NAVIGATION -> "Dock sidebar navigation 侧栏 侧边栏 导航栏 底部导航 排序 显示页面"
     SettingsPage.COLOR_SCHEME -> "配色 种子色 自定义颜色"
     SettingsPage.CUSTOM_COLOR -> "主色 次色 第三色 中性色 HCT HSV 十六进制"

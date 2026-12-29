@@ -25,6 +25,8 @@ import com.monicapass.kmp.domain.AuthenticatorMigrationPlan
 import com.monicapass.kmp.domain.AuthenticatorMigrationFailure
 import com.monicapass.kmp.domain.AuthenticatorMigrationException
 import com.monicapass.kmp.domain.AuthenticatorMigrationReviewChangedException
+import com.monicapass.kmp.domain.AUTHENTICATOR_BACKUP_LIMIT
+import com.monicapass.kmp.domain.decodeAuthenticatorBackup
 import com.monicapass.kmp.domain.buildAuthenticatorMigrationPlan
 import com.monicapass.kmp.domain.parseQrImport
 import com.monicapass.kmp.domain.supportsOtpAuthExport
@@ -928,6 +930,32 @@ class VaultAppState(
             null
         }
         return true
+    }
+
+    fun chooseAuthenticatorBackup(categoryId: String? = null) {
+        if (!isUnlocked || authenticatorMigrationBusy || pendingAuthenticatorMigration != null) return
+        val request = ++authenticatorScanRequest
+        val generation = uiGeneration
+        fun current() = generation == uiGeneration && isUnlocked && request == authenticatorScanRequest &&
+            !authenticatorMigrationBusy && pendingAuthenticatorMigration == null
+        launchInSession {
+            try {
+                val type = ExchangeFileType("Aegis / 2FAS", listOf("json", "2fas"), listOf("*/*"))
+                val file = fileGateway.openBounded(listOf(type), AUTHENTICATOR_BACKUP_LIMIT) ?: return@launchInSession
+                val items = try {
+                    if (!current()) return@launchInSession
+                    val now = nowEpochMillis()
+                    withContext(startupProbeContext) { decodeAuthenticatorBackup(file.bytes, vault::createEntryId, now) }
+                } finally {
+                    file.bytes.fill(0)
+                }
+                if (current()) previewAuthenticatorMigration(items, categoryId, false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (current()) authenticatorMigrationFailure = AuthenticatorMigrationFailure.BACKUP
+            }
+        }
     }
 
     fun scanQrCode(categoryId: String? = null) {
@@ -4344,12 +4372,16 @@ class VaultAppState(
         refreshAll()
     }
 
-    suspend fun importPasswordContentText(): String? {
+    suspend fun importPasswordContentText(environmentFile: Boolean): String? {
         if (!isUnlocked) return null
         val generation = uiGeneration
-        val file = fileGateway.openBounded(listOf(ExchangeFileType("Key file", listOf("asc", "gpg", "pem", "key", "pub", "txt"), listOf("*/*"))), 1024 * 1024) ?: return null
+        val type = if (environmentFile) ExchangeFileType(".env", listOf("env", "txt"), listOf("*/*"))
+            else ExchangeFileType("Key file", listOf("asc", "gpg", "pem", "key", "pub", "txt"), listOf("*/*"))
+        val limit = if (environmentFile) 256 * 1024 else 1024 * 1024
+        val file = fileGateway.openBounded(listOf(type), limit) ?: return null
         return try {
-            require(file.bytes.size <= 1024 * 1024)
+            require(file.bytes.size <= limit)
+            if (environmentFile) require(file.bytes.none { it == 0.toByte() })
             if (generation != uiGeneration || !isUnlocked) null else file.bytes.decodeToString(throwOnInvalidSequence = true)
         } finally { file.bytes.fill(0) }
     }

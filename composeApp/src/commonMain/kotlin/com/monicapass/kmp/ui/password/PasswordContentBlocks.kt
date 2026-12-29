@@ -13,7 +13,7 @@ internal object PasswordContentBlocks {
     const val PREFIX = "monica.content.block."
     private const val CHUNK_SIZE = 1600 // Below Bitwarden's per-field limit, without splitting Unicode.
     private const val MAX_BYTES = 256 * 1024
-    enum class Kind { API_KEY, API_TOKEN, SSH_KEY, GPG_KEY, QR_CODE }
+    enum class Kind { API_KEY, API_TOKEN, SSH_KEY, GPG_KEY, QR_CODE, ENV_FILE }
 
     data class Block(val id: String, val raw: JsonObject) {
         val kind: Kind get() = Kind.valueOf(raw.getValue("kind").jsonPrimitive.content)
@@ -98,10 +98,11 @@ internal object PasswordContentBlocks {
         }
     }
     fun editableKeys(kind: Kind): List<String> = when (kind) {
-        Kind.API_KEY -> listOf("key", "url", "notes")
-        Kind.API_TOKEN -> listOf("provider", "api_base", "token", "notes")
+        Kind.API_KEY -> listOf("key", "url", "environment", "scopes", "notes")
+        Kind.API_TOKEN -> listOf("provider", "api_base", "token", "environment", "scopes", "notes")
         Kind.SSH_KEY -> listOf("algorithm", "keySize", "format", "publicKeyOpenSsh", "privateKeyOpenSsh", "fingerprintSha256", "comment", "notes")
         Kind.GPG_KEY -> listOf("publicKey", "privateKey", "fingerprint", "userId", "notes")
+        Kind.ENV_FILE -> listOf("environment", "envText", "notes")
         Kind.QR_CODE -> listOf("content", "notes")
     }
     private fun chunkName(id: String, index: Int) = "$PREFIX$id.${index.toString().padStart(4, '0')}"
