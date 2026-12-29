@@ -515,14 +515,23 @@ class VaultAppState(
     private var visibleEntriesState by mutableStateOf(deriveVisibleEntries())
     val visibleEntries: List<VaultEntry> get() = visibleEntriesState.value
 
-    private fun deriveVisibleEntries() = derivedStateOf<List<VaultEntry>> {
-        if (selectedPasswordSourceKey != null && selectedPasswordSourceKey != "local") return@derivedStateOf emptyList()
+    private fun deriveVisibleEntries(): androidx.compose.runtime.State<List<VaultEntry>> {
+        // Keep only the default list for this session. Searches must include rows hidden by deduplication.
+        val defaultList = derivedStateOf { visiblePasswords("") }
+        return derivedStateOf {
+            val query = searchQuery
+            if (query.isBlank()) defaultList.value else visiblePasswords(query)
+        }
+    }
+
+    private fun visiblePasswords(query: String): List<VaultEntry> {
+        if (selectedPasswordSourceKey != null && selectedPasswordSourceKey != "local") return emptyList()
         val folder = passwordFolderFilter
-        if (folder != null && folder.sourceKey != "local") return@derivedStateOf emptyList()
+        if (folder != null && folder.sourceKey != "local") return emptyList()
         val options = passwordFilterOptions
         val matching = passwordCandidates(folder, options)
-        filterVaultEntries(
-            entries = matching, query = searchQuery, category = selectedCategory,
+        return filterVaultEntries(
+            entries = matching, query = query, category = selectedCategory,
             sourceFilter = selectedPasswordSource,
             smartDeduplicationEnabled = uiCustomizationPreferences.smartDeduplicationEnabled,
             applyAllViewDeduplication = selectedTags.isEmpty() && options.quick.isEmpty() && passwordCredentialTypes.isEmpty() && folder == null,

@@ -231,7 +231,13 @@ class SecureVaultService(
     }
 
     suspend fun getRecoveryQuestions(): com.monicapass.kmp.domain.VaultRecoveryQuestions? = withVaultLock {
-        storage.read()?.let { bytes -> try { VaultFileCodec.decode(bytes).questionRecovery?.questions } finally { crypto.clear(bytes) } }
+        if (storage is VaultRecoveryQuestionReader) return@withVaultLock storage.readRecoveryQuestions()
+        val bytes = storage.read() ?: return@withVaultLock null
+        try {
+            VaultFileCodec.recoveryQuestions(bytes)
+        } finally {
+            crypto.clear(bytes)
+        }
     }
 
     suspend fun setRecoveryQuestions(questions: com.monicapass.kmp.domain.VaultRecoveryQuestions, answer1: String, answer2: String) = withVaultLock {

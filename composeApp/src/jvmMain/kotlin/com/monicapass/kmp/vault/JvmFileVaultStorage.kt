@@ -2,6 +2,8 @@ package com.monicapass.kmp.vault
 
 import java.io.File
 import java.io.FileOutputStream
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -10,7 +12,7 @@ import java.nio.file.StandardOpenOption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class JvmFileVaultStorage(private val file: File) : VaultStorage {
+class JvmFileVaultStorage(private val file: File) : VaultStorage, VaultRecoveryQuestionReader {
     override suspend fun exists(): Boolean = withContext(Dispatchers.IO) {
         file.isFile
     }
@@ -19,6 +21,19 @@ class JvmFileVaultStorage(private val file: File) : VaultStorage {
         if (!file.isFile) return@withContext null
         check(file.length() <= MAX_VAULT_FILE_BYTES) { "Vault file exceeds the supported size" }
         file.readBytes()
+    }
+
+    override suspend fun readRecoveryQuestions() = withContext(Dispatchers.IO) {
+        if (!file.isFile) return@withContext null
+        // Read both ends from one handle even if a writer atomically replaces the file.
+        RandomAccessFile(file, "r").use { input ->
+            val length = input.length()
+            check(length <= MAX_VAULT_FILE_BYTES) { "Vault file exceeds the supported size" }
+            VaultFileCodec.recoveryQuestions(length.toInt()) { offset, size ->
+                input.seek(offset.toLong())
+                ByteArray(size).also(input::readFully)
+            }
+        }
     }
 
     override suspend fun write(data: ByteArray) = commit(data, null)
@@ -37,12 +52,27 @@ class JvmFileVaultStorage(private val file: File) : VaultStorage {
             channel.lock().use {
                 if (expected != null) {
                     check(file.isFile && file.length() == expected.size.toLong()) { "Vault changed outside this session" }
-                    val observed = file.readBytes()
-                    try { check(observed.contentEquals(expected)) { "Vault changed outside this session" } }
-                    finally { observed.fill(0) }
+                    check(matchesFile(expected)) { "Vault changed outside this session" }
                 }
                 replace(parent, data)
             }
+        }
+    }
+
+    private fun matchesFile(expected: ByteArray): Boolean = file.inputStream().use { input ->
+        val buffer = ByteArray(minOf(64 * 1024, expected.size))
+        try {
+            var offset = 0
+            while (offset < expected.size) {
+                val count = input.read(buffer, 0, minOf(buffer.size, expected.size - offset))
+                if (count <= 0 || ByteBuffer.wrap(buffer, 0, count) != ByteBuffer.wrap(expected, offset, count)) {
+                    return@use false
+                }
+                offset += count
+            }
+            input.read() == -1
+        } finally {
+            buffer.fill(0)
         }
     }
 

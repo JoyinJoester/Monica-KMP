@@ -15,17 +15,15 @@ fun filterVaultEntries(
     applyAllViewDeduplication: Boolean = true,
 ): List<VaultEntry> {
     val normalized = query.trim().lowercase()
-    val filtered = entries
-        .asSequence()
-        .filter { !favoriteOnly || it.isFavorite }
-        .filter { !notesOnly || it.notes.isNotBlank() }
-        .filter { !authenticatorOnly || it.hasAuthenticator }
-        .filter { !attachmentsOnly || it.attachments.any { attachment -> !attachment.isDeleted } }
-        .filter { category == null || it.category == category }
-        .filter { it.matchesSourceFilter(sourceFilter) }
-        .filter { !it.isDeleted && !it.isArchived }
-        .filter { entry ->
-            normalized.isEmpty() ||
+    val filtered = entries.filter { entry ->
+        !entry.isDeleted && !entry.isArchived &&
+            (!favoriteOnly || entry.isFavorite) &&
+            (!notesOnly || entry.notes.isNotBlank()) &&
+            (!authenticatorOnly || entry.hasAuthenticator) &&
+            (!attachmentsOnly || entry.attachments.any { !it.isDeleted }) &&
+            (category == null || entry.category == category) &&
+            entry.matchesSourceFilter(sourceFilter) &&
+            (normalized.isEmpty() ||
                 entry.title.lowercase().contains(normalized) ||
                 entry.username.lowercase().contains(normalized) ||
                 entry.website.lowercase().contains(normalized) ||
@@ -42,9 +40,8 @@ fun filterVaultEntries(
                         else -> field.title.lowercase().contains(normalized) ||
                             field.value.lowercase().contains(normalized)
                     }
-                }
-        }
-        .toList()
+                })
+    }
 
     val isUnfilteredAllView = applyAllViewDeduplication && normalized.isEmpty() &&
         !favoriteOnly && !notesOnly && !authenticatorOnly && !attachmentsOnly &&

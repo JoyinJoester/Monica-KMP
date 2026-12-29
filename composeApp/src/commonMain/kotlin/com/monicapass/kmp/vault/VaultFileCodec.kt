@@ -45,6 +45,37 @@ internal object VaultFileCodec {
 
     fun decode(data: ByteArray): VaultFile {
         val reader = ByteReader(data)
+        val header = readHeader(reader)
+        val snapshot = reader.readBytes(maxFieldBytes)
+        return VaultFile(
+            iterations = header.iterations,
+            salt = header.salt,
+            wrappedKey = header.wrappedKey,
+            encryptedSnapshot = EncryptedPayload(header.snapshotNonce, snapshot),
+            questionRecovery = readRecovery(reader, header.version),
+        )
+    }
+
+    fun recoveryQuestions(data: ByteArray) = recoveryQuestions(ByteReader(data))
+
+    fun recoveryQuestions(length: Int, readAt: (Int, Int) -> ByteArray) =
+        recoveryQuestions(ByteReader(length, readAt))
+
+    private fun recoveryQuestions(reader: ByteReader): VaultRecoveryQuestions? {
+        val header = readHeader(reader)
+        reader.skipBytes(maxFieldBytes)
+        return readRecovery(reader, header.version)?.questions
+    }
+
+    private class Header(
+        val version: Int,
+        val iterations: Int,
+        val salt: ByteArray,
+        val wrappedKey: EncryptedPayload,
+        val snapshotNonce: ByteArray,
+    )
+
+    private fun readHeader(reader: ByteReader): Header {
         if (!reader.readRaw(magic.size).contentEquals(magic)) {
             throw VaultFormatException("Unsupported vault header")
         }
@@ -63,7 +94,13 @@ internal object VaultFileCodec {
         val keyNonce = reader.readBytes(32)
         val wrappedKey = reader.readBytes(256)
         val snapshotNonce = reader.readBytes(32)
-        val snapshot = reader.readBytes(maxFieldBytes)
+        if (salt.size != 16 || keyNonce.size != 12 || snapshotNonce.size != 12) {
+            throw VaultFormatException("Invalid vault cryptographic field length")
+        }
+        return Header(version, iterations, salt, EncryptedPayload(keyNonce, wrappedKey), snapshotNonce)
+    }
+
+    private fun readRecovery(reader: ByteReader, version: Int): VaultQuestionEnvelope? {
         val recovery = if (version == 2) {
             val questions = try { Json.decodeFromString<VaultRecoveryQuestions>(reader.readBytes(8192).decodeToString(throwOnInvalidSequence = true)).also { it.validate() } }
                 catch (_: Exception) { throw VaultFormatException("Invalid recovery questions") }
@@ -77,16 +114,7 @@ internal object VaultFileCodec {
         if (!reader.isFinished()) {
             throw VaultFormatException("Unexpected data after vault payload")
         }
-        if (salt.size != 16 || keyNonce.size != 12 || snapshotNonce.size != 12) {
-            throw VaultFormatException("Invalid vault cryptographic field length")
-        }
-        return VaultFile(
-            iterations = iterations,
-            salt = salt,
-            wrappedKey = EncryptedPayload(keyNonce, wrappedKey),
-            encryptedSnapshot = EncryptedPayload(snapshotNonce, snapshot),
-            questionRecovery = recovery,
-        )
+        return recovery
     }
 }
 
@@ -125,34 +153,44 @@ internal class VaultBinaryWriter {
     }
 }
 
-private class ByteReader(private val data: ByteArray) {
+private class ByteReader(private val length: Int, private val readAt: (Int, Int) -> ByteArray) {
+    constructor(data: ByteArray) : this(data.size, { offset, size -> data.copyOfRange(offset, offset + size) })
+
     private var position = 0
 
     fun readInt(): Int {
-        requireAvailable(4)
-        return ((data[position++].toInt() and 0xff) shl 24) or
-            ((data[position++].toInt() and 0xff) shl 16) or
-            ((data[position++].toInt() and 0xff) shl 8) or
-            (data[position++].toInt() and 0xff)
+        val bytes = readRaw(4)
+        return ((bytes[0].toInt() and 0xff) shl 24) or
+            ((bytes[1].toInt() and 0xff) shl 16) or
+            ((bytes[2].toInt() and 0xff) shl 8) or
+            (bytes[3].toInt() and 0xff)
     }
 
     fun readRaw(size: Int): ByteArray {
         requireAvailable(size)
-        return data.copyOfRange(position, position + size).also { position += size }
+        return readAt(position, size).also { position += size }
     }
 
-    fun readBytes(maxSize: Int): ByteArray {
+    fun readBytes(maxSize: Int): ByteArray = readRaw(fieldSize(maxSize))
+
+    fun skipBytes(maxSize: Int) {
+        val size = fieldSize(maxSize)
+        requireAvailable(size)
+        position += size
+    }
+
+    private fun fieldSize(maxSize: Int): Int {
         val size = readInt()
         if (size < 0 || size > maxSize) {
             throw VaultFormatException("Invalid vault field length")
         }
-        return readRaw(size)
+        return size
     }
 
-    fun isFinished(): Boolean = position == data.size
+    fun isFinished(): Boolean = position == length
 
     private fun requireAvailable(size: Int) {
-        if (size < 0 || position > data.size - size) {
+        if (size < 0 || position > length - size) {
             throw VaultFormatException("Truncated vault file")
         }
     }

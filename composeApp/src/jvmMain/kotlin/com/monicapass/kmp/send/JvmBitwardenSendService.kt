@@ -56,15 +56,18 @@ internal class JvmBitwardenHttpTransport(
     connectTimeoutMillis: Int = 15_000,
     readTimeoutMillis: Int = 45_000,
     private val maxResponseBytes: Int = 64 * 1024 * 1024,
-    client: okhttp3.OkHttpClient = okhttp3.OkHttpClient(),
+    client: okhttp3.OkHttpClient? = null,
 ) : BitwardenHttpTransport {
-    private val client = client.newBuilder().followRedirects(false).followSslRedirects(false)
-        .retryOnConnectionFailure(false).authenticator(okhttp3.Authenticator.NONE)
-        .proxyAuthenticator(okhttp3.Authenticator.NONE).cookieJar(okhttp3.CookieJar.NO_COOKIES)
-        .connectTimeout(connectTimeoutMillis.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS)
-        .readTimeout(readTimeoutMillis.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS)
-        .callTimeout((connectTimeoutMillis + readTimeoutMillis).toLong(), java.util.concurrent.TimeUnit.MILLISECONDS)
-        .build()
+    private val httpClient by lazy {
+        (client?.newBuilder() ?: okhttp3.OkHttpClient.Builder())
+            .followRedirects(false).followSslRedirects(false)
+            .retryOnConnectionFailure(false).authenticator(okhttp3.Authenticator.NONE)
+            .proxyAuthenticator(okhttp3.Authenticator.NONE).cookieJar(okhttp3.CookieJar.NO_COOKIES)
+            .connectTimeout(connectTimeoutMillis.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS)
+            .readTimeout(readTimeoutMillis.toLong(), java.util.concurrent.TimeUnit.MILLISECONDS)
+            .callTimeout((connectTimeoutMillis + readTimeoutMillis).toLong(), java.util.concurrent.TimeUnit.MILLISECONDS)
+            .build()
+    }
 
     override suspend fun execute(request: BitwardenHttpRequest): BitwardenHttpResponse {
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
@@ -76,6 +79,8 @@ internal class JvmBitwardenHttpTransport(
         val builder = okhttp3.Request.Builder().url(request.url)
         request.headers.forEach { (name, value) -> builder.header(name, value) }
         val method = request.method.uppercase()
+        // First use loads the platform trust store. Keep it off the UI thread and out of local startup.
+        val client = withContext(Dispatchers.IO) { httpClient }
         val outgoing = request.body?.copyOf()
         val payload = outgoing?.toRequestBody() ?: if (method !in setOf("GET", "HEAD")) ByteArray(0).toRequestBody() else null
         builder.method(method, payload?.let { original -> object : okhttp3.RequestBody() {
