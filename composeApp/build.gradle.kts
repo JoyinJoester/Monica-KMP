@@ -350,12 +350,19 @@ compose.desktop {
         // Synchronous D3D12 live resize locks Windows swap-chain presentation to DWM
         // during interactive border drags so newly exposed bounds do not flash black.
         jvmArgs += listOf(
-            "-Xms64m",
+            // Let G1 return idle pages after a large vault is locked or the window is minimized.
+            "-Xms32m",
+            "-XX:MinHeapFreeRatio=20",
+            "-XX:MaxHeapFreeRatio=40",
+            "-XX:+UseCompactObjectHeaders",
             "-Xmx2g",
             "-XX:ActiveProcessorCount=4",
             "--enable-native-access=ALL-UNNAMED",
             "-Dskiko.rendering.windows.direct3DSynchronousLiveResize=true",
         )
+
+        // Skiko owns the D3D surface. Avoid a second accelerated pipeline for AWT peers.
+        if (windowsDesktopHost) jvmArgs += listOf("-Dsun.java2d.d3d=false")
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)

@@ -512,7 +512,10 @@ class VaultAppState(
     val selectedEntry: VaultEntry?
         get() = entries.firstOrNull { it.id == selectedEntryId }
 
-    val visibleEntries: List<VaultEntry> by derivedStateOf {
+    private var visibleEntriesState by mutableStateOf(deriveVisibleEntries())
+    val visibleEntries: List<VaultEntry> get() = visibleEntriesState.value
+
+    private fun deriveVisibleEntries() = derivedStateOf<List<VaultEntry>> {
         if (selectedPasswordSourceKey != null && selectedPasswordSourceKey != "local") return@derivedStateOf emptyList()
         val folder = passwordFolderFilter
         if (folder != null && folder.sourceKey != "local") return@derivedStateOf emptyList()
@@ -2867,6 +2870,8 @@ class VaultAppState(
         cancelBitwardenSendLogin()
         isUnlocked = false
         entries = emptyList()
+        // Derived state can retain prior snapshot results even after reading the empty list.
+        visibleEntriesState = deriveVisibleEntries()
         loginNoteHistory = emptyMap()
         categoryRecords = emptyList()
         secureItems = emptyList()

@@ -3,6 +3,7 @@ package com.monicapass.kmp
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -17,6 +18,9 @@ import com.monicapass.kmp.vault.JvmVaultCrypto
 import com.monicapass.kmp.vault.SecureVaultService
 import com.monicapass.kmp.vault.JvmFileAttachmentBlobStorage
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import com.monicapass.kmp.exchange.DesktopExchangeFileGateway
 import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
 import com.monicapass.kmp.platform.DesktopAppLifecycleLock
@@ -118,6 +122,13 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
         height = restoredBounds?.height?.dp ?: 760.dp,
         placement = if (restoredBounds?.maximized == true) WindowPlacement.Maximized else WindowPlacement.Floating,
     )
+    if (!mainVisible || windowState.isMinimized) {
+        // Debounce brief switches. A later auto-lock releases the session and starts a new idle period.
+        LaunchedEffect(appState?.isUnlocked) {
+            delay(3_000)
+            withContext(Dispatchers.Default) { System.gc() }
+        }
+    }
     Window(
         onCloseRequest = {
             val close = { if (globalController?.isTrayAvailable == true) mainVisible = false else exitApplication() }
