@@ -3,7 +3,7 @@
     <string name="plugin_install">تثبيت إضافة</string>
     <string name="plugin_empty">لا توجد إضافات مثبتة</string>
     <string name="plugin_preset">اختر هذا القالب من قائمة أنواع البطاقات عند إضافة بطاقة.</string>
-    <string name="plugin_access">تتلقى البرامج النصية النص المدخل هنا فقط. لا يمكنها الوصول إلى الخزنة أو الملفات أو الشبكة.</string>
+    <string name="plugin_access">لا تتلقى البرامج النصية إلا ما ترسله هنا. لا يمكنها الوصول إلى الخزنة أو الملفات أو الشبكة.</string>
     <string name="plugin_input">نص الإدخال</string>
     <string name="plugin_run">تشغيل</string>
     <string name="plugin_result">النتيجة</string>
@@ -12,4 +12,8 @@
     <string name="plugin_replace">هل تريد استبدال الإضافة المثبتة؟</string>
     <string name="plugin_input_limit">يتجاوز النص %1$d بايت بترميز UTF-8. أدخل نصًا أقصر.</string>
     <string name="plugin_unverified">لم يتم التحقق من هوية الناشر. ثبّت الإضافات من مصادر موثوقة فقط.</string>
+    <string name="plugin_toolbox">أدوات الإضافات</string>
+    <string name="plugin_tools_empty">لا توجد أدوات برمجية مفعّلة</string>
+    <string name="plugin_manage">إدارة الإضافات</string>
+    <string name="plugin_required">مطلوب</string>
 </resources>

@@ -40,6 +40,34 @@ internal data class TemplateField(val id: String, val label: String, val type: S
 }
 
 @Serializable
+internal data class ToolField(
+    val id: String,
+    val label: String,
+    val type: String = "text",
+    val required: Boolean = false,
+    val options: List<String> = emptyList(),
+) {
+    fun validate() {
+        require(id.length in 1..48 && identifier.matches(id) && label.isLabel())
+        require(!required || type == "text")
+        when (type) {
+            "text", "boolean" -> require(options.isEmpty())
+            "select" -> {
+                require(options.size in 2..16 && options.all { it.isLabel() })
+                require(options.distinct().size == options.size)
+            }
+            else -> error("Unknown form control")
+        }
+    }
+
+    val initialValue: String get() = when (type) {
+        "select" -> options.first()
+        "boolean" -> "false"
+        else -> ""
+    }
+}
+
+@Serializable
 internal data class ExtensionManifest(
     val id: String,
     val name: String,
@@ -52,10 +80,11 @@ internal data class ExtensionManifest(
     val type: String? = null,
     val face: String? = null,
     val fields: List<TemplateField> = emptyList(),
+    val form: List<ToolField> = emptyList(),
 ) {
     val declarative get() = runtime == "declarative"
     fun preset(): WalletPreset {
-        require(declarative && type == "wallet.template" && entry == null)
+        require(declarative && type == "wallet.template" && entry == null && form.isEmpty())
         require(fields.size in 1..16 && fields.distinctBy { it.id }.size == fields.size)
         require(fields.distinctBy { it.label.lowercase() }.size == fields.size)
         val design = face ?: "Membership"
@@ -75,6 +104,9 @@ internal data class LocalExtension(val manifest: ExtensionManifest, val source: 
             preset()
         } else {
             require(type == null && face == null && fields.isEmpty())
+            require(form.size <= 16 && form.distinctBy { it.id }.size == form.size)
+            require(form.distinctBy { it.label.lowercase() }.size == form.size)
+            form.forEach { it.validate() }
             require(runtime == "lua54" && entry == "main.lua" || runtime == "luau" && entry == "main.luau")
             require(!source.isNullOrBlank() && source.encodeToByteArray().size <= SCRIPT_LIMIT)
             require(source.none { it.code == 0 || it.code == 27 })

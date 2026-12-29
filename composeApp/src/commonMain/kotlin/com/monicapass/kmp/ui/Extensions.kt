@@ -12,6 +12,7 @@ internal val LocalExtensions = staticCompositionLocalOf<ExtensionHost?> { null }
 
 internal interface ExtensionHost {
     @Composable fun Settings(state: VaultAppState)
+    @Composable fun Toolbox(state: VaultAppState, onManage: () -> Unit, onClose: () -> Unit)
     @Composable fun WalletMenu(onApply: (WalletPreset) -> Unit)
 }
 

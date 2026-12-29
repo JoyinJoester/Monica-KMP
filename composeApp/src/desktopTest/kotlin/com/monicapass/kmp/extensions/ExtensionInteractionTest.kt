@@ -95,6 +95,85 @@ class ExtensionInteractionTest {
         assertFalse(temp.root.resolve("extensions-v1.json").readText().contains("local example", ignoreCase = true))
     }
 
+    @Test fun toolboxFiltersToolsRunsFormAndClearsSessionData() = withVault { vault ->
+        val store = ExtensionStore(temp.root)
+        val tool = formTool("luau")
+        store.update(null, tool)
+        store.update(null, parseExtension(student.encodeToByteArray()))
+        store.update(null, parseExtension(scriptPackage("lua54", "return input")).copy(enabled = false))
+        val app = openToolbox(vault)
+        awaitText("Format lines")
+        onNodeWithText("Upper case").assertDoesNotExist()
+        onNodeWithText("Student pass").assertDoesNotExist()
+        val search = onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
+        search.performTextInput("nothing")
+        awaitText("No results found")
+        search.performTextReplacement("CONVERT")
+        onNode(isDialog()).capturePageDesign("extension-toolbox")
+        onNodeWithText("Format lines").performClick()
+        val run = onNode(hasText("Run") and hasAnyAncestor(isDialog()))
+        run.assertIsNotEnabled()
+        val input = onNodeWithTag("tool_field_lines")
+        input.performTextInput("kept")
+        run.assertIsEnabled()
+        input.performTextReplacement("x".repeat(TEXT_LIMIT + 1))
+        input.assertTextContains("kept")
+        run.assertIsNotEnabled()
+        onNodeWithTag("tool_field_order").performClick()
+        onNodeWithText("Sorted").performClick()
+        input.assertTextContains("kept")
+        run.assertIsNotEnabled()
+        val toggle = onNodeWithTag("tool_field_unique")
+        toggle.assertIsOff().performClick()
+        run.assertIsNotEnabled()
+        input.performTextReplacement("example")
+        run.assertIsEnabled().performClick()
+        awaitText("Sorted:true:example")
+        onNode(isDialog()).capturePageDesign("extension-form")
+        toggle.performClick()
+        onNodeWithText("Sorted:true:example").assertDoesNotExist()
+        onNode(hasText("Back") and hasAnyAncestor(isDialog())).performClick()
+        search.assertTextContains("CONVERT")
+        onNodeWithText("Format lines").performClick()
+        run.assertIsNotEnabled()
+        input.performTextInput("session-only")
+        store.update(tool, tool.copy(enabled = false))
+        run.performClick()
+        awaitText("Script unavailable, failed or exceeded a limit.")
+        runOnIdle { app.lock() }
+        waitForIdle()
+        onNodeWithTag("tool_field_lines").assertDoesNotExist()
+        onNodeWithText("session-only").assertDoesNotExist()
+        assertFalse(temp.root.resolve("extensions-v1.json").readText().contains("session-only"))
+    }
+
+    @Test fun compactToolboxOpensExtensionManagementWhenEmpty() = withVault(width = 780) { vault ->
+        openToolbox(vault, compact = true)
+        awaitText("No script tools enabled")
+        onNodeWithText("Manage extensions").performClick()
+        awaitText("No extensions installed")
+        onNodeWithText("Install extension").assertIsEnabled()
+    }
+
+    private fun ComposeUiTest.openToolbox(vault: SecureVaultService, compact: Boolean = false): VaultAppState {
+        val files = UnavailableExchangeFileGateway
+        val host = DesktopExtensions(temp.root, files, testRunner())
+        var app: VaultAppState? = null
+        setContent {
+            CompositionLocalProvider(LocalExtensions provides host) {
+                App(vault, files, UnavailableRemoteTransportFactory, System::currentTimeMillis,
+                    desktopWorkspaceEnabled = true, onStateReady = { app = it })
+            }
+        }
+        waitUntil(timeoutMillis = 20_000) { app?.isInitialized == true }
+        runOnIdle { app!!.unlock(master) }
+        waitUntil(timeoutMillis = 20_000) { app?.isUnlocked == true && app?.isBusy == false }
+        if (compact) onNodeWithTag("compact-navigation-all").performClick()
+        onNodeWithTag("dock_toolbox").performClick()
+        awaitText("Manage extensions")
+        return assertNotNull(app)
+    }
+
     @Test fun walletTypeMenuCreatesAnEditableNativePass() = withVault { vault ->
         val host = DesktopExtensions(temp.root, UnavailableExchangeFileGateway)
         val preset = parseExtension(student.encodeToByteArray())
@@ -147,7 +226,7 @@ class ExtensionInteractionTest {
         onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
-    private fun withVault(block: ComposeUiTest.(SecureVaultService) -> Unit) {
+    private fun withVault(width: Int = 1240, block: ComposeUiTest.(SecureVaultService) -> Unit) {
         val locale = Locale.getDefault()
         val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
         try {
@@ -157,7 +236,7 @@ class ExtensionInteractionTest {
                 vault.saveUiPreferences(VaultUiPreferences(defaultsVersion = 4, language = "en", quickSetupCompleted = true))
                 vault.lock()
             }
-            runDesktopComposeUiTest(width = 1240, height = 900) { block(vault) }
+            runDesktopComposeUiTest(width = width, height = 900) { block(vault) }
         } finally {
             vault.close()
             Locale.setDefault(locale)

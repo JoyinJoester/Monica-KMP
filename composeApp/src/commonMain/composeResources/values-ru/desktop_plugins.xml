@@ -3,7 +3,7 @@
     <string name="plugin_install">Установить расширение</string>
     <string name="plugin_empty">Нет установленных расширений</string>
     <string name="plugin_preset">При добавлении карты выберите этот шаблон в меню типов карт.</string>
-    <string name="plugin_access">Скрипты получают только введённый здесь текст. Доступа к хранилищу, файлам и сети нет.</string>
+    <string name="plugin_access">Скрипты получают только отправленные здесь данные. Доступа к хранилищу, файлам и сети нет.</string>
     <string name="plugin_input">Входной текст</string>
     <string name="plugin_run">Запустить</string>
     <string name="plugin_result">Результат</string>
@@ -12,4 +12,8 @@
     <string name="plugin_replace">Заменить установленное расширение?</string>
     <string name="plugin_input_limit">Текст превышает %1$d байт в UTF-8. Введите более короткий текст.</string>
     <string name="plugin_unverified">Личность издателя не проверена. Устанавливайте расширения только из надёжных источников.</string>
+    <string name="plugin_toolbox">Инструменты расширений</string>
+    <string name="plugin_tools_empty">Нет включённых инструментов со скриптами</string>
+    <string name="plugin_manage">Управление расширениями</string>
+    <string name="plugin_required">Обязательно</string>
 </resources>

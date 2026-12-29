@@ -3,7 +3,7 @@
     <string name="plugin_install">Instalar extensão</string>
     <string name="plugin_empty">Sem extensões instaladas</string>
     <string name="plugin_preset">Ao adicionar um cartão, escolha este modelo no menu de tipos de cartão.</string>
-    <string name="plugin_access">Os scripts recebem apenas o texto introduzido aqui. Sem acesso ao cofre, ficheiros ou rede.</string>
+    <string name="plugin_access">Os scripts recebem apenas o que enviar aqui. Sem acesso ao cofre, ficheiros ou rede.</string>
     <string name="plugin_input">Texto de entrada</string>
     <string name="plugin_run">Executar</string>
     <string name="plugin_result">Resultado</string>
@@ -12,4 +12,8 @@
     <string name="plugin_replace">Substituir a extensão instalada?</string>
     <string name="plugin_input_limit">O texto excede %1$d bytes UTF-8. Introduza um texto mais curto.</string>
     <string name="plugin_unverified">Identidade do editor não verificada. Instale apenas a partir de fontes de confiança.</string>
+    <string name="plugin_toolbox">Ferramentas de extensões</string>
+    <string name="plugin_tools_empty">Nenhuma ferramenta de script ativa</string>
+    <string name="plugin_manage">Gerir extensões</string>
+    <string name="plugin_required">Obrigatório</string>
 </resources>

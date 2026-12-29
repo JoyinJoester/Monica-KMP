@@ -12,7 +12,7 @@
 
 ## Lua 5.4 和 Luau
 
-在仓库根目录运行下列命令生成两个可安装的示例包。也可以自行将清单和源码文件作为 ZIP 根目录的两个文件打包，改用 `.monicaplugin` 扩展名。
+在仓库根目录运行下列命令生成三个可安装的示例包。也可以自行将清单和源码文件作为 ZIP 根目录的两个文件打包，改用 `.monicaplugin` 扩展名。
 
 ```sh
 python pluginRuntime/examples/package.py build/examples
@@ -20,14 +20,28 @@ python pluginRuntime/examples/package.py build/examples
 
 - [Lua 5.4](examples/lua54) 使用 `runtime = "lua54"` 和 `entry = "main.lua"`。示例去除首尾空白。
 - [Luau](examples/luau) 使用 `runtime = "luau"` 和 `entry = "main.luau"`。示例按首次出现的顺序保留非空行。
+- [整理文本行](examples/format-lines) 使用 Lua 5.4，演示必填文本、排序选项和去重开关。
 
-点击扩展的「运行」，输入文字，再点击对话框里的「运行」。全局 `input` 是本次输入，脚本直接返回 UTF-8 字符串。例如：
+解锁后打开侧栏的「扩展工具箱」。窄窗口从底部的「所有导航项」菜单进入。工具箱按名称或 ID 搜索已启用的脚本，点击「管理扩展」可以安装、停用或移除。也可以直接从设置页运行。
+
+未声明表单时，输入文字再点击「运行」。全局 `input` 是本次输入，脚本直接返回 UTF-8 字符串。例如：
 
 ```lua
 return string.upper(input)
 ```
 
 也可用 `local m = require("@monica/sdk")` 读取 `m.input`，用 `m.commands.register({ execute = function(text) ... end })` 注册一个命令。回调返回字符串，或调用 `m.ui.toast(text)` 并返回 nil。结果只显示在当前对话框。脚本可使用 math、string、table、utf8 及基础函数，具体列表见 [运行器](src/lib.rs)。
+
+## 声明式工具表单
+
+Lua 5.4 和 Luau 都可在脚本清单中添加 `form`。控件由 Monica 按顺序渲染，见[示例清单](examples/format-lines/manifest.json)和[脚本](examples/format-lines/main.lua)。
+
+- 最多 16 项。`id` 遵循扩展 ID 的字符规则，最长 48 个字符。`label` 最长 64 个字符。ID 和标签各自唯一。
+- `text` 是默认类型，支持多行，初始为空。仅文本可设 `required: true`，纯空白不满足必填要求。
+- `select` 需要 `options`，含 2 至 16 个不同的非空短字符串，每项最长 64 个字符。默认选中第一项，脚本收到选中的字符串。
+- `boolean` 是开关，初始值为 `false`，脚本收到布尔值。所有字段共用 4096 字节额度，字符串按 UTF-8 计，开关占 1 字节。
+
+点击运行时，脚本通过 `require("@monica/sdk").values` 或 `execute(text, values)` 的第二个参数按 ID 读取本次表单，例如 `values.lines`。此时 `input` 和第一个参数均为空字符串。未声明表单或表单为空时，`values` 为 nil，回调仍只接收一个文本参数。修改字段会清除上次结果，返回列表、关闭或锁定会丢弃表单内容。
 
 ## 权限和运行边界
 

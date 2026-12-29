@@ -258,6 +258,20 @@ fun PasswordVaultScreen(state: VaultAppState) {
         val action = { closeEditor(); compactDetailVisible = false; state.selectDestination(destination) }
         workspace?.requestLeave(action) ?: action()
     }
+    val extensions = com.monicapass.kmp.ui.LocalExtensions.current
+    var toolboxVisible by remember(state.desktopSessionVersion) { mutableStateOf(false) }
+    val openToolbox: (() -> Unit)? = if (extensions == null) null else ({ toolboxVisible = true })
+    if (toolboxVisible && state.isUnlocked && extensions != null) {
+        extensions.Toolbox(state, onManage = {
+            toolboxVisible = false
+            val manage = {
+                closeEditor()
+                compactDetailVisible = false
+                state.openSettingsPage("EXTENSIONS")
+            }
+            workspace?.requestLeave(manage) ?: manage()
+        }, onClose = { toolboxVisible = false })
+    }
     val destinations = com.monicapass.kmp.ui.navigation.localDestinationItems(state.visibleDestinations)
     DesktopCommand.destinations.forEachIndexed { index, command ->
         val item = destinations.getOrNull(index)
@@ -454,6 +468,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                 canExpand = canExpandSidebar,
                                 collapsed = sidebarCollapsed,
                                 onToggleCollapsed = { sidebarCollapsed = !sidebarCollapsed },
+                                onToolbox = openToolbox,
                             )
                         } else {
                             ExpandedVaultNavigation(
@@ -629,6 +644,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                 }
                 if (showCompactBottomBar) {
                     CompactVaultNavigation(
+                        onToolbox = openToolbox,
                         current = navigationDestination,
                         destinations = state.visibleDestinations,
                         onSelect = {

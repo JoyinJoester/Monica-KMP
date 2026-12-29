@@ -3,7 +3,7 @@
     <string name="plugin_install">Pasang ekstensi</string>
     <string name="plugin_empty">Belum ada ekstensi terpasang</string>
     <string name="plugin_preset">Saat menambah kartu, pilih templat ini dari menu jenis kartu.</string>
-    <string name="plugin_access">Skrip hanya menerima teks yang Anda masukkan di sini. Tanpa akses ke brankas, berkas, atau jaringan.</string>
+    <string name="plugin_access">Skrip hanya menerima data yang Anda kirim di sini. Tanpa akses ke brankas, berkas, atau jaringan.</string>
     <string name="plugin_input">Teks masukan</string>
     <string name="plugin_run">Jalankan</string>
     <string name="plugin_result">Hasil</string>
@@ -12,4 +12,8 @@
     <string name="plugin_replace">Ganti ekstensi terpasang?</string>
     <string name="plugin_input_limit">Teks melebihi %1$d byte UTF-8. Masukkan teks yang lebih pendek.</string>
     <string name="plugin_unverified">Identitas penerbit belum diverifikasi. Pasang hanya dari sumber tepercaya.</string>
+    <string name="plugin_toolbox">Alat ekstensi</string>
+    <string name="plugin_tools_empty">Belum ada alat skrip yang aktif</string>
+    <string name="plugin_manage">Kelola ekstensi</string>
+    <string name="plugin_required">Wajib diisi</string>
 </resources>

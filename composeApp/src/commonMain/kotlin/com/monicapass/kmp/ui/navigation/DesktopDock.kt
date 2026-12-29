@@ -10,6 +10,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,6 +58,7 @@ internal fun DesktopDock(
     canExpand: Boolean = true,
     collapsed: Boolean = false,
     onToggleCollapsed: (() -> Unit)? = null,
+    onToolbox: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
@@ -332,10 +335,21 @@ internal fun DesktopDock(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                     color = colors.outlineVariant.copy(alpha = 0.22f),
                 )
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    if (onToolbox != null) {
+                        DesktopSidebarButton(
+                            fullLabel = stringResource(Res.string.plugin_toolbox),
+                            icon = Icons.Default.Extension,
+                            expanded = showExpandedContent,
+                            modifier = Modifier.testTag("dock_toolbox"),
+                            enabled = !saving && !editing,
+                            onClick = onToolbox,
+                        )
+                    }
                     DesktopSidebarItem(
                         item = localDestinationItems(listOf(VaultDestination.SETTINGS)).single(),
                         current = current,

@@ -34,6 +34,20 @@ internal fun scriptPackage(runtime: String, source: String): ByteArray {
     return archive("manifest.json" to manifest, entry to source)
 }
 
+internal fun formTool(runtime: String): LocalExtension {
+    val entry = if (runtime == "lua54") "main.lua" else "main.luau"
+    val manifest = """{"id":"example.convert","name":"Format lines","version":"1","entry":"$entry","runtime":"$runtime",
+        "form":[{"id":"lines","label":"Lines","required":true},
+            {"id":"order","label":"Order","type":"select","options":["Original","Sorted"]},
+            {"id":"unique","label":"Remove duplicates","type":"boolean"}]}"""
+    val script = """local m = require("@monica/sdk")
+        m.commands.register({execute = function(text, values)
+            assert(text == "" and values == m.values and type(values.unique) == "boolean")
+            return values.order .. ":" .. tostring(values.unique) .. ":" .. values.lines
+        end})"""
+    return parseExtension(archive("manifest.json" to manifest, entry to script))
+}
+
 internal fun testRunner() = ScriptRunner(File(System.getProperty("monica.plugins.testDir")))
 
 class ExtensionTest {
@@ -94,6 +108,47 @@ class ExtensionTest {
             scriptPackage("native", "return input"),
             ByteArray(PACKAGE_LIMIT + 1),
         ).forEach { bytes -> assertFails { parseExtension(bytes) } }
+    }
+
+    @Test fun rejectsInvalidAndAmbiguousFormDeclarations() {
+        val tool = formTool("lua54")
+        val fields = tool.manifest.form
+        val text = fields.first()
+        for (form in listOf(
+            fields + text.copy(label = "Other"), fields + text.copy(id = "other"),
+            listOf(text.copy(id = "../file")), listOf(text.copy(type = "path")),
+            listOf(text.copy(options = listOf("a", "b"))), listOf(fields.last().copy(required = true)),
+            listOf(fields[1].copy(options = listOf("a", "a"))), listOf(fields[1].copy(options = emptyList())),
+            listOf(fields[1].copy(options = listOf("a", " "))),
+            List(17) { text.copy(id = "field$it", label = "Field $it") },
+        )) {
+            assertFails { tool.copy(manifest = tool.manifest.copy(form = form)).validate() }
+        }
+        val preset = parseExtension(student.encodeToByteArray())
+        assertFails { preset.copy(manifest = preset.manifest.copy(form = fields)).validate() }
+    }
+
+    @Test fun bothRuntimesReceiveTypedValuesOnlyAndShareOneInputLimit() = runBlocking {
+        val runner = testRunner()
+        for (runtime in listOf("lua54", "luau")) {
+            val tool = formTool(runtime)
+            val defaults = tool.manifest.form.associate { it.id to it.initialValue }
+            val text = "名字\n\u0000' .. error() .. '"
+            val values = defaults + ("lines" to text)
+            assertEquals("Original:false:$text", runner.run(tool, values = values))
+            val selected = values + mapOf("order" to "Sorted", "unique" to "true")
+            assertEquals("Sorted:true:$text", runner.run(tool, values = selected))
+            val exact = "字".repeat(1363) // 4089 bytes, plus six for Sorted and one for the switch.
+            val echo = tool.copy(source = "return require('@monica/sdk').values.lines")
+            assertEquals(exact, runner.run(echo, values = selected + ("lines" to exact)))
+            for (bad in listOf(defaults, values - "order", values + ("unknown" to "1"), values + ("order" to "other"),
+                values + ("unique" to "0"), values + ("lines" to " "), selected + ("lines" to exact + "!"))) {
+                assertFails { runner.run(echo, values = bad) }
+            }
+            assertFails { runner.run(tool, "extra", values) }
+            val legacy = parseExtension(scriptPackage(runtime, "return input"))
+            assertFails { runner.run(legacy, values = values) }
+        }
     }
 
     @Test fun actualRunnersEnforceTheSameContract() = runBlocking {

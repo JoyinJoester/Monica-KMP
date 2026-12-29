@@ -19,6 +19,7 @@ import com.monicapass.kmp.exchange.ExchangeFileType
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.ExtensionHost
 import com.monicapass.kmp.ui.WalletPreset
+import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +62,73 @@ internal class DesktopExtensions(
     @Composable
     override fun Settings(state: VaultAppState) {
         if (state.isUnlocked) key(state.desktopSessionVersion) { Manager(state) }
+    }
+
+    @Composable
+    override fun Toolbox(state: VaultAppState, onManage: () -> Unit, onClose: () -> Unit) {
+        var tools by remember { mutableStateOf<List<LocalExtension>?>(null) }
+        var failed by remember { mutableStateOf(false) }
+        var query by remember { mutableStateOf("") }
+        var selected by remember { mutableStateOf<LocalExtension?>(null) }
+        val scroll = rememberScrollState()
+        LaunchedEffect(store) {
+            try {
+                tools = withContext(Dispatchers.IO) {
+                    store.read().filter { it.enabled && !it.manifest.declarative }.sortedBy { it.manifest.name.lowercase() }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                failed = true
+            }
+        }
+        selected?.let { tool ->
+            RunDialog(state, tool, fromToolbox = true) { selected = null }
+            return
+        }
+        val keyword = query.trim()
+        val matches = tools.orEmpty().filter {
+            it.manifest.name.contains(keyword, ignoreCase = true) || it.manifest.id.contains(keyword, ignoreCase = true)
+        }
+        AlertDialog(
+            onDismissRequest = onClose,
+            title = { Text(stringResource(Res.string.plugin_toolbox)) },
+            text = {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    when {
+                        failed -> Text(stringResource(Res.string.plugin_invalid), color = MaterialTheme.colorScheme.error)
+                        tools == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                        tools.orEmpty().isEmpty() -> Text(stringResource(Res.string.plugin_tools_empty))
+                        else -> {
+                            OutlinedTextField(query, { query = it.take(64) }, singleLine = true,
+                                modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+                                leadingIcon = { Icon(MonicaIcons.Action.search, null) },
+                                placeholder = { Text(stringResource(Res.string.search)) })
+                            Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (matches.isEmpty()) Text(stringResource(Res.string.no_results))
+                                matches.forEach { item ->
+                                    val manifest = item.manifest
+                                    Surface(onClick = { selected = item }, shape = MaterialTheme.shapes.large,
+                                        color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(manifest.name, style = MaterialTheme.typography.titleMedium)
+                                                Text(manifest.id, style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            Icon(MonicaIcons.Navigation.forward, null, tint = MaterialTheme.colorScheme.primary)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { FilledTonalButton(onClick = onManage) { Text(stringResource(Res.string.plugin_manage)) } },
+            dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.close)) } },
+        )
     }
 
     @Composable
@@ -156,6 +224,7 @@ internal class DesktopExtensions(
                         Text(candidate.manifest.name, style = MaterialTheme.typography.titleMedium)
                         Description(candidate.manifest)
                         if (candidate.manifest.declarative) Text(candidate.manifest.fields.joinToString { it.label })
+                        if (candidate.manifest.form.isNotEmpty()) Text(candidate.manifest.form.joinToString { it.label })
                         if (pending != null) Text(stringResource(Res.string.plugin_unverified))
                     }
                 },
@@ -185,31 +254,51 @@ internal class DesktopExtensions(
     }
 
     @Composable
-    private fun RunDialog(state: VaultAppState, item: LocalExtension, close: () -> Unit) {
+    private fun RunDialog(state: VaultAppState, item: LocalExtension, fromToolbox: Boolean = false, close: () -> Unit) {
         val session = state.desktopSessionVersion
-        var input by remember { mutableStateOf("") }
-        var tooLong by remember { mutableStateOf(false) }
+        val legacy = item.manifest.form.isEmpty()
+        val fields = if (legacy) listOf(ToolField("input", stringResource(Res.string.plugin_input))) else item.manifest.form
+        var values by remember { mutableStateOf(fields.associate { it.id to it.initialValue }) }
+        val bytes = fields.inputBytes(values)
+        var rejectedFields by remember { mutableStateOf(emptySet<String>()) }
+        val tooLong = rejectedFields.isNotEmpty() || bytes > TEXT_LIMIT
+        val incomplete = fields.any { it.required && values.getValue(it.id).isBlank() }
+        val scroll = rememberScrollState()
         var result by remember { mutableStateOf<String?>(null) }
         var failed by remember { mutableStateOf(false) }
         var running by remember { mutableStateOf<Job?>(null) }
         DisposableEffect(Unit) { onDispose { running?.cancel() } }
+        LaunchedEffect(result, failed, scroll.maxValue) {
+            if (result != null || failed) scroll.scrollTo(scroll.maxValue)
+        }
         AlertDialog(
             onDismissRequest = close,
             title = { Text(item.manifest.name) },
             text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(Res.string.plugin_access))
-                    OutlinedTextField(input, {
-                        tooLong = it.length > TEXT_LIMIT || it.encodeToByteArray().size > TEXT_LIMIT
-                        if (!tooLong) input = it
-                        result = null
-                        failed = false
-                    }, label = { Text(stringResource(Res.string.plugin_input)) }, maxLines = 5,
-                        supportingText = {
-                            if (tooLong) Text(stringResource(Res.string.plugin_input_limit, TEXT_LIMIT))
-                            else Text("${input.encodeToByteArray().size} / $TEXT_LIMIT B")
-                        },
-                        isError = tooLong, enabled = running == null, modifier = Modifier.fillMaxWidth())
+                Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(Res.string.plugin_access), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    fields.forEach { field ->
+                        ToolControl(field, values.getValue(field.id), running == null, field.id in rejectedFields) { value ->
+                            // Losing focus can re-emit the old text after a rejected paste.
+                            if (value == values.getValue(field.id)) return@ToolControl
+                            // Reject huge pastes atomically. Never run a truncated prefix or a stale value.
+                            if (value.length > TEXT_LIMIT) {
+                                rejectedFields = rejectedFields + field.id
+                            } else {
+                                if (field.id in rejectedFields) rejectedFields = rejectedFields - field.id
+                                values = values + (field.id to value)
+                            }
+                            result = null
+                            failed = false
+                        }
+                    }
+                    if (tooLong) {
+                        Text(stringResource(Res.string.plugin_input_limit, TEXT_LIMIT), color = MaterialTheme.colorScheme.error)
+                    } else {
+                        Text("$bytes / $TEXT_LIMIT B", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     if (running != null) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (failed) Text(stringResource(Res.string.plugin_failed), color = MaterialTheme.colorScheme.error)
                     result?.let { text ->
@@ -219,15 +308,19 @@ internal class DesktopExtensions(
                 }
             },
             confirmButton = {
-                Button(enabled = running == null && !tooLong, onClick = {
+                Button(enabled = running == null && !tooLong && !incomplete, onClick = {
                     if (running != null || !state.isUnlocked || session != state.desktopSessionVersion) return@Button
                     failed = false
                     result = null
-                    val text = input
+                    val submitted = values
                     val job = state.launchInSession {
                         try {
                             check(withContext(Dispatchers.IO) { item in store.read() })
-                            val output = runner.run(item, text)
+                            val output = if (legacy) {
+                                runner.run(item, submitted.getValue("input"))
+                            } else {
+                                runner.run(item, values = submitted)
+                            }
                             if (state.isUnlocked && session == state.desktopSessionVersion) result = output
                         } catch (cancelled: CancellationException) {
                             throw cancelled
@@ -240,7 +333,9 @@ internal class DesktopExtensions(
                     running = job.takeIf { it.isActive }
                 }) { Text(stringResource(Res.string.plugin_run)) }
             },
-            dismissButton = { TextButton(onClick = close) { Text(stringResource(Res.string.close)) } },
+            dismissButton = {
+                TextButton(onClick = close) { Text(stringResource(if (fromToolbox) Res.string.back else Res.string.close)) }
+            },
         )
     }
 }

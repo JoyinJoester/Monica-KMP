@@ -364,8 +364,37 @@ internal fun DesktopSidebarItem(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val fullLabel = stringResource(item.fullLabel)
-    val selected = shown && LocalNavigationPolicy.dockDestination(current) == item.destination
+    DesktopSidebarButton(
+        fullLabel = stringResource(item.fullLabel),
+        icon = item.icon,
+        tabSelected = shown && LocalNavigationPolicy.dockDestination(current) == item.destination,
+        shown = shown,
+        expanded = expanded,
+        editing = editing,
+        isDragging = isDragging,
+        shortcut = shortcut,
+        modifier = modifier,
+        enabled = enabled,
+        onClick = onClick,
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun DesktopSidebarButton(
+    fullLabel: String,
+    icon: ImageVector,
+    expanded: Boolean,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    tabSelected: Boolean? = null,
+    shown: Boolean = true,
+    editing: Boolean = false,
+    isDragging: Boolean = false,
+    shortcut: String? = null,
+    onClick: () -> Unit,
+) {
+    val selected = tabSelected == true
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val focused by interactions.collectIsFocusedAsState()
@@ -446,6 +475,11 @@ internal fun DesktopSidebarItem(
     }
     val tooltipText = if (!editing && shortcut != null) "$fullLabel · $shortcut" else fullLabel
 
+    val action = if (tabSelected == null) {
+        Modifier.clickable(interactions, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+    } else {
+        Modifier.selectable(selected, interactions, indication = null, enabled = enabled, role = Role.Tab, onClick = onClick)
+    }
     DesktopTooltip(tooltipText, beside = true) {
         if (expanded) {
             Surface(
@@ -462,14 +496,7 @@ internal fun DesktopSidebarItem(
                         }
                     }
                     .alpha(if (shown) 1f else 0.52f)
-                    .selectable(
-                        selected = selected,
-                        enabled = enabled,
-                        role = Role.Tab,
-                        interactionSource = interactions,
-                        indication = null,
-                        onClick = onClick,
-                    ),
+                    .then(action),
             ) {
                 Row(
                     modifier = Modifier
@@ -489,7 +516,7 @@ internal fun DesktopSidebarItem(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Icon(
-                        imageVector = item.icon,
+                        imageVector = icon,
                         contentDescription = fullLabel,
                         tint = iconTint,
                         modifier = Modifier
@@ -523,14 +550,7 @@ internal fun DesktopSidebarItem(
                         }
                     }
                     .alpha(if (shown) 1f else 0.52f)
-                    .selectable(
-                        selected = selected,
-                        enabled = enabled,
-                        role = Role.Tab,
-                        interactionSource = interactions,
-                        indication = null,
-                        onClick = onClick,
-                    ),
+                    .then(action),
             ) {
                 Box(
                     modifier = Modifier
@@ -538,7 +558,7 @@ internal fun DesktopSidebarItem(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = item.icon,
+                        imageVector = icon,
                         contentDescription = fullLabel,
                         tint = iconTint,
                         modifier = Modifier

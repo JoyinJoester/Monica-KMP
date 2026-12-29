@@ -3,7 +3,7 @@
     <string name="plugin_install">Installa estensione</string>
     <string name="plugin_empty">Nessuna estensione installata</string>
     <string name="plugin_preset">Quando aggiungi una carta, seleziona il modello dal menu dei tipi di carta.</string>
-    <string name="plugin_access">Gli script ricevono solo il testo inserito qui. Nessun accesso alla cassaforte, ai file o alla rete.</string>
+    <string name="plugin_access">Gli script ricevono solo ciò che invii qui. Nessun accesso alla cassaforte, ai file o alla rete.</string>
     <string name="plugin_input">Testo da elaborare</string>
     <string name="plugin_run">Esegui</string>
     <string name="plugin_result">Risultato</string>
@@ -12,4 +12,8 @@
     <string name="plugin_replace">Sostituire l’estensione installata?</string>
     <string name="plugin_input_limit">Il testo supera %1$d byte UTF-8. Inserisci un testo più breve.</string>
     <string name="plugin_unverified">Identità dell’autore non verificata. Installa solo da fonti attendibili.</string>
+    <string name="plugin_toolbox">Strumenti delle estensioni</string>
+    <string name="plugin_tools_empty">Nessuno strumento di script attivo</string>
+    <string name="plugin_manage">Gestisci estensioni</string>
+    <string name="plugin_required">Obbligatorio</string>
 </resources>

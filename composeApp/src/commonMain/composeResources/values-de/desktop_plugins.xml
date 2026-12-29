@@ -3,7 +3,7 @@
     <string name="plugin_install">Erweiterung installieren</string>
     <string name="plugin_empty">Keine Erweiterungen installiert</string>
     <string name="plugin_preset">Beim Hinzufügen einer Karte diese Vorlage im Kartentypmenü auswählen.</string>
-    <string name="plugin_access">Skripte erhalten nur den hier eingegebenen Text. Kein Zugriff auf Tresor, Dateien oder Netzwerk.</string>
+    <string name="plugin_access">Skripte erhalten nur die hier übermittelten Daten. Kein Zugriff auf Tresor, Dateien oder Netzwerk.</string>
     <string name="plugin_input">Eingabetext</string>
     <string name="plugin_run">Ausführen</string>
     <string name="plugin_result">Ergebnis</string>
@@ -12,4 +12,8 @@
     <string name="plugin_replace">Installierte Erweiterung ersetzen?</string>
     <string name="plugin_input_limit">Eingabe über %1$d UTF-8-Bytes. Bitte kürzeren Text eingeben.</string>
     <string name="plugin_unverified">Herausgeber nicht verifiziert. Nur aus vertrauenswürdigen Quellen installieren.</string>
+    <string name="plugin_toolbox">Erweiterungstools</string>
+    <string name="plugin_tools_empty">Keine Skriptwerkzeuge aktiviert</string>
+    <string name="plugin_manage">Erweiterungen verwalten</string>
+    <string name="plugin_required">Pflichtfeld</string>
 </resources>

@@ -3,7 +3,7 @@
     <string name="plugin_install">Uzantı yükle</string>
     <string name="plugin_empty">Yüklü uzantı yok</string>
     <string name="plugin_preset">Kart eklerken kart türü menüsünden bu şablonu seçin.</string>
-    <string name="plugin_access">Betikler yalnızca buraya girdiğiniz metni alır. Kasaya, dosyalara veya ağa erişemez.</string>
+    <string name="plugin_access">Betikler yalnızca burada gönderdiğiniz verileri alır. Kasaya, dosyalara veya ağa erişemez.</string>
     <string name="plugin_input">Giriş metni</string>
     <string name="plugin_run">Çalıştır</string>
     <string name="plugin_result">Sonuç</string>
@@ -12,4 +12,8 @@
     <string name="plugin_replace">Yüklü uzantı değiştirilsin mi?</string>
     <string name="plugin_input_limit">Giriş %1$d UTF-8 baytını aşıyor. Daha kısa bir metin girin.</string>
     <string name="plugin_unverified">Yayıncı kimliği doğrulanmadı. Yalnızca güvenilir kaynaklardan yükleyin.</string>
+    <string name="plugin_toolbox">Eklenti araçları</string>
+    <string name="plugin_tools_empty">Etkin betik aracı yok</string>
+    <string name="plugin_manage">Eklentileri yönet</string>
+    <string name="plugin_required">Zorunlu</string>
 </resources>

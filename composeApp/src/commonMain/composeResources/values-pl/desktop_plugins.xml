@@ -3,7 +3,7 @@
     <string name="plugin_install">Zainstaluj rozszerzenie</string>
     <string name="plugin_empty">Brak zainstalowanych rozszerzeń</string>
     <string name="plugin_preset">Dodając kartę, wybierz ten szablon z menu typów kart.</string>
-    <string name="plugin_access">Skrypty otrzymują tylko wpisany tu tekst. Brak dostępu do sejfu, plików i sieci.</string>
+    <string name="plugin_access">Skrypty otrzymują tylko przesłane tutaj dane. Brak dostępu do sejfu, plików i sieci.</string>
     <string name="plugin_input">Tekst wejściowy</string>
     <string name="plugin_run">Uruchom</string>
     <string name="plugin_result">Wynik</string>
@@ -12,4 +12,8 @@
     <string name="plugin_replace">Zastąpić zainstalowane rozszerzenie?</string>
     <string name="plugin_input_limit">Tekst przekracza %1$d bajtów UTF-8. Wpisz krótszy tekst.</string>
     <string name="plugin_unverified">Nie zweryfikowano tożsamości wydawcy. Instaluj tylko z zaufanych źródeł.</string>
+    <string name="plugin_toolbox">Narzędzia rozszerzeń</string>
+    <string name="plugin_tools_empty">Brak włączonych narzędzi skryptowych</string>
+    <string name="plugin_manage">Zarządzaj rozszerzeniami</string>
+    <string name="plugin_required">Wymagane</string>
 </resources>

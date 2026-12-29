@@ -1,5 +1,5 @@
 local command, output
-local sdk = { input = input, commands = {}, ui = {} }
+local sdk = { input = input, values = values, commands = {}, ui = {} }
 function sdk.commands.register(spec)
     assert(command == nil and type(spec.execute) == "function")
     command = spec.execute
@@ -13,7 +13,10 @@ function require(name)
     return sdk
 end
 return function(result)
-    if command then result = command(input) end
+    if command then
+        if sdk.values then result = command(input, sdk.values)
+        else result = command(input) end
+    end
     if result == nil then return output end
     return result
 end

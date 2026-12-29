@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.File
 import java.nio.file.Files
@@ -25,15 +26,22 @@ internal class ScriptRunner(private val resources: File?) {
         return binary
     }
 
-    suspend fun run(extension: LocalExtension, input: String): String = withContext(Dispatchers.IO) {
+    suspend fun run(extension: LocalExtension, input: String = "", values: Map<String, String> = emptyMap()): String =
+        withContext(Dispatchers.IO) { execute(extension, input, values) }
+
+    private suspend fun execute(extension: LocalExtension, input: String, values: Map<String, String>): String {
         extension.validate()
         check(extension.enabled)
         val source = requireNotNull(extension.source).encodeToByteArray()
-        val text = input.encodeToByteArray()
-        require(text.size <= TEXT_LIMIT)
+        val fields = extension.manifest.form
+        require(fields.isEmpty() || input.isEmpty())
+        require(values.size == fields.size)
+        val payload = if (fields.isEmpty()) {
+            input.encodeToByteArray(throwOnInvalidSequence = true).also { require(it.size <= TEXT_LIMIT) }
+        } else encodeForm(fields, values)
         val binary = executable(extension.manifest.runtime)
         // The parent also enforces a wall clock deadline, including compilation and blocking pipe IO.
-        withTimeoutOrNull(1500) {
+        return withTimeoutOrNull(1500) {
             suspendCancellableCoroutine<String> { continuation ->
                 val builder = ProcessBuilder(binary.absolutePath).directory(binary.parentFile)
                     .redirectError(ProcessBuilder.Redirect.DISCARD)
@@ -42,9 +50,10 @@ internal class ScriptRunner(private val resources: File?) {
                 continuation.invokeOnCancellation { child.destroyForcibly() }
                 try {
                     DataOutputStream(child.outputStream).use {
-                        it.writeInt(source.size)
+                        // The high bit distinguishes typed form data from the original UTF-8 payload.
+                        it.writeInt(if (fields.isEmpty()) source.size else source.size or Int.MIN_VALUE)
                         it.write(source)
-                        it.write(text)
+                        it.write(payload)
                     }
                     val result = child.inputStream.use { it.readNBytes(TEXT_LIMIT + 1) }
                     check(result.size <= TEXT_LIMIT && child.waitFor() == 0)
@@ -57,4 +66,32 @@ internal class ScriptRunner(private val resources: File?) {
             }
         } ?: error("Extension deadline exceeded")
     }
+}
+
+internal fun List<ToolField>.inputBytes(values: Map<String, String>): Int = sumOf { field ->
+    if (field.type == "boolean") 1 else values.getValue(field.id).encodeToByteArray().size
+}
+
+private fun encodeForm(fields: List<ToolField>, values: Map<String, String>): ByteArray {
+    require(fields.inputBytes(values) <= TEXT_LIMIT)
+    val buffer = ByteArrayOutputStream()
+    DataOutputStream(buffer).use { out ->
+        out.writeByte(fields.size)
+        for (field in fields) {
+            val value = values.getValue(field.id)
+            out.writeByte(field.id.length)
+            out.writeBytes(field.id) // Validated ASCII identifier.
+            if (field.type == "boolean") {
+                out.writeByte(if (value.toBooleanStrict()) 2 else 1)
+            } else {
+                require(!field.required || value.isNotBlank())
+                require(field.type != "select" || value in field.options)
+                val bytes = value.encodeToByteArray(throwOnInvalidSequence = true)
+                out.writeByte(0)
+                out.writeShort(bytes.size)
+                out.write(bytes)
+            }
+        }
+    }
+    return buffer.toByteArray()
 }

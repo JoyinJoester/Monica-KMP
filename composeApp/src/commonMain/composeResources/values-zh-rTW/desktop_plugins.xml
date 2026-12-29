@@ -3,7 +3,7 @@
     <string name="plugin_install">安裝擴充功能</string>
     <string name="plugin_empty">尚未安裝擴充功能</string>
     <string name="plugin_preset">新增卡片時，從卡片類型選單選取此範本。</string>
-    <string name="plugin_access">指令碼只能接收在此輸入的文字，無法存取保險庫、檔案或網路。</string>
+    <string name="plugin_access">指令碼只能接收在此送出的內容，無法存取保險庫、檔案或網路。</string>
     <string name="plugin_input">輸入文字</string>
     <string name="plugin_run">執行</string>
     <string name="plugin_result">執行結果</string>
@@ -12,4 +12,8 @@
     <string name="plugin_replace">取代已安裝的擴充功能？</string>
     <string name="plugin_input_limit">輸入超過 %1$d 個 UTF-8 位元組，請縮短文字後重新輸入。</string>
     <string name="plugin_unverified">發行者身分未經驗證，請僅安裝來自可信來源的擴充功能。</string>
+    <string name="plugin_toolbox">擴充工具箱</string>
+    <string name="plugin_tools_empty">尚未啟用任何指令碼工具</string>
+    <string name="plugin_manage">管理擴充功能</string>
+    <string name="plugin_required">必填</string>
 </resources>

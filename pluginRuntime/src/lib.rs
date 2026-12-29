@@ -6,34 +6,84 @@ use std::time::{Duration, Instant};
 const SOURCE_LIMIT: usize = 64 * 1024;
 const TEXT_LIMIT: usize = 4096;
 
-// One invocation per process. Only the entry point and explicitly supplied text cross stdin.
+const FORM_FLAG: u32 = 1 << 31;
+const MAX_FIELDS: usize = 16;
+const MAX_ID: usize = 48;
+// Count, then for each field: id length, id, type and (for strings) a u16 byte length.
+const FORM_OVERHEAD: usize = 1 + MAX_FIELDS * (1 + MAX_ID + 1 + 2);
+
+// One invocation per process. Only source and explicitly submitted values cross stdin.
 pub fn run() -> ExitCode {
     #[cfg(windows)]
     if confine().is_err() {
         return ExitCode::from(2);
     }
     let mut packet = Vec::new();
-    let mut input = io::stdin().take((SOURCE_LIMIT + TEXT_LIMIT + 5) as u64);
+    let mut input = io::stdin().take((SOURCE_LIMIT + TEXT_LIMIT + FORM_OVERHEAD + 5) as u64);
     if input.read_to_end(&mut packet).is_err() || packet.len() < 4 {
         return ExitCode::FAILURE;
     }
-    let len = u32::from_be_bytes(packet[..4].try_into().unwrap()) as usize;
-    if !(1..=SOURCE_LIMIT).contains(&len)
-        || !(4 + len..=4 + len + TEXT_LIMIT).contains(&packet.len())
-    {
+    let header = u32::from_be_bytes(packet[..4].try_into().unwrap());
+    let form = header & FORM_FLAG != 0;
+    let len = (header & !FORM_FLAG) as usize;
+    if !(1..=SOURCE_LIMIT).contains(&len) || packet.len() < 4 + len {
         return ExitCode::FAILURE;
     }
-    let (source, text) = packet[4..].split_at(len);
-    let (Ok(source), Ok(text)) = (str::from_utf8(source), str::from_utf8(text)) else {
+    let (source, payload) = packet[4..].split_at(len);
+    let Ok(source) = str::from_utf8(source) else {
         return ExitCode::FAILURE;
     };
-    match execute(source, text) {
+    match execute(source, payload, form) {
         Ok(output) if io::stdout().write_all(output.as_bytes()).is_ok() => ExitCode::SUCCESS,
         _ => ExitCode::FAILURE,
     }
 }
 
-fn execute(source: &str, text: &str) -> mlua::Result<String> {
+fn decode_form(lua: &Lua, mut data: &[u8]) -> mlua::Result<mlua::Table> {
+    let invalid = || mlua::Error::runtime("invalid form");
+    let count = *data.split_off_first().ok_or_else(invalid)? as usize;
+    if !(1..=MAX_FIELDS).contains(&count) {
+        return Err(invalid());
+    }
+    let values = lua.create_table()?;
+    let mut remaining = TEXT_LIMIT;
+    for _ in 0..count {
+        let len = *data.split_off_first().ok_or_else(invalid)? as usize;
+        let key =
+            str::from_utf8(data.split_off(..len).ok_or_else(invalid)?).map_err(|_| invalid())?;
+        if !(1..=MAX_ID).contains(&len)
+            || !key.starts_with(|c: char| c.is_ascii_lowercase())
+            || !key
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"._-".contains(&c))
+            || values.contains_key(key)?
+        {
+            return Err(invalid());
+        }
+        match *data.split_off_first().ok_or_else(invalid)? {
+            0 => {
+                let mut length = [0; 2];
+                data.read_exact(&mut length)?;
+                let size = u16::from_be_bytes(length) as usize;
+                remaining = remaining.checked_sub(size).ok_or_else(invalid)?;
+                let text = str::from_utf8(data.split_off(..size).ok_or_else(invalid)?)
+                    .map_err(|_| invalid())?;
+                values.set(key, text)?;
+            }
+            tag @ (1 | 2) => {
+                remaining = remaining.checked_sub(1).ok_or_else(invalid)?;
+                values.set(key, tag == 2)?;
+            }
+            _ => return Err(invalid()),
+        }
+    }
+    if !data.is_empty() {
+        return Err(invalid());
+    }
+    Ok(values)
+}
+
+fn execute(source: &str, payload: &[u8], form: bool) -> mlua::Result<String> {
     let lua = Lua::new_with(
         StdLib::MATH | StdLib::STRING | StdLib::TABLE | StdLib::UTF8,
         LuaOptions::default(),
@@ -67,7 +117,18 @@ fn execute(source: &str, text: &str) -> mlua::Result<String> {
     globals
         .get::<mlua::Table>("string")?
         .set("dump", Value::Nil)?;
-    env.set("input", lua.create_string(text)?)?;
+    if form {
+        env.set("values", decode_form(&lua, payload)?)?;
+        env.set("input", "")?;
+    } else {
+        if payload.len() > TEXT_LIMIT {
+            return Err(mlua::Error::runtime("input too large"));
+        }
+        env.set(
+            "input",
+            str::from_utf8(payload).map_err(mlua::Error::external)?,
+        )?;
+    }
     #[cfg(feature = "luau")]
     lua.sandbox(true)?;
     let finish: mlua::Function = lua

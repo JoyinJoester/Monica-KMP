@@ -3,7 +3,7 @@
     <string name="plugin_install">Install extension</string>
     <string name="plugin_empty">No extensions installed</string>
     <string name="plugin_preset">Choose this template from the card type menu when adding a wallet item.</string>
-    <string name="plugin_access">Scripts receive only the text you enter here. No vault, file or network access.</string>
+    <string name="plugin_access">Scripts receive only what you submit here. No vault, file or network access.</string>
     <string name="plugin_input">Input text</string>
     <string name="plugin_run">Run</string>
     <string name="plugin_result">Result</string>
@@ -12,4 +12,8 @@
     <string name="plugin_replace">Replace installed extension?</string>
     <string name="plugin_input_limit">Input exceeds %1$d UTF-8 bytes. Enter shorter text.</string>
     <string name="plugin_unverified">Publisher identity is unverified. Install only from sources you trust.</string>
+    <string name="plugin_toolbox">Extension tools</string>
+    <string name="plugin_tools_empty">No script tools enabled</string>
+    <string name="plugin_manage">Manage extensions</string>
+    <string name="plugin_required">Required</string>
 </resources>

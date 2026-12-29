@@ -3,7 +3,7 @@
     <string name="plugin_install">安装扩展</string>
     <string name="plugin_empty">尚未安装扩展</string>
     <string name="plugin_preset">新建卡片时，在卡片类型菜单中选择此模板。</string>
-    <string name="plugin_access">脚本只能收到你在这里输入的文字，无法访问保险库、文件或网络。</string>
+    <string name="plugin_access">脚本只能收到你在这里提交的内容，无法访问保险库、文件或网络。</string>
     <string name="plugin_input">输入文本</string>
     <string name="plugin_run">运行</string>
     <string name="plugin_result">运行结果</string>
@@ -12,4 +12,8 @@
     <string name="plugin_replace">替换已安装的扩展？</string>
     <string name="plugin_input_limit">输入超过 %1$d 个 UTF-8 字节，请缩短文本后重新输入。</string>
     <string name="plugin_unverified">发布者身份未经验证，请仅安装来自可信来源的扩展。</string>
+    <string name="plugin_toolbox">扩展工具箱</string>
+    <string name="plugin_tools_empty">暂无已启用的脚本工具</string>
+    <string name="plugin_manage">管理扩展</string>
+    <string name="plugin_required">必填</string>
 </resources>

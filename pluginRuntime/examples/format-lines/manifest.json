@@ -1,0 +1,14 @@
+{
+  "id": "example.format-lines",
+  "name": "整理文本行",
+  "version": "1.0.0",
+  "author": "Monica",
+  "runtime": "lua54",
+  "entry": "main.lua",
+  "permissions": [],
+  "form": [
+    { "id": "lines", "label": "每行一项", "required": true },
+    { "id": "order", "label": "排列方式", "type": "select", "options": ["原顺序", "升序", "降序"] },
+    { "id": "unique", "label": "去除重复行", "type": "boolean" }
+  ]
+}

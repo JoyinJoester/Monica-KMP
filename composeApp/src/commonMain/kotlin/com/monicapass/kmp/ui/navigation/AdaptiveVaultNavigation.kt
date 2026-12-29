@@ -16,6 +16,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -58,18 +60,21 @@ import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.Res
 import monica_kmp.composeapp.generated.resources.all_navigation_items
+import monica_kmp.composeapp.generated.resources.plugin_toolbox
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun CompactVaultNavigation(
     current: VaultDestination,
     destinations: List<VaultDestination>,
+    onToolbox: (() -> Unit)? = null,
     onSelect: (VaultDestination) -> Unit,
 ) {
     if (isDesktopUi) {
         CompactDesktopDock(
             current = LocalNavigationPolicy.dockDestination(current),
             items = localDestinationItems(destinations),
+            onToolbox = onToolbox,
             onSelect = onSelect,
         )
         return
@@ -94,6 +99,7 @@ fun CompactVaultNavigation(
 private fun CompactDesktopDock(
     current: VaultDestination,
     items: List<DestinationItem>,
+    onToolbox: (() -> Unit)?,
     onSelect: (VaultDestination) -> Unit,
 ) {
     if (items.isEmpty()) return
@@ -108,7 +114,7 @@ private fun CompactDesktopDock(
             ) {
                 DesktopDestinationStrip(current, items, onSelect, Modifier.weight(1f))
                 // Keep every configured destination within mouse and keyboard reach.
-                DesktopDestinationMenu(current, items, onSelect)
+                DesktopDestinationMenu(current, items, onToolbox, onSelect)
             }
         }
     }
@@ -215,6 +221,7 @@ private fun DesktopDestinationTab(
 private fun DesktopDestinationMenu(
     current: VaultDestination,
     items: List<DestinationItem>,
+    onToolbox: (() -> Unit)?,
     onSelect: (VaultDestination) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -231,6 +238,18 @@ private fun DesktopDestinationMenu(
             style = MonicaMenuStyle.CHOICE,
             modifier = Modifier.selectableGroup(),
         ) {
+            if (onToolbox != null) {
+                MonicaDropdownMenuItem(
+                    modifier = Modifier.testTag("dock_toolbox"),
+                    text = { Text(stringResource(Res.string.plugin_toolbox)) },
+                    leadingIcon = { Icon(Icons.Default.Extension, null) },
+                    onClick = {
+                        expanded = false
+                        onToolbox()
+                    },
+                )
+                HorizontalDivider()
+            }
             items.forEach { item ->
                 MonicaDropdownMenuItem(
                     modifier = Modifier.testTag("compact-navigation-${item.destination}"),
