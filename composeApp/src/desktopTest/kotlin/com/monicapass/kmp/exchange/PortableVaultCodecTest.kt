@@ -2,6 +2,10 @@ package com.monicapass.kmp.exchange
 
 import com.monicapass.kmp.domain.VaultAuthenticatorData
 import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.VaultAttachment
+import com.monicapass.kmp.domain.VaultCustomField
+import com.monicapass.kmp.domain.VaultPasswordHistoryEntry
+import com.monicapass.kmp.domain.PasswordUrlRules
 import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureItemType
 import com.monicapass.kmp.domain.VaultPasskey
@@ -14,6 +18,40 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 class PortableVaultCodecTest {
+    @Test fun bitwardenLoginExportProjectsOnlyReviewedFields() {
+        val rule = PasswordUrlRules.Rule("https://example.org", PasswordUrlRules.Mode.NEVER)
+        val row = VaultEntry("omit-id", "Test", "name", "current", category = "Work", isFavorite = true,
+            authenticatorKey = "JBSWY3DPEHPK3PXP", passwordHistory = listOf(VaultPasswordHistoryEntry("v", "old-secret", 101)),
+            customFields = listOf(
+                VaultCustomField("a", "monica.content.block.1", "omit-block"),
+                VaultCustomField("b", "extra", "value", isProtected = true),
+                VaultCustomField("c", PasswordUrlRules.FIELD, PasswordUrlRules.encode(listOf(rule))),
+            ),
+            attachments = listOf(VaultAttachment("file", "LOCAL", "omit-file", sizeBytes = 2,
+                createdAtEpochMillis = 1, updatedAtEpochMillis = 1)),
+            bitwardenLoginExtras = kotlinx.serialization.json.buildJsonObject {
+                put("metadata", kotlinx.serialization.json.JsonPrimitive("omit-extra"))
+            })
+        val rows = listOf(row.copy(loginType = "password"), row.copy(isArchived = true), row.copy(isDeleted = true),
+            row.copy(wifiMetadata = "omit-wifi"), row.copy(barcodePayload = "omit-barcode"),
+            row.copy(loginType = VaultEntry.LOGIN_TYPE_SSH_KEY),
+            row.copy(customFields = listOf(VaultCustomField("d", "monica_api_key_type", "API_KEY"))))
+        for (otp in listOf(false, true)) for (history in listOf(false, true)) {
+            val bytes = BitwardenJsonCodec.encode(bitwardenLoginData(rows, emptyList(), 5, otp, history))
+            val json = bytes.decodeToString()
+            assertFalse(json.contains("omit-"))
+            assertEquals(otp, json.contains(row.authenticatorKey))
+            assertEquals(history, json.contains("old-secret"))
+            val login = BitwardenJsonCodec.decode(bytes, 1, 6).data.entries.single()
+            assertEquals("Work", login.category)
+            assertEquals(true, login.isFavorite)
+            assertEquals(listOf(rule), PasswordUrlRules.read(login.customFields))
+            assertEquals(true, login.customFields.single { it.title == "extra" }.isProtected)
+            assertEquals(if (otp) row.authenticatorKey else "", login.authenticatorKey)
+            assertEquals(if (history) "old-secret" else null, login.passwordHistory.singleOrNull()?.password)
+        }
+    }
+
     @Test fun staleReviewEmptyReplacementAndDanglingLinksCannotOverwriteTheVault() = runTest {
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
         service.create("test-master")

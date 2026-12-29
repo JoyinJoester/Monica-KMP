@@ -25,6 +25,78 @@ import com.monicapass.kmp.domain.VaultEntry
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VaultExchangeStateTest {
+    @Test fun lockingDuringBitwardenSaveDiscardsPendingBytes() = runTest {
+        val gateway = MemoryExchangeFileGateway()
+        gateway.pauseBeforeSave = true
+        val state = unlockedState(gateway)
+        state.saveEntry(null, "Example", "user", "temporary-fixture", "", "", "Work")
+        runCurrent()
+        state.previewBitwardenExport()
+        runCurrent()
+        state.exportBitwardenJson(checkNotNull(state.bitwardenReview), false, false)
+        runCurrent()
+        val pending = checkNotNull(gateway.lastBuffer)
+        assertTrue(pending.decodeToString().contains("temporary-fixture"))
+        state.lock()
+        runCurrent()
+        assertTrue(pending.all { it == 0.toByte() })
+        assertTrue(gateway.saved.isEmpty())
+        assertFalse(state.exchangeBusy)
+    }
+
+    @Test fun bitwardenExportRequiresCurrentReviewAndClearsBytes() = runTest {
+        val gateway = MemoryExchangeFileGateway()
+        val state = unlockedState(gateway)
+        state.previewBitwardenExport()
+        state.cancelBitwardenExport()
+        runCurrent()
+        assertNull(state.bitwardenReview)
+        state.previewBitwardenExport()
+        runCurrent()
+        val empty = checkNotNull(state.bitwardenReview)
+        state.exportBitwardenJson(empty, false, false)
+        runCurrent()
+        assertTrue(gateway.saved.isEmpty())
+        state.cancelBitwardenExport()
+        state.saveEntry(null, "Fixture", "user", "fixture-secret", "https://example.org", "memo", "Work")
+        runCurrent()
+        state.previewBitwardenExport()
+        runCurrent()
+        val stale = checkNotNull(state.bitwardenReview)
+        state.saveEntry(state.entries.single().id, "Updated", "user", "changed", "", "", "Work")
+        runCurrent()
+        state.exportBitwardenJson(stale, false, false)
+        runCurrent()
+        assertTrue(state.exchangeError != null)
+        assertTrue(gateway.saved.isEmpty())
+        state.previewBitwardenExport()
+        runCurrent()
+        val current = checkNotNull(state.bitwardenReview)
+        state.exportBitwardenJson(stale, true, true)
+        state.exportBitwardenJson(current, false, false)
+        runCurrent()
+        val saved = gateway.saved.single()
+        assertEquals("application/json", saved.mimeType)
+        assertTrue(checkNotNull(gateway.lastBuffer).all { it == 0.toByte() })
+        assertFalse(saved.bytes.decodeToString().contains("fixture-secret"))
+        gateway.nextOpen = ExchangeFile(saved.suggestedName, saved.bytes)
+        state.chooseImportFile(PortableImportMode.MERGE)
+        runCurrent()
+        val imported = state.fileReview as FileImportReview.Records
+        assertEquals(ImportFormat.BITWARDEN, imported.format)
+        assertEquals("changed", imported.data.entries.single().password)
+        state.cancelFileReview()
+        state.previewBitwardenExport()
+        runCurrent()
+        val beforeLock = checkNotNull(state.bitwardenReview)
+        state.lock()
+        runCurrent()
+        assertNull(state.bitwardenReview)
+        state.exportBitwardenJson(beforeLock, true, true)
+        runCurrent()
+        assertEquals(1, gateway.saved.size)
+    }
+
     @Test
     fun encryptedBackupExportAndRestoreUsePlatformGatewayAndRefreshState() = runTest {
         val gateway = MemoryExchangeFileGateway()
@@ -367,9 +439,13 @@ class VaultExchangeStateTest {
     private class MemoryExchangeFileGateway : ExchangeFileGateway {
         var nextOpen: ExchangeFile? = null
         val saved = mutableListOf<ExchangeSaveRequest>()
+        var lastBuffer: ByteArray? = null
+        var pauseBeforeSave = false
 
         override suspend fun open(types: List<ExchangeFileType>): ExchangeFile? = nextOpen.also { nextOpen = null }
         override suspend fun save(request: ExchangeSaveRequest): String {
+            lastBuffer = request.bytes
+            if (pauseBeforeSave) kotlinx.coroutines.awaitCancellation()
             saved += request.copy(bytes = request.bytes.copyOf())
             return request.suggestedName
         }

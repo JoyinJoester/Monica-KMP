@@ -180,7 +180,10 @@ object BitwardenJsonCodec {
             put("items", JsonArray(items))
         }
         return json.encodeToString(JsonObject.serializer(), root).encodeToByteArray().also {
-            require(it.size <= MAX_BYTES) { "Bitwarden export is too large" }
+            if (it.size > MAX_BYTES) {
+                it.fill(0)
+                throw IllegalArgumentException("Bitwarden export is too large")
+            }
         }
     }
 }

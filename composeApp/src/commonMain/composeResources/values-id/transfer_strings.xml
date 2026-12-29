@@ -15,4 +15,8 @@
     <string name="transfer_card_face_unsupported">Beberapa desain kartu tidak dapat ditampilkan. Setelan asli tetap disimpan.</string>
     <string name="transfer_verify_otp_mode">Periksa mode OTP di perangkat asal sebelum menggunakan kode ini.</string>
     <string name="transfer_restore_pending">Selesaikan unggahan tertunda dan perubahan yang belum diverifikasi sebelum memulihkan cadangan.</string>
+    <string name="transfer_bitwarden_title">Bitwarden JSON</string>
+    <string name="transfer_bitwarden_detail">Kata sandi dan kolom khusus disimpan sebagai teks biasa.</string>
+    <string name="transfer_bitwarden_counts">Login: %1$d · Item dilewati: %2$d</string>
+    <string name="transfer_bitwarden_scope">Termasuk nama, nama pengguna, URL, catatan, folder, favorit, dan kolom khusus biasa. Item yang diarsipkan atau dihapus, jenis lain, lampiran, blok konten, dan kunci sandi dilewati.</string>
 </resources>

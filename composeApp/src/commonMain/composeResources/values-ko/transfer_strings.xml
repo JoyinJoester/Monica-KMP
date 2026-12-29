@@ -15,4 +15,8 @@
     <string name="transfer_card_face_unsupported">일부 카드 디자인을 표시할 수 없습니다. 원래 설정은 유지됩니다.</string>
     <string name="transfer_verify_otp_mode">이 코드를 사용하기 전에 원래 기기에서 OTP 방식을 확인하세요.</string>
     <string name="transfer_restore_pending">백업을 복원하기 전에 대기 중인 업로드와 확인되지 않은 변경 사항을 처리하세요.</string>
+    <string name="transfer_bitwarden_title">Bitwarden JSON</string>
+    <string name="transfer_bitwarden_detail">비밀번호와 사용자 지정 필드가 평문으로 저장됩니다.</string>
+    <string name="transfer_bitwarden_counts">로그인 %1$d개 · 건너뛴 항목 %2$d개</string>
+    <string name="transfer_bitwarden_scope">이름, 사용자 이름, URL, 메모, 폴더, 즐겨찾기 및 일반 사용자 지정 필드를 포함합니다. 보관하거나 삭제한 항목, 다른 유형, 첨부 파일, 콘텐츠 블록 및 패스키는 제외합니다.</string>
 </resources>

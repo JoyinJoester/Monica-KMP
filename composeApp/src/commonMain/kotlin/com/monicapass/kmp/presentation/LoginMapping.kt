@@ -1,6 +1,7 @@
 package com.monicapass.kmp.presentation
 
 import com.monicapass.kmp.domain.*
+import com.monicapass.kmp.exchange.isReservedLoginField
 import com.monicapass.kmp.presentation.TransferRole.*
 import com.monicapass.kmp.providers.keepass.*
 import com.monicapass.kmp.providers.mdbx.*
@@ -24,7 +25,6 @@ private fun VaultEntry.extensions() = mapOf(
 private val keepassExpression = Regex("""\{(?:REF:|S:|(?:TITLE|USERNAME|PASSWORD|URL|NOTES|UUID)\})""", RegexOption.IGNORE_CASE)
 private val standard = setOf("Title", "UserName", "Password", "URL", "Notes")
 private val extensionNames = VaultEntry("", "", "", "").extensions().keys
-private fun reserved(name: String) = name.isBlank() || name.startsWith("__") || listOf("monica", "kpxc:", "otp", "timeotp", "hmacotp", "_etm_", "passkey", "keePass").any { name.startsWith(it, true) }
 
 internal fun VaultEntry.mapLogin(format: LoginFormat, extraLosses: Set<TransferRole> = emptySet()): MappedLogin {
     val kept = mutableSetOf(TITLE)
@@ -70,7 +70,7 @@ internal fun VaultEntry.mapLogin(format: LoginFormat, extraLosses: Set<TransferR
     val fields = customFields.filter { f ->
         when {
             f.title == PasswordUrlRules.FIELD -> carryUrl
-            reserved(f.title) || kp && !used.add(f.title.lowercase()) -> {
+            isReservedLoginField(f.title) || kp && !used.add(f.title.lowercase()) -> {
                 lost += if (f.title.startsWith("monica.content.")) CONTENT_EXTENSIONS else CUSTOM_FIELD
                 false
             }

@@ -1,5 +1,8 @@
 package com.monicapass.kmp.vault
 
+import com.monicapass.kmp.exchange.BitwardenExportReview
+import com.monicapass.kmp.exchange.bitwardenLoginData
+import com.monicapass.kmp.exchange.isExportableLogin
 import com.monicapass.kmp.providers.applyUpdate
 import com.monicapass.kmp.providers.ProviderConnectionPendingWriteException
 import com.monicapass.kmp.providers.ProviderConnections
@@ -748,6 +751,25 @@ class SecureVaultService(
         persist(next.copy(maintenanceRecovery = snapshot.maintenanceRecovery + recovery)) {
             validate(); checkTransferTarget(target)
         }
+    }
+
+    internal suspend fun bitwardenExportReview() = withVaultLock {
+        requireUnlocked()
+        val rows = snapshot.entries.filter(VaultEntry::isExportableLogin)
+        BitwardenExportReview(
+            target = ImportTarget(sessionGeneration, snapshot.revision, rows.size),
+            omittedItems = snapshot.entries.size - rows.size + snapshot.secureItems.size + snapshot.passkeys.size,
+            otp = rows.count { it.authenticatorKey.isNotBlank() },
+            history = rows.sumOf { it.passwordHistory.size },
+        )
+    }
+
+    internal suspend fun reviewedBitwardenLogins(
+        target: ImportTarget, now: Long, includeOtp: Boolean, includeHistory: Boolean,
+    ) = withVaultLock {
+        requireUnlocked()
+        checkTransferTarget(target)
+        bitwardenLoginData(snapshot.entries, snapshot.categories, now, includeOtp, includeHistory)
     }
 
     internal suspend fun csvExportReview() = withVaultLock {

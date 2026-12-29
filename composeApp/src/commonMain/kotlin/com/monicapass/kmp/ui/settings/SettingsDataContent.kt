@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -46,10 +48,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.exchange.BitwardenExportReview
 import com.monicapass.kmp.exchange.CsvExportReview
 import com.monicapass.kmp.exchange.PortableImportMode
 import com.monicapass.kmp.presentation.VaultAppState
@@ -94,6 +98,7 @@ internal fun SettingsDataContent(
         DisposableEffect(state) {
             onDispose {
                 state.cancelCsvExport()
+                state.cancelBitwardenExport()
             }
         }
         ExportTransferCenter(
@@ -103,6 +108,7 @@ internal fun SettingsDataContent(
         state.csvReview?.let { review ->
             CsvExportReviewDialog(state = state, review = review)
         }
+        state.bitwardenReview?.let { BitwardenExportDialog(state, it) }
     }
 }
 
@@ -331,32 +337,105 @@ private fun ExportTransferCenter(
                     }
                 },
             )
-            TransferOptionCard(
+            LoginExportCard(
+                shape = connectedRowShape(first = false, last = false, outer = outerRadius),
+                title = stringResource(Res.string.transfer_bitwarden_title),
+                detail = stringResource(Res.string.transfer_bitwarden_detail),
+                extension = ".json", tag = "transfer-export-bitwarden", busy = state.exchangeBusy,
+                onClick = state::previewBitwardenExport,
+            )
+            LoginExportCard(
                 shape = connectedRowShape(first = false, last = true, outer = outerRadius),
-                containerColor = colors.surfaceContainerLow,
-                icon = MonicaIcons.Field.document,
-                iconShape = RoundedCornerShape(12.dp),
-                iconContainerColor = colors.surfaceContainerHigh,
-                iconContentColor = colors.onSurfaceVariant,
                 title = stringResource(Res.string.local_settings_password_csv),
                 detail = stringResource(Res.string.local_settings_csv_detail),
-                pills = {
-                    DesktopMetaPill(label = ".csv")
-                },
-                actions = {
-                    FilledTonalButton(
-                        modifier = Modifier.testTag("transfer-export-csv"),
-                        onClick = state::previewCsvExport,
-                        enabled = !state.exchangeBusy,
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Icon(MonicaIcons.Action.exportFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.export_data_button))
-                    }
-                },
+                extension = ".csv", tag = "transfer-export-csv", busy = state.exchangeBusy,
+                onClick = state::previewCsvExport,
             )
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LoginExportCard(
+    shape: Shape, title: String, detail: String, extension: String, tag: String, busy: Boolean, onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    TransferOptionCard(
+        shape = shape,
+        containerColor = colors.surfaceContainerLow,
+        icon = MonicaIcons.Field.document,
+        iconShape = RoundedCornerShape(12.dp),
+        iconContainerColor = colors.surfaceContainerHigh,
+        iconContentColor = colors.onSurfaceVariant,
+        title = title, detail = detail,
+        pills = { DesktopMetaPill(label = extension) },
+        actions = {
+            FilledTonalButton(
+                modifier = Modifier.testTag(tag), onClick = onClick, enabled = !busy, shapes = ButtonDefaults.shapes(),
+            ) {
+                Icon(MonicaIcons.Action.exportFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(Res.string.export_data_button))
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun BitwardenExportDialog(state: VaultAppState, review: BitwardenExportReview) {
+    val colors = MaterialTheme.colorScheme
+    var includeOtp by remember(review) { mutableStateOf(false) }
+    var includeHistory by remember(review) { mutableStateOf(false) }
+    val count = review.target.activePasswords
+    AlertDialog(
+        modifier = Modifier.testTag("bitwarden-review"),
+        onDismissRequest = state::cancelBitwardenExport,
+        shape = DesktopExpressive.dialog,
+        containerColor = colors.surfaceContainerHigh,
+        title = { Text(stringResource(Res.string.transfer_bitwarden_title)) },
+        text = {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
+                DesktopInlineBanner(
+                    icon = MonicaIcons.Field.warning,
+                    message = stringResource(Res.string.transfer_bitwarden_detail),
+                    tone = DesktopBannerTone.ERROR,
+                )
+                Text(stringResource(Res.string.transfer_bitwarden_counts, count, review.omittedItems),
+                    style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.transfer_bitwarden_scope), color = colors.onSurfaceVariant)
+                if (review.otp > 0) {
+                    ExportCheckbox(stringResource(Res.string.authenticator_key_optional), review.otp, includeOtp) { includeOtp = it }
+                }
+                if (review.history > 0) {
+                    ExportCheckbox(stringResource(Res.string.password_history_title), review.history, includeHistory) { includeHistory = it }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                modifier = Modifier.testTag("bitwarden-export-confirm"),
+                onClick = { state.exportBitwardenJson(review, includeOtp, includeHistory) },
+                enabled = count > 0 && !state.exchangeBusy, shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(Res.string.export_data_button)) }
+        },
+        dismissButton = {
+            TextButton(modifier = Modifier.testTag("bitwarden-export-cancel"), onClick = state::cancelBitwardenExport) {
+                Text(stringResource(Res.string.cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun ExportCheckbox(label: String, count: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text("$label × $count")
     }
 }
 

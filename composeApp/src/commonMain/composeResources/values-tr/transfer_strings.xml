@@ -15,4 +15,8 @@
     <string name="transfer_card_face_unsupported">Bazı kart tasarımları gösterilemiyor. Özgün ayarlar korunur.</string>
     <string name="transfer_verify_otp_mode">Bu kodları kullanmadan önce kaynak cihazda OTP modunu doğrulayın.</string>
     <string name="transfer_restore_pending">Yedeği geri yüklemeden önce bekleyen yüklemeleri ve doğrulanmamış değişiklikleri gözden geçirin.</string>
+    <string name="transfer_bitwarden_title">Bitwarden JSON</string>
+    <string name="transfer_bitwarden_detail">Parolalar ve özel alanlar düz metin olarak kaydedilir.</string>
+    <string name="transfer_bitwarden_counts">Oturum bilgileri: %1$d · Atlanan öğeler: %2$d</string>
+    <string name="transfer_bitwarden_scope">Adlar, kullanıcı adları, URL’ler, notlar, klasörler, favoriler ve standart özel alanlar dahildir. Arşivlenen ve silinen öğeler, diğer türler, ekler, içerik blokları ve geçiş anahtarları atlanır.</string>
 </resources>

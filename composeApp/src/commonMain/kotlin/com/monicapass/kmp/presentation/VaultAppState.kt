@@ -48,6 +48,8 @@ import com.monicapass.kmp.domain.walletSearchMatches
 import com.monicapass.kmp.vault.SecureVaultService
 import com.monicapass.kmp.vault.VaultCreateResult
 import com.monicapass.kmp.vault.VaultOpenResult
+import com.monicapass.kmp.exchange.BitwardenExportReview
+import com.monicapass.kmp.exchange.BitwardenJsonCodec
 import com.monicapass.kmp.exchange.ExchangeFile
 import com.monicapass.kmp.exchange.ExchangeReadLimits
 import com.monicapass.kmp.exchange.ExchangeFileGateway
@@ -914,7 +916,8 @@ class VaultAppState(
     private var ownedDesktopDrop: ShareInput? = null
     private fun releaseDesktopDrop() { ownedDesktopDrop?.bytes?.fill(0); ownedDesktopDrop = null }
     val canReceiveDesktopDrop: Boolean get() = isUnlocked && !isBusy && !exchangeBusy && !editorSaveBusy &&
-        !isAddDialogOpen && !isSecondaryEditorOpen && pendingShareInput == null && fileReview == null && csvReview == null
+        !isAddDialogOpen && !isSecondaryEditorOpen && pendingShareInput == null && fileReview == null &&
+        csvReview == null && bitwardenReview == null
     fun receiveDesktopDrop(fileName: String, read: suspend () -> ByteArray): Boolean {
         if (!canReceiveDesktopDrop || !fileName.endsWith(".csv", true) && !fileName.endsWith(".json", true)) return false
         val generation = uiGeneration
@@ -2733,6 +2736,55 @@ class VaultAppState(
         } finally { encrypted.fill(0) }
     }
 
+    internal var bitwardenReview by mutableStateOf<BitwardenExportReview?>(null)
+        private set
+    private var bitwardenExportRequest = 0L
+
+    internal fun cancelBitwardenExport() {
+        bitwardenExportRequest++
+        bitwardenReview = null
+    }
+
+    internal fun previewBitwardenExport() {
+        if (exchangeBusy || !isUnlocked || csvReview != null || bitwardenReview != null) return
+        val request = ++bitwardenExportRequest
+        launchExchange {
+            val review = vault.bitwardenExportReview()
+            if (request == bitwardenExportRequest && isUnlocked && review.target.generation == vault.sessionGeneration) {
+                bitwardenReview = review
+            }
+            null
+        }
+    }
+
+    internal fun exportBitwardenJson(review: BitwardenExportReview, includeOtp: Boolean, includeHistory: Boolean) {
+        if (review !== bitwardenReview || exchangeBusy || !isUnlocked || review.target.activePasswords == 0) return
+        cancelBitwardenExport()
+        val request = bitwardenExportRequest
+        launchExchange {
+            var encoded: ByteArray? = null
+            try {
+                val now = nowEpochMillis()
+                val data = vault.reviewedBitwardenLogins(review.target, now, includeOtp, includeHistory)
+                withContext(startupProbeContext) { encoded = BitwardenJsonCodec.encode(data) }
+                currentCoroutineContext().ensureActive()
+                if (request != bitwardenExportRequest || !isUnlocked || review.target.generation != vault.sessionGeneration) {
+                    return@launchExchange null
+                }
+                fileGateway.save(ExchangeSaveRequest("monica-bitwarden-$now.json", checkNotNull(encoded), "application/json"))
+                    ?.let { getString(Res.string.export_data_success) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: TransferBlocked) {
+                throw failure
+            } catch (_: Exception) {
+                error(getString(Res.string.export_data_error))
+            } finally {
+                encoded?.fill(0)
+            }
+        }
+    }
+
     internal var csvReview by mutableStateOf<com.monicapass.kmp.exchange.CsvExportReview?>(null)
         private set
     private var csvRequest = 0L
@@ -2743,6 +2795,7 @@ class VaultAppState(
     }
 
     internal fun previewCsvExport() {
+        if (bitwardenReview != null) return
         val request = ++csvRequest
         launchExchange {
             val review = vault.csvExportReview()
@@ -2942,6 +2995,7 @@ class VaultAppState(
         exchangeError = null
         cancelFileReview()
         cancelCsvExport()
+        cancelBitwardenExport()
         importFeedback = false
         currentDestination = VaultDestination.PASSWORDS
         clearFilters()

@@ -15,4 +15,8 @@
     <string name="transfer_card_face_unsupported">Không thể hiển thị một số mẫu thẻ. Các tùy chọn gốc vẫn được giữ lại.</string>
     <string name="transfer_verify_otp_mode">Hãy kiểm tra chế độ OTP trên thiết bị gốc trước khi dùng các mã này.</string>
     <string name="transfer_restore_pending">Hãy xử lý các tác vụ tải lên đang chờ và thay đổi chưa xác minh trước khi khôi phục bản sao lưu.</string>
+    <string name="transfer_bitwarden_title">Bitwarden JSON</string>
+    <string name="transfer_bitwarden_detail">Mật khẩu và trường tùy chỉnh được lưu dưới dạng văn bản thuần.</string>
+    <string name="transfer_bitwarden_counts">Mục đăng nhập: %1$d · Đã bỏ qua: %2$d</string>
+    <string name="transfer_bitwarden_scope">Bao gồm tên, tên người dùng, URL, ghi chú, thư mục, mục yêu thích và trường tùy chỉnh thông thường. Bỏ qua mục đã lưu trữ hoặc đã xóa, các loại khác, tệp đính kèm, khối nội dung và khóa truy cập.</string>
 </resources>

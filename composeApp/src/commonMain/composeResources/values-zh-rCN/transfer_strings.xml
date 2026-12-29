@@ -15,4 +15,8 @@
     <string name="transfer_card_face_unsupported">部分卡面暂时无法显示，原始设置会保留。</string>
     <string name="transfer_verify_otp_mode">使用这些验证码前，请在原设备上核对验证码生成方式。</string>
     <string name="transfer_restore_pending">请先处理待上传或待核实的更改，再恢复备份。</string>
+    <string name="transfer_bitwarden_title">Bitwarden JSON</string>
+    <string name="transfer_bitwarden_detail">密码和自定义字段将以明文保存。</string>
+    <string name="transfer_bitwarden_counts">导出 %1$d 个登录项，跳过 %2$d 项</string>
+    <string name="transfer_bitwarden_scope">包含标题、用户名、网址、备注、分类、收藏和常规自定义字段。省略已归档和已删除的项目、其他类型、附件、内容块及通行密钥。</string>
 </resources>

@@ -15,4 +15,8 @@
     <string name="transfer_card_face_unsupported">Einige Kartendesigns können nicht angezeigt werden. Die ursprünglichen Einstellungen bleiben erhalten.</string>
     <string name="transfer_verify_otp_mode">Prüfe den OTP-Modus auf dem ursprünglichen Gerät, bevor du diese Codes verwendest.</string>
     <string name="transfer_restore_pending">Kläre ausstehende Uploads und ungeprüfte Änderungen vor der Wiederherstellung.</string>
+    <string name="transfer_bitwarden_title">Bitwarden JSON</string>
+    <string name="transfer_bitwarden_detail">Passwörter und eigene Felder werden im Klartext gespeichert.</string>
+    <string name="transfer_bitwarden_counts">Anmeldungen: %1$d · Übersprungen: %2$d</string>
+    <string name="transfer_bitwarden_scope">Enthält Namen, Benutzernamen, URLs, Notizen, Ordner, Favoriten und normale eigene Felder. Archivierte und gelöschte Einträge, andere Typen, Anhänge, Inhaltsblöcke und Passkeys werden ausgelassen.</string>
 </resources>

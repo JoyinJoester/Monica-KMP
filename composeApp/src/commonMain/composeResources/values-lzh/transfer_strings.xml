@@ -15,4 +15,8 @@
     <string name="transfer_card_face_unsupported">部分卡面未可顯，原設定仍存。</string>
     <string name="transfer_verify_otp_mode">用此驗證碼前，請於原機核其生成之法。</string>
     <string name="transfer_restore_pending">請先處置待傳、待核之更易，再復備份。</string>
+    <string name="transfer_bitwarden_title">Bitwarden JSON</string>
+    <string name="transfer_bitwarden_detail">密碼與自訂欄皆以明文存之。</string>
+    <string name="transfer_bitwarden_counts">出登入項 %1$d，略 %2$d 項</string>
+    <string name="transfer_bitwarden_scope">含題名、用戶名、網址、箋注、類目、所藏及常用自訂欄。已封存者、已刪者、他類、附件、內容塊與通行密鑰皆略。</string>
 </resources>

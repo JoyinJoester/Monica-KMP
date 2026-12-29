@@ -15,4 +15,8 @@
     <string name="transfer_card_face_unsupported">Некоторые варианты оформления карт не отображаются. Исходные настройки сохраняются.</string>
     <string name="transfer_verify_otp_mode">Перед использованием этих кодов проверьте режим OTP на исходном устройстве.</string>
     <string name="transfer_restore_pending">Перед восстановлением резервной копии завершите отправку данных и проверьте неподтверждённые изменения.</string>
+    <string name="transfer_bitwarden_title">Bitwarden JSON</string>
+    <string name="transfer_bitwarden_detail">Пароли и пользовательские поля сохраняются открытым текстом.</string>
+    <string name="transfer_bitwarden_counts">Учётные записи: %1$d · Пропущено: %2$d</string>
+    <string name="transfer_bitwarden_scope">Включены названия, имена пользователей, URL, заметки, папки, избранное и обычные пользовательские поля. Пропускаются архивные и удалённые записи, другие типы, вложения, блоки содержимого и ключи доступа.</string>
 </resources>

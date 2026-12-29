@@ -12,6 +12,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.App
+import com.monicapass.kmp.domain.PasswordEntryDraft
 import com.monicapass.kmp.domain.VaultUiPreferences
 import com.monicapass.kmp.exchange.*
 import com.monicapass.kmp.presentation.*
@@ -128,6 +129,55 @@ class SettingsOwnershipInteractionTest {
         onNodeWithText(runBlocking { getString(Res.string.ux_restore_warning) }).performScrollTo().assertIsDisplayed()
         assertFalse(app.exchangeBusy)
         assertContentEquals(before, runBlocking { storage.read() })
+    }
+
+    @Test fun bitwardenExportReviewsCountsAndRequiresConfirmation() {
+        var saved: ByteArray? = null
+        val gateway = object : ExchangeFileGateway {
+            override suspend fun open(types: List<ExchangeFileType>): ExchangeFile? = null
+            override suspend fun save(request: ExchangeSaveRequest): String {
+                saved = request.bytes.copyOf()
+                return request.suggestedName
+            }
+        }
+        withUi(gateway = gateway) { app, _, _ ->
+            runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
+            waitForIdle()
+            val otp = "JBSWY3DPEHPK3PXP"
+            runOnIdle {
+                app.saveEntry(null, PasswordEntryDraft(title = "Example", username = "demo",
+                    password = "synthetic-secret", category = "Work", authenticatorKey = otp))
+            }
+            waitUntil(timeoutMillis = 15_000) { app.entries.size == 1 && !app.editorSaveBusy }
+            runOnIdle { app.saveEntry(app.entries.single().id, "Example", "demo", "new-secret", "", "", "Work") }
+            waitUntil(timeoutMillis = 15_000) { app.entries.single().password == "new-secret" && !app.editorSaveBusy }
+            runOnIdle { app.openSettingsPage("EXPORT") }
+            await(hasTestTag("transfer-export-bitwarden"))
+            repeat(2) { attempt ->
+                onNodeWithTag("transfer-export-bitwarden").performScrollTo().performClick()
+                await(hasTestTag("bitwarden-review"))
+                onNodeWithText("synthetic-secret", substring = true).assertDoesNotExist()
+                onNodeWithText("new-secret", substring = true).assertDoesNotExist()
+                onNodeWithText(otp, substring = true).assertDoesNotExist()
+                onNodeWithText("导出 1 个登录项，跳过 0 项").assertIsDisplayed()
+                val option = isToggleable() and hasAnyAncestor(hasTestTag("bitwarden-review"))
+                val key = onNode(option and hasText("验证码密钥", substring = true)).assertIsOff()
+                onNode(option and hasText("历史密码", substring = true)).assertIsOff().performClick()
+                if (attempt == 0) {
+                    key.performClick().assertIsOn()
+                    capture("bitwarden-export-zh", "bitwarden-review")
+                    onNodeWithTag("bitwarden-export-cancel").performClick()
+                    waitUntil { app.bitwardenReview == null }
+                    assertNull(saved)
+                } else {
+                    onNodeWithTag("bitwarden-export-confirm").performClick()
+                    waitUntil(timeoutMillis = 15_000) { !app.exchangeBusy && saved != null }
+                    val login = BitwardenJsonCodec.decode(checkNotNull(saved), 1, 2).data.entries.single()
+                    assertEquals("", login.authenticatorKey)
+                    assertEquals("synthetic-secret", login.passwordHistory.single().password)
+                }
+            }
+        }
     }
 
     @Test fun csvReviewExplainsOmissionsAndCancelLeavesTheVaultUntouched() = withUi { app, storage, _ ->

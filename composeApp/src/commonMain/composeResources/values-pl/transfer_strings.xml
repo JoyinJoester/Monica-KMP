@@ -15,4 +15,8 @@
     <string name="transfer_card_face_unsupported">Nie można wyświetlić niektórych wzorów kart. Oryginalne ustawienia zostaną zachowane.</string>
     <string name="transfer_verify_otp_mode">Przed użyciem tych kodów sprawdź tryb OTP na urządzeniu źródłowym.</string>
     <string name="transfer_restore_pending">Przed przywróceniem kopii zapasowej dokończ przesyłanie i zweryfikuj zmiany.</string>
+    <string name="transfer_bitwarden_title">Bitwarden JSON</string>
+    <string name="transfer_bitwarden_detail">Hasła i pola niestandardowe są zapisywane jawnym tekstem.</string>
+    <string name="transfer_bitwarden_counts">Loginy: %1$d · Pominięte elementy: %2$d</string>
+    <string name="transfer_bitwarden_scope">Obejmuje nazwy, nazwy użytkowników, adresy URL, notatki, foldery, ulubione i zwykłe pola niestandardowe. Pomija wpisy zarchiwizowane i usunięte, inne typy, załączniki, bloki treści i klucze dostępu.</string>
 </resources>

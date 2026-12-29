@@ -15,4 +15,8 @@
     <string name="transfer_card_face_unsupported">Alcuni design delle carte non possono essere visualizzati. Le impostazioni originali vengono conservate.</string>
     <string name="transfer_verify_otp_mode">Verifica la modalità OTP sul dispositivo originale prima di usare questi codici.</string>
     <string name="transfer_restore_pending">Risolvi i caricamenti in sospeso e le modifiche non verificate prima di ripristinare un backup.</string>
+    <string name="transfer_bitwarden_title">Bitwarden JSON</string>
+    <string name="transfer_bitwarden_detail">Le password e i campi personalizzati vengono salvati in chiaro.</string>
+    <string name="transfer_bitwarden_counts">Accessi: %1$d · Elementi ignorati: %2$d</string>
+    <string name="transfer_bitwarden_scope">Include nomi, nomi utente, URL, note, cartelle, preferiti e campi personalizzati comuni. Esclude elementi archiviati o eliminati, altri tipi, allegati, blocchi di contenuto e passkey.</string>
 </resources>
