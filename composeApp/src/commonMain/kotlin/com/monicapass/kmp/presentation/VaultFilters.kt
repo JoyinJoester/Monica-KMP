@@ -17,11 +17,19 @@ fun filterVaultEntries(
     val normalized = query.trim().lowercase()
     val filtered = entries
         .asSequence()
+        .filter { !favoriteOnly || it.isFavorite }
+        .filter { !notesOnly || it.notes.isNotBlank() }
+        .filter { !authenticatorOnly || it.hasAuthenticator }
+        .filter { !attachmentsOnly || it.attachments.any { attachment -> !attachment.isDeleted } }
+        .filter { category == null || it.category == category }
+        .filter { it.matchesSourceFilter(sourceFilter) }
+        .filter { !it.isDeleted && !it.isArchived }
         .filter { entry ->
             normalized.isEmpty() ||
                 entry.title.lowercase().contains(normalized) ||
                 entry.username.lowercase().contains(normalized) ||
-                entry.allWebsites.any { it.lowercase().contains(normalized) } ||
+                entry.website.lowercase().contains(normalized) ||
+                entry.websites.any { it.lowercase().contains(normalized) } ||
                 entry.email.lowercase().contains(normalized) ||
                 entry.appName.lowercase().contains(normalized) ||
                 entry.category.lowercase().contains(normalized) ||
@@ -36,13 +44,6 @@ fun filterVaultEntries(
                     }
                 }
         }
-        .filter { !favoriteOnly || it.isFavorite }
-        .filter { !notesOnly || it.notes.isNotBlank() }
-        .filter { !authenticatorOnly || it.hasAuthenticator }
-        .filter { !attachmentsOnly || it.attachments.any { attachment -> !attachment.isDeleted } }
-        .filter { category == null || it.category == category }
-        .filter { it.matchesSourceFilter(sourceFilter) }
-        .filter { !it.isDeleted && !it.isArchived }
         .toList()
 
     val isUnfilteredAllView = applyAllViewDeduplication && normalized.isEmpty() &&
@@ -53,10 +54,11 @@ fun filterVaultEntries(
         smartDeduplicationEnabled -> smartDedupeVaultEntries(filtered)
         else -> dedupeExactVaultEntries(filtered)
     }
-    return displayEntries
-        .asSequence()
-        .sortedWith(compareByDescending<VaultEntry> { it.isFavorite }.thenBy { it.title.lowercase() })
-        .toList()
+    if (displayEntries.size < 2) return displayEntries
+    // Normalize once per row, including titles whose Unicode lowercasing expands characters.
+    val keyed = displayEntries.mapTo(ArrayList(displayEntries.size)) { it to it.title.lowercase() }
+    keyed.sortWith(compareByDescending<Pair<VaultEntry, String>> { it.first.isFavorite }.thenBy { it.second })
+    return keyed.map { it.first }
 }
 
 fun smartDedupeVaultEntries(entries: List<VaultEntry>): List<VaultEntry> {

@@ -517,25 +517,44 @@ class VaultAppState(
         val folder = passwordFolderFilter
         if (folder != null && folder.sourceKey != "local") return@derivedStateOf emptyList()
         val options = passwordFilterOptions
-        val live = entries.filter { !it.isDeleted && !it.isArchived }
-        val unstackedProjects = if (UiCustomizationPreferences.QUICK_FILTER_UNSTACKED !in passwordExtraFilters) emptySet() else live.distinctBy { it.localPasswordProjectIdentity() }.groupBy {
-            passwordGroupKey(it, uiCustomizationPreferences.passwordGroupMode, uiCustomizationPreferences.passwordWebsiteStackMatchMode)
-        }.values.filter { it.size == 1 }.flatten().mapTo(hashSetOf()) { it.localPasswordProjectIdentity() }
-        val unstacked = live.filter { it.localPasswordProjectIdentity() in unstackedProjects }.mapTo(hashSetOf()) { it.id }
-        val boundPasskeys = passkeys.mapNotNullTo(hashSetOf()) { it.boundPasswordId }
-        val matching = live.filter { entry ->
-            (folder == null || entry.resolveOwnership() is VaultPasswordOwnership.MonicaLocal &&
-                (categoryRecords.any { it.id == entry.categoryId && (it.id == folder.id || it.name.startsWith(folder.name + "/")) } || entry.categoryId == null &&
-                    (entry.category == folder.name || entry.category.startsWith(folder.name + "/")))) &&
-                (selectedTags.isEmpty() || PasswordTags.read(entry.customFields).containsAll(selectedTags)) &&
-                options.matches(entry.filterFacts(boundPasskeys, unstacked))
-        }
+        val matching = passwordCandidates(folder, options)
         filterVaultEntries(
             entries = matching, query = searchQuery, category = selectedCategory,
             sourceFilter = selectedPasswordSource,
             smartDeduplicationEnabled = uiCustomizationPreferences.smartDeduplicationEnabled,
             applyAllViewDeduplication = selectedTags.isEmpty() && options.quick.isEmpty() && passwordCredentialTypes.isEmpty() && folder == null,
         )
+    }
+
+    private fun passwordCandidates(folder: PasswordFolderFilter?, options: PasswordFilterOptions): List<VaultEntry> {
+        val tags = selectedTags
+        val checkFacts = options.quick.isNotEmpty() || options.types.isNotEmpty()
+        // The common search path already excludes archived/deleted rows in filterVaultEntries.
+        if (folder == null && tags.isEmpty() && !checkFacts) return entries
+
+        val unstacked = if (UiCustomizationPreferences.QUICK_FILTER_UNSTACKED in options.quick) {
+            val live = entries.filter { !it.isDeleted && !it.isArchived }
+            val preferences = uiCustomizationPreferences
+            val projects = live.distinctBy { it.localPasswordProjectIdentity() }
+                .groupBy { passwordGroupKey(it, preferences.passwordGroupMode, preferences.passwordWebsiteStackMatchMode) }
+                .values.mapNotNullTo(hashSetOf()) { it.singleOrNull()?.localPasswordProjectIdentity() }
+            live.filter { it.localPasswordProjectIdentity() in projects }.mapTo(hashSetOf()) { it.id }
+        } else emptySet()
+        val boundPasskeys = if (UiCustomizationPreferences.QUICK_FILTER_PASSKEY in options.quick) {
+            passkeys.mapNotNullTo(hashSetOf()) { it.boundPasswordId }
+        } else emptySet()
+        val folderIds = folder?.let { selected ->
+            categoryRecords.filter { it.id == selected.id || it.name.startsWith(selected.name + "/") }
+                .mapTo(hashSetOf()) { it.id }
+        }.orEmpty()
+        return entries.filter { entry ->
+            !entry.isDeleted && !entry.isArchived &&
+                (folder == null || entry.resolveOwnership() is VaultPasswordOwnership.MonicaLocal &&
+                    (entry.categoryId in folderIds || entry.categoryId == null &&
+                        (entry.category == folder.name || entry.category.startsWith(folder.name + "/")))) &&
+                (tags.isEmpty() || PasswordTags.read(entry.customFields).containsAll(tags)) &&
+                (!checkFacts || options.matches(entry.filterFacts(boundPasskeys, unstacked)))
+        }
     }
 
     val categories: List<String>
@@ -4344,7 +4363,7 @@ class VaultAppState(
 
     fun updateUiCustomizationPreferences(preferences: UiCustomizationPreferences) {
         uiCustomizationPreferences = preferences.normalized()
-        if (selectedEntryId !in visibleEntries.map(VaultEntry::id)) {
+        if (visibleEntries.none { it.id == selectedEntryId }) {
             selectedEntryId = visibleEntries.firstOrNull()?.id
         }
         persistUiPreferences()

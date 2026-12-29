@@ -330,14 +330,26 @@ internal fun PasswordListPane(
         val favoriteLabel = stringResource(Res.string.favorite)
         val moveLabel = stringResource(Res.string.move_to_category)
         val selectLabel = stringResource(Res.string.desktop_select_item)
+        val selectedProjectCount = remember(activeSelectedIds, entries) {
+            if (activeSelectedIds.isEmpty()) 0 else passwordProjectSelectionCount(activeSelectedIds, entries)
+        }
         val contextActions: (VaultEntry) -> List<DesktopMenuAction> = { entry ->
-                            val ids = if (entry.id in activeSelectedIds) activeSelectedIds else expandPasswordProjectSelection(setOf(entry.id), state.entries)
-                            listOf(DesktopMenuAction(openLabel, group = DesktopMenuGroup.PRIMARY, shortcut = DesktopMenuShortcut.OPEN, singleItemOnly = true, icon = MonicaIcons.Field.document) { onEntrySelected(entry.id) },
-                                DesktopMenuAction(editLabel, group = DesktopMenuGroup.PRIMARY, shortcut = DesktopMenuShortcut.EDIT, singleItemOnly = true, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.edit) { onEditEntry(entry.id) },
-                                DesktopMenuAction(selectLabel, group = DesktopMenuGroup.SELECTION, shortcut = DesktopMenuShortcut.SELECT, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.checklist) { modifySelection(entry.id, true, false) },
-                                DesktopMenuAction(favoriteLabel, group = DesktopMenuGroup.ORGANIZE, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.favorite) { state.toggleEntriesFavorite(ids) },
-                                DesktopMenuAction(moveLabel, group = DesktopMenuGroup.ORGANIZE, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.folder) { contextMoveIds = ids },
-                                DesktopMenuAction(deleteLabel, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.delete, destructive = true) { contextDeleteIds = ids }).withDesktopSelectionScope(passwordProjectSelectionCount(ids, state.entries))
+            // A single row always targets one project. Expand its credentials only on action.
+            val selected = entry.id in activeSelectedIds
+            fun targetIds() = if (selected) activeSelectedIds else expandPasswordProjectSelection(setOf(entry.id), entries)
+            listOf(
+                DesktopMenuAction(openLabel, group = DesktopMenuGroup.PRIMARY, shortcut = DesktopMenuShortcut.OPEN,
+                    singleItemOnly = true, icon = MonicaIcons.Field.document) { onEntrySelected(entry.id) },
+                DesktopMenuAction(editLabel, group = DesktopMenuGroup.PRIMARY, shortcut = DesktopMenuShortcut.EDIT,
+                    singleItemOnly = true, icon = MonicaIcons.Action.edit) { onEditEntry(entry.id) },
+                DesktopMenuAction(selectLabel, group = DesktopMenuGroup.SELECTION, shortcut = DesktopMenuShortcut.SELECT,
+                    icon = MonicaIcons.Action.checklist) { modifySelection(entry.id, true, false) },
+                DesktopMenuAction(favoriteLabel, group = DesktopMenuGroup.ORGANIZE,
+                    icon = MonicaIcons.Action.favorite) { state.toggleEntriesFavorite(targetIds()) },
+                DesktopMenuAction(moveLabel, group = DesktopMenuGroup.ORGANIZE,
+                    icon = MonicaIcons.Action.folder) { contextMoveIds = targetIds() },
+                DesktopMenuAction(deleteLabel, icon = MonicaIcons.Action.delete, destructive = true) { contextDeleteIds = targetIds() },
+            ).withDesktopSelectionScope(if (selected) selectedProjectCount else 1)
         }
         val nativeRows = nativePasswordRows(state, nativeIndex).takeIf { showPasswordEntries }.orEmpty()
         val totalItemCount = nativeRows.size + (if (showPasswordEntries) entryGroups.sumOf { it.entries.size } else 0) + supplementalItems.size
@@ -949,17 +961,18 @@ internal fun groupPasswordEntries(
     groupMode: String,
     websiteMatchMode: String,
 ): List<PasswordEntryGroup> {
-    val order = entries.mapIndexed { index, entry -> entry.id to index }.toMap()
-    return entries
-        .groupBy { entry -> passwordGroupKey(entry, groupMode, websiteMatchMode) }
-        .map { (key, values) ->
-            PasswordEntryGroup(
-                key,
-                values.sortedWith(compareByDescending<VaultEntry> { it.isGroupCover }.thenBy { order[it.id] }),
-            )
+    // groupBy retains the first occurrence of each key and the row order within a group.
+    val groups = entries.groupBy { passwordGroupKey(it, groupMode, websiteMatchMode) }
+    val stacks = ArrayList<PasswordEntryGroup>()
+    val singles = ArrayList<PasswordEntryGroup>()
+    for ((key, members) in groups) {
+        if (members.size == 1) {
+            singles.add(PasswordEntryGroup(key, members))
+        } else {
+            stacks.add(PasswordEntryGroup(key, members.sortedByDescending { it.isGroupCover }))
         }
-        .sortedWith(compareByDescending<PasswordEntryGroup> { it.entries.size > 1 }
-            .thenBy { group -> group.entries.minOfOrNull { order[it.id] ?: Int.MAX_VALUE } ?: Int.MAX_VALUE })
+    }
+    return stacks + singles
 }
 
 internal fun passwordGroupKey(entry: VaultEntry, groupMode: String, websiteMatchMode: String) =

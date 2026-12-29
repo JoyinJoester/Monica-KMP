@@ -16,23 +16,15 @@ internal object AttachmentBlobCodec {
         require(value.encryptedContent.nonce.size == 12)
         require(value.sha256.size == 32)
         require(value.plaintextSize in 0..maxAttachmentBytes)
-        val parts = listOf(
-            magic,
-            intBytes(value.plaintextSize),
-            field(value.sha256),
-            field(value.wrappedKey.nonce),
-            field(value.wrappedKey.ciphertext),
-            field(value.encryptedContent.nonce),
-            field(value.encryptedContent.ciphertext),
-        )
-        val size = parts.sumOf(ByteArray::size)
-        return ByteArray(size).also { output ->
-            var offset = 0
-            parts.forEach { part ->
-                part.copyInto(output, offset)
-                offset += part.size
-            }
-        }
+        val writer = VaultBinaryWriter()
+        writer.writeRaw(magic)
+        writer.writeInt(value.plaintextSize)
+        writer.writeBytes(value.sha256)
+        writer.writeBytes(value.wrappedKey.nonce)
+        writer.writeBytes(value.wrappedKey.ciphertext)
+        writer.writeBytes(value.encryptedContent.nonce)
+        writer.writeBytes(value.encryptedContent.ciphertext)
+        return writer.toByteArray()
     }
 
     fun decode(data: ByteArray): EncryptedAttachmentFile {
@@ -56,15 +48,6 @@ internal object AttachmentBlobCodec {
             sha256 = sha256,
         )
     }
-
-    private fun field(value: ByteArray): ByteArray = intBytes(value.size) + value
-
-    private fun intBytes(value: Int): ByteArray = byteArrayOf(
-        (value ushr 24).toByte(),
-        (value ushr 16).toByte(),
-        (value ushr 8).toByte(),
-        value.toByte(),
-    )
 
     private class Reader(private val data: ByteArray) {
         private var offset = 0

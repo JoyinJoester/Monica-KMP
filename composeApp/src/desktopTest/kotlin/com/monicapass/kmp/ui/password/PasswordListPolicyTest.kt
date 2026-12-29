@@ -98,6 +98,23 @@ class PasswordListPolicyTest {
     }
 
     @Test
+    fun stacksKeepFirstAppearanceOrderEvenWhenTheirCoverComesLast() {
+        val groups = groupPasswordEntries(
+            listOf(
+                entry("one", "Single"), entry("a1", "A"), entry("b1", "B"),
+                entry("b2", "B"), entry("two", "Other"), entry("a2", "A"),
+                entry("a3", "A", isGroupCover = true),
+            ),
+            UiCustomizationPreferences.PASSWORD_GROUP_TITLE,
+            UiCustomizationPreferences.WEBSITE_MATCH_STRICT,
+        )
+        assertEquals(
+            listOf(listOf("a3", "a1", "a2"), listOf("b1", "b2"), listOf("one"), listOf("two")),
+            groups.map { group -> group.entries.map { it.id } },
+        )
+    }
+
+    @Test
     fun groupCoverIsTheCollapsedLeadEntry() {
         val grouped = groupPasswordEntries(
             entries = listOf(

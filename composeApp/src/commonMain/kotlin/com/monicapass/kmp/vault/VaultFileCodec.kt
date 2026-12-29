@@ -23,7 +23,7 @@ internal object VaultFileCodec {
     private const val maxFieldBytes = 64 * 1024 * 1024
 
     fun encode(file: VaultFile): ByteArray {
-        val writer = ByteWriter()
+        val writer = VaultBinaryWriter()
         writer.writeRaw(magic)
         writer.writeInt(if (file.questionRecovery == null) formatVersion else 2)
         writer.writeInt(kdfPbkdf2Sha256)
@@ -92,18 +92,21 @@ internal object VaultFileCodec {
 
 class VaultFormatException(message: String) : Exception(message)
 
-private class ByteWriter {
-    private val bytes = mutableListOf<Byte>()
+/** Hold field references until the final copy so large ciphertexts never become boxed bytes. */
+internal class VaultBinaryWriter {
+    private val parts = mutableListOf<ByteArray>()
 
     fun writeRaw(value: ByteArray) {
-        value.forEach(bytes::add)
+        parts.add(value)
     }
 
     fun writeInt(value: Int) {
-        bytes += (value ushr 24).toByte()
-        bytes += (value ushr 16).toByte()
-        bytes += (value ushr 8).toByte()
-        bytes += value.toByte()
+        writeRaw(byteArrayOf(
+            (value ushr 24).toByte(),
+            (value ushr 16).toByte(),
+            (value ushr 8).toByte(),
+            value.toByte(),
+        ))
     }
 
     fun writeBytes(value: ByteArray) {
@@ -111,7 +114,15 @@ private class ByteWriter {
         writeRaw(value)
     }
 
-    fun toByteArray(): ByteArray = bytes.toByteArray()
+    fun toByteArray(): ByteArray {
+        val output = ByteArray(parts.sumOf { it.size })
+        var offset = 0
+        for (part in parts) {
+            part.copyInto(output, offset)
+            offset += part.size
+        }
+        return output
+    }
 }
 
 private class ByteReader(private val data: ByteArray) {
