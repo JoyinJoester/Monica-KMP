@@ -135,16 +135,17 @@ class LocalSteamEditStateTest {
         private fun newService(storage: VaultStorage) = SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations = 10_000))
         override fun close() { service.close(); check(directory.name.startsWith("monica-kmp-steam-edit-")); directory.deleteRecursively() }
     }
-    private class FaultStorage(private val delegate: VaultStorage) : VaultStorage by delegate {
+    private class FaultStorage(private val delegate: VaultStorage) : InterceptingVaultStorage(delegate) {
         var failBefore = false
         var throwAfter = false
         var failObservation = false
         private var unreadable = false
         var writes = 0
         override suspend fun read(): ByteArray? { check(!unreadable) { "Synthetic observation failure" }; return delegate.read() }
-        override suspend fun write(data: ByteArray) {
+        override suspend fun intercept(commit: suspend () -> Unit) {
             check(!failBefore) { "Synthetic prewrite failure" }
-            writes++; delegate.write(data)
+            writes++
+            commit()
             if (failObservation) { unreadable = true; error("Synthetic unobservable replacement") }
             if (throwAfter) { throwAfter = false; error("Synthetic observed replacement") }
         }

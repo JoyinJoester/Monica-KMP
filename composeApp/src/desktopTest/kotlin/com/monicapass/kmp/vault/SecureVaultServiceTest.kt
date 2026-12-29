@@ -20,7 +20,9 @@ import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -161,6 +163,24 @@ class SecureVaultServiceTest {
     }
 
     @Test
+    fun interruptedWriteArtifactsSurviveSuccessfulAndRejectedCommits() = runTest {
+        val directory = Files.createTempDirectory("monica-vault-recovery").toFile()
+        try {
+            val storage = JvmFileVaultStorage(File(directory, "vault.mkv"))
+            val previous = File(directory, "vault.mkv.tmp")
+            previous.writeText("previous interrupted write")
+            storage.write(byteArrayOf(1))
+            storage.writeIfUnchanged(byteArrayOf(2), byteArrayOf(1))
+            assertFailsWith<IllegalStateException> { storage.writeIfUnchanged(byteArrayOf(3), byteArrayOf(1)) }
+            assertContentEquals(byteArrayOf(2), storage.read())
+            assertEquals("previous interrupted write", previous.readText())
+            assertEquals(listOf(previous), directory.listFiles()!!.filter { it.extension == "tmp" })
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun atomicFileStorageSurvivesServiceReconstruction() = runTest {
         val directory = Files.createTempDirectory("monica-kmp-vault-test").toFile()
         val vaultFile = File(directory, "nested/vault.mkv")
@@ -175,7 +195,7 @@ class SecureVaultServiceTest {
 
             assertTrue(vaultFile.isFile)
             assertFalse(vaultFile.readText().contains("disk-secret"))
-            assertFalse(File(vaultFile.parentFile, "${vaultFile.name}.tmp").exists())
+            assertTrue(vaultFile.parentFile.listFiles()!!.none { it.extension == "tmp" })
 
             val reopened = SecureVaultService(
                 JvmFileVaultStorage(vaultFile),

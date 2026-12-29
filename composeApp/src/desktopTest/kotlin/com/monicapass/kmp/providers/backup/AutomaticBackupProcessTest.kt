@@ -48,7 +48,7 @@ class AutomaticBackupProcessTest {
                 }
                 val java = File(System.getProperty("java.home"), "bin/${if (System.getProperty("os.name").startsWith("Windows")) "java.exe" else "java"}")
                 return ProcessBuilder(java.absolutePath, "-Dfile.encoding=UTF-8", "-cp", paths.distinct().joinToString(File.pathSeparator),
-                    AutomaticBackupProcessProbe::class.java.name, mode, root.absolutePath, dav.endpoint).redirectErrorStream(true).start()
+                    AutomaticBackupProcessProbe::class.java.name, mode, root.absolutePath, dav.endpoint).redirectError(ProcessBuilder.Redirect.INHERIT).start()
             }
             var owned: Process? = null
             try {

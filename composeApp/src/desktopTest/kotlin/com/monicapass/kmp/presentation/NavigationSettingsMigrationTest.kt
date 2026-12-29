@@ -33,10 +33,10 @@ class NavigationSettingsMigrationTest {
     @Test fun hiddenOrderAndVisibilitySurviveReopenAndFailureDoesNotPublishPartialSettings() = runTest {
         val storage = MemoryVaultStorage()
         var rejectWrite = false
-        val boundary = object : VaultStorage by storage {
-            override suspend fun write(data: ByteArray) {
+        val boundary = object : InterceptingVaultStorage(storage) {
+            override suspend fun intercept(commit: suspend () -> Unit) {
                 if (rejectWrite) error("Synthetic navigation write failure")
-                storage.write(data)
+                commit()
             }
         }
         val service = SecureVaultService(boundary, JvmVaultCrypto(10_000))

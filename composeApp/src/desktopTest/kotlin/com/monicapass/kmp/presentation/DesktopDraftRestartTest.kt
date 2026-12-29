@@ -38,7 +38,7 @@ class DesktopDraftRestartTest {
                 .map { File(it.protectionDomain.codeSource.location.toURI()).absolutePath }
             val executable = File(System.getProperty("java.home"), "bin/${if (System.getProperty("os.name").startsWith("Windows")) "java.exe" else "java"}")
             return ProcessBuilder(executable.absolutePath, "-Dfile.encoding=UTF-8", "-cp", paths.distinct().joinToString(File.pathSeparator),
-                DesktopDraftRestartProbe::class.java.name, mode, root.absolutePath).redirectErrorStream(true).start().also {
+                DesktopDraftRestartProbe::class.java.name, mode, root.absolutePath).redirectError(ProcessBuilder.Redirect.INHERIT).start().also {
                 owned += it
                 readers[it] = it.inputStream.bufferedReader()
             }

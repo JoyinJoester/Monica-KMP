@@ -291,9 +291,12 @@ class PhotoImportInteractionTest {
         var calls = 0; var cancel = false
         override suspend fun capture(): ExchangeFile? { calls++; return if (cancel) null else ExchangeFile("capture.jpg", PhotoImportProcessorTest.fixture()) }
     }
-    private class GateStorage(private val delegate: VaultStorage) : VaultStorage by delegate {
+    private class GateStorage(delegate: VaultStorage) : InterceptingVaultStorage(delegate) {
         @Volatile var fail = false
-        override suspend fun write(data: ByteArray) { if (fail) error("Synthetic photo save failure"); delegate.write(data) }
+        override suspend fun intercept(commit: suspend () -> Unit) {
+            if (fail) error("Synthetic photo save failure")
+            commit()
+        }
     }
     private class RecordingBlobs(private val delegate: AttachmentBlobStorage) : AttachmentBlobStorage by delegate {
         val writes = AtomicInteger()

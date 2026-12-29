@@ -214,12 +214,13 @@ class LocalSteamImportReliabilityTest {
         override fun close() { service.close(); check(directory.name.startsWith("monica-kmp-steam-reliability-")); directory.deleteRecursively() }
     }
     private enum class Failure { NONE, BEFORE, UNREADABLE_AFTER }
-    private class FaultStorage(private val delegate: VaultStorage) : VaultStorage by delegate {
+    private class FaultStorage(private val delegate: VaultStorage) : InterceptingVaultStorage(delegate) {
         var failure = Failure.NONE; var writes = 0; private var observationFails = false
         override suspend fun read(): ByteArray? { check(!observationFails) { "Synthetic observation failure" }; return delegate.read() }
-        override suspend fun write(data: ByteArray) {
-            writes++; check(failure != Failure.BEFORE) { "Synthetic pre-write failure" }
-            delegate.write(data)
+        override suspend fun intercept(commit: suspend () -> Unit) {
+            writes++
+            check(failure != Failure.BEFORE) { "Synthetic pre-write failure" }
+            commit()
             if (failure == Failure.UNREADABLE_AFTER) { observationFails = true; error("Synthetic unobservable replacement") }
         }
     }

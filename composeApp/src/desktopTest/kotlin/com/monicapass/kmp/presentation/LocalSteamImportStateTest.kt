@@ -10,6 +10,7 @@ import com.monicapass.kmp.vault.JvmFileVaultStorage
 import com.monicapass.kmp.vault.JvmVaultCrypto
 import com.monicapass.kmp.vault.SecureVaultService
 import com.monicapass.kmp.vault.VaultOpenResult
+import com.monicapass.kmp.vault.InterceptingVaultStorage
 import com.monicapass.kmp.vault.VaultStorage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CompletableDeferred
@@ -293,7 +294,7 @@ class LocalSteamImportStateTest {
         override suspend fun save(request: ExchangeSaveRequest): String? = error("Export is not part of this test")
     }
 
-    private class PostWriteFailureStorage(private val delegate: VaultStorage) : VaultStorage by delegate {
+    private class PostWriteFailureStorage(private val delegate: VaultStorage) : InterceptingVaultStorage(delegate) {
         var writes = 0
         var throwAfterNextWrite = false
         var failObservationAfterNextWrite = false
@@ -302,9 +303,9 @@ class LocalSteamImportStateTest {
             check(!observationFails) { "Synthetic post-write observation failure" }
             return delegate.read()
         }
-        override suspend fun write(data: ByteArray) {
+        override suspend fun intercept(commit: suspend () -> Unit) {
             writes++
-            delegate.write(data)
+            commit()
             if (failObservationAfterNextWrite) {
                 failObservationAfterNextWrite = false
                 observationFails = true

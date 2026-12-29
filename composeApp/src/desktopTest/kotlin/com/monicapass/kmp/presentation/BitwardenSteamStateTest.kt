@@ -44,10 +44,10 @@ class BitwardenSteamStateTest {
         var gate: CompletableDeferred<Unit>? = null
         val started = CompletableDeferred<Unit>(); val release = CompletableDeferred<Unit>()
         val memory = MemoryVaultStorage()
-        val storage = object : VaultStorage by memory {
-            override suspend fun write(data: ByteArray) {
+        val storage = object : InterceptingVaultStorage(memory) {
+            override suspend fun intercept(commit: suspend () -> Unit) {
                 gate?.let { started.complete(Unit); withContext(NonCancellable) { it.await() } }
-                memory.write(data)
+                commit()
             }
         }
         BitwardenSteamAppFixture(storage).use { f ->

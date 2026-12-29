@@ -250,9 +250,12 @@ class LocalSteamListInteractionTest {
         private fun service(storage: VaultStorage) = SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations = 10_000), workerContext = Dispatchers.IO.limitedParallelism(1))
         override fun close() { service.close(); Locale.setDefault(locale); check(dir.name.startsWith("monica-kmp-steam-list-ui-")); dir.deleteRecursively() }
     }
-    private class FaultStorage(private val delegate: VaultStorage) : VaultStorage by delegate {
+    private class FaultStorage(delegate: VaultStorage) : InterceptingVaultStorage(delegate) {
         @Volatile var fail = false
-        override suspend fun write(data: ByteArray) { check(!fail) { "Synthetic Steam list write failure" }; delegate.write(data) }
+        override suspend fun intercept(commit: suspend () -> Unit) {
+            check(!fail) { "Synthetic Steam list write failure" }
+            commit()
+        }
     }
     private companion object {
         const val PASSWORD = "Steam-List-UI-Synthetic!"

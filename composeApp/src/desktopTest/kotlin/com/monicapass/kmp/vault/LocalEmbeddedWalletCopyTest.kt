@@ -438,10 +438,10 @@ class LocalEmbeddedWalletCopyTest {
         }
     }
 
-    private class ObservedFileStorage(private val delegate: VaultStorage) : VaultStorage by delegate {
+    private class ObservedFileStorage(delegate: VaultStorage) : InterceptingVaultStorage(delegate) {
         var throwAfterWrite = false
-        override suspend fun write(data: ByteArray) {
-            delegate.write(data)
+        override suspend fun intercept(commit: suspend () -> Unit) {
+            commit()
             if (throwAfterWrite) error("injected after atomic vault replacement")
         }
     }

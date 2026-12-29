@@ -285,10 +285,14 @@ class LocalSteamPageInteractionTest {
         private fun service(storage: VaultStorage) = SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations = 10_000), workerContext = Dispatchers.IO.limitedParallelism(1))
         override fun close() { service.close(); Locale.setDefault(locale); check(directory.name.startsWith("monica-kmp-steam-page-")); directory.deleteRecursively() }
     }
-    private class FaultStorage(private val delegate: VaultStorage) : VaultStorage by delegate {
+    private class FaultStorage(delegate: VaultStorage) : InterceptingVaultStorage(delegate) {
         @Volatile var failBefore = false
         var writes = 0
-        override suspend fun write(data: ByteArray) { check(!failBefore) { "Synthetic save failure" }; writes++; delegate.write(data) }
+        override suspend fun intercept(commit: suspend () -> Unit) {
+            check(!failBefore) { "Synthetic save failure" }
+            writes++
+            commit()
+        }
     }
     private enum class SaveMode { SUCCESS, FAIL, CANCEL }
     private class FileGateway : ExchangeFileGateway {

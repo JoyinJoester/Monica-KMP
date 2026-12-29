@@ -47,7 +47,8 @@ class JvmFileVaultStorage(private val file: File) : VaultStorage {
     }
 
     private fun replace(parent: File, data: ByteArray) {
-        val temporary = File(parent, "${file.name}.tmp")
+        // A previous interrupted commit may have left recovery material beside the vault.
+        val temporary = Files.createTempFile(parent.toPath(), "vault-", ".tmp").toFile()
         try {
             FileOutputStream(temporary).use { output ->
                 output.write(data)

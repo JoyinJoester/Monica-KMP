@@ -42,10 +42,10 @@ class SteamEnrollmentStateTest {
     @Test fun receivedSecretsAndConfirmationCanBeSavedAgainWithoutRepeatingEitherNetworkWrite() = runTest {
         val backing = MemoryVaultStorage()
         var failNext = false
-        val storage = object : VaultStorage by backing {
-            override suspend fun write(data: ByteArray) {
+        val storage = object : InterceptingVaultStorage(backing) {
+            override suspend fun intercept(commit: suspend () -> Unit) {
                 if (failNext) { failNext = false; error("Synthetic full disk") }
-                backing.write(data)
+                commit()
             }
         }
         val (app, vault) = state(storage)

@@ -69,8 +69,8 @@ class VaultRestoreFileSafetyTest {
             val active = populatedVault(File(root, "active"), "active-password", listOf("old"))
             val originalVault = active.file.readBytes()
             val originalBlob = assertNotNull(active.blobs.read("old"))
-            val failingStorage = object : VaultStorage by active.storage {
-                override suspend fun write(data: ByteArray): Unit = throw IOException("Injected vault commit failure")
+            val failingStorage = object : InterceptingVaultStorage(active.storage) {
+                override suspend fun intercept(commit: suspend () -> Unit): Unit = throw IOException("Injected vault commit failure")
             }
             val restoring = newService(failingStorage, active.blobs)
             assertIs<VaultOpenResult.Success>(restoring.unlock("active-password"))

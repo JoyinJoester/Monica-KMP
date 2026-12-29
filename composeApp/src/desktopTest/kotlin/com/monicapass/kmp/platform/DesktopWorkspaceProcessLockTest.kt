@@ -104,7 +104,7 @@ class DesktopWorkspaceProcessLockTest {
             .distinct().joinToString(File.pathSeparator)
         return ManagedProcess(ProcessBuilder(executable.absolutePath, "-cp", classPath,
             DesktopWorkspaceProcessLockProbe::class.java.name, mode, directory.toString())
-            .redirectErrorStream(true).start())
+            .redirectError(ProcessBuilder.Redirect.INHERIT).start())
     }
 
     private class ManagedProcess(val process: Process) : AutoCloseable {

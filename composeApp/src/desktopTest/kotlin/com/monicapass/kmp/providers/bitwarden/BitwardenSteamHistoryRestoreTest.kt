@@ -196,7 +196,7 @@ class BitwardenSteamHistoryRestoreTest {
         SteamSessionWriteFixture().use { f ->
             f.app.confirmNativeSteamSession(f.review()); settleNativeSteam(f.app)
             val key = f.state.activeKey; val completed = f.state.connections.bitwardenSteamReplacementHistory[key]!!.single()
-            val history = f.state.steamReplacementHistory(0, key, completed)
+            val history = f.state.steamReplacementHistory(f.state.desktopLibraryEpoch, key, completed)
             assertEquals(completed, history.loadVerified(completed.id))
             val old = history.originalPayload(completed.id)
             try { assertContentEquals(f.server.originalEncrypted, old) } finally { old.fill(0) }
@@ -204,9 +204,11 @@ class BitwardenSteamHistoryRestoreTest {
             f.vault.saveProviderConnections(f.state.connections.copy(pendingWrites = setOf(key)), f.vault.sessionGeneration, expected = f.vault.getProviderConnections())
             val saved = f.state.connections.bitwarden.single(); f.state.lock(); f.state.hydrate(); f.state.show(); f.state.openBitwarden(saved); f.settle()
             assertFailsWith<CancellationException> { history.loadVerified(completed.id) }
-            assertEquals(completed, f.state.steamReplacementHistory(1, key, completed).loadVerified(completed.id))
-            assertFailsWith<IllegalArgumentException> { f.state.steamReplacementJournal(1, key).load(completed.id) }
-            assertFailsWith<IllegalStateException> { f.state.steamReplacementJournal(1, key).complete(completed, f.state.bitwardenView!!) }
+            val reopened = f.state.desktopLibraryEpoch
+            assertEquals(completed, f.state.steamReplacementHistory(reopened, key, completed).loadVerified(completed.id))
+            val journal = f.state.steamReplacementJournal(reopened, key)
+            assertFailsWith<IllegalArgumentException> { journal.load(completed.id) }
+            assertFailsWith<IllegalStateException> { journal.complete(completed, f.state.bitwardenView!!) }
             assertTrue(key in f.vault.getProviderConnections().pendingWrites)
         }
     }

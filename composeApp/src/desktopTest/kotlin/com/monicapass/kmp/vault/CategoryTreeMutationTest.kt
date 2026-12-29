@@ -8,8 +8,11 @@ class CategoryTreeMutationTest {
     @Test fun failedEncryptedWriteLeavesWholeCategoryTreeAndRecordsUnchanged() = runBlocking {
         val memory = MemoryVaultStorage()
         var fail = false
-        val storage = object : VaultStorage by memory {
-            override suspend fun write(data: ByteArray) { if (fail) error("synthetic failure before write"); memory.write(data) }
+        val storage = object : InterceptingVaultStorage(memory) {
+            override suspend fun intercept(commit: suspend () -> Unit) {
+                if (fail) error("synthetic failure before write")
+                commit()
+            }
         }
         val service = fixture(storage)
         try {

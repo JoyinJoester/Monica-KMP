@@ -86,10 +86,10 @@ class MigrationGoogleAuthenticatorInteractionTest {
         MigrationInteractionFixture().use { fixture ->
             var rejectWrite = false
             val disk = JvmFileVaultStorage(fixture.vaultFile)
-            val storage = object : VaultStorage by disk {
-                override suspend fun write(data: ByteArray) {
+            val storage = object : InterceptingVaultStorage(disk) {
+                override suspend fun intercept(commit: suspend () -> Unit) {
                     check(!rejectWrite) { "Synthetic import write failure" }
-                    disk.write(data)
+                    commit()
                 }
             }
             val service = SecureVaultService(storage, JvmVaultCrypto())

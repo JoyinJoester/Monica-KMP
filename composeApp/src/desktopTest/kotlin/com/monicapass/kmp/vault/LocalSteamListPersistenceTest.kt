@@ -125,10 +125,13 @@ class LocalSteamListPersistenceTest {
         override fun close() { service.close(); check(directory.name.startsWith("monica-kmp-steam-list-")); directory.deleteRecursively() }
         private fun newService(storage: VaultStorage) = SecureVaultService(storage, JvmVaultCrypto(defaultKdfIterations = 10_000))
     }
-    private class FaultStorage(private val delegate: VaultStorage) : VaultStorage by delegate {
+    private class FaultStorage(private val delegate: VaultStorage) : InterceptingVaultStorage(delegate) {
         var writes = 0; var failBefore = false; var throwAfter = false; var failObservation = false; private var unreadable = false
         override suspend fun read(): ByteArray? { check(!unreadable); return delegate.read() }
-        override suspend fun write(data: ByteArray) { check(!failBefore); writes++; delegate.write(data)
+        override suspend fun intercept(commit: suspend () -> Unit) {
+            check(!failBefore)
+            writes++
+            commit()
             if (failObservation) { unreadable = true; error("Unobservable replacement") }
             if (throwAfter) { throwAfter = false; error("Observed replacement") }
         }
