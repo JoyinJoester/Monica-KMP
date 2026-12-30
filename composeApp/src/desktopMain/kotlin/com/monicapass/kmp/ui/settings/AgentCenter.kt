@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -19,14 +20,18 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.platform.*
 import com.monicapass.kmp.platform.DesktopAgentConnections.Action
 import com.monicapass.kmp.platform.DesktopAgentConnections.Decision
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
+import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
+import com.monicapass.kmp.ui.components.connectedRowShape
+import com.monicapass.kmp.ui.components.monicaContentSizeMotion
+import com.monicapass.kmp.ui.components.rememberConnectedRowShape
 import com.monicapass.kmp.ui.desktop.DesktopBannerTone
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopInlineBanner
 import com.monicapass.kmp.ui.desktop.DesktopMetaPill
 import com.monicapass.kmp.ui.desktop.DesktopSectionHeader
 import com.monicapass.kmp.ui.desktop.desktopFilledTextFieldColors
-import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.domain.AgentOperation
 import java.io.File
@@ -62,22 +67,21 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
             modifier = Modifier.testTag("agent-prompt"),
             onDismissRequest = ::decline,
             shape = DesktopExpressive.dialog,
-            containerColor = colors.surfaceContainerHigh,
+            containerColor = colors.surfaceContainerLow,
             title = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Surface(
-                        modifier = Modifier.size(36.dp),
-                        shape = RoundedCornerShape(11.dp),
-                        color = colors.primaryContainer,
-                        contentColor = colors.onPrimaryContainer,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(MonicaIcons.Field.security, null, Modifier.size(18.dp))
-                        }
-                    }
+                    MonicaMorphingMedallion(
+                        icon = MonicaIcons.Field.security,
+                        active = minutes == UNTIL_REVOKED || choice != null || environment != null,
+                        idlePolygon = MaterialShapes.Cookie9Sided,
+                        activePolygon = MaterialShapes.Clover4Leaf,
+                        containerColor = if (minutes == UNTIL_REVOKED) colors.tertiary else colors.primary,
+                        contentColor = if (minutes == UNTIL_REVOKED) colors.onTertiary else colors.onPrimary,
+                        size = 44.dp,
+                    )
                     Text(
                         stringResource(Res.string.agent_request,
                             if (minutes == UNTIL_REVOKED) checkNotNull(prompt.profile).take(8) else prompt.client.toString().take(8)),
@@ -87,14 +91,14 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                 }
             },
             text = {
-                Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.heightIn(max = 540.dp).verticalScroll(rememberScrollState()).monicaContentSizeMotion(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     DesktopInlineBanner(
                         icon = MonicaIcons.Settings.info,
                         message = stringResource(Res.string.agent_identity_hint, prompt.timeoutSeconds),
                         tone = DesktopBannerTone.INFO,
                     )
                     if (!prompt.namesOnly || prompt.reason != null) {
-                        Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerLow) {
+                        Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerHighest) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (!prompt.namesOnly) {
                                     val query = prompt.query.ifEmpty { stringResource(Res.string.ai_all_titles) }
@@ -174,67 +178,50 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                                 )
                             }
                         }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(0 to Res.string.ca_allow_once, 1 to Res.string.auto_lock_1_minute, 5 to Res.string.auto_lock_5_minutes,
-                                10 to Res.string.auto_lock_10_minutes, UNTIL_REVOKED to Res.string.agent_until_revoked).forEach { (duration, label) ->
-                                ExpressiveFilterChip(
-                                    selected = minutes == duration,
-                                    enabled = duration != UNTIL_REVOKED || prompt.profile != null,
-                                    onClick = {
-                                        minutes = duration
-                                        if (duration == 0) allowOpen = false
-                                    },
-                                    selectionRole = Role.RadioButton,
-                                    label = { Text(stringResource(label)) },
-                                    modifier = Modifier.testTag("agent-minutes-$duration"),
-                                )
-                            }
+                        val durations = listOf(0, 1, 5, 10, UNTIL_REVOKED)
+                        ConnectedChoiceGroup(
+                            labels = listOf(
+                                stringResource(Res.string.ca_allow_once),
+                                stringResource(Res.string.auto_lock_1_minute),
+                                stringResource(Res.string.auto_lock_5_minutes),
+                                stringResource(Res.string.auto_lock_10_minutes),
+                                stringResource(Res.string.agent_until_revoked),
+                            ),
+                            selectedIndex = durations.indexOf(minutes),
+                            enabled = { durations[it] != UNTIL_REVOKED || prompt.profile != null },
+                            itemModifier = { Modifier.testTag("agent-minutes-" + durations[it]) },
+                        ) {
+                            minutes = durations[it]
+                            if (minutes == 0) allowOpen = false
                         }
                         if (prompt.profile == null) {
                             Text(stringResource(Res.string.agent_update_config), style = MaterialTheme.typography.bodySmall)
                         } else if (minutes == UNTIL_REVOKED) {
-                            DesktopInlineBanner(icon = MonicaIcons.Field.security, tone = DesktopBannerTone.INFO,
-                                message = stringResource(Res.string.agent_pair_help))
-                        }
-                        if (minutes != 0) {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ExpressiveFilterChip(
-                                    selected = !allowOpen, onClick = { allowOpen = false },
-                                    selectionRole = Role.RadioButton,
-                                    label = { Text(stringResource(Res.string.agent_titles_only)) },
-                                    modifier = Modifier.testTag("agent-titles-only"),
-                                )
-                                ExpressiveFilterChip(
-                                    selected = allowOpen, onClick = { allowOpen = true },
-                                    enabled = bridge.state()?.agentReadPolicy?.allows(AgentOperation.OPEN) == true,
-                                    selectionRole = Role.RadioButton,
-                                    label = { Text(stringResource(Res.string.agent_search_open)) },
-                                    modifier = Modifier.testTag("agent-allow-open"),
-                                )
+                            Surface(shape = RoundedCornerShape(18.dp), color = colors.tertiaryContainer) {
+                                Text(stringResource(Res.string.agent_pair_help), Modifier.fillMaxWidth().padding(12.dp),
+                                    style = MaterialTheme.typography.bodyMedium)
                             }
                         }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ExpressiveFilterChip(
-                                selected = !limited,
-                                onClick = { limited = false },
-                                selectionRole = Role.RadioButton,
-                                label = { Text(stringResource(Res.string.ai_all_titles)) },
-                            )
-                            ExpressiveFilterChip(
-                                selected = limited,
-                                onClick = { limited = true },
-                                selectionRole = Role.RadioButton,
-                                label = { Text(stringResource(Res.string.ai_prefix_only)) },
-                                modifier = Modifier.testTag("agent-limit"),
-                            )
+                        if (minutes != 0) {
+                            ConnectedChoiceGroup(
+                                labels = listOf(stringResource(Res.string.agent_titles_only), stringResource(Res.string.agent_search_open)),
+                                selectedIndex = if (allowOpen) 1 else 0,
+                                enabled = { it == 0 || bridge.state()?.agentReadPolicy?.allows(AgentOperation.OPEN) == true },
+                                itemModifier = { Modifier.testTag(if (it == 0) "agent-titles-only" else "agent-allow-open") },
+                            ) { allowOpen = it == 1 }
                         }
+                        ConnectedChoiceGroup(
+                            labels = listOf(stringResource(Res.string.ai_all_titles), stringResource(Res.string.ai_prefix_only)),
+                            selectedIndex = if (limited) 1 else 0,
+                            itemModifier = { if (it == 1) Modifier.testTag("agent-limit") else Modifier },
+                        ) { limited = it == 1 }
                         if (limited) TextField(
                             value = prefix,
                             onValueChange = { prefix = it },
                             singleLine = true,
                             label = { Text(stringResource(Res.string.ai_prefix_label)) },
                             shape = DesktopExpressive.field,
-                            colors = desktopFilledTextFieldColors(colors.surfaceContainerLow),
+                            colors = desktopFilledTextFieldColors(colors.surfaceContainerHigh),
                             modifier = Modifier.fillMaxWidth().testTag("agent-prefix"),
                             isError = prefix.isNotEmpty() && !isValidTitlePrefix(prefix),
                         )
@@ -307,13 +294,14 @@ private fun PrivateLoginPicker(
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     result.titles.forEachIndexed { index, title ->
                         val selected = index == selection
+                        val interactions = remember { MutableInteractionSource() }
                         Surface(
-                            shape = RoundedCornerShape(if (selected) 20.dp else 12.dp),
+                            shape = rememberConnectedRowShape(index, result.titles.size, interactions, selected),
                             color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                         ) {
                             Row(
                                 Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("agent-match-$index")
-                                    .selectable(selected, role = Role.RadioButton, onClick = {
+                                    .selectable(selected, interactionSource = interactions, indication = ripple(), role = Role.RadioButton, onClick = {
                                         selection = index
                                         onSelect(result.select(index))
                                     }).padding(horizontal = 12.dp, vertical = 8.dp),
@@ -353,48 +341,14 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
             catch (_: Exception) { /* Secure storage errors are shown below. */ }
         }
     }
-    var format by remember { mutableStateOf(McpClientFormat.JSON) }
-    var copied by remember(format, agents.enabled) { mutableStateOf(false) }
     var temporary by remember { mutableStateOf(bridge.grant?.manage == false) }
     val colors = MaterialTheme.colorScheme
     SettingsSectionCard(stringResource(Res.string.desktop_ai_connections)) {
-        AgentRuleSettings(bridge)
-        AgentPolicyControls(bridge)
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surfaceContainer,
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Surface(
-                    modifier = Modifier.size(38.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (agents.enabled) colors.primaryContainer else colors.surfaceContainerHigh,
-                    contentColor = if (agents.enabled) colors.onPrimaryContainer else colors.onSurfaceVariant,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(MonicaIcons.Settings.terminal, null, Modifier.size(19.dp))
-                    }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        stringResource(Res.string.agent_on_demand),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        stringResource(Res.string.agent_setup),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                    )
-                }
-                Switch(agents.enabled, agents::setEnabled, Modifier.testTag("agent-switch"))
-            }
+        AgentConnectionPanel(agents.enabled, agents::setEnabled) { format ->
+            val args = listOf("desktop", "--client", agents.file.absolutePath, "mcp")
+            clipboard.setText(AnnotatedString(format.render("monica-desktop", binary, args, java.util.UUID.randomUUID())))
         }
+        AgentPolicyControls(bridge)
         if (agents.failed) {
             DesktopInlineBanner(
                 icon = MonicaIcons.Field.warning,
@@ -417,44 +371,20 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                     }
                 })
             pairs.entries.forEach { pair -> key(pair.fingerprint) {
-                Surface(shape = RoundedCornerShape(18.dp), color = if (pair.paused || !agents.enabled) colors.surfaceContainer else colors.secondaryContainer) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp).testTag("agent-pair"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(pair.sources.values.joinToString(" · ") + " · " + pair.fingerprint.take(8), style = MaterialTheme.typography.titleSmall)
-                        Text(stringResource(if (pair.allowOpen) Res.string.agent_search_open else Res.string.agent_titles_only) +
-                            " · " + (pair.prefix?.let { stringResource(Res.string.ai_active_prefix, it) } ?: stringResource(Res.string.ai_all_titles)),
-                            style = MaterialTheme.typography.bodyMedium)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton({ manage { agents.changePair(pair, !pair.paused) } },
-                                Modifier.testTag("agent-pair-toggle"), enabled = !pairs.updating) {
-                                Text(stringResource(if (pair.paused) Res.string.agent_resume else Res.string.agent_pause))
-                            }
-                            TextButton({ manage { agents.changePair(pair, null) } }, Modifier.testTag("agent-pair-revoke"), enabled = !pairs.updating) {
-                                Text(stringResource(Res.string.desktop_source_revoke))
-                            }
-                        }
-                    }
-                }
+                AgentGrantRow(
+                    title = pair.sources.values.joinToString(" · "),
+                    client = pair.fingerprint.take(8),
+                    allowOpen = pair.allowOpen,
+                    prefix = pair.prefix,
+                    paused = pair.paused,
+                    connected = agents.enabled,
+                    enabled = !pairs.updating,
+                    onToggle = { manage { agents.changePair(pair, !pair.paused) } },
+                    onRevoke = { manage { agents.changePair(pair, null) } },
+                )
             } }
         }
         if (agents.enabled) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = colors.surfaceContainer,
-            ) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    McpClientPicker(format) { format = it }
-                    FilledTonalButton({
-                        val args = listOf("desktop", "--client", agents.file.absolutePath, "mcp")
-                        clipboard.setText(AnnotatedString(format.render("monica-desktop", binary, args, java.util.UUID.randomUUID())))
-                        copied = true
-                    }, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("agent-config")) {
-                        Icon(if (copied) MonicaIcons.Action.check else MonicaIcons.Action.copy, null, Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(if (copied) Res.string.copied_to_clipboard else Res.string.agent_copy))
-                    }
-                }
-            }
             val active = agents.active
             if (active.isNotEmpty()) {
                 DesktopSectionHeader(
@@ -470,58 +400,16 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
             active.forEach { lease -> key(lease) {
                 var seconds by remember { mutableLongStateOf(lease.seconds) }
                 LaunchedEffect(lease) { while (lease.live()) { seconds = lease.seconds; delay(1000) } }
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    color = colors.secondaryContainer.copy(alpha = 0.72f),
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            val names = lease.scope.sources.map { it.displayName() }
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    names.joinToString(" · "),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.onSecondaryContainer,
-                                )
-                                DesktopMetaPill(
-                                    label = lease.client.toString().take(8),
-                                    containerColor = colors.surface.copy(alpha = 0.72f),
-                                    contentColor = colors.onSurfaceVariant,
-                                )
-                                DesktopMetaPill(
-                                    label = stringResource(if (lease.scope.allowOpen) Res.string.agent_search_open else Res.string.agent_titles_only),
-                                    containerColor = colors.secondary, contentColor = colors.onSecondary,
-                                )
-                            }
-                            Text(
-                                lease.scope.prefix?.let { stringResource(Res.string.ai_active_prefix, it) }
-                                    ?: stringResource(Res.string.ai_all_titles),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSecondaryContainer.copy(alpha = 0.88f),
-                            )
-                            DesktopMetaPill(
-                                label = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')} · " +
-                                    stringResource(Res.string.ai_requests_left, lease.remaining),
-                                containerColor = colors.surface.copy(alpha = 0.72f),
-                                contentColor = colors.onSecondaryContainer,
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 160.dp)) {
-                            OutlinedButton({ agents.pause(lease) }, Modifier.testTag("agent-pause")) {
-                                Text(stringResource(Res.string.agent_pause))
-                            }
-                            TextButton({ agents.revoke(lease) }, Modifier.testTag("agent-revoke")) {
-                                Text(stringResource(Res.string.desktop_source_revoke))
-                            }
-                        }
-                    }
-                }
+                AgentGrantRow(
+                    title = lease.scope.sources.map { it.displayName() }.joinToString(" · "),
+                    client = lease.client.toString().take(8),
+                    allowOpen = lease.scope.allowOpen,
+                    prefix = lease.scope.prefix,
+                    remaining = "%d:%02d".format(seconds / 60, seconds % 60) + " · " +
+                        stringResource(Res.string.ai_requests_left, lease.remaining),
+                    onToggle = { agents.pause(lease) },
+                    onRevoke = { agents.revoke(lease) },
+                )
             } }
             if (agents.paused.isNotEmpty()) {
                 DesktopSectionHeader(title = stringResource(Res.string.agent_paused))
@@ -541,44 +429,28 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                     title = stringResource(Res.string.agent_recent),
                     icon = MonicaIcons.Action.history,
                 )
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = colors.surfaceContainer,
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        agents.recent.forEachIndexed { index, event ->
-                            if (index > 0) HorizontalDivider(color = desktopHairlineColor())
-                            val operation = stringResource(event.action.label())
-                            val result = when {
-                                event.declined -> " · " + stringResource(Res.string.agent_declined)
-                                event.success -> ""
-                                else -> " · " + stringResource(Res.string.kmp_ui_operation_failed)
-                            }
-                            Text(
-                                "${event.time.substringAfter('T')} · ${event.client} · $operation$result",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = if (event.declined || !event.success) colors.error else colors.onSurfaceVariant,
-                            )
-                        }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    agents.recent.forEachIndexed { index, event ->
+                        AgentActivityRow(event, index, agents.recent.size, showDate = false)
                     }
                 }
             }
         }
-        ExpressiveFilterChip(
-            selected = temporary,
-            onClick = { temporary = !temporary },
-            label = { Text(stringResource(Res.string.agent_manual)) },
-        )
-        if (temporary) {
-            val policy = bridge.state()?.agentReadPolicy
-            Text(stringResource(when {
-                policy?.allows(AgentOperation.SEARCH) != true -> Res.string.agent_search_disabled
-                !policy.allows(AgentOperation.OPEN) -> Res.string.agent_titles_scope
-                else -> Res.string.desktop_ai_scope
-            }), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-            DesktopSourceSettings(binary)
+        Column(Modifier.fillMaxWidth().monicaContentSizeMotion(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(onClick = { temporary = !temporary }, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(Res.string.agent_manual))
+                Spacer(Modifier.width(8.dp))
+                Icon(if (temporary) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
+            }
+            if (temporary) {
+                val policy = bridge.state()?.agentReadPolicy
+                Text(stringResource(when {
+                    policy?.allows(AgentOperation.SEARCH) != true -> Res.string.agent_search_disabled
+                    !policy.allows(AgentOperation.OPEN) -> Res.string.agent_titles_scope
+                    else -> Res.string.desktop_ai_scope
+                }), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                DesktopSourceSettings(binary)
+            }
         }
     }
     EnvironmentSettings(bridge)
@@ -604,112 +476,124 @@ private fun EnvironmentSettings(bridge: DesktopLoginBridge) {
         error = false
         editing = true
     }
-    SettingsSectionCard(stringResource(Res.string.agent_environments), stringResource(Res.string.agent_env_help)) {
-        if (!editing) {
-            environments.forEach { env ->
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    color = colors.surfaceContainer,
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                env.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f),
-                            )
-                            DesktopMetaPill(label = "${env.keys.size}")
-                        }
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp),
-                            color = colors.surfaceContainerHigh,
-                        ) {
-                            Text(
-                                env.keys.joinToString(", "),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = colors.onSurfaceVariant,
-                            )
-                        }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            TextButton({ edit(env) }, Modifier.testTag("env-edit")) { Text(stringResource(Res.string.edit)) }
-                            TextButton({ clipboard.setText(AnnotatedString(env.keys.joinToString("\n") { "$it=" })) }) {
-                                Icon(MonicaIcons.Action.copy, null, Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(Res.string.copy) + " .env.example")
+    SettingsSectionCard(stringResource(Res.string.agent_environments)) {
+        Column(Modifier.fillMaxWidth().monicaContentSizeMotion(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MonicaMorphingMedallion(
+                    icon = if (editing) MonicaIcons.Action.edit else MonicaIcons.Action.code,
+                    active = editing,
+                    idlePolygon = MaterialShapes.Clover4Leaf,
+                    activePolygon = MaterialShapes.Sunny,
+                    containerColor = if (editing) colors.primary else colors.tertiaryContainer,
+                    contentColor = if (editing) colors.onPrimary else colors.onTertiaryContainer,
+                )
+                Text(stringResource(Res.string.agent_env_help), Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                if (!editing) {
+                    FilledTonalButton(onClick = { edit(null) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("env-add")) {
+                        Icon(MonicaIcons.Action.add, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(Res.string.add))
+                    }
+                }
+            }
+            if (!editing) {
+                environments.forEachIndexed { index, env ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = connectedRowShape(index == 0, index == environments.lastIndex),
+                        color = colors.surfaceContainer,
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    env.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                DesktopMetaPill(label = "${env.keys.size}")
+                            }
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                                color = colors.surfaceContainerHigh,
+                            ) {
+                                Text(
+                                    env.keys.joinToString(", "),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = colors.onSurfaceVariant,
+                                )
+                            }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton({ edit(env) }, Modifier.testTag("env-edit")) { Text(stringResource(Res.string.edit)) }
+                                TextButton({ clipboard.setText(AnnotatedString(env.keys.joinToString("\n") { "$it=" })) }) {
+                                    Icon(MonicaIcons.Action.copy, null, Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(stringResource(Res.string.copy) + " .env.example")
+                                }
                             }
                         }
                     }
                 }
-            }
-            FilledTonalButton(
-                onClick = { edit(null) },
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.testTag("env-add"),
-            ) {
-                Icon(MonicaIcons.Action.add, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(Res.string.add))
-            }
-        } else {
-            val validName = AgentEnvironment.validName(name) && environments.none {
-                it.item.id != previous?.item?.id && it.name.equals(name.trim(), ignoreCase = true)
-            }
-            val validKeys = AgentEnvironment.parse(keys) != null
-            TextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(Res.string.name)) },
-                enabled = !saving,
-                singleLine = true,
-                shape = DesktopExpressive.field,
-                colors = desktopFilledTextFieldColors(),
-                isError = name.isNotEmpty() && !validName,
-                modifier = Modifier.fillMaxWidth().testTag("env-name"),
-            )
-            TextField(
-                value = keys,
-                onValueChange = { keys = it },
-                label = { Text(stringResource(Res.string.agent_keys)) },
-                enabled = !saving,
-                minLines = 3,
-                maxLines = 6,
-                shape = DesktopExpressive.field,
-                colors = desktopFilledTextFieldColors(),
-                isError = keys.isNotEmpty() && !validKeys,
-                modifier = Modifier.fillMaxWidth().testTag("env-keys"),
-            )
-            if (error) {
-                DesktopInlineBanner(
-                    icon = MonicaIcons.Field.warning,
-                    message = stringResource(Res.string.kmp_ui_operation_failed),
-                    tone = DesktopBannerTone.ERROR,
+            } else {
+                val validName = AgentEnvironment.validName(name) && environments.none {
+                    it.item.id != previous?.item?.id && it.name.equals(name.trim(), ignoreCase = true)
+                }
+                val validKeys = AgentEnvironment.parse(keys) != null
+                TextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(Res.string.name)) },
+                    enabled = !saving,
+                    singleLine = true,
+                    shape = DesktopExpressive.field,
+                    colors = desktopFilledTextFieldColors(),
+                    isError = name.isNotEmpty() && !validName,
+                    modifier = Modifier.fillMaxWidth().testTag("env-name"),
                 )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({
-                    val current = bridge.agents.environments()
-                    if (!state.isUnlocked || previous != null && previous !in current || current.any {
-                            it.item.id != previous?.item?.id && it.name.equals(name.trim(), ignoreCase = true)
-                        }) error = true
-                    else {
-                        saving = true
-                        state.saveSecureItem(AgentEnvironment.build(previous, name, keys), false, false) { ok ->
-                            saving = false
-                            error = !ok
-                            if (ok) editing = false
+                TextField(
+                    value = keys,
+                    onValueChange = { keys = it },
+                    label = { Text(stringResource(Res.string.agent_keys)) },
+                    enabled = !saving,
+                    minLines = 3,
+                    maxLines = 6,
+                    shape = DesktopExpressive.field,
+                    colors = desktopFilledTextFieldColors(),
+                    isError = keys.isNotEmpty() && !validKeys,
+                    modifier = Modifier.fillMaxWidth().testTag("env-keys"),
+                )
+                if (error) {
+                    DesktopInlineBanner(
+                        icon = MonicaIcons.Field.warning,
+                        message = stringResource(Res.string.kmp_ui_operation_failed),
+                        tone = DesktopBannerTone.ERROR,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button({
+                        val current = bridge.agents.environments()
+                        if (!state.isUnlocked || previous != null && previous !in current || current.any {
+                                it.item.id != previous?.item?.id && it.name.equals(name.trim(), ignoreCase = true)
+                            }) error = true
+                        else {
+                            saving = true
+                            state.saveSecureItem(AgentEnvironment.build(previous, name, keys), false, false) { ok ->
+                                saving = false
+                                error = !ok
+                                if (ok) editing = false
+                            }
                         }
-                    }
-                }, enabled = validName && validKeys && !saving, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("env-save")) { Text(stringResource(Res.string.save)) }
-                TextButton({ editing = false }, enabled = !saving) { Text(stringResource(Res.string.cancel)) }
+                    }, enabled = validName && validKeys && !saving, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("env-save")) { Text(stringResource(Res.string.save)) }
+                    TextButton({ editing = false }, enabled = !saving) { Text(stringResource(Res.string.cancel)) }
+                }
             }
         }
     }

@@ -96,6 +96,7 @@ internal fun ConnectedChoiceGroup(
     labels: List<String>,
     selectedIndex: Int,
     enabled: (Int) -> Boolean = { true },
+    itemModifier: (Int) -> Modifier = { Modifier },
     onSelect: (Int) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -104,9 +105,11 @@ internal fun ConnectedChoiceGroup(
     val focus = remember(labels.size) { List(labels.size) { FocusRequester() } }
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
     BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
-        val widest = labels.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
-        val stacked = (widest + with(LocalDensity.current) { 50.dp.roundToPx() }) * labels.size > constraints.maxWidth
-        fun control(i: Int) = Modifier.focusRequester(focus[i]).onPreviewKeyEvent { event ->
+        val padding = with(LocalDensity.current) { 46.dp.roundToPx() }
+        val widths = labels.map { measurer.measure(it, style, maxLines = 1).size.width + padding }
+        val equalWidths = widths.max() * labels.size <= constraints.maxWidth
+        val stacked = widths.sum() > constraints.maxWidth
+        fun control(i: Int) = itemModifier(i).focusRequester(focus[i]).onPreviewKeyEvent { event ->
             val step = when (event.key) {
                 Key.DirectionLeft -> if (!stacked) -direction else 0
                 Key.DirectionRight -> if (!stacked) direction else 0
@@ -145,7 +148,7 @@ internal fun ConnectedChoiceGroup(
                 labels.forEachIndexed { i, label ->
                     val checked = selectedIndex == i
                     ToggleButton(checked, { onSelect(i) }, enabled = enabled(i),
-                        modifier = control(i).weight(1f).fillMaxHeight().heightIn(min = 44.dp).semantics { role = Role.RadioButton; selected = checked },
+                        modifier = control(i).weight(if (equalWidths) 1f else widths[i].toFloat()).fillMaxHeight().heightIn(min = 44.dp).semantics { role = Role.RadioButton; selected = checked },
                         shapes = when (i) {
                             0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                             labels.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()

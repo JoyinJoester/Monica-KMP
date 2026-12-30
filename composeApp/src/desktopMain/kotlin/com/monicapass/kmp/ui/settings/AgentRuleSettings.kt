@@ -2,6 +2,7 @@ package com.monicapass.kmp.ui.settings
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -29,7 +30,8 @@ import com.monicapass.kmp.platform.DesktopLoginBridge
 import com.monicapass.kmp.ui.TrackDesktopModal
 import com.monicapass.kmp.ui.components.DesktopToolbarSearch
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
-import com.monicapass.kmp.ui.components.connectedRowShape
+import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
+import com.monicapass.kmp.ui.components.rememberConnectedRowShape
 import com.monicapass.kmp.ui.desktop.DesktopBannerTone
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopInlineBanner
@@ -54,59 +56,24 @@ internal fun AgentRuleSummary(bridge: DesktopLoginBridge) {
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun AgentRuleSettings(bridge: DesktopLoginBridge) {
-    val app = bridge.state()?.takeIf { it.isUnlocked } ?: return
-    var open by remember(app, app.desktopSessionVersion) { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = colors.surfaceContainer,
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Surface(
-                modifier = Modifier.size(38.dp),
-                shape = RoundedCornerShape(12.dp),
-                color = colors.primaryContainer,
-                contentColor = colors.onPrimaryContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(MonicaIcons.Settings.tune, null, Modifier.size(19.dp))
-                }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    stringResource(Res.string.agent_rules_scope),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                AgentRuleSummary(bridge)
-            }
-            FilledTonalButton(
-                onClick = { open = true },
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.testTag("agent-rules"),
-            ) {
-                Icon(MonicaIcons.Action.edit, null, Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(Res.string.edit))
-            }
-        }
-    }
-    if (open) AgentRuleEditor(bridge, app.agentReadPolicy) { open = false }
+internal fun AgentRuleTile(bridge: DesktopLoginBridge, modifier: Modifier, open: Boolean, onClick: () -> Unit) {
+    AgentActionTile(
+        label = stringResource(Res.string.agent_rules_scope),
+        icon = MonicaIcons.Settings.tune,
+        tag = "agent-rules",
+        modifier = modifier,
+        open = open,
+        onClick = onClick,
+        summary = { AgentRuleSummary(bridge) },
+    )
 }
 
 private class Choice(val location: AgentLocation, val name: String, val path: String)
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun AgentRuleEditor(bridge: DesktopLoginBridge, initial: AgentReadPolicy, dismiss: () -> Unit) {
+internal fun AgentRuleEditor(bridge: DesktopLoginBridge, initial: AgentReadPolicy, dismiss: () -> Unit) {
     val sources = remember { bridge.choices() }
     val names = sources.associate { it.sourceId to it.displayName() }
     val unavailable = stringResource(Res.string.permission_status_unavailable)
@@ -188,16 +155,14 @@ private fun AgentRuleEditor(bridge: DesktopLoginBridge, initial: AgentReadPolicy
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Surface(
-                        modifier = Modifier.size(38.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        color = colors.primaryContainer,
-                        contentColor = colors.onPrimaryContainer,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(MonicaIcons.Settings.tune, null, Modifier.size(20.dp))
-                        }
-                    }
+                    MonicaMorphingMedallion(
+                        icon = MonicaIcons.Settings.tune,
+                        active = block,
+                        idlePolygon = MaterialShapes.Cookie9Sided,
+                        activePolygon = MaterialShapes.SoftBurst,
+                        containerColor = if (block) colors.errorContainer else colors.primaryContainer,
+                        contentColor = if (block) colors.onErrorContainer else colors.onPrimaryContainer,
+                    )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             stringResource(Res.string.agent_rules_scope),
@@ -322,7 +287,8 @@ private fun AgentRuleEditor(bridge: DesktopLoginBridge, initial: AgentReadPolicy
                                 Kind.FOLDER -> MonicaIcons.Action.folder to Res.string.providers_folder
                                 Kind.ITEM -> MonicaIcons.Navigation.passwords to Res.string.providers_type_login
                             }
-                            val rowShape = connectedRowShape(index == 0, index == visible.lastIndex, outer = 16.dp, inner = 5.dp)
+                            val interactions = remember { MutableInteractionSource() }
+                            val rowShape = rememberConnectedRowShape(index, visible.size, interactions, checked)
                             val rowColor = when {
                                 !checked -> colors.surfaceContainer
                                 block -> colors.errorContainer
@@ -348,6 +314,8 @@ private fun AgentRuleEditor(bridge: DesktopLoginBridge, initial: AgentReadPolicy
                                         .fillMaxWidth()
                                         .toggleable(
                                             checked,
+                                            interactionSource = interactions,
+                                            indication = ripple(),
                                             enabled = !saving && current,
                                             role = Role.Checkbox,
                                             onValueChange = { toggle(choice.location) },

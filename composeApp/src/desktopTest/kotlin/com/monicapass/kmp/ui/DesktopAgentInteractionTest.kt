@@ -14,7 +14,8 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.ui.settings.AgentCenter
-import com.monicapass.kmp.ui.settings.AgentRuleSettings
+import com.monicapass.kmp.ui.settings.AgentConnectionPanel
+import com.monicapass.kmp.ui.settings.AgentPolicyControls
 import com.monicapass.kmp.ui.settings.AgentRequestHost
 import java.io.File
 import java.util.UUID
@@ -28,6 +29,46 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopAgentInteractionTest {
+    @Test fun narrowConnectionPanelExpandsAndKeepsTheChosenFormatWithReducedMotion() =
+        runDesktopComposeUiTest(width = 360, height = 650) {
+            var enabled by mutableStateOf(false)
+            var reduced by mutableStateOf(false)
+            var copied: McpClientFormat? = null
+            mainClock.autoAdvance = false
+            setContent {
+                MonicaResourceProvider(VaultLanguage.CHINESE) {
+                    MonicaTheme(VaultThemeMode.DARK, reduceAnimations = reduced) {
+                        Column {
+                            AgentConnectionPanel(enabled, { enabled = it }) { copied = it }
+                        }
+                    }
+                }
+            }
+            fun height() = onNodeWithTag("agent-connection").getUnclippedBoundsInRoot().let { it.bottom - it.top }
+            val collapsed = height()
+            onNodeWithTag("agent-switch").performClick()
+            mainClock.advanceTimeBy(64)
+            val mid = height()
+            mainClock.advanceTimeBy(700)
+            val expanded = height()
+            assertTrue(mid > collapsed && mid < expanded, "Expected smooth expansion: $collapsed -> $mid -> $expanded")
+            mainClock.autoAdvance = true
+            onNodeWithText("Codex").performClick().assertIsSelected()
+            onNodeWithTag("agent-config").assertIsDisplayed().performClick()
+            assertEquals(McpClientFormat.CODEX, copied)
+            onNodeWithTag("agent-connection").capturePageDesign("agent-narrow-dark")
+            runOnIdle { reduced = true }
+            waitForIdle()
+            mainClock.autoAdvance = false
+            onNodeWithTag("agent-switch").performClick()
+            mainClock.advanceTimeByFrame()
+            assertEquals(collapsed, height())
+            onNodeWithTag("agent-config").assertDoesNotExist()
+            mainClock.autoAdvance = true
+            onNodeWithTag("agent-switch").performClick()
+            onNodeWithText("Codex").assertIsSelected()
+        }
+
     @Test fun selectingAParentFolderAndExcludingOneLoginAppliesToManualReads() {
         MigrationInteractionFixture().use { f ->
             runBlocking {
@@ -48,7 +89,7 @@ class DesktopAgentInteractionTest {
                     LaunchedEffect(state.isInitialized) { if (state.isInitialized) state.unlock("fixture-master") }
                     DisposableEffect(bridge) { onDispose { bridge.close() } }
                     MonicaResourceProvider(VaultLanguage.CHINESE) {
-                        MonicaTheme(VaultThemeMode.LIGHT) { if (state.isUnlocked) AgentRuleSettings(bridge) }
+                        MonicaTheme(VaultThemeMode.LIGHT) { if (state.isUnlocked) AgentPolicyControls(bridge) }
                     }
                 }
                 waitUntil(timeoutMillis = 20_000) { state.isUnlocked && state.entries.size == 3 }
@@ -149,6 +190,12 @@ class DesktopAgentInteractionTest {
                         client.call(search).denied()
                         onNodeWithTag("agent-switch").performClick()
                         onNodeWithTag("agent-config").performScrollTo().assertIsDisplayed()
+                        val tiles = listOf("agent-rules", "agent-policy", "agent-audit").map {
+                            onNodeWithTag(it).getUnclippedBoundsInRoot()
+                        }
+                        assertEquals(1, tiles.map { it.top to it.bottom }.distinct().size)
+                        assertTrue(tiles.zipWithNext().all { (left, right) -> left.right <= right.left })
+                        onRoot().capturePageDesign("agent-overview")
                         assertTrue(prefs.agentRequestsEnabled())
                         assertTrue(agents.file.isFile)
                         client.call(review, buildJsonObject { put("query", "Login") }).denied()
@@ -489,6 +536,7 @@ class DesktopAgentInteractionTest {
                         assertEquals("until_revoked", client.access())
                         assertEquals(JsonPrimitive(false), client.call("monica_end_task").data()["released"])
                         onNodeWithTag("agent-pair").performScrollTo().capturePageDesign("agent-persistent-access")
+                        onRoot().capturePageDesign("agent-overview-zh")
                         buildJsonObject { put("handle", item.getValue("handle")) }
                     }
                     Client(binary, agents.file, UUID.randomUUID()).use { other ->
@@ -509,6 +557,7 @@ class DesktopAgentInteractionTest {
                         }
                         onNodeWithTag("agent-pair-toggle").performScrollTo().performClick()
                         waitUntil(timeoutMillis = 10_000) { agents.pairings.entries.singleOrNull()?.paused == true }
+                        onNodeWithTag("agent-pair").performScrollTo().capturePageDesign("agent-paused")
                     }
                     relock()
                     Client(binary, agents.file, profile).use { client ->
