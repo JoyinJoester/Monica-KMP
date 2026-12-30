@@ -43,6 +43,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
         val selected = remember { mutableStateListOf<DesktopLoginLibrary>() }
         var environment by remember { mutableStateOf<AgentEnvironment?>(null) }
         var minutes by remember { mutableIntStateOf(5) }
+        var allowOpen by remember { mutableStateOf(false) }
         var prefix by remember { mutableStateOf("") }
         var limited by remember { mutableStateOf(false) }
         val review = prompt.action == Action.REVIEW
@@ -111,6 +112,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                             review -> Res.string.agent_review_scope
                             prompt.namesOnly -> Res.string.agent_share_names
                             minutes == 0 -> Res.string.agent_search_once
+                            !allowOpen -> Res.string.agent_titles_scope
                             else -> Res.string.desktop_ai_scope
                         }),
                         style = MaterialTheme.typography.bodyMedium,
@@ -166,10 +168,29 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                                 10 to Res.string.auto_lock_10_minutes).forEach { (duration, label) ->
                                 ExpressiveFilterChip(
                                     selected = minutes == duration,
-                                    onClick = { minutes = duration },
+                                    onClick = {
+                                        minutes = duration
+                                        if (duration == 0) allowOpen = false
+                                    },
                                     selectionRole = Role.RadioButton,
                                     label = { Text(stringResource(label)) },
                                     modifier = Modifier.testTag("agent-minutes-$duration"),
+                                )
+                            }
+                        }
+                        if (minutes > 0) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ExpressiveFilterChip(
+                                    selected = !allowOpen, onClick = { allowOpen = false },
+                                    selectionRole = Role.RadioButton,
+                                    label = { Text(stringResource(Res.string.agent_titles_only)) },
+                                    modifier = Modifier.testTag("agent-titles-only"),
+                                )
+                                ExpressiveFilterChip(
+                                    selected = allowOpen, onClick = { allowOpen = true },
+                                    selectionRole = Role.RadioButton,
+                                    label = { Text(stringResource(Res.string.agent_search_open)) },
+                                    modifier = Modifier.testTag("agent-allow-open"),
                                 )
                             }
                         }
@@ -208,13 +229,14 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                         when {
                             review -> checkNotNull(choice)
                             prompt.namesOnly -> Decision.Names(checkNotNull(environment))
-                            else -> Decision.Login(selected.toList(), minutes, prefix.takeIf { limited })
+                            else -> Decision.Login(selected.toList(), minutes, prefix.takeIf { limited }, allowOpen)
                         }
                     )
                 }, enabled = allowed, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("agent-approve")) {
                     Text(stringResource(when {
                         review -> Res.string.agent_review_open
                         prompt.namesOnly || minutes == 0 -> Res.string.ca_allow_once
+                        !allowOpen -> Res.string.agent_titles_only
                         else -> Res.string.desktop_source_read
                     }))
                 }
@@ -369,7 +391,19 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                     }
                 }
             }
-            agents.active.forEach { lease -> key(lease) {
+            val active = agents.active
+            if (active.isNotEmpty()) {
+                DesktopSectionHeader(
+                    title = stringResource(Res.string.agent_grants) + " · " + active.size,
+                    icon = MonicaIcons.Field.security,
+                    trailing = {
+                        if (active.size > 1) TextButton(agents::revokeReads, Modifier.testTag("agent-revoke-all")) {
+                            Text(stringResource(Res.string.agent_revoke_all))
+                        }
+                    },
+                )
+            }
+            active.forEach { lease -> key(lease) {
                 var seconds by remember { mutableLongStateOf(lease.seconds) }
                 LaunchedEffect(lease) { while (lease.live()) { seconds = lease.seconds; delay(1000) } }
                 Surface(
@@ -396,6 +430,10 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                                     containerColor = colors.surface.copy(alpha = 0.72f),
                                     contentColor = colors.onSurfaceVariant,
                                 )
+                                DesktopMetaPill(
+                                    label = stringResource(if (lease.scope.allowOpen) Res.string.agent_search_open else Res.string.agent_titles_only),
+                                    containerColor = colors.secondary, contentColor = colors.onSecondary,
+                                )
                             }
                             Text(
                                 lease.scope.prefix?.let { stringResource(Res.string.ai_active_prefix, it) }
@@ -410,10 +448,30 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                                 contentColor = colors.onSecondaryContainer,
                             )
                         }
-                        TextButton({ agents.revoke(lease) }, Modifier.testTag("agent-revoke")) { Text(stringResource(Res.string.desktop_source_revoke)) }
+                        Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 160.dp)) {
+                            OutlinedButton({ agents.pause(lease) }, Modifier.testTag("agent-pause")) {
+                                Text(stringResource(Res.string.agent_pause))
+                            }
+                            TextButton({ agents.revoke(lease) }, Modifier.testTag("agent-revoke")) {
+                                Text(stringResource(Res.string.desktop_source_revoke))
+                            }
+                        }
                     }
                 }
             } }
+            if (agents.paused.isNotEmpty()) {
+                DesktopSectionHeader(title = stringResource(Res.string.agent_paused))
+                agents.paused.forEach { client ->
+                    Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainer) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(client.toString().take(8), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                            TextButton({ agents.resume(client) }, Modifier.testTag("agent-resume")) {
+                                Text(stringResource(Res.string.agent_resume))
+                            }
+                        }
+                    }
+                }
+            }
             if (agents.recent.isNotEmpty()) {
                 DesktopSectionHeader(
                     title = stringResource(Res.string.agent_recent),
@@ -435,6 +493,8 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                                 Action.GRANT -> Res.string.permission_status_granted
                                 Action.NAMES -> Res.string.agent_keys
                                 Action.REVOKE -> Res.string.desktop_source_revoke
+                                Action.PAUSE -> Res.string.agent_pause
+                                Action.RESUME -> Res.string.agent_resume
                             })
                             val result = when {
                                 event.declined -> " · " + stringResource(Res.string.agent_declined)

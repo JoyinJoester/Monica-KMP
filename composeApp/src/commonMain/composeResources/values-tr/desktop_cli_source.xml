@@ -27,4 +27,12 @@
     <string name="agent_review_scope">Monica’da açılacak bir giriş seçin. Yapay zekâ yalnızca açılıp açılmadığını öğrenir.</string>
     <string name="agent_search_once">Sadece bu sayfadaki eşleşen başlıklar paylaşılır. Açmak veya tekrar aramak için yeni izin gerekir.</string>
     <string name="agent_review_open">Monica’da bir kez aç</string>
+    <string name="agent_titles_only">Yalnızca başlıkları ara</string>
+    <string name="agent_search_open">Ara ve aç</string>
+    <string name="agent_grants">Süreli erişim</string>
+    <string name="agent_revoke_all">Tümünü iptal et</string>
+    <string name="agent_pause">İstekleri duraklat</string>
+    <string name="agent_paused">Devam ettirilene veya kilitlenene kadar duraklatıldı</string>
+    <string name="agent_resume">İstekleri sürdür</string>
+    <string name="agent_titles_scope">Bu süre içinde yapay zekâ eşleşen başlıkları arayabilir. Kayıt açmak için ayrı onay gerekir.</string>
 </resources>

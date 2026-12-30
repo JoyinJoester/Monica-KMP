@@ -27,4 +27,12 @@
     <string name="agent_review_scope">Escolha um login para abrir no Monica. A IA só saberá se ele foi aberto.</string>
     <string name="agent_search_once">Compartilhe apenas os títulos correspondentes nesta página. Abrir itens ou pesquisar novamente exige nova autorização.</string>
     <string name="agent_review_open">Abrir uma vez no Monica</string>
+    <string name="agent_titles_only">Buscar apenas títulos</string>
+    <string name="agent_search_open">Buscar e abrir</string>
+    <string name="agent_grants">Acesso temporário</string>
+    <string name="agent_revoke_all">Revogar tudo</string>
+    <string name="agent_pause">Pausar solicitações</string>
+    <string name="agent_paused">Em pausa até retomar ou bloquear</string>
+    <string name="agent_resume">Retomar solicitações</string>
+    <string name="agent_titles_scope">Durante esse período, a IA pode buscar títulos. Para abrir um item, é necessária outra autorização.</string>
 </resources>

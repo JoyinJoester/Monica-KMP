@@ -27,4 +27,12 @@
     <string name="agent_review_scope">Choose a login to open in Monica. The AI receives only the opening status.</string>
     <string name="agent_search_once">Share only matching titles on this page. Opening items or searching again requires new approval.</string>
     <string name="agent_review_open">Open once in Monica</string>
+    <string name="agent_titles_only">Search titles only</string>
+    <string name="agent_search_open">Search and open</string>
+    <string name="agent_grants">Timed access</string>
+    <string name="agent_revoke_all">Revoke all</string>
+    <string name="agent_pause">Pause requests</string>
+    <string name="agent_paused">Paused until resumed or locked</string>
+    <string name="agent_resume">Resume requests</string>
+    <string name="agent_titles_scope">AI can search matching titles during this time. Opening an item requires separate approval.</string>
 </resources>

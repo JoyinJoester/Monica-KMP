@@ -27,4 +27,12 @@
     <string name="agent_review_scope">اختر تسجيل دخول لفتحه في Monica. يتلقى الذكاء الاصطناعي حالة الفتح فقط.</string>
     <string name="agent_search_once">ستتم مشاركة العناوين المطابقة في هذه الصفحة فقط. يتطلب فتح العناصر أو البحث مجددًا إذنًا آخر.</string>
     <string name="agent_review_open">فتح مرة واحدة في Monica</string>
+    <string name="agent_titles_only">البحث في العناوين فقط</string>
+    <string name="agent_search_open">البحث والفتح</string>
+    <string name="agent_grants">وصول مؤقت</string>
+    <string name="agent_revoke_all">إلغاء الكل</string>
+    <string name="agent_pause">إيقاف الطلبات مؤقتًا</string>
+    <string name="agent_paused">متوقفة حتى الاستئناف أو القفل</string>
+    <string name="agent_resume">استئناف الطلبات</string>
+    <string name="agent_titles_scope">يمكن للذكاء الاصطناعي البحث في العناوين المطابقة خلال هذه المدة. يتطلب فتح عنصر موافقة منفصلة.</string>
 </resources>

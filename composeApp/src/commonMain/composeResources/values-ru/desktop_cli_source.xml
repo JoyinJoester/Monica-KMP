@@ -27,4 +27,12 @@
     <string name="agent_review_scope">Выберите запись для открытия в Monica. ИИ узнает только, открылась ли она.</string>
     <string name="agent_search_once">Передаются только совпавшие названия на этой странице. Для открытия и повторного поиска нужно отдельное разрешение.</string>
     <string name="agent_review_open">Открыть один раз в Monica</string>
+    <string name="agent_titles_only">Только поиск заголовков</string>
+    <string name="agent_search_open">Поиск и открытие</string>
+    <string name="agent_grants">Временный доступ</string>
+    <string name="agent_revoke_all">Отозвать всё</string>
+    <string name="agent_pause">Приостановить запросы</string>
+    <string name="agent_paused">Приостановлено до возобновления или блокировки</string>
+    <string name="agent_resume">Возобновить запросы</string>
+    <string name="agent_titles_scope">В это время ИИ может искать подходящие заголовки. Для открытия записи нужно отдельное разрешение.</string>
 </resources>

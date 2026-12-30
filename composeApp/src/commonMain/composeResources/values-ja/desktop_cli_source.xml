@@ -27,4 +27,12 @@
     <string name="agent_review_scope">Monica で開くログイン項目を選びます。AI には開いたかどうかだけが伝わります。</string>
     <string name="agent_search_once">このページで一致したタイトルだけを共有します。項目を開く場合や再検索には別途許可が必要です。</string>
     <string name="agent_review_open">今回だけ Monica で開く</string>
+    <string name="agent_titles_only">タイトル検索のみ</string>
+    <string name="agent_search_open">検索して開く</string>
+    <string name="agent_grants">時間制限付きの許可</string>
+    <string name="agent_revoke_all">すべて取り消す</string>
+    <string name="agent_pause">リクエストを一時停止</string>
+    <string name="agent_paused">再開またはロックまで一時停止中</string>
+    <string name="agent_resume">リクエストを再開</string>
+    <string name="agent_titles_scope">この時間内は AI が一致するタイトルを検索できます。項目を開くには別途承認が必要です。</string>
 </resources>

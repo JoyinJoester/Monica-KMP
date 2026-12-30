@@ -27,4 +27,12 @@
     <string name="agent_review_scope">Wybierz login do otwarcia w Monica. AI otrzyma tylko informację, czy został otwarty.</string>
     <string name="agent_search_once">Udostępnij tylko pasujące tytuły na tej stronie. Otwarcie wpisu lub kolejne wyszukiwanie wymaga nowej zgody.</string>
     <string name="agent_review_open">Otwórz raz w Monica</string>
+    <string name="agent_titles_only">Tylko wyszukiwanie tytułów</string>
+    <string name="agent_search_open">Wyszukuj i otwieraj</string>
+    <string name="agent_grants">Dostęp czasowy</string>
+    <string name="agent_revoke_all">Cofnij wszystkie</string>
+    <string name="agent_pause">Wstrzymaj żądania</string>
+    <string name="agent_paused">Wstrzymane do wznowienia lub zablokowania</string>
+    <string name="agent_resume">Wznów żądania</string>
+    <string name="agent_titles_scope">W tym czasie AI może wyszukiwać pasujące tytuły. Otwarcie wpisu wymaga oddzielnej zgody.</string>
 </resources>

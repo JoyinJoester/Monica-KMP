@@ -27,4 +27,12 @@
     <string name="agent_review_scope">擇一登入項於 Monica 啟之。AI 僅知啟否。</string>
     <string name="agent_search_once">僅示此頁相符之題。啟項或再索，須另許之。</string>
     <string name="agent_review_open">於 Monica 啟此一次</string>
+    <string name="agent_titles_only">惟查題名</string>
+    <string name="agent_search_open">查而啟之</string>
+    <string name="agent_grants">限時之允</string>
+    <string name="agent_revoke_all">盡撤之</string>
+    <string name="agent_pause">暫停請求</string>
+    <string name="agent_paused">復允或鎖定前暫停</string>
+    <string name="agent_resume">復允請求</string>
+    <string name="agent_titles_scope">限時內 AI 可查相符之題名。欲啟其項，須另得允。</string>
 </resources>

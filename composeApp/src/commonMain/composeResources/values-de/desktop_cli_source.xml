@@ -27,4 +27,12 @@
     <string name="agent_review_scope">Wähle einen Login zum Öffnen in Monica. Die KI erfährt nur, ob er geöffnet wurde.</string>
     <string name="agent_search_once">Nur passende Titel auf dieser Seite teilen. Öffnen und erneutes Suchen erfordern eine neue Freigabe.</string>
     <string name="agent_review_open">Einmal in Monica öffnen</string>
+    <string name="agent_titles_only">Nur Titel suchen</string>
+    <string name="agent_search_open">Suchen und öffnen</string>
+    <string name="agent_grants">Zeitlich begrenzter Zugriff</string>
+    <string name="agent_revoke_all">Alle widerrufen</string>
+    <string name="agent_pause">Anfragen pausieren</string>
+    <string name="agent_paused">Pausiert bis zur Fortsetzung oder Sperre</string>
+    <string name="agent_resume">Anfragen fortsetzen</string>
+    <string name="agent_titles_scope">Die KI kann in dieser Zeit passende Titel suchen. Zum Öffnen ist eine separate Freigabe erforderlich.</string>
 </resources>

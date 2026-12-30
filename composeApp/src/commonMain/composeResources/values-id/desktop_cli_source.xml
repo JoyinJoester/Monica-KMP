@@ -27,4 +27,12 @@
     <string name="agent_review_scope">Pilih login untuk dibuka di Monica. AI hanya menerima status pembukaan.</string>
     <string name="agent_search_once">Hanya judul yang cocok di halaman ini yang dibagikan. Membuka item atau mencari lagi memerlukan izin baru.</string>
     <string name="agent_review_open">Buka sekali di Monica</string>
+    <string name="agent_titles_only">Cari judul saja</string>
+    <string name="agent_search_open">Cari dan buka</string>
+    <string name="agent_grants">Akses sementara</string>
+    <string name="agent_revoke_all">Cabut semua</string>
+    <string name="agent_pause">Jeda permintaan</string>
+    <string name="agent_paused">Dijeda hingga dilanjutkan atau dikunci</string>
+    <string name="agent_resume">Lanjutkan permintaan</string>
+    <string name="agent_titles_scope">AI dapat mencari judul yang cocok selama waktu ini. Membuka entri memerlukan persetujuan terpisah.</string>
 </resources>

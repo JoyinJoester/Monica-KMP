@@ -27,4 +27,12 @@
     <string name="agent_review_scope">Choisissez un identifiant à ouvrir dans Monica. L’IA saura uniquement si la fiche a été ouverte.</string>
     <string name="agent_search_once">Seuls les titres correspondants de cette page seront partagés. Ouvrir une fiche ou relancer la recherche nécessite une autre autorisation.</string>
     <string name="agent_review_open">Ouvrir une fois dans Monica</string>
+    <string name="agent_titles_only">Rechercher les titres seuls</string>
+    <string name="agent_search_open">Rechercher et ouvrir</string>
+    <string name="agent_grants">Accès temporaires</string>
+    <string name="agent_revoke_all">Tout révoquer</string>
+    <string name="agent_pause">Suspendre les demandes</string>
+    <string name="agent_paused">En pause jusqu’à la reprise ou au verrouillage</string>
+    <string name="agent_resume">Reprendre les demandes</string>
+    <string name="agent_titles_scope">L’IA peut rechercher les titres pendant cette période. L’ouverture nécessite une autorisation distincte.</string>
 </resources>

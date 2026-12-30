@@ -27,4 +27,12 @@
     <string name="agent_review_scope">Scegli un accesso da aprire in Monica. L’IA saprà solo se è stato aperto.</string>
     <string name="agent_search_once">Condividi solo i titoli corrispondenti in questa pagina. Per aprire voci o ripetere la ricerca serve un nuovo permesso.</string>
     <string name="agent_review_open">Apri una volta in Monica</string>
+    <string name="agent_titles_only">Cerca solo titoli</string>
+    <string name="agent_search_open">Cerca e apri</string>
+    <string name="agent_grants">Accesso temporaneo</string>
+    <string name="agent_revoke_all">Revoca tutto</string>
+    <string name="agent_pause">Sospendi richieste</string>
+    <string name="agent_paused">In pausa fino alla ripresa o al blocco</string>
+    <string name="agent_resume">Riprendi richieste</string>
+    <string name="agent_titles_scope">In questo intervallo l’IA può cercare i titoli. Per aprire una voce serve un’altra autorizzazione.</string>
 </resources>

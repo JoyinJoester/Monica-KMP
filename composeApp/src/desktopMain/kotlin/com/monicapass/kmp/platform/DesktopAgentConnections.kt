@@ -27,10 +27,12 @@ internal class DesktopAgentConnections(
         private set
     private val leases = mutableStateMapOf<UUID, Lease>()
     val active get() = leases.values.toList()
+    private val pausedClients = mutableStateListOf<UUID>()
+    val paused: List<UUID> get() = pausedClients
     private val events = mutableStateListOf<Event>()
     val recent: List<Event> get() = events
 
-    enum class Action { SEARCH, OPEN, REVIEW, NAMES, REVOKE, ONCE, GRANT }
+    enum class Action { SEARCH, OPEN, REVIEW, NAMES, REVOKE, ONCE, GRANT, PAUSE, RESUME }
     data class Event(val time: LocalTime, val client: String, val action: Action, val success: Boolean, val declined: Boolean = false)
     class Prompt(
         val client: UUID, val sources: List<DesktopLoginLibrary>, val action: Action,
@@ -42,7 +44,7 @@ internal class DesktopAgentConnections(
     }
     class ReviewPage(val titles: List<String>, val next: Int?, val select: (Int) -> Decision.Review)
     sealed interface Decision {
-        class Login(val sources: List<DesktopLoginLibrary>, val minutes: Int, val prefix: String?) : Decision {
+        class Login(val sources: List<DesktopLoginLibrary>, val minutes: Int, val prefix: String?, val allowOpen: Boolean = false) : Decision {
             constructor(source: DesktopLoginLibrary, minutes: Int, prefix: String?) : this(listOf(source), minutes, prefix)
         }
         class Names(val environment: AgentEnvironment) : Decision
@@ -59,7 +61,11 @@ internal class DesktopAgentConnections(
         suspend fun call(input: JsonObject): JsonObject {
             check(live() && remaining > 0)
             remaining--
-            return try { request(input) } finally { if (remaining == 0 && leases[client] === this) leases.remove(client) }
+            return try {
+                if (scope.allowOpen) request(input) else searchTitles(input, request)
+            } finally {
+                if (remaining == 0 && leases[client] === this) leases.remove(client)
+            }
         }
     }
 
@@ -111,11 +117,22 @@ internal class DesktopAgentConnections(
         pending?.takeUnless { it.namesOnly }?.let { pending = null; it.answer.complete(null) }
         active.forEach(::revoke)
     }
-    fun revoke(lease: Lease) {
+    fun revoke(lease: Lease) = endLease(lease, pause = false)
+    fun pause(lease: Lease) = endLease(lease, pause = true)
+
+    private fun endLease(lease: Lease, pause: Boolean) {
         if (leases[lease.client] !== lease) return
         leases.remove(lease.client)
-        if (pending?.client == lease.client) pending?.answer?.complete(null)
-        record(lease.client, Action.REVOKE, true)
+        if (pause) pausedClients.add(lease.client)
+        pending?.takeIf { it.client == lease.client }?.let {
+            pending = null
+            it.answer.complete(null)
+        }
+        record(lease.client, if (pause) Action.PAUSE else Action.REVOKE, true)
+    }
+
+    fun resume(client: UUID) {
+        if (pausedClients.remove(client)) record(client, Action.RESUME, true)
     }
     private class Declined : SecurityException()
     private fun record(client: UUID, action: Action, success: Boolean, declined: Boolean = false) {
@@ -195,6 +212,7 @@ internal class DesktopAgentConnections(
         }
         prune()
         val server = checkNotNull(endpoint)
+        if (client in pausedClients) throw SecurityException()
         var declined = false
         var success = false
         try {
@@ -228,14 +246,19 @@ internal class DesktopAgentConnections(
         if (scope.minutes == 0) {
             record(client, Action.ONCE, true)
             val search = bridge.scoped(scope.sources).newSession(false, scope.prefix) { endpoint === server && server.live() }
-            val result = search(JsonObject(input + ("op" to JsonPrimitive("search"))))
-            return JsonObject(result - "source")
+            return searchTitles(input, search)
         }
-        if (leases.size >= 16) throw SecurityException()
+        if (leases.size + pausedClients.size >= 16) throw SecurityException()
         val lease = Lease(client, scope)
         leases[client] = lease
         record(client, Action.GRANT, true)
         return lease.call(input)
+    }
+
+    private suspend fun searchTitles(input: JsonObject, request: suspend (JsonObject) -> JsonObject): JsonObject {
+        if (input["op"] != JsonPrimitive("catalogSearch")) throw SecurityException()
+        val result = request(JsonObject(input + ("op" to JsonPrimitive("search"))))
+        return JsonObject(result - "source")
     }
 
     private fun displayText(value: JsonElement, limit: Int): String {
@@ -249,6 +272,7 @@ internal class DesktopAgentConnections(
         pending?.answer?.complete(null)
         pending = null
         leases.clear()
+        pausedClients.clear()
         events.clear()
         endpoint?.close()
         endpoint = null

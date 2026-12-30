@@ -27,4 +27,12 @@
     <string name="agent_review_scope">选择要在 Monica 中打开的登录项。AI 只会收到是否已打开的结果。</string>
     <string name="agent_search_once">仅分享本页匹配的标题。打开条目和再次搜索均需另行授权。</string>
     <string name="agent_review_open">在 Monica 中打开一次</string>
+    <string name="agent_titles_only">仅搜索标题</string>
+    <string name="agent_search_open">搜索并打开</string>
+    <string name="agent_grants">限时授权</string>
+    <string name="agent_revoke_all">全部撤销</string>
+    <string name="agent_pause">暂停请求</string>
+    <string name="agent_paused">已暂停，直至恢复或锁库</string>
+    <string name="agent_resume">恢复请求</string>
+    <string name="agent_titles_scope">授权期间，AI 可以搜索符合条件的标题。打开条目需要另行确认。</string>
 </resources>

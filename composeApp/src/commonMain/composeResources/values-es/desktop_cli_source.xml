@@ -27,4 +27,12 @@
     <string name="agent_review_scope">Elige un inicio de sesión para abrir en Monica. La IA solo sabrá si se abrió.</string>
     <string name="agent_search_once">Solo se comparten los títulos coincidentes de esta página. Abrir o volver a buscar requiere otro permiso.</string>
     <string name="agent_review_open">Abrir una vez en Monica</string>
+    <string name="agent_titles_only">Solo buscar títulos</string>
+    <string name="agent_search_open">Buscar y abrir</string>
+    <string name="agent_grants">Acceso temporal</string>
+    <string name="agent_revoke_all">Revocar todo</string>
+    <string name="agent_pause">Pausar solicitudes</string>
+    <string name="agent_paused">En pausa hasta reanudar o bloquear</string>
+    <string name="agent_resume">Reanudar solicitudes</string>
+    <string name="agent_titles_scope">La IA puede buscar títulos durante este tiempo. Abrir un elemento requiere otra autorización.</string>
 </resources>

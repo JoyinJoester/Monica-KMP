@@ -27,4 +27,12 @@
     <string name="agent_review_scope">Chọn mục đăng nhập để mở trong Monica. AI chỉ nhận được trạng thái mở.</string>
     <string name="agent_search_once">Chỉ chia sẻ tiêu đề khớp trên trang này. Cần cấp quyền riêng để mở mục hoặc tìm lại.</string>
     <string name="agent_review_open">Mở một lần trong Monica</string>
+    <string name="agent_titles_only">Chỉ tìm tiêu đề</string>
+    <string name="agent_search_open">Tìm và mở</string>
+    <string name="agent_grants">Quyền truy cập có thời hạn</string>
+    <string name="agent_revoke_all">Thu hồi tất cả</string>
+    <string name="agent_pause">Tạm dừng yêu cầu</string>
+    <string name="agent_paused">Tạm dừng đến khi tiếp tục hoặc khóa</string>
+    <string name="agent_resume">Tiếp tục yêu cầu</string>
+    <string name="agent_titles_scope">Trong thời gian này, AI có thể tìm tiêu đề phù hợp. Cần phê duyệt riêng để mở mục.</string>
 </resources>
