@@ -5,4 +5,16 @@
     <string name="agent_rules_only">リスト内の場所のみ許可</string>
     <string name="agent_rules_help">サブフォルダを含み、拒否が優先されます。保存すると既存の AI 読み取り許可が取り消されます。</string>
     <string name="agent_rules_count">対象のログイン項目：%1$d</string>
+    <string name="agent_policy">サイトと操作</string>
+    <string name="agent_policy_help">選択した操作のみ要求できます。保存すると現在の AI の読み取り許可が取り消されます。</string>
+    <string name="agent_sites">一覧にあるサイトのログイン項目に限定</string>
+    <string name="agent_sites_help">login.example.org のような正確なホスト名を入力します。空の一覧はすべてのログイン項目をブロックします。</string>
+    <string name="agent_keep_history">この端末の安全な領域に最大 256 件の履歴を保存</string>
+    <string name="agent_audit">MCP 操作履歴</string>
+    <string name="agent_client_id">接続 ID</string>
+    <string name="agent_success">成功</string>
+    <string name="agent_unsuccessful">未成功</string>
+    <string name="agent_clear_history">この端末の MCP 操作履歴をすべて消去しますか？</string>
+    <string name="agent_audit_failed">保護された履歴を利用できません。</string>
+    <string name="agent_search_disabled">ルールによりタイトル検索が無効です。</string>
 </resources>

@@ -5,4 +5,16 @@
     <string name="agent_rules_only">السماح بالمواقع المدرجة فقط</string>
     <string name="agent_rules_help">يشمل المجلدات الفرعية. الحظر أولى. يلغي الحفظ أذونات القراءة الحالية للذكاء الاصطناعي.</string>
     <string name="agent_rules_count">تسجيلات الدخول المتاحة: %1$d</string>
+    <string name="agent_policy">المواقع والإجراءات</string>
+    <string name="agent_policy_help">يمكن طلب الإجراءات المحددة فقط. يؤدي الحفظ إلى إلغاء أذونات الذكاء الاصطناعي الحالية.</string>
+    <string name="agent_sites">السماح بعناصر تسجيل الدخول للمواقع المدرجة فقط</string>
+    <string name="agent_sites_help">أدخل اسم المضيف بدقة مثل login.example.org. القائمة الفارغة تحظر جميع عناصر تسجيل الدخول.</string>
+    <string name="agent_keep_history">حفظ آخر 256 حدثًا في التخزين الآمن على هذا الجهاز</string>
+    <string name="agent_audit">نشاط MCP</string>
+    <string name="agent_client_id">معرّف الاتصال</string>
+    <string name="agent_success">نجاح</string>
+    <string name="agent_unsuccessful">لم ينجح</string>
+    <string name="agent_clear_history">محو جميع أنشطة MCP على هذا الجهاز؟</string>
+    <string name="agent_audit_failed">السجل الآمن غير متاح.</string>
+    <string name="agent_search_disabled">البحث في العناوين معطّل وفقًا للقواعد.</string>
 </resources>

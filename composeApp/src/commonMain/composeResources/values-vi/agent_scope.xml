@@ -5,4 +5,16 @@
     <string name="agent_rules_only">Chỉ cho phép vị trí trong danh sách</string>
     <string name="agent_rules_help">Bao gồm thư mục con. Ưu tiên chặn. Khi lưu, quyền đọc hiện tại của AI sẽ bị thu hồi.</string>
     <string name="agent_rules_count">Mục đăng nhập có thể truy cập: %1$d</string>
+    <string name="agent_policy">Trang web và thao tác</string>
+    <string name="agent_policy_help">Chỉ có thể yêu cầu thao tác đã chọn. Lưu sẽ thu hồi quyền AI hiện tại.</string>
+    <string name="agent_sites">Chỉ cho phép mục đăng nhập thuộc trang đã liệt kê</string>
+    <string name="agent_sites_help">Nhập chính xác tên máy chủ, ví dụ login.example.org. Danh sách trống chặn mọi mục đăng nhập.</string>
+    <string name="agent_keep_history">Lưu tối đa 256 sự kiện trong bộ nhớ bảo mật trên thiết bị này</string>
+    <string name="agent_audit">Hoạt động MCP</string>
+    <string name="agent_client_id">ID kết nối</string>
+    <string name="agent_success">Thành công</string>
+    <string name="agent_unsuccessful">Không thành công</string>
+    <string name="agent_clear_history">Xóa mọi hoạt động MCP trên thiết bị này?</string>
+    <string name="agent_audit_failed">Không thể truy cập lịch sử bảo mật.</string>
+    <string name="agent_search_disabled">Quy tắc đã tắt tìm kiếm tiêu đề.</string>
 </resources>

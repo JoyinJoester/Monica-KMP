@@ -5,4 +5,16 @@
     <string name="agent_rules_only">只允許白名單中的位置</string>
     <string name="agent_rules_help">包括子資料夾，黑名單優先。儲存後會撤銷現有的 AI 唯讀授權。</string>
     <string name="agent_rules_count">可存取的登入項目：%1$d</string>
+    <string name="agent_policy">網站與操作</string>
+    <string name="agent_policy_help">僅允許申請選取的操作。儲存後會撤銷現有 AI 讀取授權。</string>
+    <string name="agent_sites">僅允許列表內網站的登入項目</string>
+    <string name="agent_sites_help">輸入完整主機名稱，例如 login.example.org。列表為空時禁止存取所有登入項目。</string>
+    <string name="agent_keep_history">在本機安全儲存區保留最近 256 筆操作記錄</string>
+    <string name="agent_audit">MCP 操作記錄</string>
+    <string name="agent_client_id">連線編號</string>
+    <string name="agent_success">成功</string>
+    <string name="agent_unsuccessful">未成功</string>
+    <string name="agent_clear_history">清空本機全部 MCP 操作記錄？</string>
+    <string name="agent_audit_failed">安全儲存區的操作記錄暫時無法使用。</string>
+    <string name="agent_search_disabled">目前規則已停用標題搜尋。</string>
 </resources>

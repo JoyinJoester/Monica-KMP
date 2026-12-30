@@ -28,6 +28,7 @@ import com.monicapass.kmp.ui.desktop.DesktopSectionHeader
 import com.monicapass.kmp.ui.desktop.desktopFilledTextFieldColors
 import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.domain.AgentOperation
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
@@ -188,6 +189,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                                 )
                                 ExpressiveFilterChip(
                                     selected = allowOpen, onClick = { allowOpen = true },
+                                    enabled = bridge.state()?.agentReadPolicy?.allows(AgentOperation.OPEN) == true,
                                     selectionRole = Role.RadioButton,
                                     label = { Text(stringResource(Res.string.agent_search_open)) },
                                     modifier = Modifier.testTag("agent-allow-open"),
@@ -330,6 +332,7 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
     val colors = MaterialTheme.colorScheme
     SettingsSectionCard(stringResource(Res.string.desktop_ai_connections)) {
         AgentRuleSettings(bridge)
+        AgentPolicyControls(bridge)
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
@@ -485,24 +488,14 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         agents.recent.forEachIndexed { index, event ->
                             if (index > 0) HorizontalDivider(color = desktopHairlineColor())
-                            val operation = stringResource(when (event.action) {
-                                Action.SEARCH -> Res.string.search
-                                Action.OPEN -> Res.string.providers_open
-                                Action.REVIEW -> Res.string.agent_review_open
-                                Action.ONCE -> Res.string.ca_allow_once
-                                Action.GRANT -> Res.string.permission_status_granted
-                                Action.NAMES -> Res.string.agent_keys
-                                Action.REVOKE -> Res.string.desktop_source_revoke
-                                Action.PAUSE -> Res.string.agent_pause
-                                Action.RESUME -> Res.string.agent_resume
-                            })
+                            val operation = stringResource(event.action.label())
                             val result = when {
                                 event.declined -> " · " + stringResource(Res.string.agent_declined)
                                 event.success -> ""
                                 else -> " · " + stringResource(Res.string.kmp_ui_operation_failed)
                             }
                             Text(
-                                "${event.time} · ${event.client} · $operation$result",
+                                "${event.time.substringAfter('T')} · ${event.client} · $operation$result",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = FontFamily.Monospace,
                                 color = if (event.declined || !event.success) colors.error else colors.onSurfaceVariant,
@@ -518,7 +511,12 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
             label = { Text(stringResource(Res.string.agent_manual)) },
         )
         if (temporary) {
-            Text(stringResource(Res.string.desktop_ai_scope), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            val policy = bridge.state()?.agentReadPolicy
+            Text(stringResource(when {
+                policy?.allows(AgentOperation.SEARCH) != true -> Res.string.agent_search_disabled
+                !policy.allows(AgentOperation.OPEN) -> Res.string.agent_titles_scope
+                else -> Res.string.desktop_ai_scope
+            }), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             DesktopSourceSettings(binary)
         }
     }

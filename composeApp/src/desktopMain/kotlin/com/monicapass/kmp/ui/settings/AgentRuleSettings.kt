@@ -49,7 +49,8 @@ internal fun AgentRuleSummary(bridge: DesktopLoginBridge) {
     val policy = bridge.state()?.agentReadPolicy ?: return
     val inclusion = if (policy.allowOnly) stringResource(Res.string.agent_rules_allow) + " · " + policy.allow.size
         else stringResource(Res.string.ai_all_titles)
-    Text("$inclusion   /   " + stringResource(Res.string.agent_rules_deny) + " · " + policy.deny.size,
+    val sites = if (policy.restrictSites) "   /   " + stringResource(Res.string.agent_sites) + " · " + policy.sites.size else ""
+    Text("$inclusion   /   " + stringResource(Res.string.agent_rules_deny) + " · " + policy.deny.size + sites,
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

@@ -5,4 +5,16 @@
     <string name="agent_rules_only">Nur aufgeführte Orte zulassen</string>
     <string name="agent_rules_help">Unterordner sind eingeschlossen. Sperren haben Vorrang. Speichern widerruft aktive KI-Leserechte.</string>
     <string name="agent_rules_count">Verfügbare Logins: %1$d</string>
+    <string name="agent_policy">Websites und Aktionen</string>
+    <string name="agent_policy_help">Nur gewählte Aktionen können angefragt werden. Speichern widerruft aktive KI-Freigaben.</string>
+    <string name="agent_sites">Anmeldungen auf gelistete Websites beschränken</string>
+    <string name="agent_sites_help">Exakten Host wie login.example.org eingeben. Eine leere Liste sperrt alle Anmeldungen.</string>
+    <string name="agent_keep_history">Bis zu 256 Ereignisse sicher auf diesem Gerät speichern</string>
+    <string name="agent_audit">MCP-Aktivität</string>
+    <string name="agent_client_id">Verbindungs-ID</string>
+    <string name="agent_success">Erfolgreich</string>
+    <string name="agent_unsuccessful">Ohne Erfolg</string>
+    <string name="agent_clear_history">Alle MCP-Aktivitäten auf diesem Gerät löschen?</string>
+    <string name="agent_audit_failed">Sicherer Verlauf nicht verfügbar.</string>
+    <string name="agent_search_disabled">Die Regeln sperren die Titelsuche.</string>
 </resources>

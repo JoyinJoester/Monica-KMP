@@ -5,4 +5,16 @@
     <string name="agent_rules_only">Consenti solo le posizioni in elenco</string>
     <string name="agent_rules_help">Include le sottocartelle. I blocchi hanno la precedenza. Il salvataggio revoca i permessi di lettura IA attivi.</string>
     <string name="agent_rules_count">Accessi disponibili: %1$d</string>
+    <string name="agent_policy">Siti e azioni</string>
+    <string name="agent_policy_help">Sono consentite solo le richieste selezionate. Il salvataggio revoca i permessi IA attivi.</string>
+    <string name="agent_sites">Limita gli accessi ai siti elencati</string>
+    <string name="agent_sites_help">Inserisci l’host esatto, ad esempio login.example.org. Un elenco vuoto blocca tutti gli accessi.</string>
+    <string name="agent_keep_history">Conserva fino a 256 eventi nella memoria sicura del dispositivo</string>
+    <string name="agent_audit">Attività MCP</string>
+    <string name="agent_client_id">ID connessione</string>
+    <string name="agent_success">Riuscita</string>
+    <string name="agent_unsuccessful">Non riuscita</string>
+    <string name="agent_clear_history">Cancellare tutta l’attività MCP del dispositivo?</string>
+    <string name="agent_audit_failed">Cronologia protetta non disponibile.</string>
+    <string name="agent_search_disabled">Le regole disabilitano la ricerca per titolo.</string>
 </resources>

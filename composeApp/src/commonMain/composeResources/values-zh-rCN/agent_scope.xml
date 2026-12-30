@@ -5,4 +5,16 @@
     <string name="agent_rules_only">仅允许白名单中的位置</string>
     <string name="agent_rules_help">包含子文件夹，黑名单优先。保存将撤销现有的 AI 只读授权。</string>
     <string name="agent_rules_count">可访问的登录条目：%1$d</string>
+    <string name="agent_policy">站点与操作</string>
+    <string name="agent_policy_help">仅允许申请选中的操作。保存后会撤销现有 AI 读取授权。</string>
+    <string name="agent_sites">仅允许列表内站点的登录项</string>
+    <string name="agent_sites_help">输入完整主机名，如 login.example.org。列表为空时禁止访问所有登录项。</string>
+    <string name="agent_keep_history">在本机安全存储中保留最近 256 条操作记录</string>
+    <string name="agent_audit">MCP 操作记录</string>
+    <string name="agent_client_id">连接编号</string>
+    <string name="agent_success">成功</string>
+    <string name="agent_unsuccessful">未成功</string>
+    <string name="agent_clear_history">清空本机全部 MCP 操作记录？</string>
+    <string name="agent_audit_failed">安全存储中的操作记录暂不可用。</string>
+    <string name="agent_search_disabled">当前规则已禁用标题搜索。</string>
 </resources>

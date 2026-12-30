@@ -5,4 +5,16 @@
     <string name="agent_rules_only">Hanya izinkan lokasi dalam daftar</string>
     <string name="agent_rules_help">Termasuk subfolder. Blokir diutamakan. Menyimpan akan mencabut izin baca AI yang aktif.</string>
     <string name="agent_rules_count">Login yang dapat diakses: %1$d</string>
+    <string name="agent_policy">Situs dan tindakan</string>
+    <string name="agent_policy_help">Hanya tindakan terpilih yang dapat diminta. Menyimpan akan mencabut izin AI aktif.</string>
+    <string name="agent_sites">Batasi login ke situs dalam daftar</string>
+    <string name="agent_sites_help">Masukkan nama host persis seperti login.example.org. Daftar kosong memblokir semua login.</string>
+    <string name="agent_keep_history">Simpan hingga 256 peristiwa di penyimpanan aman perangkat ini</string>
+    <string name="agent_audit">Aktivitas MCP</string>
+    <string name="agent_client_id">ID koneksi</string>
+    <string name="agent_success">Berhasil</string>
+    <string name="agent_unsuccessful">Tidak berhasil</string>
+    <string name="agent_clear_history">Hapus semua aktivitas MCP di perangkat ini?</string>
+    <string name="agent_audit_failed">Riwayat aman tidak tersedia.</string>
+    <string name="agent_search_disabled">Aturan menonaktifkan pencarian judul.</string>
 </resources>

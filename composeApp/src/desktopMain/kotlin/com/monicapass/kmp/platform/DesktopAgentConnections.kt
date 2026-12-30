@@ -6,7 +6,9 @@ import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.StandardOpenOption
-import java.time.LocalTime
+import com.monicapass.kmp.domain.AgentOperation
+import java.time.LocalDateTime
+import kotlinx.serialization.Serializable
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
@@ -31,9 +33,18 @@ internal class DesktopAgentConnections(
     val paused: List<UUID> get() = pausedClients
     private val events = mutableStateListOf<Event>()
     val recent: List<Event> get() = events
+    suspend fun clearHistory() {
+        events.clear()
+        audit.clear()
+    }
 
-    enum class Action { SEARCH, OPEN, REVIEW, NAMES, REVOKE, ONCE, GRANT, PAUSE, RESUME }
-    data class Event(val time: LocalTime, val client: String, val action: Action, val success: Boolean, val declined: Boolean = false)
+    enum class Action(val operation: AgentOperation? = null) {
+        SEARCH(AgentOperation.SEARCH), OPEN(AgentOperation.OPEN), REVIEW(AgentOperation.REVIEW), NAMES(AgentOperation.NAMES),
+        REVOKE, ONCE, GRANT, PAUSE, RESUME
+    }
+    @Serializable
+    data class Event(val time: String, val client: String, val action: Action, val success: Boolean, val declined: Boolean = false,
+        val eventId: String = UUID.randomUUID().toString())
     class Prompt(
         val client: UUID, val sources: List<DesktopLoginLibrary>, val action: Action,
         val query: String, val reason: String?, val offset: Int,
@@ -113,6 +124,11 @@ internal class DesktopAgentConnections(
         active.filterNot { it.live() }.forEach { leases.remove(it.client) }
         pending?.let { if (it.sources.none { source -> source.sameSession() }) it.answer.complete(null) }
     }
+    fun cancelPending() {
+        val prompt = pending ?: return
+        pending = null
+        prompt.answer.complete(null)
+    }
     fun revokeReads() {
         pending?.takeUnless { it.namesOnly }?.let { pending = null; it.answer.complete(null) }
         active.forEach(::revoke)
@@ -135,15 +151,18 @@ internal class DesktopAgentConnections(
         if (pausedClients.remove(client)) record(client, Action.RESUME, true)
     }
     private class Declined : SecurityException()
+    val audit = AgentAudit(bridge.directory)
     private fun record(client: UUID, action: Action, success: Boolean, declined: Boolean = false) {
-        events.add(0, Event(LocalTime.now().withNano(0), client.toString().take(8), action, success, declined))
+        val event = Event(LocalDateTime.now().withNano(0).toString(), client.toString().take(8), action, success, declined)
+        events.add(0, event)
+        if (bridge.state()?.agentReadPolicy?.keepHistory == true) audit.append(event)
         if (events.size > 8) events.removeAt(events.lastIndex)
     }
     // Handles stay inside the dialog. Reuse the same policy, revision and single-use checks as catalogOpen.
     suspend fun reviewPage(prompt: Prompt, source: DesktopLoginLibrary, offset: Int): ReviewPage {
         require(prompt.action == Action.REVIEW && source in prompt.sources && pending === prompt)
         val server = checkNotNull(endpoint)
-        val request = bridge.scoped(listOf(source)).newSession(false, null) {
+        val request = bridge.scoped(listOf(source), review = true).newSession(false, null) {
             endpoint === server && server.live() && pending === prompt
         }
         val result = request(buildJsonObject {
@@ -168,10 +187,11 @@ internal class DesktopAgentConnections(
         try {
             bridge.raise()
             val answer = withTimeoutOrNull(25_000) { prompt.answer.await() } ?: throw SecurityException()
-            check(pending === prompt && prompt.sources.first().sameSession())
+            check(pending === prompt && prompt.sources.first().sameSession() && !bridge.updatingRules)
             when (answer) {
                 is Decision.Login -> require(action == Action.SEARCH && answer.sources.isNotEmpty() &&
                     answer.sources.all { it in prompt.sources && it.current() } &&
+                    (!answer.allowOpen || bridge.state()?.agentReadPolicy?.allows(AgentOperation.OPEN) == true) &&
                     answer.minutes in listOf(0, 1, 5, 10) && (answer.prefix == null || isValidTitlePrefix(answer.prefix)))
                 is Decision.Names -> require(action == Action.NAMES && answer.environment in environments())
                 is Decision.Review -> {
@@ -212,10 +232,13 @@ internal class DesktopAgentConnections(
         }
         prune()
         val server = checkNotNull(endpoint)
-        if (client in pausedClients) throw SecurityException()
         var declined = false
         var success = false
         try {
+            val policy = checkNotNull(bridge.state()).agentReadPolicy
+            if (client in pausedClients || bridge.updatingRules || !policy.allows(checkNotNull(action.operation))) {
+                throw Declined()
+            }
             val result = when (action) {
                 Action.NAMES -> {
                     val env = (ask(client, action, input, reason) as Decision.Names).environment

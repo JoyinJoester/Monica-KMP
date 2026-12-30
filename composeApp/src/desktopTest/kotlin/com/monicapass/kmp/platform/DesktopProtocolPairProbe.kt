@@ -12,7 +12,7 @@ import kotlinx.serialization.json.*
 fun main(args: Array<String>) {
     val (exe, path, version) = args
     val dir = File(path).also { check(it.mkdir()) }
-    val source = DesktopLoginLibrary("local","fixture",{true},{true},{ listOf("1" to "hello") },{_,_ -> "rev"},{_,_,_,_ -> error("No write") })
+    val source = DesktopLoginLibrary("local","fixture",{true},{true},{ listOf(LoginTitle("1", "hello")) },{_,_ -> "rev"},{_,_,_,_ -> error("No write") })
     DesktopLoginGrant(dir,source,false).use { grant ->
         grant.start()
         fun request(vararg command: String): JsonObject {

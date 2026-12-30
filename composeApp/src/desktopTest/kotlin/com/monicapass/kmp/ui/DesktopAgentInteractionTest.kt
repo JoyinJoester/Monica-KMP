@@ -87,8 +87,8 @@ class DesktopAgentInteractionTest {
         MigrationInteractionFixture().use { f ->
             runBlocking {
                 f.service.create("fixture-master")
-                f.service.upsert(VaultEntry("agent-id", "Team/Login", "fixture-private", "fixture-private"))
-                f.service.upsert(VaultEntry("other-id", "Other/Login", "fixture-private", "fixture-private"))
+                f.service.upsert(VaultEntry("agent-id", "Team/Login", "fixture-private", "fixture-private", "https://login.example.org"))
+                f.service.upsert(VaultEntry("other-id", "Other/Login", "fixture-private", "fixture-private", "https://other.example.org"))
                 f.service.lock()
             }
             DesktopWorkspacePreferences(File(f.directory, "preferences")).use { prefs ->
@@ -144,7 +144,7 @@ class DesktopAgentInteractionTest {
                         fun CompletableFuture<JsonObject>.data() = result().getValue("structuredContent").jsonObject
                         client.call(search).denied()
                         onNodeWithTag("agent-switch").performClick()
-                        onNodeWithTag("agent-config").assertIsDisplayed()
+                        onNodeWithTag("agent-config").performScrollTo().assertIsDisplayed()
                         assertTrue(prefs.agentRequestsEnabled())
                         assertTrue(agents.file.isFile)
                         client.call(review, buildJsonObject { put("query", "Login") }).denied()
@@ -342,7 +342,56 @@ class DesktopAgentInteractionTest {
                         waitUntil(timeoutMillis = 20_000) { state.isUnlocked && state.entries.size == 2 }
                         assertEquals(saved, state.agentReadPolicy)
                         runOnIdle { agents.restore() }
-                        onNodeWithTag("agent-switch").performClick()
+                        val priorSearch = client.call(search)
+                        approveSearch()
+                        val previous = priorSearch.data().getValue("items").jsonArray.single().jsonObject
+                        onNodeWithTag("agent-policy").performScrollTo().performClick()
+                        onNodeWithTag("global-NAMES").performClick()
+                        onNodeWithTag("agent-restrict").performClick()
+                        onNodeWithTag("agent-host").performTextReplacement("*.example.org")
+                        onNodeWithTag("agent-host-add").assertIsNotEnabled()
+                        onNodeWithTag("agent-host").performTextReplacement("LOGIN.example.org")
+                        onNodeWithTag("agent-host-add").performClick()
+                        onNodeWithTag("site-OPEN").performScrollTo().performClick()
+                        onNodeWithTag("agent-keep").performScrollTo().performClick()
+                        onNodeWithTag("agent-policy-dialog").capturePageDesign("agent-site-policy")
+                        onNodeWithTag("agent-policy-save").performClick()
+                        waitUntil(timeoutMillis = 10_000) { state.agentReadPolicy.keepHistory && !bridge.updatingRules }
+                        assertTrue(agents.active.isEmpty())
+                        client.call(open, buildJsonObject { put("handle", previous.getValue("handle")) }).denied()
+                        client.call(names).denied()
+                        client.call(review, request).denied()
+                        assertNull(agents.pending)
+                        val filtered = client.call(search)
+                        prompt()
+                        onNodeWithTag("agent-source-local").performClick()
+                        onNodeWithTag("agent-approve").performClick()
+                        assertEquals(JsonPrimitive("Team/Login"), filtered.data().getValue("items").jsonArray.single().jsonObject["title"])
+                        waitUntil(timeoutMillis = 10_000) { agents.audit.version > 0 || agents.audit.failed }
+                        assertFalse(agents.audit.failed)
+                        val rules = state.agentReadPolicy
+                        val shortId = agents.recent.first().client
+                        runOnIdle { state.lock() }
+                        runOnIdle { state.unlock("fixture-master") }
+                        waitUntil(timeoutMillis = 20_000) { state.isUnlocked && state.entries.size == 2 }
+                        assertEquals(rules, state.agentReadPolicy)
+                        assertTrue(agents.recent.isEmpty())
+                        runOnIdle { agents.restore() }
+                        onNodeWithTag("agent-audit").performScrollTo().performClick()
+                        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("audit-NAMES").fetchSemanticsNodes().isNotEmpty() }
+                        onNodeWithTag("audit-NAMES").performClick()
+                        onNodeWithTag("audit-result-false").performClick()
+                        onNodeWithTag("audit-client").performTextReplacement("missing")
+                        onNodeWithTag("audit-entry").assertDoesNotExist()
+                        onNodeWithTag("audit-client").performTextReplacement(shortId)
+                        onNodeWithTag("audit-entry").assertExists()
+                        onNodeWithTag("agent-audit-dialog").capturePageDesign("agent-audit")
+                        onNodeWithTag("audit-clear").performClick()
+                        onNodeWithTag("audit-confirm").performClick()
+                        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("audit-NAMES").fetchSemanticsNodes().isEmpty() }
+                        assertTrue(runBlocking { agents.audit.history() }.isEmpty())
+                        onNodeWithTag("audit-close").performClick()
+                        onNodeWithTag("agent-switch").performScrollTo().performClick()
                         assertFalse(prefs.agentRequestsEnabled())
                         assertFalse(agents.file.exists())
                     }

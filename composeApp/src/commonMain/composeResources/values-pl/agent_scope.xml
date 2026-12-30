@@ -5,4 +5,16 @@
     <string name="agent_rules_only">Zezwalaj tylko na lokalizacje z listy</string>
     <string name="agent_rules_help">Obejmuje podfoldery. Blokady mają pierwszeństwo. Zapis cofa aktywne uprawnienia AI do odczytu.</string>
     <string name="agent_rules_count">Dostępne loginy: %1$d</string>
+    <string name="agent_policy">Witryny i działania</string>
+    <string name="agent_policy_help">Można prosić tylko o wybrane działania. Zapisanie cofa aktywne uprawnienia AI.</string>
+    <string name="agent_sites">Ogranicz loginy do wskazanych witryn</string>
+    <string name="agent_sites_help">Wpisz dokładną nazwę hosta, np. login.example.org. Pusta lista blokuje wszystkie loginy.</string>
+    <string name="agent_keep_history">Przechowuj do 256 zdarzeń w bezpiecznej pamięci urządzenia</string>
+    <string name="agent_audit">Aktywność MCP</string>
+    <string name="agent_client_id">ID połączenia</string>
+    <string name="agent_success">Sukces</string>
+    <string name="agent_unsuccessful">Bez powodzenia</string>
+    <string name="agent_clear_history">Wyczyścić całą aktywność MCP na urządzeniu?</string>
+    <string name="agent_audit_failed">Bezpieczna historia jest niedostępna.</string>
+    <string name="agent_search_disabled">Reguły wyłączają wyszukiwanie po tytule.</string>
 </resources>

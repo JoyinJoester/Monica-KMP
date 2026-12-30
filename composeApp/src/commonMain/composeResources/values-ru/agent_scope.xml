@@ -5,4 +5,16 @@
     <string name="agent_rules_only">Разрешить только указанные расположения</string>
     <string name="agent_rules_help">Включая вложенные папки. Запреты важнее разрешений. При сохранении текущие права ИИ на чтение отзываются.</string>
     <string name="agent_rules_count">Доступные логины: %1$d</string>
+    <string name="agent_policy">Сайты и действия</string>
+    <string name="agent_policy_help">Можно запрашивать только выбранные действия. Сохранение отменяет текущие разрешения ИИ.</string>
+    <string name="agent_sites">Только учётные записи указанных сайтов</string>
+    <string name="agent_sites_help">Укажите точное имя узла, например login.example.org. Пустой список блокирует все записи.</string>
+    <string name="agent_keep_history">Хранить до 256 событий в защищённом хранилище устройства</string>
+    <string name="agent_audit">Журнал MCP</string>
+    <string name="agent_client_id">ID подключения</string>
+    <string name="agent_success">Успешно</string>
+    <string name="agent_unsuccessful">Без успеха</string>
+    <string name="agent_clear_history">Очистить весь журнал MCP на устройстве?</string>
+    <string name="agent_audit_failed">Защищённый журнал недоступен.</string>
+    <string name="agent_search_disabled">Поиск по заголовку запрещён правилами.</string>
 </resources>

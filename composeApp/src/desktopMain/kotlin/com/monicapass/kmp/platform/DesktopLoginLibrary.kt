@@ -1,8 +1,11 @@
 package com.monicapass.kmp.platform
 
 import java.util.UUID
+import com.monicapass.kmp.domain.AgentOperation
 import com.monicapass.kmp.domain.AgentReadPolicy
 import kotlinx.serialization.json.*
+
+internal class LoginTitle(val id: String, val title: String, val canOpen: Boolean = true)
 
 internal class DesktopWriteUnconfirmed : Exception()
 
@@ -12,20 +15,25 @@ internal fun isValidTitlePrefix(value: String): Boolean =
 /** The grant retains one exact source lease, never a way to select another provider. UI dispatcher only. */
 internal class DesktopLoginLibrary(
     val kind: String, val name: String, val sameSession: () -> Boolean, val current: () -> Boolean,
-    private val list: suspend () -> List<Pair<String,String>>,
+    private val list: suspend () -> List<LoginTitle>,
     private val revision: suspend (String,String) -> String,
     private val act: suspend (String,String,String?,() -> Boolean) -> Unit,
     private val desktopOwner: (() -> Boolean)? = null,
     private val credential: (suspend (Boolean) -> String?)? = null,
     val sourceId: String = kind,
     val catalog: (suspend () -> AgentCatalog)? = null,
+    private val advertiseOpen: Boolean = true,
     private val recheck: (suspend (String) -> Unit)? = null,
 ) {
     companion object {
         /** One client sees one paged list. Source indexes stay private to this grant. */
-        fun scoped(sources: List<DesktopLoginLibrary>, policy: AgentReadPolicy, valid: () -> Boolean): DesktopLoginLibrary {
+        fun scoped(sources: List<DesktopLoginLibrary>, policy: AgentReadPolicy,
+            review: Boolean = false, valid: () -> Boolean): DesktopLoginLibrary {
             require(sources.isNotEmpty() && sources.distinctBy { it.sourceId }.size == sources.size)
             require(sources.all { it.catalog != null && policy.permitsSource(it.sourceId) })
+            val operation = if (review) AgentOperation.REVIEW else AgentOperation.SEARCH
+            val openOperation = if (review) AgentOperation.REVIEW else AgentOperation.OPEN
+            val allowOpen = policy.allows(openOperation)
             val single = sources.singleOrNull()
             fun source(key: String) = sources[key.substringBefore(':').toInt()]
             fun id(key: String) = key.substringAfter(':')
@@ -33,12 +41,17 @@ internal class DesktopLoginLibrary(
             return DesktopLoginLibrary(single?.kind ?: "selection", single?.name ?: "Monica",
                 { valid() && sources.all { it.sameSession() } }, ::current,
                 list = {
+                    check(policy.allows(operation))
                     buildList {
                         for ((index, library) in sources.withIndex()) {
                             val catalog = checkNotNull(library.catalog).invoke()
                             check(current())
                             for (row in catalog.rows) {
-                                if (catalog.matches(row, library.sourceId, policy)) add("$index:${row.id}" to row.title)
+                                if (!catalog.matches(row, library.sourceId, policy, operation)) continue
+                                val key = "$index:${row.id}"
+                                val canOpen = allowOpen && (review || !policy.restrictSites ||
+                                    catalog.matches(row, library.sourceId, policy, openOperation))
+                                add(LoginTitle(key, row.title, canOpen))
                             }
                         }
                     }
@@ -48,11 +61,12 @@ internal class DesktopLoginLibrary(
                     check(title == null && current() && allowed())
                     source(key).act(id(key), stamp, null) { current() && allowed() }
                 },
+                advertiseOpen = allowOpen,
                 recheck = { key ->
                     val library = source(key)
                     val catalog = checkNotNull(library.catalog).invoke()
                     val row = catalog.rows.single { it.id == id(key) }
-                    check(current() && catalog.matches(row, library.sourceId, policy))
+                    check(current() && catalog.matches(row, library.sourceId, policy, openOperation))
                 })
         }
     }
@@ -92,7 +106,8 @@ internal class DesktopLoginLibrary(
                         put("version",1); put("capabilitiesAdvertised",true)
                         putJsonArray("operations") {
                             (if (manage) listOf("sources", "search", "open", "rename")
-                            else listOf("sources", "search", "catalog", "catalogSearch", "catalogOpen"))
+                            else if (advertiseOpen) listOf("sources", "search", "catalog", "catalogSearch", "catalogOpen")
+                            else listOf("sources", "search", "catalog", "catalogSearch"))
                                 .forEach { add(it) }
                         }
                     }
@@ -102,13 +117,16 @@ internal class DesktopLoginLibrary(
                 keys("query","offset"); if (op == "catalogSearch" && manage) throw SecurityException()
                 val q = req.string("query"); require(q.length <= 128 && q.none(Char::isISOControl))
                 val offset = req["offset"]!!.jsonPrimitive.let { require(!it.isString); it.int }.also { require(it in 0..100000) }
-                val matches = list().asSequence().filter { (_,title) ->
+                val matches = list().asSequence().filter { row ->
+                    val title = row.title
                     title.isNotBlank() && title.length <= 256 && title.none(Char::isISOControl) &&
                         (titlePrefix == null || title.startsWith(titlePrefix)) && title.contains(q,true)
                 }.drop(offset).take(26).toList()
                 val items = buildJsonArray {
-                    for ((id,title) in matches.take(25)) {
-                        val handle = if (manage || op == "catalogSearch") {
+                    for (row in matches.take(25)) {
+                        val id = row.id
+                        val title = row.title
+                        val handle = if (manage || (op == "catalogSearch" && row.canOpen)) {
                             val stamp = revision(id,title)
                             val key = UUID.randomUUID().toString()
                             if (handles.size >= 256) handles.remove(handles.keys.first())

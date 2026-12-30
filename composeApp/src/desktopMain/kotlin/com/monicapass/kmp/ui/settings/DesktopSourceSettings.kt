@@ -15,6 +15,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.domain.AgentOperation
 import com.monicapass.kmp.platform.LocalLoginBridge
 import com.monicapass.kmp.platform.isValidTitlePrefix
 import com.monicapass.kmp.platform.DesktopLoginLibrary
@@ -39,7 +40,9 @@ internal fun DesktopLoginLibrary.displayName(): String = when (kind) {
 @Composable
 internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
     val bridge = LocalLoginBridge.current ?: return
-    val sources = if (management) bridge.choices() else bridge.readChoices()
+    val policy = bridge.state()?.agentReadPolicy ?: return
+    val sources = if (management) bridge.choices() else bridge.readChoices().filter { policy.allows(AgentOperation.SEARCH) }
+    val readLabel = if (policy.allows(AgentOperation.OPEN)) Res.string.desktop_source_read else Res.string.agent_titles_only
     val clip = LocalClipboardManager.current
     var error by remember(bridge) { mutableStateOf(false) }
     var minutes by remember(bridge, management) { mutableIntStateOf(if (management) 10 else 5) }
@@ -112,7 +115,7 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                 error = runCatching {
                     bridge.enable(sources.filter { it.sourceId in selection }, false, minutes, titlePrefix)
                 }.isFailure
-            }, enabled = validScope && selection.isNotEmpty(), shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.desktop_source_read)) }
+            }, enabled = validScope && selection.isNotEmpty(), shapes = ButtonDefaults.shapes()) { Text(stringResource(readLabel)) }
         } else if (activeGrant == null) for (source in sources) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -150,7 +153,7 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                         enabled = validScope,
                         onClick = { error = runCatching { bridge.enable(source, management, minutes, titlePrefix) }.isFailure },
                         shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(if (management) Res.string.desktop_source_manage else Res.string.desktop_source_read)) }
+                    ) { Text(stringResource(if (management) Res.string.desktop_source_manage else readLabel)) }
                 }
             }
         }

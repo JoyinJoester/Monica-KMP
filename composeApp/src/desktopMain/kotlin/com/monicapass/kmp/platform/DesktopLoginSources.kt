@@ -15,7 +15,7 @@ internal object DesktopLoginSources {
         fun local(id: String) = app.entries.single { it.id == id && searchableLocalEntry(it) }
         return buildList {
             add(DesktopLoginLibrary("local","Monica",::active,::active,
-                { app.entries.filter(::searchableLocalEntry).map { it.id to it.title } },
+                { app.entries.filter(::searchableLocalEntry).map { LoginTitle(it.id, it.title) } },
                 { id,title -> localSearchRevision(local(id).also { check(it.title == title) }) }, { id,stamp,title,allowed ->
                     check(active() && !app.desktopWorkspace.hasUnsavedChanges)
                     if (title == null) { app.providers.hide(); app.openLocalSearchResult(id); check(app.requestedPasswordDetailId == id); bringToFront() }
@@ -25,7 +25,7 @@ internal object DesktopLoginSources {
                     val byName = categories.entries.groupBy({ it.value }, { it.key })
                     val rows = app.entries.filter(::searchableLocalEntry).map { entry ->
                         val folder = entry.categoryId ?: byName[entry.category]?.single()
-                        DesktopLoginRow(entry.id, entry.title, folder)
+                        DesktopLoginRow(entry.id, entry.title, folder, entry.hostMatchWebsites)
                     }
                     AgentCatalog(namedFolders(categories), rows)
                 }))
@@ -34,7 +34,7 @@ internal object DesktopLoginSources {
                 // Renew the view of this exact source after writes, never rebind to another open/session.
                 fun native() = if (active()) app.providers.loginSources().singleOrNull { it.kind == type && it.id == identity } else null
                 add(DesktopLoginLibrary(if (type == ProviderSearchKind.KEEPASS) "kdbx" else "bitwarden",src.name,::active,
-                    { native() != null }, { app.providers.desktopLoginRows(checkNotNull(native())).map { it.id to it.title } },
+                    { native() != null }, { app.providers.desktopLoginRows(checkNotNull(native())).map { LoginTitle(it.id, it.title) } },
                     { id,title -> app.providers.desktopLoginVersion(checkNotNull(native()),id,title) }, { id,_,title,allowed ->
                         check(active() && !app.desktopWorkspace.hasUnsavedChanges)
                         app.providers.actOnDesktopLogin(checkNotNull(native()),id,title,allowed)

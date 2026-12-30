@@ -5,4 +5,16 @@
     <string name="agent_rules_only">Autoriser uniquement les emplacements listés</string>
     <string name="agent_rules_help">Sous-dossiers inclus. Les exclusions priment. Enregistrer révoque les accès en lecture actifs de l’IA.</string>
     <string name="agent_rules_count">Identifiants accessibles : %1$d</string>
+    <string name="agent_policy">Sites et actions</string>
+    <string name="agent_policy_help">Seules les actions choisies peuvent être demandées. Enregistrer révoque les autorisations IA actives.</string>
+    <string name="agent_sites">Limiter les identifiants aux sites listés</string>
+    <string name="agent_sites_help">Saisissez le nom d’hôte exact, par exemple login.example.org. Une liste vide bloque tous les identifiants.</string>
+    <string name="agent_keep_history">Conserver jusqu’à 256 événements dans le stockage sécurisé de cet appareil</string>
+    <string name="agent_audit">Activité MCP</string>
+    <string name="agent_client_id">ID de connexion</string>
+    <string name="agent_success">Réussite</string>
+    <string name="agent_unsuccessful">Sans succès</string>
+    <string name="agent_clear_history">Effacer toute l’activité MCP de cet appareil ?</string>
+    <string name="agent_audit_failed">Historique sécurisé indisponible.</string>
+    <string name="agent_search_disabled">Les règles désactivent la recherche par titre.</string>
 </resources>

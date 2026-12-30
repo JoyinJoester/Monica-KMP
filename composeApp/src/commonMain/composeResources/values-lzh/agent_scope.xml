@@ -5,4 +5,16 @@
     <string name="agent_rules_only">惟許白名單所列</string>
     <string name="agent_rules_help">兼及子目，禁令為先。存則撤 AI 舊閱權。</string>
     <string name="agent_rules_count">可閱登入項：%1$d</string>
+    <string name="agent_policy">站與事權</string>
+    <string name="agent_policy_help">惟所選之事可請。存則撤舊有 AI 閱權。</string>
+    <string name="agent_sites">惟許列中之站</string>
+    <string name="agent_sites_help">請書全域名，如 login.example.org。列空則悉禁登入項。</string>
+    <string name="agent_keep_history">於本機密存近二百五十六事</string>
+    <string name="agent_audit">MCP 事錄</string>
+    <string name="agent_client_id">連線號</string>
+    <string name="agent_success">成</string>
+    <string name="agent_unsuccessful">未成</string>
+    <string name="agent_clear_history">盡刪本機 MCP 事錄乎？</string>
+    <string name="agent_audit_failed">密存事錄暫不可用。</string>
+    <string name="agent_search_disabled">今規禁索題名。</string>
 </resources>

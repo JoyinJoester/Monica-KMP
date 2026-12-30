@@ -8,7 +8,20 @@ data class AgentReadPolicy(
     val allowOnly: Boolean = false,
     val allow: Set<AgentLocation> = emptySet(),
     val deny: Set<AgentLocation> = emptySet(),
+    val operations: Set<AgentOperation> = AgentOperation.entries.toSet(),
+    val keepHistory: Boolean = false,
+    val restrictSites: Boolean = false,
+    val sites: Map<String, Set<AgentOperation>> = emptyMap(),
 ) {
+    fun allows(operation: AgentOperation): Boolean {
+        if (operation !in operations || operation == AgentOperation.OPEN && AgentOperation.SEARCH !in operations) return false
+        return operation == AgentOperation.NAMES || !restrictSites || sites.values.any { allowed ->
+            operation in allowed && (operation != AgentOperation.OPEN || AgentOperation.SEARCH in allowed)
+        }
+    }
+
+    override fun toString() = "AgentReadPolicy(<redacted>)"
+
     fun permitsSource(source: String): Boolean =
         AgentLocation(source) !in deny && (!allowOnly || allow.any { it.source == source })
 
@@ -19,6 +32,9 @@ data class AgentReadPolicy(
         return !deny.matches() && (!allowOnly || allow.matches())
     }
 }
+
+@Serializable
+enum class AgentOperation { SEARCH, OPEN, REVIEW, NAMES }
 
 @Serializable
 data class AgentLocation(val source: String, val kind: Kind = Kind.VAULT, val id: String = "") {

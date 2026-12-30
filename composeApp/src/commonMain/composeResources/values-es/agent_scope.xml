@@ -5,4 +5,16 @@
     <string name="agent_rules_only">Permitir solo las ubicaciones de la lista</string>
     <string name="agent_rules_help">Incluye subcarpetas. El bloqueo tiene prioridad. Guardar revoca los permisos de lectura activos de la IA.</string>
     <string name="agent_rules_count">Inicios de sesión disponibles: %1$d</string>
+    <string name="agent_policy">Sitios y acciones</string>
+    <string name="agent_policy_help">Solo se pueden solicitar las acciones elegidas. Guardar revoca los permisos de IA activos.</string>
+    <string name="agent_sites">Limitar los accesos a los sitios indicados</string>
+    <string name="agent_sites_help">Escribe el host exacto, como login.example.org. Una lista vacía bloquea todos los accesos.</string>
+    <string name="agent_keep_history">Guardar hasta 256 eventos de forma segura en este dispositivo</string>
+    <string name="agent_audit">Actividad de MCP</string>
+    <string name="agent_client_id">ID de conexión</string>
+    <string name="agent_success">Correcto</string>
+    <string name="agent_unsuccessful">Sin éxito</string>
+    <string name="agent_clear_history">¿Borrar toda la actividad de MCP de este dispositivo?</string>
+    <string name="agent_audit_failed">El historial seguro no está disponible.</string>
+    <string name="agent_search_disabled">Las reglas impiden buscar títulos.</string>
 </resources>

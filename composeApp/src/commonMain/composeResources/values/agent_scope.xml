@@ -5,4 +5,16 @@
     <string name="agent_rules_only">Only allow listed locations</string>
     <string name="agent_rules_help">Includes subfolders. Blocks take priority. Saving revokes active AI read grants.</string>
     <string name="agent_rules_count">Eligible logins: %1$d</string>
+    <string name="agent_policy">Sites and actions</string>
+    <string name="agent_policy_help">Only selected actions may be requested. Saving revokes active AI grants.</string>
+    <string name="agent_sites">Limit logins to listed sites</string>
+    <string name="agent_sites_help">Enter an exact host such as login.example.org. An empty list blocks all logins.</string>
+    <string name="agent_keep_history">Keep up to 256 events in secure storage on this device</string>
+    <string name="agent_audit">MCP activity</string>
+    <string name="agent_client_id">Connection ID</string>
+    <string name="agent_success">Succeeded</string>
+    <string name="agent_unsuccessful">Unsuccessful</string>
+    <string name="agent_clear_history">Clear all MCP activity on this device?</string>
+    <string name="agent_audit_failed">Secure history is unavailable.</string>
+    <string name="agent_search_disabled">Title search is disabled by your rules.</string>
 </resources>

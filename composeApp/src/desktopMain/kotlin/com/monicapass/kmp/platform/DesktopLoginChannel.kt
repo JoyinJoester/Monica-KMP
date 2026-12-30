@@ -37,11 +37,11 @@ internal class DesktopLoginBridge(val directory: File, val state: () -> VaultApp
     fun readChoices() = if (updatingRules) emptyList() else choices().filter {
         state()?.agentReadPolicy?.permitsSource(it.sourceId) == true
     }
-    fun scoped(sources: List<DesktopLoginLibrary>): DesktopLoginLibrary {
+    fun scoped(sources: List<DesktopLoginLibrary>, review: Boolean = false): DesktopLoginLibrary {
         val app = checkNotNull(state())
         val policy = app.agentReadPolicy
         check(!updatingRules && app.isUnlocked && sources.all { it.current() })
-        return DesktopLoginLibrary.scoped(sources, policy) {
+        return DesktopLoginLibrary.scoped(sources, policy, review) {
             !updatingRules && state() === app && app.isUnlocked && app.agentReadPolicy == policy
         }
     }
@@ -50,6 +50,7 @@ internal class DesktopLoginBridge(val directory: File, val state: () -> VaultApp
         check(!updatingRules && app.isUnlocked && app.agentReadPolicy == expected)
         updatingRules = true
         try {
+            agents.cancelPending()
             agents.revokeReads()
             if (grant?.manage == false) revokeManual()
             app.saveAgentReadPolicy(expected, next)
@@ -61,6 +62,7 @@ internal class DesktopLoginBridge(val directory: File, val state: () -> VaultApp
     fun enable(sources: List<DesktopLoginLibrary>, manage: Boolean, minutes: Int, titlePrefix: String?) {
         require(minutes == 10 || (!manage && minutes in listOf(1, 5)))
         if (titlePrefix != null) require(!manage && isValidTitlePrefix(titlePrefix))
+        if (!manage) check(state()?.agentReadPolicy?.allows(com.monicapass.kmp.domain.AgentOperation.SEARCH) == true)
         val target = if (manage) sources.single() else scoped(sources)
         check(target.current())
         revokeManual()

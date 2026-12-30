@@ -5,4 +5,16 @@
     <string name="agent_rules_only">Yalnızca listedeki konumlara izin ver</string>
     <string name="agent_rules_help">Alt klasörler dahildir. Engeller önceliklidir. Kaydetmek etkin yapay zekâ okuma izinlerini iptal eder.</string>
     <string name="agent_rules_count">Erişilebilir girişler: %1$d</string>
+    <string name="agent_policy">Siteler ve işlemler</string>
+    <string name="agent_policy_help">Yalnızca seçili işlemler istenebilir. Kaydetmek etkin yapay zekâ izinlerini iptal eder.</string>
+    <string name="agent_sites">Girişleri listedeki sitelerle sınırla</string>
+    <string name="agent_sites_help">login.example.org gibi tam sunucu adını girin. Boş liste tüm girişleri engeller.</string>
+    <string name="agent_keep_history">Bu cihazın güvenli deposunda en fazla 256 olay sakla</string>
+    <string name="agent_audit">MCP etkinliği</string>
+    <string name="agent_client_id">Bağlantı kimliği</string>
+    <string name="agent_success">Başarılı</string>
+    <string name="agent_unsuccessful">Başarısız</string>
+    <string name="agent_clear_history">Bu cihazdaki tüm MCP etkinliği silinsin mi?</string>
+    <string name="agent_audit_failed">Güvenli geçmiş kullanılamıyor.</string>
+    <string name="agent_search_disabled">Kurallar başlık aramasını devre dışı bırakıyor.</string>
 </resources>

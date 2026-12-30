@@ -16,7 +16,7 @@ class DesktopLoginChannelTest {
     @Test fun packagedTitleSearchConsumesTheReadOnlyBudget() {
         val dir = Files.createTempDirectory("desktop-read-budget").toFile()
         val source = DesktopLoginLibrary("local", "fixture", { true }, { true },
-            { listOf("1" to "Synthetic account", "2" to "Private Synthetic account") }, { _, _ -> error("No open") }, { _, _, _, _ -> error("No write") })
+            { listOf(LoginTitle("1", "Synthetic account"), LoginTitle("2", "Private Synthetic account")) }, { _, _ -> error("No open") }, { _, _, _, _ -> error("No write") })
         try {
             DesktopLoginGrant(dir, source, false, titlePrefix = "Synthetic").use { grant ->
                 grant.start()
@@ -38,7 +38,7 @@ class DesktopLoginChannelTest {
     @Test fun prefixIsEnforcedBeforePagingForBothSearchOperations() = kotlinx.coroutines.runBlocking {
         val entries = (1..40).map { "other$it" to "Other/Team/$it" } +
             (1..26).map { "team$it" to "Team/$it" } + ("lower" to "team/27")
-        val source = DesktopLoginLibrary("local", "fixture", { true }, { true }, { entries },
+        val source = DesktopLoginLibrary("local", "fixture", { true }, { true }, { entries.map { LoginTitle(it.first, it.second) } },
             { id, title -> entries.single { it.first == id && it.second == title }.second }, { _, _, _, _ -> error("No write") })
         val request = source.newSession(false, "Team/") { true }
         for (operation in listOf("search", "catalogSearch")) {
@@ -66,7 +66,7 @@ class DesktopLoginChannelTest {
             assertTrue(didReject, "Expected the scoped MCP operation to be rejected")
         }
         val source = DesktopLoginLibrary("local", "fixture", { true }, { true },
-            { listOf("allowed" to title, "outside" to "Private account") },
+            { listOf(LoginTitle("allowed", title), LoginTitle("outside", "Private account")) },
             { id, expected -> check(expected == title); "$id:$title" },
             { id, _, title, _ -> check(title == null); opened += id })
 
@@ -106,7 +106,7 @@ class DesktopLoginChannelTest {
         val clock = AtomicLong(10_000)
         val reads = AtomicInteger()
         val source = DesktopLoginLibrary("local","fixture",{true},{true},
-            { reads.incrementAndGet(); listOf("1" to "private fixture title") }, { _,_ -> "" }, { _,_,_,_ -> error("No write") })
+            { reads.incrementAndGet(); listOf(LoginTitle("1", "private fixture title")) }, { _,_ -> "" }, { _,_,_,_ -> error("No write") })
         val grant = DesktopLoginGrant(dir,source,false,clock::get)
         try {
             grant.start()
