@@ -559,7 +559,8 @@ private fun SettingsScreenContent(
                       onCheckedChange = { enabled ->
                           if (enabled) passwordAction = PasswordAction.ENABLE_BIOMETRIC else state.disableBiometric()
                       },
-                  )}, {
+                  )})
+                  SettingsControlGroup({
                       SettingsDetailItem(
                       icon = MonicaIcons.Action.sync,
                       title = stringResource(Res.string.settings_auto_lock_title),
@@ -581,7 +582,7 @@ private fun SettingsScreenContent(
                   ) {
                       Icon(MonicaIcons.Navigation.passwords, contentDescription = null, modifier = Modifier.size(18.dp))
                       Spacer(Modifier.width(8.dp))
-                      Text(stringResource(Res.string.local_lock_vault), maxLines = 1, softWrap = false)
+                      Text(stringResource(Res.string.local_lock_vault))
                   }
                 }
 
@@ -763,100 +764,23 @@ private fun SettingsScreenContent(
     }
 
     if (showAutoLockDialog) {
-        val colors = MaterialTheme.colorScheme
-        AlertDialog(
-            onDismissRequest = { showAutoLockDialog = false },
-            shape = DesktopExpressive.dialog,
-            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
-            title = { Text(stringResource(Res.string.settings_auto_lock_title)) },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth().selectableGroup(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    listOf(30, 60, 300, 900).forEach { seconds ->
-                        val selected = state.autoLockSeconds == seconds
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectable(
-                                    selected = selected,
-                                    role = Role.RadioButton,
-                                    onClick = {
-                                        state.updateAutoLockSeconds(seconds)
-                                        showAutoLockDialog = false
-                                    },
-                                ),
-                            shape = RoundedCornerShape(if (selected) 16.dp else 12.dp),
-                            color = if (selected) colors.secondaryContainer else Color.Transparent,
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                RadioButton(selected = selected, onClick = null)
-                                Text(
-                                    text = autoLockLabel(seconds),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = if (selected) colors.onSecondaryContainer else colors.onSurface,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showAutoLockDialog = false }) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) } },
+        SecurityDurationDialog(
+            title = stringResource(Res.string.settings_auto_lock_title),
+            options = listOf(30, 60, 300, 900),
+            current = state.autoLockSeconds,
+            label = { autoLockLabel(it) },
+            onSelect = { state.updateAutoLockSeconds(it) },
+            onDismiss = { showAutoLockDialog = false },
         )
     }
-
     if (showClipboardDialog) {
-        val colors = MaterialTheme.colorScheme
-        AlertDialog(
-            onDismissRequest = { showClipboardDialog = false },
-            shape = DesktopExpressive.dialog,
-            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
-            title = { Text(stringResource(Res.string.clipboard_auto_clear_title)) },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth().selectableGroup(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    listOf(0, 10, 20, 30, 60).forEach { seconds ->
-                        val selected = state.clipboardClearSeconds == seconds
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectable(
-                                    selected = selected,
-                                    role = Role.RadioButton,
-                                    onClick = {
-                                        state.updateClipboardClearSeconds(seconds)
-                                        showClipboardDialog = false
-                                    },
-                                ),
-                            shape = RoundedCornerShape(if (selected) 16.dp else 12.dp),
-                            color = if (selected) colors.secondaryContainer else Color.Transparent,
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                RadioButton(selected = selected, onClick = null)
-                                Text(
-                                    text = clipboardClearLabel(seconds),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = if (selected) colors.onSecondaryContainer else colors.onSurface,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showClipboardDialog = false }) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) } },
+        SecurityDurationDialog(
+            title = stringResource(Res.string.clipboard_auto_clear_title),
+            options = listOf(0, 10, 20, 30, 60),
+            current = state.clipboardClearSeconds,
+            label = { clipboardClearLabel(it) },
+            onSelect = { state.updateClipboardClearSeconds(it) },
+            onDismiss = { showClipboardDialog = false },
         )
     }
 
@@ -990,6 +914,53 @@ private fun SettingsScreenContent(
             },
         )
     }
+}
+
+@Composable
+private fun SecurityDurationDialog(
+    title: String,
+    options: List<Int>,
+    current: Int,
+    label: @Composable (Int) -> String,
+    onSelect: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = DesktopExpressive.dialog,
+        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
+        title = { Text(title) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                options.forEachIndexed { index, seconds ->
+                    val selected = current == seconds
+                    Surface(
+                        shape = connectedRowShape(index == 0, index == options.lastIndex),
+                        color = if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton) {
+                                onSelect(seconds)
+                                onDismiss()
+                            }.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            RadioButton(selected = selected, onClick = null)
+                            Text(label(seconds), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) }
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)

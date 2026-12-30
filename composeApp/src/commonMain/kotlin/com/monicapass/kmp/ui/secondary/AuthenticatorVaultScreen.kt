@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
+import com.monicapass.kmp.ui.components.selectionBadgeShape
 import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import com.monicapass.kmp.ui.components.DesktopToolbarAdd
 import com.monicapass.kmp.ui.components.rowMarker
@@ -752,13 +754,15 @@ internal fun AuthenticatorLeadingIcon(
     data: VaultAuthenticatorData,
     customization: UiCustomizationPreferences,
     compact: Boolean = false,
+    active: Boolean = false,
 ) {
     if (!customization.iconCardsEnabled || !customization.authenticatorPageIconEnabled) return
     val fallback = "steam".takeIf { data.otpType == VaultOtpType.STEAM }
     val hasMatchedIcon = resolveEntryIcon(data.customIconType, data.customIconValue, data.link,
         data.issuer.ifBlank { item.title }, data.associatedApp, fallback).matched
     if (!hasMatchedIcon && customization.unmatchedIconHandlingStrategy == UiCustomizationPreferences.UNMATCHED_HIDE) return
-    Surface(modifier = Modifier.size(if (compact) 30.dp else 40.dp), shape = CircleShape,
+    Surface(modifier = Modifier.size(if (compact) 30.dp else 40.dp),
+        shape = if (isDesktopUi) selectionBadgeShape(active) else CircleShape,
         color = MaterialTheme.colorScheme.secondaryContainer) {
         Box(contentAlignment = Alignment.Center) {
             EntryIconContent(data.customIconType, data.customIconValue, data.link, data.issuer.ifBlank { item.title }, data.associatedApp,
@@ -773,6 +777,7 @@ internal fun AuthenticatorLeadingIcon(
 @Composable
 private fun PasskeyLeadingIcon(
     passkey: VaultPasskey,
+    active: Boolean,
     customization: UiCustomizationPreferences,
 ) {
     if (!customization.iconCardsEnabled || !customization.passkeyPageIconEnabled) return
@@ -782,7 +787,7 @@ private fun PasskeyLeadingIcon(
     }
     Surface(
         modifier = Modifier.size(40.dp),
-        shape = CircleShape,
+        shape = if (isDesktopUi) selectionBadgeShape(active) else CircleShape,
         color = MaterialTheme.colorScheme.primaryContainer,
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -2185,7 +2190,7 @@ private fun PasskeyListContent(
                         ).padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        PasskeyLeadingIcon(passkey, state.uiCustomizationPreferences)
+                        PasskeyLeadingIcon(passkey, highlighted || hovered, state.uiCustomizationPreferences)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 passkey.displayTitle(),
@@ -2631,9 +2636,11 @@ private fun PasskeyHeroCard(passkey: VaultPasskey, onEditRemark: () -> Unit, onB
         val site = passkey.rpName.ifBlank { passkey.rpId }.ifBlank { passkey.displayTitle() }
         Column(Modifier.fillMaxWidth().desktopHeroContainer().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Surface(shape = DesktopExpressive.badge, color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
-                    Icon(MonicaIcons.Navigation.passkey, null, Modifier.padding(14.dp).size(26.dp))
-                }
+                MonicaMorphingMedallion(
+                    icon = MonicaIcons.Navigation.passkey, active = true, rotationDegrees = 0f,
+                    containerColor = colors.primary, contentColor = colors.onPrimary,
+                    size = 54.dp, iconSize = 26.dp,
+                )
                 Column(Modifier.weight(1f)) {
                     Text(site, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                     if (passkey.rpId.isNotBlank() && !site.equals(passkey.rpId, true)) {

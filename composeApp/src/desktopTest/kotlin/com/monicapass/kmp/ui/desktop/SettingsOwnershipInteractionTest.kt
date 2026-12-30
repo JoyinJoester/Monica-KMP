@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.desktop
 
+import com.monicapass.kmp.ui.capturePageDesign
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
@@ -322,6 +323,25 @@ class SettingsOwnershipInteractionTest {
         runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
         await(hasText("重设主密码") and inDetail)
         capture("security-zh")
+    }
+
+    @Test fun durationDialogsKeepLockAndClipboardChoicesSeparate() = withUi(fontScale = 1.5f) { app, _, _ ->
+        openOverview("Master Password & Locking")
+        fun choose(title: String, duration: String) {
+            onNode(hasText(title) and hasClickAction() and inDetail).performScrollTo().performClick()
+            onNode(hasText(duration) and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+            onNode(isDialog()).assertDoesNotExist()
+        }
+        choose("Auto Lock", "1 minute")
+        waitUntil(timeoutMillis = 10_000) { app.autoLockSeconds == 60 }
+        choose("Clear clipboard", "20 seconds")
+        waitUntil(timeoutMillis = 10_000) { app.clipboardClearSeconds == 20 }
+        onNode(hasText("Clear clipboard") and hasClickAction() and inDetail).performScrollTo().performClick()
+        onNode(hasText("20 seconds") and hasAnyAncestor(isDialog())).assertIsSelected()
+        onNode(isDialog()).capturePageDesign("clipboard-duration-large")
+        onNode(hasText("Never") and hasAnyAncestor(isDialog())).performClick()
+        waitUntil(timeoutMillis = 10_000) { app.clipboardClearSeconds == 0 }
+        assertEquals(60, app.autoLockSeconds)
     }
 
     @Test fun transferShortcutsReturnToHomeWithoutStartingAnExchange() = withUi { app, storage, _ ->

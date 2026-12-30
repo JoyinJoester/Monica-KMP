@@ -186,6 +186,10 @@ class WalletDesktopSplitInteractionTest {
 
     @Test fun cardLayoutAndEffectsRoundTripAndHiddenPreviewRevealsNoFields() = withWallet { state, fixture, _ ->
         runOnIdle { state.openSecondaryDetail("alpha") }
+        val inList = hasAnyAncestor(hasTestTag("desktop_master_list"))
+        onNode(hasTestTag("wallet-tail-alpha") and inList, useUnmergedTree = true)
+            .assertIsDisplayed().assertTextContains("1111", substring = true)
+        onNode(hasText("4111111111111111", substring = true) and inList, useUnmergedTree = true).assertDoesNotExist()
         onRoot().capturePageDesign("wallet-list-detail")
         onNodeWithTag("wallet-bank-face").performClick()
         val preview = hasAnyAncestor(hasTestTag("wallet_face_preview"))

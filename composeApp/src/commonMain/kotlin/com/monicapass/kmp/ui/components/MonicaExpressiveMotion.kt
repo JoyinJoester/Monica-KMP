@@ -122,6 +122,28 @@ internal class MorphPolygonShape(
     }
 }
 
+// Share polygon mappings across visible rows. Only progress belongs to each row.
+private val selectedBadgeMorph by lazy { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
+private val groupedBadgeMorph by lazy { Morph(MaterialShapes.Clover4Leaf, MaterialShapes.Cookie9Sided) }
+
+@Composable
+internal fun selectionBadgeShape(active: Boolean, grouped: Boolean = false): Shape {
+    val idle = if (grouped) MaterialShapes.Clover4Leaf else MaterialShapes.Circle
+    val rest = idle.toShape()
+    val selected = MaterialShapes.Cookie9Sided.toShape()
+    if (!materialMotionEnabled()) return if (active) selected else rest
+    val progress by animateFloatAsState(
+        targetValue = if (active) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "selectionBadge",
+    )
+    return when {
+        progress <= 0f -> rest
+        progress >= 1f -> selected
+        else -> MorphPolygonShape(if (grouped) groupedBadgeMorph else selectedBadgeMorph, progress)
+    }
+}
+
 /**
  * Dual-clock Material 3 Expressive expansion state:
  * - [spatialProgress]: critically damped (`dampingRatio = 1.0f`, `stiffness = 410f`) for measured

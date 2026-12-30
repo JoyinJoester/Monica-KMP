@@ -1,5 +1,9 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.selectionBadgeShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -131,6 +135,36 @@ private fun VaultSecureItem.faceTemplate(style: VaultCardFaceConfig): WalletFace
     document != null -> WalletFaceTemplate.Membership
     billingAddress != null -> WalletFaceTemplate.Dusk
     else -> WalletFaceTemplate.Bank
+}
+
+/** The detail pane owns the full artwork. List previews reuse its template and masking rules. */
+@Composable
+internal fun WalletSplitIdentity(item: VaultSecureItem, active: Boolean, modifier: Modifier = Modifier) {
+    val style = item.walletCardFace() ?: defaultWalletCardFaceConfig()
+    val template = item.faceTemplate(style)
+    val palette = style.layout.palette?.takeIf { style.autoMatch }
+    val tone = palette?.background ?: template?.tone ?: MaterialTheme.colorScheme.primary
+    val ink = if (tone.luminance() > .32f) Color(0xff182316) else Color.White
+    val face = remember(item, style) { item.faceData(style, template) }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(58.dp, 42.dp).clip(RoundedCornerShape(12.dp)).background(tone), Alignment.Center) {
+            if (palette == null) template?.Background(Modifier.fillMaxSize())
+            Box(Modifier.size(32.dp).background(ink.copy(alpha = .18f), selectionBadgeShape(active)), Alignment.Center) {
+                Icon(face.icon, null, Modifier.size(19.dp), tint = ink)
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(face.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (face.shortIdentifier.isNotBlank() && face.isMaskedIdentifier) {
+                Text(face.shortIdentifier, Modifier.testTag("wallet-tail-${item.id}"),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else if (!style.hideSubtitle && face.subtitle.isNotBlank() && face.subtitle != face.title) {
+                Text(face.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
 }
 
 @Composable

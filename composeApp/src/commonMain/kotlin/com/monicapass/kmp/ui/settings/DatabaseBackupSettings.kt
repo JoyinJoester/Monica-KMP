@@ -1,5 +1,10 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import com.monicapass.kmp.ui.components.rememberConnectedRowShape
+import com.monicapass.kmp.ui.components.selectionBadgeShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.clickable
@@ -30,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.NewConnection
 import com.monicapass.kmp.presentation.SettingsConnections
 import com.monicapass.kmp.presentation.VaultAppState
-import com.monicapass.kmp.ui.components.connectedRowShape
 import com.monicapass.kmp.ui.components.rowMarker
 import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
@@ -131,9 +135,10 @@ private fun DesktopDatabaseBackupRow(index: Int, count: Int, row: DatabaseRow) {
     val colors = MaterialTheme.colorScheme
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
+    val focused by interactions.collectIsFocusedAsState()
     val motion = desktopMotionEnabled()
     val targetContainer = when {
-        hovered && row.enabled -> colors.surfaceContainerHigh
+        (hovered || focused) && row.enabled -> colors.surfaceContainerHigh
         row.emphasized && row.enabled -> colors.secondaryContainer.copy(alpha = 0.5f)
         else -> colors.surfaceContainerLow
     }
@@ -143,9 +148,11 @@ private fun DesktopDatabaseBackupRow(index: Int, count: Int, row: DatabaseRow) {
         label = "database_backup_row_container",
     )
     val containerColor = if (motion) animatedContainer else targetContainer
-    val shape = connectedRowShape(index == 0, index == count - 1)
+    val shape = rememberConnectedRowShape(index, count, interactions, selected = focused, innerRadius = 4.dp)
+    val emphasized = row.enabled && (row.emphasized || focused)
     val iconTint = when {
         !row.enabled -> colors.onSurfaceVariant.copy(alpha = 0.5f)
+        emphasized -> colors.onPrimary
         else -> colors.primary
     }
 
@@ -168,7 +175,15 @@ private fun DesktopDatabaseBackupRow(index: Int, count: Int, row: DatabaseRow) {
                 ),
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             leadingContent = {
-                Icon(row.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = iconTint)
+                Surface(
+                    shape = selectionBadgeShape(emphasized || hovered),
+                    color = if (emphasized) colors.primary else colors.surfaceContainerHigh,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(row.icon, null, Modifier.size(20.dp), tint = iconTint)
+                    }
+                }
             },
             headlineContent = {
                 Text(
@@ -180,7 +195,7 @@ private fun DesktopDatabaseBackupRow(index: Int, count: Int, row: DatabaseRow) {
                     overflow = TextOverflow.Ellipsis,
                 )
             },
-            supportingContent = if (isDesktopUi) null else ({
+            supportingContent = if (row.title != Res.string.import_data && row.title != Res.string.export_data) null else ({
                 Text(row.detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }),
             trailingContent = {

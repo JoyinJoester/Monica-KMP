@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.selectionBadgeShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.TextFormat
 import androidx.compose.foundation.*
@@ -183,12 +184,13 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
                     }
                 }
                 Surface(
-                    Modifier.width(50.dp).fillMaxHeight(),
-                    shape = DesktopExpressive.identity,
-                    color = colors.surfaceContainerLow,
+                    Modifier.width(52.dp).align(Alignment.CenterVertically),
+                    shape = RoundedCornerShape(26.dp),
+                    color = colors.surfaceContainerHigh,
+                    shadowElevation = 2.dp,
                 ) {
                     Column(
-                        Modifier.fillMaxSize().padding(top = 8.dp),
+                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
@@ -305,12 +307,14 @@ internal fun desktopNoteToolIcon(tool: DesktopNoteTool) = when (tool) {
     DesktopTooltip(label, beside = sideTooltip) {
         Surface((if (showLabel) Modifier.heightIn(min = size) else Modifier.size(size)).then(if (tag.isEmpty()) Modifier else Modifier.testTag(tag))
             .clickable(enabled = enabled, interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick),
-            shape = RoundedCornerShape(if (selected) 16.dp else size / 2),
-            color = if (selected) MaterialTheme.colorScheme.secondaryContainer else if (enabled && (hovered || focused))
+            shape = if (sideTooltip && !showLabel) selectionBadgeShape(selected) else RoundedCornerShape(if (selected) 16.dp else size / 2),
+            color = if (selected && sideTooltip) MaterialTheme.colorScheme.primary
+                else if (selected) MaterialTheme.colorScheme.secondaryContainer else if (enabled && (hovered || focused))
                 MaterialTheme.colorScheme.surfaceContainerHighest else androidx.compose.ui.graphics.Color.Transparent) {
             Row(Modifier.then(if (showLabel) Modifier.padding(horizontal = 12.dp) else Modifier),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 Icon(icon, if (showLabel) null else label, Modifier.size(18.dp), tint = if (!enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
+                    else if (selected && sideTooltip) MaterialTheme.colorScheme.onPrimary
                     else if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
                 if (showLabel) Text(label, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelLarge)
             }

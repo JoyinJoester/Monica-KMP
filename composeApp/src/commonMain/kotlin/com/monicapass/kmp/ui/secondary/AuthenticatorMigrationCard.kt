@@ -363,7 +363,7 @@ internal fun AuthenticatorMigratedCodeCard(
         Column(Modifier.then(if (desktopTile) Modifier.heightIn(min = 142.dp) else Modifier)
             .padding(if (compact) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AuthenticatorLeadingIcon(item, data, preferences, compact)
+                AuthenticatorLeadingIcon(item, data, preferences, compact, active = selected || focused || cardHovered)
                 Column(Modifier.weight(1f).heightIn(min = if (compact) 32.dp else 48.dp)) {
                     Text(item.title, style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)

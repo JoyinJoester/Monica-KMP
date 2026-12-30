@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import com.monicapass.kmp.ui.components.selectionBadgeShape
 import com.monicapass.kmp.ui.components.connectedRowShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -246,10 +248,11 @@ internal fun SettingsOverviewItem(
         val colors = MaterialTheme.colorScheme
         val interactionSource = remember { MutableInteractionSource() }
         val hovered by interactionSource.collectIsHoveredAsState()
+        val focused by interactionSource.collectIsFocusedAsState()
         val motion = desktopMotionEnabled()
         val targetContainer = when {
             selected -> colors.secondaryContainer
-            hovered && enabled -> colors.surfaceContainerHigh
+            (hovered || focused) && enabled -> colors.surfaceContainerHigh
             else -> colors.surfaceContainer
         }
         val animatedContainer by animateColorAsState(
@@ -269,15 +272,9 @@ internal fun SettingsOverviewItem(
         val targetIconColor = when {
             !enabled -> colors.onSurface.copy(alpha = 0.38f)
             iconTint != null -> iconTint
-            selected -> colors.onSecondaryContainer
+            selected -> colors.onPrimary
             else -> colors.primary
         }
-        val animatedIconColor by animateColorAsState(
-            targetValue = targetIconColor,
-            animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
-            label = "desktop_settings_index_icon",
-        )
-        val resolvedIconColor = if (motion) animatedIconColor else targetIconColor
         val titleColor = when {
             !enabled -> colors.onSurface.copy(alpha = 0.38f)
             selected -> colors.onSecondaryContainer
@@ -315,18 +312,21 @@ internal fun SettingsOverviewItem(
                     )
                     .semantics { if (selected) semanticsSelected = true }
                     .padding(
-                        horizontal = 14.dp,
-                        vertical = if (checked != null) 0.dp else if (compactDirectory) 10.dp else 12.dp,
+                        horizontal = 10.dp,
+                        vertical = if (checked != null) 0.dp else if (compactDirectory) 6.dp else 12.dp,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = resolvedIconColor,
-                )
+                Surface(
+                    modifier = Modifier.size(32.dp),
+                    shape = selectionBadgeShape(selected || focused),
+                    color = if (selected && enabled && iconTint == null) colors.primary else Color.Transparent,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(icon, null, Modifier.size(20.dp), tint = targetIconColor)
+                    }
+                }
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),

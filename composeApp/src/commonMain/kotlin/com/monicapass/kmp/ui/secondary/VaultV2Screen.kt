@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import com.monicapass.kmp.ui.components.rememberConnectedRowShape
 import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
@@ -326,13 +327,14 @@ private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state
     }
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
+    val focused by interactions.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = open,
         interactionSource = interactions,
         shape = rememberConnectedRowShape(index, count, interactions, selected,
             outerRadius = if (isDesktopUi) 22.dp else 18.dp, innerRadius = 4.dp, reduceAnimations = state.reduceAnimations),
-        color = vaultRowColor(selected, hovered),
+        color = vaultRowColor(selected, hovered || focused),
         modifier = Modifier.fillMaxWidth().testTag("vault-item-" + row.key).semantics { this.selected = selected },
     ) {
         Row(
@@ -341,7 +343,7 @@ private fun UnifiedVaultRow(row: UnifiedVaultItem, index: Int, count: Int, state
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val typeLabel = stringResource(row.kind.label())
-            val active = selected || hovered
+            val active = selected || hovered || focused
             val accent = when (row.kind) {
                 UnifiedVaultKind.WALLET, UnifiedVaultKind.NOTE -> colors.tertiaryContainer
                 UnifiedVaultKind.PASSWORD -> colors.primaryContainer

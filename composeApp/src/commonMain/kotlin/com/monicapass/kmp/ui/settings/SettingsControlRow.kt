@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import com.monicapass.kmp.ui.components.selectionBadgeShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.hoverable
@@ -37,12 +39,13 @@ internal fun SettingsControlRow(icon: ImageVector, title: String, subtitle: Stri
     trailing: (@Composable () -> Unit)? = null) {
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
+    val focused by source.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
     val isSelected = selected == true
     val motion = desktopMotionEnabled()
     val targetContainer = when {
             isSelected -> colors.secondaryContainer
-            isDesktopUi && hovered && enabled -> colors.surfaceContainerHigh
+            isDesktopUi && (hovered || focused) && enabled -> colors.surfaceContainerHigh
             else -> colors.surfaceContainerLow
         }
     val animatedContainer by animateColorAsState(
@@ -53,10 +56,12 @@ internal fun SettingsControlRow(icon: ImageVector, title: String, subtitle: Stri
     val container = if (motion) animatedContainer else targetContainer
     val badgeBg = when {
         isSelected -> colors.primary
-        else -> if (isDesktopUi) androidx.compose.ui.graphics.Color.Transparent else colors.surfaceContainerHigh
+        checked == true && isDesktopUi -> colors.primaryContainer
+        else -> colors.surfaceContainerHigh
     }
     val badgeTint = when {
         isSelected -> colors.onPrimary
+        checked == true && isDesktopUi -> colors.onPrimaryContainer
         enabled -> colors.primary
         else -> colors.onSurfaceVariant
     }
@@ -136,8 +141,8 @@ private fun SettingsControlRowContent(
     val colors = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Surface(
-            modifier = Modifier.size(if (isDesktopUi && !isSelected) 22.dp else 38.dp),
-            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.size(if (isDesktopUi) 34.dp else 38.dp),
+            shape = if (isDesktopUi) selectionBadgeShape(isSelected || checked == true) else RoundedCornerShape(12.dp),
             color = badgeBg,
             contentColor = badgeTint,
         ) {

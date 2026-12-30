@@ -243,7 +243,15 @@ private fun BoxWithConstraintsScope.WheelFace(
     val outerTones = remember(colors, selected) { children.map { colors.tone(it.tone ?: selected?.tone) } }
     val rounding = theme.cornerRadius.toFloat()
     val centerTone = colors.tone(child?.tone ?: selected?.tone ?: "primary")
+    val motion = desktopMotionEnabled()
     val progress = weights.max()
+    val childWeights = children.mapIndexed { index, _ ->
+        animateFloatAsState(
+            if (selection?.child == index) 1f else 0f,
+            if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
+            label = "wheelChildSelection",
+        ).value.coerceIn(0f, 1f)
+    }
     val morph = remember(theme.center) {
         val shape = when (theme.center) {
             "burst" -> MaterialShapes.SoftBurst
@@ -266,7 +274,7 @@ private fun BoxWithConstraintsScope.WheelFace(
                     outerArcs.forEachIndexed { index, arc ->
                         val tone = outerTones[index]
                         drawPath(arc.path(CHILD_INNER, CHILD_OUTER, rounding),
-                            if (selection?.child == index) tone.active else tone.fill)
+                            lerp(tone.fill, tone.active, childWeights[index]))
                     }
                 }
             }
@@ -309,13 +317,13 @@ private fun BoxWithConstraintsScope.WheelFace(
         }
         children.forEachIndexed { i, item ->
             val tone = outerTones[i]
-            WheelLabel(item, outerArcs[i], if (item == child) tone.activeInk else tone.ink)
+            WheelLabel(item, outerArcs[i], if (childWeights[i] >= .5f) tone.activeInk else tone.ink, childWeights[i])
         }
     }
 }
 
 @Composable
-private fun WheelLabel(item: Slice, arc: WheelArc, ink: Color) {
+private fun WheelLabel(item: Slice, arc: WheelArc, ink: Color, emphasis: Float) {
     val radius = (CHILD_INNER + CHILD_OUTER) / 2f
     val offset = polar(radius, arc.middle)
     val angle = (arc.middle + 450f) % 360f
@@ -326,7 +334,10 @@ private fun WheelLabel(item: Slice, arc: WheelArc, ink: Color) {
         translationY = offset.y * density
         rotationZ = turn
     }.widthIn(max = width.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(item.icon, null, Modifier.size(17.dp), tint = ink)
+        Icon(item.icon, null, Modifier.size(17.dp).graphicsLayer {
+            scaleX = 1f + .15f * emphasis
+            scaleY = scaleX
+        }, tint = ink)
         Text(item.label, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
             autoSize = TextAutoSize.StepBased(9.sp, 12.sp, 0.5.sp),
             style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp))

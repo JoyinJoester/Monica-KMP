@@ -6,6 +6,7 @@
 
 package com.monicapass.kmp.platform
 
+import com.monicapass.kmp.ui.components.selectionBadgeShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateDpAsState
@@ -1220,7 +1221,7 @@ private fun QuickSearchResultRow(
                 .fillMaxWidth()
                 .vaultSelectionMark(selected)
                 .padding(
-                    start = if (selected) 16.dp else 14.dp,
+                    start = 16.dp,
                     end = 12.dp,
                     top = 10.dp,
                     bottom = 10.dp,
@@ -1230,7 +1231,7 @@ private fun QuickSearchResultRow(
         ) {
             Surface(
                 modifier = Modifier.size(if (compactLayout) 36.dp else 38.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = selectionBadgeShape(selected || hovered),
                 color = badgeContainer,
                 contentColor = badgeContent,
             ) {

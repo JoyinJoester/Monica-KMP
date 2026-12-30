@@ -1,5 +1,11 @@
 package com.monicapass.kmp.ui.secondary
 
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.monicapass.kmp.ui.components.vaultRowColor
+import com.monicapass.kmp.ui.components.vaultSelectionMark
+import com.monicapass.kmp.ui.components.vaultRowShape
+import com.monicapass.kmp.domain.VaultCardFaceDisplayMode
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
@@ -173,13 +179,21 @@ internal fun WalletListCard(
     val isActiveDetail = desktop && !selectionMode && state?.secondaryDetailItemId == item.id
     val highlighted = selected || isActiveDetail
     val showFace = item.bankCard != null || item.document != null || item.billingAddress != null
+    val style = item.walletCardFace()
+    val compactFace = desktop && LocalDesktopSplitList.current && showFace &&
+        (style == null || (style.displayMode == VaultCardFaceDisplayMode.ALL &&
+            (style.autoMatch || style.imageAttachmentName.isBlank())))
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
     val containerColor = when {
+        compactFace -> vaultRowColor(highlighted, hovered)
         selected -> MaterialTheme.colorScheme.primaryContainer
         isActiveDetail -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
         desktop -> MaterialTheme.colorScheme.surfaceContainerLow
         else -> MaterialTheme.colorScheme.surfaceContainer
     }
     val contentColor = when {
+        compactFace && highlighted -> MaterialTheme.colorScheme.onSecondaryContainer
         selected -> MaterialTheme.colorScheme.onPrimaryContainer
         isActiveDetail -> MaterialTheme.colorScheme.onSecondaryContainer
         else -> MaterialTheme.colorScheme.onSurface
@@ -228,11 +242,13 @@ internal fun WalletListCard(
     }
     Card(
         modifier = modifier.fillMaxWidth().widthIn(max = 720.dp).desktopItemClickable(
+            desktopInteractionSource = interactions,
             onClick = onClick,
             onLongClick = onLongClick,
             onDoubleClick = onDoubleClick, onModifiedClick = onModifiedClick,
         ),
         shape = when {
+            compactFace -> vaultRowShape(highlighted)
             showFace -> WalletCardCornerShape
             desktop -> DesktopExpressive.pane
             else -> androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
@@ -240,12 +256,21 @@ internal fun WalletListCard(
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = if (desktop) {
             if (focused) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-            else if (highlighted) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+            else if (highlighted && !compactFace) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
             else null
         } else null,
         elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else if (selected) 4.dp else 2.dp),
     ) {
-        if (showFace) {
+        if (compactFace) {
+            Row(Modifier.fillMaxWidth().vaultSelectionMark(highlighted).padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    WalletSplitIdentity(item, highlighted || hovered, Modifier.fillMaxWidth())
+                    WalletSourceStatus(item, contentColor)
+                }
+                WalletCardActions()
+            }
+        } else if (showFace) {
             val face = Modifier.fillMaxWidth().aspectRatio(WALLET_CARD_ASPECT_RATIO)
             val actions: @Composable () -> Unit = {
                 Surface(shape = RoundedCornerShape(24.dp), color = containerColor.copy(alpha = .94f), contentColor = contentColor) {

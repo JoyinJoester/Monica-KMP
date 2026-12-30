@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.rememberConnectedRowShape
+import com.monicapass.kmp.ui.components.selectionBadgeShape
 import com.monicapass.kmp.ui.components.monicaContentSizeMotion
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -224,11 +226,14 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
                                         }
                                     }
                                     itemsIndexed(files, key = { _, file -> file.key.identity }) { index, file ->
-                                        val rowShape = if (isDesktopUi) connectedRowShape(index == 0, index == files.lastIndex) else RoundedCornerShape(16.dp)
                                         val rowFocus = remember { FocusRequester() }
                                         val interactions = remember { MutableInteractionSource() }
                                         val hovered by interactions.collectIsHoveredAsState()
                                         val isSelected = state.selection == file.key
+                                        val rowShape = if (isDesktopUi) rememberConnectedRowShape(
+                                            index, files.size, interactions, isSelected, innerRadius = 4.dp,
+                                            reduceAnimations = reduceAnimations,
+                                        ) else RoundedCornerShape(16.dp)
                                         val openLabel = stringResource(Res.string.providers_open)
                                         val detailLabel = stringResource(Res.string.cloud_details)
                                         val actions = listOf(
@@ -265,7 +270,7 @@ fun CloudWorkspaceScreen(state: CloudWorkspaceState, modifier: Modifier = Modifi
                                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                                 ) {
                                                     Surface(
-                                                        shape = RoundedCornerShape(12.dp),
+                                                        shape = if (isDesktopUi) selectionBadgeShape(isSelected || hovered) else RoundedCornerShape(12.dp),
                                                         color = if (isSelected) colors.primaryContainer else colors.secondaryContainer.copy(alpha = 0.75f),
                                                         contentColor = if (isSelected) colors.onPrimaryContainer else colors.onSecondaryContainer,
                                                         modifier = Modifier.size(38.dp),

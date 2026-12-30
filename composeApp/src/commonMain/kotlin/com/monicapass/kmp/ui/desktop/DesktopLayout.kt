@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.desktop
 
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.ScrollState
@@ -58,6 +59,8 @@ internal val DESKTOP_MASTER_DETAIL_MIN_WIDTH = 810.dp
 internal fun isDesktopMasterDetailWide(availableWidth: Dp, shellExpanded: Boolean?): Boolean =
     isDesktopUi && availableWidth >= DESKTOP_MASTER_DETAIL_MIN_WIDTH && shellExpanded != false
 
+internal val LocalDesktopSplitList = compositionLocalOf { false }
+
 /** Keep the desktop list usable while a detail is open; compact/mobile navigation stays sequential. */
 @Composable
 fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifier) -> Unit,
@@ -94,7 +97,10 @@ fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifi
                     Box(listPaneModifier.background(colors.surface).clipToBounds().testTag("desktop_master_list")) {
                         // In a split view the list stays mounted after selection, so the first
                         // release can open details immediately and the second can still edit.
-                        CompositionLocalProvider(LocalDesktopImmediateClickSequence provides clickSequence.takeIf { showSplit }) {
+                        CompositionLocalProvider(
+                            LocalDesktopSplitList provides showSplit,
+                            LocalDesktopImmediateClickSequence provides clickSequence.takeIf { showSplit },
+                        ) {
                             listContent(Modifier.fillMaxSize())
                         }
                     }

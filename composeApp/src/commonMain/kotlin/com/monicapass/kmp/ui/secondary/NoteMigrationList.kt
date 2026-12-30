@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.selectionBadgeShape
 import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import com.monicapass.kmp.ui.components.DesktopToolbarAdd
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
@@ -636,7 +637,9 @@ private fun MigratedNoteCard(item: VaultSecureItem, selected: Boolean, tile: Boo
     ) {
         Column(Modifier.then(if (tile) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).padding(if (tile) 12.dp else 16.dp)) {
             Row(Modifier.fillMaxWidth().then(if (tile) Modifier.height(42.dp) else Modifier), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(if (tile) 34.dp else 36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = if (selected) .22f else .12f)), contentAlignment = Alignment.Center) {
+                val iconShape = if (isDesktopUi) selectionBadgeShape(active || hovered) else CircleShape
+                Box(Modifier.size(if (tile) 34.dp else 36.dp).clip(iconShape)
+                    .background(colors.primary.copy(alpha = if (active) .22f else .12f)), contentAlignment = Alignment.Center) {
                     Icon(MonicaIcons.Navigation.notes, null, modifier = Modifier.size(if (tile) 19.dp else 20.dp), tint = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.width(if (tile) 9.dp else 12.dp))

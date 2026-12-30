@@ -1,5 +1,13 @@
 package com.monicapass.kmp.extensions
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Extension
+import com.monicapass.kmp.ui.settings.SecondarySettingsEmpty
+import com.monicapass.kmp.ui.components.connectedRowShape
+import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -87,6 +95,28 @@ internal class DesktopExtensions(
         if (state.isUnlocked) key(state.desktopSessionVersion) { Manager(state) }
     }
 
+    private fun LocalExtension.matches(keyword: String): Boolean =
+        manifest.name.contains(keyword, ignoreCase = true) || manifest.id.contains(keyword, ignoreCase = true)
+
+    @Composable
+    private fun ExtensionSearch(query: String, onChange: (String) -> Unit) {
+        TextField(
+            value = query,
+            onValueChange = { onChange(it.take(64)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = com.monicapass.kmp.ui.desktop.desktopFilledTextFieldColors(),
+            leadingIcon = { Icon(MonicaIcons.Action.search, null) },
+            placeholder = { Text(stringResource(Res.string.search)) },
+            trailingIcon = if (query.isEmpty()) null else ({
+                IconButton(onClick = { onChange("") }) {
+                    Icon(MonicaIcons.Action.clear, stringResource(Res.string.clear_search))
+                }
+            }),
+        )
+    }
+
     @Composable
     override fun Toolbox(state: VaultAppState, onManage: () -> Unit, onClose: () -> Unit) {
         var tools by remember { mutableStateOf<List<LocalExtension>?>(null) }
@@ -110,9 +140,7 @@ internal class DesktopExtensions(
             return
         }
         val keyword = query.trim()
-        val matches = tools.orEmpty().filter {
-            it.manifest.name.contains(keyword, ignoreCase = true) || it.manifest.id.contains(keyword, ignoreCase = true)
-        }
+        val matches = tools.orEmpty().filter { it.matches(keyword) }
         AlertDialog(
             onDismissRequest = onClose,
             title = { Text(stringResource(Res.string.plugin_toolbox)) },
@@ -123,18 +151,17 @@ internal class DesktopExtensions(
                         tools == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                         tools.orEmpty().isEmpty() -> Text(stringResource(Res.string.plugin_tools_empty))
                         else -> {
-                            OutlinedTextField(query, { query = it.take(64) }, singleLine = true,
-                                modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-                                leadingIcon = { Icon(MonicaIcons.Action.search, null) },
-                                placeholder = { Text(stringResource(Res.string.search)) })
+                            ExtensionSearch(query) { query = it }
                             Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (matches.isEmpty()) Text(stringResource(Res.string.no_results))
-                                matches.forEach { item ->
+                                matches.forEachIndexed { index, item ->
                                     val manifest = item.manifest
-                                    Surface(onClick = { selected = item }, shape = MaterialTheme.shapes.large,
+                                    Surface(onClick = { selected = item },
+                                        shape = connectedRowShape(index == 0, index == matches.lastIndex),
                                         color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            Icon(MonicaIcons.Action.code, null, tint = MaterialTheme.colorScheme.primary)
                                             Column(Modifier.weight(1f)) {
                                                 Text(manifest.name, style = MaterialTheme.typography.titleMedium)
                                                 Text(manifest.id, style = MaterialTheme.typography.bodySmall,
@@ -154,9 +181,11 @@ internal class DesktopExtensions(
         )
     }
 
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     @Composable
     private fun Manager(state: VaultAppState) {
         val scope = rememberCoroutineScope()
+        var query by remember { mutableStateOf("") }
         var installed by remember { mutableStateOf<List<LocalExtension>?>(null) }
         var busy by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
@@ -184,13 +213,17 @@ internal class DesktopExtensions(
                 }
             }
         }
-        fun update(previous: LocalExtension?, next: LocalExtension?) = perform {
+        fun update(previous: LocalExtension?, next: LocalExtension?, showInstalled: Boolean = false) = perform {
             installed = withContext(Dispatchers.IO) { store.update(previous, next) }
+            if (showInstalled) query = ""
         }
         LaunchedEffect(store) { perform { installed = withContext(Dispatchers.IO) { store.read() } } }
         val ready = installed != null && !busy
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(enabled = ready, onClick = {
+        val extensions = installed.orEmpty()
+        val keyword = query.trim()
+        val visible = if (keyword.isEmpty()) extensions else extensions.filter { it.matches(keyword) }
+        val installAction: @Composable () -> Unit = {
+            Button(enabled = ready, shapes = ButtonDefaults.shapes(), onClick = {
                 perform {
                     val types = listOf(ExchangeFileType(install, listOf("monicaplugin", "json")))
                     val file = files.openBounded(types, PACKAGE_LIMIT) ?: return@perform
@@ -201,45 +234,44 @@ internal class DesktopExtensions(
                 Spacer(Modifier.width(6.dp))
                 Text(install)
             }
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (failed) Text(stringResource(Res.string.plugin_invalid), color = MaterialTheme.colorScheme.error)
-            if (installed?.isEmpty() == true) Text(stringResource(Res.string.plugin_empty))
-            installed.orEmpty().forEach { item ->
-                val manifest = item.manifest
-                key(manifest.id) {
-                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(manifest.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                Switch(item.enabled, { update(item, item.copy(enabled = it, allowEntryPicker = false, themeApplied = false)) }, enabled = ready,
-                                    modifier = Modifier.semantics { contentDescription = manifest.name })
-                                IconButton(onClick = { removing = item }, enabled = ready) {
-                                    Icon(Icons.Default.Delete, remove)
-                                }
-                            }
-                            Description(manifest)
-                            if (manifest.wheelTheme != null) {
-                                FilledTonalButton(onClick = { previewTheme = item }, enabled = ready) {
-                                    Icon(if (item.themeApplied) MonicaIcons.Action.check else MonicaIcons.Settings.palette, null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(stringResource(if (item.themeApplied) Res.string.wheel_theme_active else Res.string.wheel_theme_preview))
-                                }
-                            }
-                            if (!manifest.declarative) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilledTonalButton(onClick = { tool = item }, enabled = ready && item.canRun) {
-                                        Text(stringResource(Res.string.plugin_run))
-                                    }
-                                    if (manifest.requestsEntry || manifest.form.any { it.configurable }) {
-                                        OutlinedButton(onClick = { options = item }, enabled = ready,
-                                            modifier = Modifier.testTag("tool_options_" + manifest.id)) {
-                                            Text(stringResource(Res.string.settings))
-                                        }
-                                    }
-                                }
-                            }
+        }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (extensions.size > 1 || query.isNotEmpty()) {
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (maxWidth >= 480.dp * LocalDensity.current.fontScale) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(Modifier.weight(1f)) { ExtensionSearch(query) { query = it } }
+                            installAction()
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            installAction()
+                            ExtensionSearch(query) { query = it }
                         }
                     }
+                }
+            } else installAction()
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (failed) Text(stringResource(Res.string.plugin_invalid), color = MaterialTheme.colorScheme.error)
+            if (installed?.isEmpty() == true) {
+                SecondarySettingsEmpty(stringResource(Res.string.plugin_empty), icon = Icons.Default.Extension)
+            } else if (installed != null && visible.isEmpty()) {
+                SecondarySettingsEmpty(stringResource(Res.string.no_results), icon = MonicaIcons.Action.search)
+            }
+            visible.forEach { item ->
+                val manifest = item.manifest
+                key(manifest.id) {
+                    ExtensionCard(
+                        item = item,
+                        ready = ready,
+                        onEnabledChange = { enabled ->
+                            update(item, item.copy(enabled = enabled, allowEntryPicker = false, themeApplied = false))
+                        },
+                        onRun = { tool = item },
+                        onOptions = { options = item },
+                        onPreview = { previewTheme = item },
+                        onRemove = { removing = item },
+                    )
                 }
             }
         }
@@ -288,7 +320,7 @@ internal class DesktopExtensions(
                 },
                 confirmButton = {
                     Button(onClick = {
-                        update(previous, pending?.copy(enabled = previous?.enabled ?: true))
+                        update(previous, pending?.copy(enabled = previous?.enabled ?: true), showInstalled = pending != null)
                         dismiss()
                     }) { Text(stringResource(Res.string.confirm)) }
                 },
@@ -302,6 +334,77 @@ internal class DesktopExtensions(
             }, close = { options = null })
         }
         tool?.let { item -> key(item.manifest.id) { RunDialog(state, item) { tool = null } } }
+    }
+
+    @Composable
+    private fun ExtensionCard(
+        item: LocalExtension,
+        ready: Boolean,
+        onEnabledChange: (Boolean) -> Unit,
+        onRun: () -> Unit,
+        onOptions: () -> Unit,
+        onPreview: () -> Unit,
+        onRemove: () -> Unit,
+    ) {
+        val manifest = item.manifest
+        val colors = MaterialTheme.colorScheme
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Surface(shape = connectedRowShape(first = true, last = false),
+                color = if (item.enabled) colors.secondaryContainer else colors.surfaceContainerHigh) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MonicaMorphingMedallion(
+                        icon = when {
+                            manifest.type == "wheel.theme" -> MonicaIcons.Settings.palette
+                            manifest.declarative -> MonicaIcons.Navigation.wallet
+                            else -> MonicaIcons.Action.code
+                        },
+                        active = item.enabled, rotationDegrees = 0f, size = 42.dp, iconSize = 21.dp,
+                        containerColor = if (item.enabled) colors.primary else colors.surface,
+                        contentColor = if (item.enabled) colors.onPrimary else colors.onSurfaceVariant,
+                    )
+                    Text(manifest.name, Modifier.weight(1f).semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Switch(item.enabled, onEnabledChange,
+                        enabled = ready, modifier = Modifier.semantics { contentDescription = manifest.name })
+                }
+            }
+            Surface(shape = connectedRowShape(first = false, last = true), color = colors.surfaceContainerLow) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Description(manifest)
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (!manifest.declarative) {
+                                FilledTonalButton(onClick = onRun, enabled = ready && item.canRun, shapes = ButtonDefaults.shapes()) {
+                                    Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(stringResource(Res.string.plugin_run))
+                                }
+                                if (manifest.requestsEntry || manifest.form.any { it.configurable }) {
+                                    OutlinedButton(onClick = onOptions, enabled = ready, shapes = ButtonDefaults.shapes(),
+                                        modifier = Modifier.testTag("tool_options_" + manifest.id)) {
+                                        Text(stringResource(Res.string.settings))
+                                    }
+                                }
+                            }
+                            if (manifest.wheelTheme != null) {
+                                FilledTonalButton(onClick = onPreview, enabled = ready, shapes = ButtonDefaults.shapes()) {
+                                    Icon(if (item.themeApplied) MonicaIcons.Action.check else MonicaIcons.Settings.palette, null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(if (item.themeApplied) Res.string.wheel_theme_active else Res.string.wheel_theme_preview))
+                                }
+                            }
+                        }
+                        IconButton(onClick = onRemove, enabled = ready) {
+                            Icon(Icons.Default.Delete, stringResource(Res.string.remove), tint = colors.error)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @Composable

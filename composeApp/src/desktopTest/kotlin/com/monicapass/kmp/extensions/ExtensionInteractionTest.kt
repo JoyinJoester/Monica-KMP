@@ -95,6 +95,35 @@ class ExtensionInteractionTest {
         assertFalse(temp.root.resolve("extensions-v1.json").readText().contains("local example", ignoreCase = true))
     }
 
+    @Test fun managementFiltersByNameAndIdAndClearsSearch() = withVault(width = 780) { vault ->
+        val store = ExtensionStore(temp.root)
+        store.update(null, formTool("luau"))
+        store.update(null, parseExtension(student.encodeToByteArray()))
+        val host = DesktopExtensions(temp.root, UnavailableExchangeFileGateway)
+        setContent {
+            val scope = rememberCoroutineScope()
+            val state = remember { VaultAppState(vault, scope, System::currentTimeMillis) }
+            LaunchedEffect(state) { state.initialize(); state.unlock(master) }
+            MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
+                Surface(Modifier.fillMaxSize()) { host.Settings(state) }
+            } }
+        }
+        awaitText("Student pass")
+        val search = onNode(hasSetTextAction())
+        search.performTextReplacement("  EXAMPLE.CONVERT  ")
+        onNodeWithText("Format lines").assertIsDisplayed()
+        onNodeWithText("Student pass").assertDoesNotExist()
+        search.performTextReplacement("student")
+        onNodeWithText("Student pass").assertIsDisplayed()
+        onNodeWithText("Format lines").assertDoesNotExist()
+        search.performTextReplacement("unmatched")
+        onNodeWithText("Student pass").assertDoesNotExist()
+        onNodeWithContentDescription("Clear search").performClick()
+        onNodeWithText("Format lines").assertIsDisplayed()
+        onNodeWithText("Student pass").assertIsDisplayed()
+        onRoot().capturePageDesign("extensions-management")
+    }
+
     @Test fun wheelThemePreviewAppliesOnlyOnConfirmationAndCanBeReset() = withVault { vault ->
         val files = object : ExchangeFileGateway by UnavailableExchangeFileGateway {
             override suspend fun openBounded(types: List<ExchangeFileType>, maxBytes: Int) =

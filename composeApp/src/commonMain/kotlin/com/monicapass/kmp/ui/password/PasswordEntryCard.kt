@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.selectionBadgeShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -238,6 +239,7 @@ internal fun PasswordResultRow(
                     label = "passwordAvatarScale",
                 )
                 val iconShape = when {
+                    desktop -> selectionBadgeShape(selected || focused, grouped = cover)
                     selected -> MaterialShapes.Cookie9Sided.toShape()
                     cover -> MaterialShapes.Clover4Leaf.toShape()
                     else -> RoundedCornerShape(14.dp)

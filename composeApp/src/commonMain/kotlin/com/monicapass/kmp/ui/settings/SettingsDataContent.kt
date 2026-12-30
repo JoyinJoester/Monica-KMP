@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.MonicaExpressiveToggleButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -559,6 +560,7 @@ private fun TransferOptionCard(
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
             val inline = inlineActions && maxWidth >= 510.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
             val actionWidth = maxWidth * .36f
+            val disclosure = if (androidDetails) rememberMonicaExpansionClock(expanded, reduceAnimations = !desktopMotionEnabled()) else null
             Column(Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -593,21 +595,19 @@ private fun TransferOptionCard(
                             Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                         }
                     }
-                    if (androidDetails) {
-                        IconButton(
+                    if (disclosure != null) {
+                        MonicaExpressiveToggleButton(
+                            expanded = expanded,
+                            clock = disclosure,
                             onClick = { expanded = !expanded },
+                            contentDescriptionText = stringResource(if (expanded) Res.string.collapse else Res.string.expand),
                             modifier = Modifier.testTag("transfer-android-details"),
-                        ) {
-                            Icon(
-                                if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore,
-                                contentDescription = stringResource(if (expanded) Res.string.collapse else Res.string.expand),
-                            )
-                        }
+                        )
                     }
                     if (inline) FlowRow(Modifier.widthIn(max = actionWidth), content = actions)
                 }
-                if (androidDetails) {
-                    MonicaExpandableBody(rememberMonicaExpansionClock(expanded, reduceAnimations = !desktopMotionEnabled())) {
+                if (disclosure != null) {
+                    MonicaExpandableBody(disclosure) {
                         Text(
                             stringResource(Res.string.android_backup_detail),
                             modifier = Modifier.padding(top = 8.dp),

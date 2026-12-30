@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.navigation
 
+import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -434,17 +435,10 @@ internal fun DesktopSidebarButton(
     val itemShape = RoundedCornerShape(if (motion) animatedRadius else targetRadius)
 
     val targetIconTint = when {
-        selected -> colors.onSecondaryContainer
+        selected -> colors.onPrimary
         hovered || focused -> colors.onSurface
         else -> colors.onSurfaceVariant
     }
-    val animatedIconTint by animateColorAsState(
-        targetValue = targetIconTint,
-        animationSpec = if (motion) MaterialTheme.motionScheme.fastEffectsSpec() else snap(),
-        label = "SidebarItemIconTint",
-    )
-    val iconTint = if (motion) animatedIconTint else targetIconTint
-
     val targetLabelColor = when {
         selected -> colors.onSecondaryContainer
         hovered || focused -> colors.onSurface
@@ -480,6 +474,16 @@ internal fun DesktopSidebarButton(
     } else {
         Modifier.selectable(selected, interactions, indication = null, enabled = enabled, role = Role.Tab, onClick = onClick)
     }
+    val leadingIcon: @Composable () -> Unit = {
+        MonicaMorphingMedallion(
+            icon = icon, active = selected, rotationDegrees = 0f,
+            size = 30.dp, iconSize = 19.dp,
+            containerColor = if (selected) colors.primary else Color.Transparent,
+            contentColor = targetIconTint,
+            modifier = Modifier.semantics { contentDescription = fullLabel }
+                .graphicsLayer { scaleX = iconScale.value; scaleY = scaleX },
+        )
+    }
     DesktopTooltip(tooltipText, beside = true) {
         if (expanded) {
             Surface(
@@ -507,22 +511,15 @@ internal fun DesktopSidebarButton(
                             accent = colors.primary,
                         )
                         .padding(
-                            start = 12.dp,
+                            start = 8.dp,
                             end = if (editing) 34.dp else 10.dp,
-                            top = 7.dp,
-                            bottom = 7.dp,
+                            top = 4.dp,
+                            bottom = 4.dp,
                         ),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = fullLabel,
-                        tint = iconTint,
-                        modifier = Modifier
-                            .size(19.dp)
-                            .graphicsLayer { scaleX = iconScale.value; scaleY = scaleX },
-                    )
+                    leadingIcon()
                     Text(
                         text = fullLabel,
                         modifier = Modifier.weight(1f),
@@ -557,14 +554,7 @@ internal fun DesktopSidebarButton(
                         .fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = fullLabel,
-                        tint = iconTint,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .graphicsLayer { scaleX = iconScale.value; scaleY = scaleX },
-                    )
+                    leadingIcon()
                 }
             }
         }
