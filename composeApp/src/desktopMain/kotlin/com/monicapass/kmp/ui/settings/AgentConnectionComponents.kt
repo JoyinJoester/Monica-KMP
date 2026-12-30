@@ -15,7 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -31,60 +35,95 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun AgentConnectionPanel(enabled: Boolean, onEnable: (Boolean) -> Unit, copy: (McpClientFormat) -> Unit) {
+internal fun AgentConnectionPanel(
+    enabled: Boolean,
+    onEnable: (Boolean) -> Unit,
+    hasAccess: Boolean = false,
+    copy: (McpClientFormat) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     var format by remember { mutableStateOf(McpClientFormat.JSON) }
-    var copied by remember(format, enabled) { mutableStateOf(false) }
+    var expanded by remember(enabled) { mutableStateOf(!hasAccess) }
+    LaunchedEffect(hasAccess) { if (hasAccess) expanded = false }
+    val showSetup = enabled && expanded
+    val foreground = if (enabled) colors.onPrimaryContainer else colors.onSurface
+    val switchLabel = stringResource(Res.string.agent_on_demand)
     val tint by animateColorAsState(
         if (enabled) colors.primaryContainer else colors.surfaceContainerHigh,
         if (materialMotionEnabled()) MaterialTheme.motionScheme.defaultEffectsSpec() else snap(),
     )
     Column(Modifier.fillMaxWidth().testTag("agent-connection").monicaContentSizeMotion(),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Surface(color = tint, shape = connectedRowShape(true, !enabled, outer = 28.dp)) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                MonicaMorphingMedallion(
-                    icon = MonicaIcons.Settings.terminal,
-                    active = enabled,
-                    containerColor = if (enabled) colors.primary else colors.surface,
-                    contentColor = if (enabled) colors.onPrimary else colors.onSurfaceVariant,
-                    activePolygon = MaterialShapes.Cookie9Sided,
-                    size = 60.dp, iconSize = 28.dp, rotationDegrees = 24f,
-                )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    val foreground = if (enabled) colors.onPrimaryContainer else colors.onSurface
-                    Text(stringResource(Res.string.agent_on_demand), style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold, color = foreground)
-                    Text(stringResource(Res.string.agent_setup), style = MaterialTheme.typography.bodyMedium,
-                        color = if (enabled) foreground else colors.onSurfaceVariant)
+        Surface(color = tint, shape = connectedRowShape(true, !showSetup, outer = 26.dp)) {
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(16.dp)) {
+                val narrow = maxWidth < 500.dp * LocalDensity.current.fontScale
+                @Composable
+                fun setupButton() {
+                    TextButton(
+                        onClick = { expanded = !expanded },
+                        modifier = Modifier.testTag("agent-setup-toggle"),
+                        colors = ButtonDefaults.textButtonColors(contentColor = foreground),
+                    ) {
+                        Text(stringResource(Res.string.ca_add))
+                        Spacer(Modifier.width(6.dp))
+                        Icon(if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
+                    }
                 }
-                Switch(enabled, onEnable, Modifier.testTag("agent-switch"), thumbContent = if (enabled) {
-                    { Icon(MonicaIcons.Action.check, null, Modifier.size(SwitchDefaults.IconSize)) }
-                } else null)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        MonicaMorphingMedallion(
+                            icon = MonicaIcons.Settings.terminal,
+                            active = enabled,
+                            containerColor = if (enabled) colors.primary else colors.surface,
+                            contentColor = if (enabled) colors.onPrimary else colors.onSurfaceVariant,
+                            activePolygon = MaterialShapes.Cookie9Sided,
+                            size = if (narrow) 44.dp else 56.dp, iconSize = 24.dp, rotationDegrees = 24f,
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(stringResource(Res.string.desktop_ai_connections), Modifier.semantics { heading() },
+                                style = if (narrow) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold, color = foreground)
+                            Text(switchLabel, style = MaterialTheme.typography.bodyMedium, color = foreground)
+                        }
+                        if (enabled && !narrow) setupButton()
+                        Switch(enabled, onEnable, Modifier.testTag("agent-switch").semantics { contentDescription = switchLabel },
+                            thumbContent = if (enabled) {
+                                { Icon(MonicaIcons.Action.check, null, Modifier.size(SwitchDefaults.IconSize)) }
+                            } else null)
+                    }
+                    if (enabled && narrow) setupButton()
+                    if (!enabled) Text(stringResource(Res.string.agent_setup), style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant)
+                }
             }
         }
-        if (enabled) {
-            Surface(color = colors.surfaceContainer, shape = connectedRowShape(false, true, outer = 28.dp)) {
-                AgentAdaptiveRow(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                    wideAt = 800.dp,
-                    content = {
-                        ConnectedChoiceGroup(McpClientFormat.entries.map { it.label }, format.ordinal) {
-                            format = McpClientFormat.entries[it]
-                        }
-                    },
-                    actions = {
-                        Button({
-                            copy(format)
-                            copied = true
-                        }, shapes = ButtonDefaults.shapes(), modifier = Modifier.widthIn(max = 280.dp).testTag("agent-config")) {
-                            Icon(if (copied) MonicaIcons.Action.check else MonicaIcons.Action.copy, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(if (copied) Res.string.copied_to_clipboard else Res.string.agent_copy))
-                        }
-                    },
-                )
+        if (showSetup) {
+            Surface(color = colors.surfaceContainer, shape = connectedRowShape(false, true, outer = 26.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(Res.string.agent_setup), style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant)
+                    AgentAdaptiveRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        wideAt = 620.dp,
+                        content = {
+                            ConnectedChoiceGroup(McpClientFormat.entries.map { it.label }, format.ordinal) {
+                                format = McpClientFormat.entries[it]
+                            }
+                        },
+                        actions = {
+                            var copied by remember(format) { mutableStateOf(false) }
+                            Button({
+                                copy(format)
+                                copied = true
+                            }, shapes = ButtonDefaults.shapes(), modifier = Modifier.widthIn(max = 280.dp).testTag("agent-config")) {
+                                Icon(if (copied) MonicaIcons.Action.check else MonicaIcons.Action.copy, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(if (copied) Res.string.copied_to_clipboard else Res.string.agent_copy))
+                            }
+                        },
+                    )
+                }
             }
         }
     }
@@ -133,7 +172,7 @@ internal fun AgentActionTile(
         Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MonicaMorphingMedallion(
-                icon = icon, active = active, size = 42.dp, iconSize = 20.dp,
+                icon = icon, active = active, size = 38.dp, iconSize = 20.dp,
                 idlePolygon = MaterialShapes.Cookie7Sided, activePolygon = MaterialShapes.Clover4Leaf,
                 containerColor = if (active) colors.secondary else colors.surface,
                 contentColor = if (active) colors.onSecondary else colors.primary,
@@ -158,14 +197,14 @@ internal fun AgentGrantRow(
     val active = connected && !paused
     val colors = MaterialTheme.colorScheme
     val background by animateColorAsState(
-        if (active && persistent) colors.tertiaryContainer else colors.surfaceContainer,
+        if (active) colors.surfaceContainerHigh else colors.surfaceContainer,
         if (materialMotionEnabled()) MaterialTheme.motionScheme.defaultEffectsSpec() else snap(),
     )
     Surface(shape = RoundedCornerShape(24.dp), color = background,
         modifier = if (persistent) Modifier.testTag("agent-pair") else Modifier) {
         AgentAdaptiveRow(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
-            wideAt = 700.dp,
+            wideAt = 620.dp,
             content = {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -190,18 +229,18 @@ internal fun AgentGrantRow(
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            DesktopMetaPill(label = client)
+                            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            DesktopMetaPill(label = client, containerColor = colors.surface)
                         }
                         val access = stringResource(if (allowOpen) Res.string.agent_search_open else Res.string.agent_titles_only)
                         val scope = prefix?.let { stringResource(Res.string.ai_active_prefix, it) } ?: stringResource(Res.string.ai_all_titles)
-                        Text("$access · $scope", style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                        Text("$access · $scope", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                         if (remaining != null) Text(remaining, style = MaterialTheme.typography.labelMedium, color = colors.primary)
                     }
                 }
             },
             actions = {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(Modifier.widthIn(max = 310.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(onToggle, modifier = Modifier.testTag(if (persistent) "agent-pair-toggle" else "agent-pause"),
                         enabled = enabled, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(if (paused) Res.string.agent_resume else Res.string.agent_pause))
@@ -216,7 +255,9 @@ internal fun AgentGrantRow(
 }
 
 @Composable
-internal fun AgentActivityRow(event: Event, index: Int, count: Int, showDate: Boolean, modifier: Modifier = Modifier) {
+internal fun AgentActivityRow(
+    event: Event, index: Int, count: Int, showDate: Boolean, modifier: Modifier = Modifier, inline: Boolean = false,
+) {
     val colors = MaterialTheme.colorScheme
     val status = when {
         event.declined -> Res.string.agent_declined
@@ -237,13 +278,21 @@ internal fun AgentActivityRow(event: Event, index: Int, count: Int, showDate: Bo
                 else -> MonicaIcons.Field.warning
             }
             Icon(icon, null, Modifier.size(18.dp), tint = tint)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(event.action.label()), style = MaterialTheme.typography.titleSmall)
-                val time = if (showDate) event.time.replace('T', ' ') else event.time.substringAfter('T')
-                Text("$time · " + event.client, style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant, fontFamily = FontFamily.Monospace)
+            val time = if (showDate) event.time.replace('T', ' ') else event.time.substringAfter('T')
+            val metaStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+            val action = stringResource(event.action.label())
+            if (inline) {
+                Text(action, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Text(event.client, style = metaStyle, color = colors.onSurfaceVariant)
+                Text(time, Modifier.padding(horizontal = 12.dp), style = metaStyle, color = colors.onSurfaceVariant)
+            } else {
+                Column(Modifier.weight(1f)) {
+                    Text(action, style = MaterialTheme.typography.titleSmall)
+                    Text("$time · " + event.client, style = metaStyle, color = colors.onSurfaceVariant)
+                }
             }
-            Text(stringResource(status), Modifier.widthIn(max = 140.dp), style = MaterialTheme.typography.labelLarge, color = tint)
+            Text(stringResource(status), Modifier.widthIn(min = if (inline) 96.dp else 0.dp, max = 140.dp),
+                textAlign = TextAlign.End, style = MaterialTheme.typography.labelLarge, color = tint)
         }
     }
 }

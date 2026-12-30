@@ -91,21 +91,26 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                 }
             },
             text = {
-                Column(Modifier.heightIn(max = 540.dp).verticalScroll(rememberScrollState()).monicaContentSizeMotion(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    DesktopInlineBanner(
-                        icon = MonicaIcons.Settings.info,
-                        message = stringResource(Res.string.agent_identity_hint, prompt.timeoutSeconds),
-                        tone = DesktopBannerTone.INFO,
-                    )
+                Column(Modifier.heightIn(max = 540.dp).verticalScroll(rememberScrollState()).monicaContentSizeMotion(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(MonicaIcons.Settings.info, null, Modifier.size(18.dp), tint = colors.primary)
+                        Text(stringResource(Res.string.agent_identity_hint, prompt.timeoutSeconds),
+                            style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    }
                     if (!prompt.namesOnly || prompt.reason != null) {
                         Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerHighest) {
-                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (!prompt.namesOnly) {
                                     val query = prompt.query.ifEmpty { stringResource(Res.string.ai_all_titles) }
-                                    if (prompt.allWords) Text(stringResource(Res.string.agent_all_words))
                                     val page = if (prompt.offset == 0) "" else " · +${prompt.offset}"
-                                    Text(stringResource(Res.string.search) + " · " + query + page,
-                                        style = MaterialTheme.typography.titleSmall, modifier = Modifier.testTag("agent-query"))
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        itemVerticalAlignment = Alignment.CenterVertically) {
+                                        Text(stringResource(Res.string.search) + " · " + query + page,
+                                            style = MaterialTheme.typography.titleSmall, modifier = Modifier.testTag("agent-query"))
+                                        if (prompt.allWords) Text(stringResource(Res.string.agent_all_words),
+                                            style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                                    }
                                 }
                                 prompt.reason?.let {
                                     Text(stringResource(Res.string.agent_client_reason), style = MaterialTheme.typography.labelMedium,
@@ -166,18 +171,25 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                             }
                         }
                     } else {
-                        AgentRuleSummary(bridge)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(Res.string.ca_source), style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold, color = colors.primary)
                             prompt.sources.forEach { source ->
                                 ExpressiveFilterChip(
                                     selected = source in selected,
                                     onClick = { if (!selected.remove(source)) selected.add(source) },
+                                    leadingIcon = { Checkbox(checked = source in selected, onCheckedChange = null,
+                                        enabled = source.current(), modifier = Modifier.size(20.dp)) },
                                     enabled = source.current(),
                                     label = { Text(source.displayName()) },
                                     modifier = Modifier.testTag("agent-source-${source.kind}"),
                                 )
                             }
+                            AgentRuleSummary(bridge)
                         }
+                        Text(stringResource(Res.string.field_expiry), style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold, color = colors.primary)
                         val durations = listOf(0, 1, 5, 10, UNTIL_REVOKED)
                         ConnectedChoiceGroup(
                             labels = listOf(
@@ -188,6 +200,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                                 stringResource(Res.string.agent_until_revoked),
                             ),
                             selectedIndex = durations.indexOf(minutes),
+                            compact = true,
                             enabled = { durations[it] != UNTIL_REVOKED || prompt.profile != null },
                             itemModifier = { Modifier.testTag("agent-minutes-" + durations[it]) },
                         ) {
@@ -198,10 +211,12 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                             Text(stringResource(Res.string.agent_update_config), style = MaterialTheme.typography.bodySmall)
                         } else if (minutes == UNTIL_REVOKED) {
                             Surface(shape = RoundedCornerShape(18.dp), color = colors.tertiaryContainer) {
-                                Text(stringResource(Res.string.agent_pair_help), Modifier.fillMaxWidth().padding(12.dp),
+                                Text(stringResource(Res.string.agent_pair_help), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                                     style = MaterialTheme.typography.bodyMedium)
                             }
                         }
+                        Text(stringResource(Res.string.developer_scopes), style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold, color = colors.primary)
                         if (minutes != 0) {
                             ConnectedChoiceGroup(
                                 labels = listOf(stringResource(Res.string.agent_titles_only), stringResource(Res.string.agent_search_open)),
@@ -239,12 +254,13 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                         }
                     )
                 }, enabled = allowed, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("agent-approve")) {
-                    Text(stringResource(when {
+                    val action = stringResource(when {
                         review -> Res.string.agent_review_open
                         prompt.namesOnly || minutes == 0 -> Res.string.ca_allow_once
                         !allowOpen -> Res.string.agent_titles_only
                         else -> Res.string.desktop_source_read
-                    }))
+                    })
+                    Text(if (minutes == UNTIL_REVOKED) "$action · " + stringResource(Res.string.agent_until_revoked) else action)
                 }
             },
         )
@@ -343,12 +359,13 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
     }
     var temporary by remember { mutableStateOf(bridge.grant?.manage == false) }
     val colors = MaterialTheme.colorScheme
-    SettingsSectionCard(stringResource(Res.string.desktop_ai_connections)) {
-        AgentConnectionPanel(agents.enabled, agents::setEnabled) { format ->
+    val active = agents.active
+    val hasAccess = pairs.entries.isNotEmpty() || active.isNotEmpty() || agents.paused.isNotEmpty()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        AgentConnectionPanel(agents.enabled, agents::setEnabled, hasAccess) { format ->
             val args = listOf("desktop", "--client", agents.file.absolutePath, "mcp")
             clipboard.setText(AnnotatedString(format.render("monica-desktop", binary, args, java.util.UUID.randomUUID())))
         }
-        AgentPolicyControls(bridge)
         if (agents.failed) {
             DesktopInlineBanner(
                 icon = MonicaIcons.Field.warning,
@@ -364,7 +381,7 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
             DesktopSectionHeader(title = stringResource(Res.string.agent_until_revoked) + " · " + pairs.entries.size,
                 icon = MonicaIcons.Field.security,
                 trailing = {
-                    if (pairs.entries.size + agents.active.size > 1) {
+                    if (pairs.entries.size + active.size > 1) {
                         TextButton({ manage { agents.revokeAll() } }, Modifier.testTag("agent-revoke-all"), enabled = !pairs.updating) {
                             Text(stringResource(Res.string.agent_revoke_all))
                         }
@@ -385,7 +402,6 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
             } }
         }
         if (agents.enabled) {
-            val active = agents.active
             if (active.isNotEmpty()) {
                 DesktopSectionHeader(
                     title = stringResource(Res.string.agent_grants) + " · " + active.size,
@@ -424,20 +440,10 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                     }
                 }
             }
-            if (agents.recent.isNotEmpty()) {
-                DesktopSectionHeader(
-                    title = stringResource(Res.string.agent_recent),
-                    icon = MonicaIcons.Action.history,
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    agents.recent.forEachIndexed { index, event ->
-                        AgentActivityRow(event, index, agents.recent.size, showDate = false)
-                    }
-                }
-            }
         }
+        AgentPolicyControls(bridge)
         Column(Modifier.fillMaxWidth().monicaContentSizeMotion(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(onClick = { temporary = !temporary }, shapes = ButtonDefaults.shapes()) {
+            TextButton(onClick = { temporary = !temporary }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(Res.string.agent_manual))
                 Spacer(Modifier.width(8.dp))
                 Icon(if (temporary) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))

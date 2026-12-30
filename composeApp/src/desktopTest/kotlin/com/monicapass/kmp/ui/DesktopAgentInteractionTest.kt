@@ -1,11 +1,18 @@
 package com.monicapass.kmp.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.domain.VaultCategory
 import com.monicapass.kmp.domain.VaultNoteData
@@ -137,7 +144,7 @@ class DesktopAgentInteractionTest {
                 f.service.lock()
             }
             DesktopWorkspacePreferences(File(f.directory, "preferences")).use { prefs ->
-                runDesktopComposeUiTest(width = 1000, height = 950) {
+                runDesktopComposeUiTest(width = 780, height = 910) {
                     lateinit var state: VaultAppState
                     lateinit var bridge: DesktopLoginBridge
                     val binary = packagedProxyForTest()
@@ -152,7 +159,13 @@ class DesktopAgentInteractionTest {
                         MonicaResourceProvider(VaultLanguage.ENGLISH) {
                             MonicaTheme(VaultThemeMode.LIGHT) {
                                 if (state.isUnlocked) {
-                                    Column(Modifier.verticalScroll(rememberScrollState())) { AgentCenter(bridge, binary) }
+                                    Column(
+                                        Modifier.widthIn(max = DesktopExpressive.maxDetailWidth)
+                                            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                            .verticalScroll(rememberScrollState())
+                                            .padding(horizontal = 24.dp, vertical = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) { AgentCenter(bridge, binary) }
                                     AgentRequestHost(bridge)
                                 }
                             }
@@ -206,8 +219,14 @@ class DesktopAgentInteractionTest {
                         val once = client.call(search, request)
                         prompt()
                         onNodeWithTag("agent-minutes--1").assertIsNotEnabled()
+                        val durations = listOf(0, 1, 5, 10, -1).map {
+                            onNodeWithTag("agent-minutes-$it").getUnclippedBoundsInRoot()
+                        }
+                        assertEquals(1, durations.map { it.top }.distinct().size)
+                        onNodeWithTag("agent-limit").assertIsDisplayed()
                         onNodeWithTag("agent-query").assertTextContains("Login", substring = true)
                         onNodeWithTag("agent-reason").assertTextEquals("Review the team account before deployment")
+                        onNodeWithTag("agent-prompt").capturePageDesign("agent-initial-request")
                         onNodeWithTag("agent-source-local").performScrollTo().performClick()
                         onNodeWithTag("agent-minutes-0").performScrollTo().performClick()
                         onNodeWithTag("agent-approve").performClick()
@@ -277,7 +296,12 @@ class DesktopAgentInteractionTest {
                             second.call(open, args).denied()
                             assertEquals(2, agents.active.size)
                             onNodeWithTag("agent-revoke-all").performScrollTo()
+                            onNodeWithTag("agent-config").assertDoesNotExist()
+                            onAllNodesWithTag("agent-recent-entry").assertCountEquals(3)
                             onRoot().capturePageDesign("agent-multiple-grants")
+                            onNodeWithTag("agent-all-activity").performScrollTo().performClick()
+                            onNodeWithTag("agent-audit-dialog").assertIsDisplayed()
+                            onNodeWithTag("audit-close").performClick()
                             onNodeWithTag("agent-revoke-all").performClick()
                             assertTrue(agents.active.isEmpty())
                             client.call(open, args).denied()
@@ -479,7 +503,7 @@ class DesktopAgentInteractionTest {
                 f.service.lock()
             }
             DesktopWorkspacePreferences(File(f.directory, "preferences")).use { prefs ->
-                runDesktopComposeUiTest(width = 1000, height = 950) {
+                runDesktopComposeUiTest(width = 780, height = 910) {
                     lateinit var state: VaultAppState
                     lateinit var bridge: DesktopLoginBridge
                     val binary = packagedProxyForTest()
@@ -494,7 +518,13 @@ class DesktopAgentInteractionTest {
                         MonicaResourceProvider(VaultLanguage.CHINESE) {
                             MonicaTheme(VaultThemeMode.LIGHT) {
                                 if (state.isUnlocked) {
-                                    Column(Modifier.verticalScroll(rememberScrollState())) { AgentCenter(bridge, binary) }
+                                    Column(
+                                        Modifier.widthIn(max = DesktopExpressive.maxDetailWidth)
+                                            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                            .verticalScroll(rememberScrollState())
+                                            .padding(horizontal = 24.dp, vertical = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) { AgentCenter(bridge, binary) }
                                     AgentRequestHost(bridge)
                                 }
                             }
@@ -529,6 +559,8 @@ class DesktopAgentInteractionTest {
                         onNodeWithTag("agent-allow-open").performScrollTo().performClick()
                         onNodeWithTag("agent-limit").performScrollTo().performClick()
                         onNodeWithTag("agent-prefix").performScrollTo().performTextReplacement("Team/")
+                        onNodeWithTag("agent-query").assertIsDisplayed()
+                        onNodeWithTag("agent-approve").assertTextContains("直到手动撤销", substring = true)
                         onNodeWithTag("agent-prompt").capturePageDesign("agent-persistent-request")
                         onNodeWithTag("agent-approve").performClick()
                         val item = initial.data().getValue("items").jsonArray.single().jsonObject
@@ -536,7 +568,15 @@ class DesktopAgentInteractionTest {
                         assertEquals("until_revoked", client.access())
                         assertEquals(JsonPrimitive(false), client.call("monica_end_task").data()["released"])
                         onNodeWithTag("agent-pair").performScrollTo().capturePageDesign("agent-persistent-access")
+                        val pair = onNodeWithTag("agent-pair").getUnclippedBoundsInRoot()
+                        val policy = onNodeWithTag("agent-rules").getUnclippedBoundsInRoot()
+                        assertTrue(pair.bottom <= policy.top)
+                        onNodeWithTag("agent-config").assertDoesNotExist()
                         onRoot().capturePageDesign("agent-overview-zh")
+                        onNodeWithTag("agent-setup-toggle").performClick()
+                        onNodeWithTag("agent-config").assertIsDisplayed()
+                        onNodeWithTag("agent-setup-toggle").performClick()
+                        onNodeWithTag("agent-config").assertDoesNotExist()
                         buildJsonObject { put("handle", item.getValue("handle")) }
                     }
                     Client(binary, agents.file, UUID.randomUUID()).use { other ->

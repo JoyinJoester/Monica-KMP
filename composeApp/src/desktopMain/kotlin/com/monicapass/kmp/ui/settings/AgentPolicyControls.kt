@@ -25,6 +25,7 @@ import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import com.monicapass.kmp.ui.components.monicaContentSizeMotion
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
+import com.monicapass.kmp.ui.desktop.DesktopSectionHeader
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -63,7 +64,7 @@ internal fun AgentPolicyControls(bridge: DesktopLoginBridge) {
             }
             if (wide) {
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    tiles(Modifier.weight(1.4f).fillMaxHeight(), Modifier.weight(1f).fillMaxHeight())
+                    tiles(Modifier.weight(1.22f).fillMaxHeight(), Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -72,6 +73,32 @@ internal fun AgentPolicyControls(bridge: DesktopLoginBridge) {
             }
         }
         if (bridge.agents.audit.failed) Text(stringResource(Res.string.agent_audit_failed), color = MaterialTheme.colorScheme.error)
+        val agents = bridge.agents
+        if (agents.enabled && agents.recent.isNotEmpty()) {
+            val preview = agents.recent.take(3)
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                DesktopSectionHeader(
+                    title = stringResource(Res.string.agent_recent),
+                    icon = MonicaIcons.Action.history,
+                    trailing = {
+                        TextButton({ history = true }, Modifier.testTag("agent-all-activity")) {
+                            Text(stringResource(Res.string.filter_all))
+                            Spacer(Modifier.width(6.dp))
+                            Icon(MonicaIcons.Navigation.forward, null, Modifier.size(16.dp))
+                        }
+                    },
+                )
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val inline = maxWidth >= 520.dp * LocalDensity.current.fontScale
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        preview.forEachIndexed { index, event ->
+                            AgentActivityRow(event, index, preview.size, showDate = false,
+                                modifier = Modifier.testTag("agent-recent-entry"), inline = inline)
+                        }
+                    }
+                }
+            }
+        }
         if (rules) AgentRuleEditor(bridge, app.agentReadPolicy) { rules = false }
         if (editing) PolicyEditor(bridge, remember { app.agentReadPolicy }) { editing = false }
         if (history) AuditViewer(bridge.agents) { history = false }

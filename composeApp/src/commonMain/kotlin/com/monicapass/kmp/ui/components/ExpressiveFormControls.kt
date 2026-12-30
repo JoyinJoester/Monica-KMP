@@ -97,15 +97,21 @@ internal fun ConnectedChoiceGroup(
     selectedIndex: Int,
     enabled: (Int) -> Boolean = { true },
     itemModifier: (Int) -> Modifier = { Modifier },
+    compact: Boolean = false,
     onSelect: (Int) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val style = MaterialTheme.typography.labelLarge
+    val style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
+    val inset = if (compact) 6.dp else 10.dp
+    val iconSize = if (compact) 14.dp else 16.dp
+    val iconGap = if (compact) 4.dp else 6.dp
     val measurer = rememberTextMeasurer()
     val focus = remember(labels.size) { List(labels.size) { FocusRequester() } }
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
     BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
-        val padding = with(LocalDensity.current) { 46.dp.roundToPx() }
+        val padding = with(LocalDensity.current) {
+            (inset * 2 + iconSize + iconGap + ButtonGroupDefaults.ConnectedSpaceBetween).roundToPx() + 2
+        }
         val widths = labels.map { measurer.measure(it, style, maxLines = 1).size.width + padding }
         val equalWidths = widths.max() * labels.size <= constraints.maxWidth
         val stacked = widths.sum() > constraints.maxWidth
@@ -157,10 +163,10 @@ internal fun ConnectedChoiceGroup(
                         colors = ToggleButtonDefaults.colors(containerColor = colors.surfaceContainerHigh,
                             contentColor = colors.onSurfaceVariant, checkedContainerColor = colors.secondaryContainer,
                             checkedContentColor = colors.onSecondaryContainer),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+                        contentPadding = PaddingValues(horizontal = inset, vertical = 8.dp)) {
                         if (checked) {
-                            Icon(MonicaIcons.Action.check, null, Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
+                            Icon(MonicaIcons.Action.check, null, Modifier.size(iconSize))
+                            Spacer(Modifier.width(iconGap))
                         }
                         Text(label, textAlign = TextAlign.Center, style = style)
                     }
