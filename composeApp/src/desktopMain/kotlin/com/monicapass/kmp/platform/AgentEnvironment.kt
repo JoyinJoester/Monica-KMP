@@ -18,6 +18,10 @@ internal data class AgentEnvironment private constructor(val item: VaultSecureIt
             return text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.distinct().toList()
                 .takeIf { it.size in 1..100 && it.all(identifier::matches) }
         }
+        fun requiredKeys(names: List<String>): List<String> {
+            require(names.size in 1..48 && names.all(identifier::matches) && names.distinct().size == names.size)
+            return names
+        }
         fun validName(name: String) = label.matches(name.trim())
         fun build(previous: AgentEnvironment?, name: String, text: String): VaultSecureItem {
             require(validName(name))

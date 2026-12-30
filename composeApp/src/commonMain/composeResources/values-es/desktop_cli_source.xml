@@ -12,7 +12,7 @@
     <string name="ai_active_prefix">Títulos que empiezan por «%1$s»</string>
     <string name="ai_prefix_invalid">Escribe un prefijo de hasta 128 caracteres, sin caracteres de control ni solo espacios.</string>
     <string name="agent_request">Solicitud MCP local · %1$s</string>
-    <string name="agent_identity_hint">El ID no verifica la identidad de la aplicación. Aprueba solo las solicitudes que hayas iniciado. Caduca en 25 segundos.</string>
+    <string name="agent_identity_hint">El ID no verifica la identidad de la aplicación. Aprueba solo las solicitudes que hayas iniciado. Caduca en %1$d segundos.</string>
     <string name="agent_share_names">Compartir una sola vez el nombre del entorno y los nombres de las variables. Los valores no se comparten.</string>
     <string name="agent_empty">Añade primero un entorno en Acceso de clientes.</string>
     <string name="agent_on_demand">Pedir autorización al usar</string>
@@ -35,4 +35,11 @@
     <string name="agent_paused">En pausa hasta reanudar o bloquear</string>
     <string name="agent_resume">Reanudar solicitudes</string>
     <string name="agent_titles_scope">La IA puede buscar títulos durante este tiempo. Abrir un elemento requiere otra autorización.</string>
+    <string name="agent_until_revoked">Hasta que lo revoques</string>
+    <string name="agent_pair_help">Acceso sin límite de tiempo ni de usos incluso tras reiniciar. Se suspende al bloquear. Copia una configuración por cliente.</string>
+    <string name="agent_update_config">Vuelve a copiar la configuración MCP para permitir el acceso permanente.</string>
+    <string name="agent_wait">Tiempo de aprobación</string>
+    <string name="agent_all_words">Todas las palabras</string>
+    <string name="agent_compare">Solo se comparan los nombres solicitados. Los demás nombres y valores se quedan en el dispositivo.</string>
+    <string name="agent_missing">Nombres ausentes</string>
 </resources>

@@ -12,7 +12,7 @@
     <string name="ai_active_prefix">Titres commençant par « %1$s »</string>
     <string name="ai_prefix_invalid">Saisissez un préfixe de 128 caractères maximum, sans caractères de contrôle ni espaces seuls.</string>
     <string name="agent_request">Demande MCP locale · %1$s</string>
-    <string name="agent_identity_hint">Cet identifiant ne vérifie pas l’identité de l’application. Acceptez uniquement vos propres demandes. Délai de 25 secondes.</string>
+    <string name="agent_identity_hint">Cet identifiant ne vérifie pas l’identité de l’application. Acceptez uniquement vos propres demandes. Délai de %1$d secondes.</string>
     <string name="agent_share_names">Partager une fois le nom de l’environnement et les noms des variables. Les valeurs restent privées.</string>
     <string name="agent_empty">Ajoutez un environnement dans Accès client.</string>
     <string name="agent_on_demand">Autoriser à la demande</string>
@@ -35,4 +35,11 @@
     <string name="agent_paused">En pause jusqu’à la reprise ou au verrouillage</string>
     <string name="agent_resume">Reprendre les demandes</string>
     <string name="agent_titles_scope">L’IA peut rechercher les titres pendant cette période. L’ouverture nécessite une autorisation distincte.</string>
+    <string name="agent_until_revoked">Jusqu’à révocation</string>
+    <string name="agent_pair_help">Accès sans limite de durée ni d’appels, même après redémarrage. Le verrouillage le suspend. Copiez une configuration par client.</string>
+    <string name="agent_update_config">Recopiez la configuration MCP pour un accès permanent.</string>
+    <string name="agent_wait">Délai d’approbation</string>
+    <string name="agent_all_words">Tous les mots</string>
+    <string name="agent_compare">Comparer uniquement les noms demandés. Les autres noms et les valeurs restent privés.</string>
+    <string name="agent_missing">Noms absents</string>
 </resources>

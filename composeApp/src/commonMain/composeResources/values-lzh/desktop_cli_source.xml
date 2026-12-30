@@ -12,7 +12,7 @@
     <string name="ai_active_prefix">題首為「%1$s」者</string>
     <string name="ai_prefix_invalid">前綴限一百二十八字，不得皆空白，亦勿用控制字元。</string>
     <string name="agent_request">本機 MCP 所請 · %1$s</string>
-    <string name="agent_identity_hint">此號不足驗程式之身。惟允己所請，限二十五秒。</string>
+    <string name="agent_identity_hint">此號不足驗程式之身。惟允己所請，限%1$d秒。</string>
     <string name="agent_share_names">惟此次示所選環境名及變數名，不示其值。</string>
     <string name="agent_empty">請先於客端存取處增環境。</string>
     <string name="agent_on_demand">應請授權</string>
@@ -35,4 +35,11 @@
     <string name="agent_paused">復允或鎖定前暫停</string>
     <string name="agent_resume">復允請求</string>
     <string name="agent_titles_scope">限時內 AI 可查相符之題名。欲啟其項，須另得允。</string>
+    <string name="agent_until_revoked">至手撤為止</string>
+    <string name="agent_pair_help">再啟猶可用，不限時次。鎖庫則暫止。各端宜各複製其設定。</string>
+    <string name="agent_update_config">請重複製 MCP 設定以久授之。</string>
+    <string name="agent_wait">候允之時</string>
+    <string name="agent_all_words">各詞皆合</string>
+    <string name="agent_compare">惟核所請變數之名，餘名與值留於本機。</string>
+    <string name="agent_missing">名冊所缺</string>
 </resources>

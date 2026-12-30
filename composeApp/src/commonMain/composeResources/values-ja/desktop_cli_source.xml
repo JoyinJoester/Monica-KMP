@@ -12,7 +12,7 @@
     <string name="ai_active_prefix">「%1$s」で始まるタイトル</string>
     <string name="ai_prefix_invalid">空白だけの入力や制御文字を避け、128 文字以内で入力してください。</string>
     <string name="agent_request">ローカル MCP リクエスト · %1$s</string>
-    <string name="agent_identity_hint">番号ではアプリの身元を確認できません。自分で開始したリクエストのみ承認してください。有効時間は25秒です。</string>
+    <string name="agent_identity_hint">番号ではアプリの身元を確認できません。自分で開始したリクエストのみ承認してください。有効時間は%1$d秒です。</string>
     <string name="agent_share_names">選択した環境の名前と変数名を今回だけ共有します。値は共有されません。</string>
     <string name="agent_empty">先にクライアントアクセスで環境を追加してください。</string>
     <string name="agent_on_demand">リクエスト時に確認</string>
@@ -35,4 +35,11 @@
     <string name="agent_paused">再開またはロックまで一時停止中</string>
     <string name="agent_resume">リクエストを再開</string>
     <string name="agent_titles_scope">この時間内は AI が一致するタイトルを検索できます。項目を開くには別途承認が必要です。</string>
+    <string name="agent_until_revoked">手動で取り消すまで</string>
+    <string name="agent_pair_help">再起動後も時間・回数の制限なく有効です。ロック中は停止します。クライアントごとに設定をコピーしてください。</string>
+    <string name="agent_update_config">継続的なアクセスには MCP 設定をコピーし直してください。</string>
+    <string name="agent_wait">承認の待ち時間</string>
+    <string name="agent_all_words">すべての単語に一致</string>
+    <string name="agent_compare">要求された変数名だけを照合します。他の名前や値は共有されません。</string>
+    <string name="agent_missing">リストにない名前</string>
 </resources>

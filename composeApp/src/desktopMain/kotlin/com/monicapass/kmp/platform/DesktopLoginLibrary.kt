@@ -114,13 +114,21 @@ internal class DesktopLoginLibrary(
                 }
             }
             "search", "catalogSearch" -> {
-                keys("query","offset"); if (op == "catalogSearch" && manage) throw SecurityException()
+                val allWords = if ("allWords" in req && !manage) {
+                    keys("query", "offset", "allWords")
+                    req.getValue("allWords").jsonPrimitive.also { require(!it.isString) }.boolean
+                } else {
+                    keys("query", "offset")
+                    false
+                }
+                if (op == "catalogSearch" && manage) throw SecurityException()
                 val q = req.string("query"); require(q.length <= 128 && q.none(Char::isISOControl))
                 val offset = req["offset"]!!.jsonPrimitive.let { require(!it.isString); it.int }.also { require(it in 0..100000) }
+                val terms = if (allWords) q.trim().split(Regex("\\s+")) else listOf(q)
                 val matches = list().asSequence().filter { row ->
                     val title = row.title
                     title.isNotBlank() && title.length <= 256 && title.none(Char::isISOControl) &&
-                        (titlePrefix == null || title.startsWith(titlePrefix)) && title.contains(q,true)
+                        (titlePrefix == null || title.startsWith(titlePrefix)) && terms.all { title.contains(it, ignoreCase = true) }
                 }.drop(offset).take(26).toList()
                 val items = buildJsonArray {
                     for (row in matches.take(25)) {

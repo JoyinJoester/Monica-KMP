@@ -31,6 +31,7 @@ import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.domain.AgentOperation
 import java.io.File
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -78,7 +79,8 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                         }
                     }
                     Text(
-                        stringResource(Res.string.agent_request, prompt.client.toString().take(8)),
+                        stringResource(Res.string.agent_request,
+                            if (minutes == UNTIL_REVOKED) checkNotNull(prompt.profile).take(8) else prompt.client.toString().take(8)),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -88,7 +90,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                 Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     DesktopInlineBanner(
                         icon = MonicaIcons.Settings.info,
-                        message = stringResource(Res.string.agent_identity_hint),
+                        message = stringResource(Res.string.agent_identity_hint, prompt.timeoutSeconds),
                         tone = DesktopBannerTone.INFO,
                     )
                     if (!prompt.namesOnly || prompt.reason != null) {
@@ -96,6 +98,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (!prompt.namesOnly) {
                                     val query = prompt.query.ifEmpty { stringResource(Res.string.ai_all_titles) }
+                                    if (prompt.allWords) Text(stringResource(Res.string.agent_all_words))
                                     val page = if (prompt.offset == 0) "" else " · +${prompt.offset}"
                                     Text(stringResource(Res.string.search) + " · " + query + page,
                                         style = MaterialTheme.typography.titleSmall, modifier = Modifier.testTag("agent-query"))
@@ -111,6 +114,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                     Text(
                         stringResource(when {
                             review -> Res.string.agent_review_scope
+                            prompt.requiredKeys.isNotEmpty() -> Res.string.agent_compare
                             prompt.namesOnly -> Res.string.agent_share_names
                             minutes == 0 -> Res.string.agent_search_once
                             !allowOpen -> Res.string.agent_titles_scope
@@ -122,6 +126,10 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                     if (review) {
                         PrivateLoginPicker(agents, prompt) { choice = it }
                     } else if (prompt.namesOnly) {
+                        if (prompt.requiredKeys.isNotEmpty()) {
+                            Text(prompt.requiredKeys.joinToString(", "), style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.testTag("agent-required-keys"))
+                        }
                         if (environments.isEmpty()) {
                             Text(stringResource(Res.string.agent_empty), color = colors.onSurfaceVariant)
                         } else {
@@ -143,7 +151,9 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                                 color = colors.surfaceContainerLow,
                             ) {
                                 Text(
-                                    it.keys.joinToString("\n"),
+                                    if (prompt.requiredKeys.isEmpty()) it.keys.joinToString("\n")
+                                    else stringResource(Res.string.agent_missing) + " · " +
+                                        (prompt.requiredKeys - it.keys.toSet()).joinToString(", ").ifEmpty { "0" },
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontFamily = FontFamily.Monospace,
@@ -166,9 +176,10 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(0 to Res.string.ca_allow_once, 1 to Res.string.auto_lock_1_minute, 5 to Res.string.auto_lock_5_minutes,
-                                10 to Res.string.auto_lock_10_minutes).forEach { (duration, label) ->
+                                10 to Res.string.auto_lock_10_minutes, UNTIL_REVOKED to Res.string.agent_until_revoked).forEach { (duration, label) ->
                                 ExpressiveFilterChip(
                                     selected = minutes == duration,
+                                    enabled = duration != UNTIL_REVOKED || prompt.profile != null,
                                     onClick = {
                                         minutes = duration
                                         if (duration == 0) allowOpen = false
@@ -179,7 +190,13 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                                 )
                             }
                         }
-                        if (minutes > 0) {
+                        if (prompt.profile == null) {
+                            Text(stringResource(Res.string.agent_update_config), style = MaterialTheme.typography.bodySmall)
+                        } else if (minutes == UNTIL_REVOKED) {
+                            DesktopInlineBanner(icon = MonicaIcons.Field.security, tone = DesktopBannerTone.INFO,
+                                message = stringResource(Res.string.agent_pair_help))
+                        }
+                        if (minutes != 0) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ExpressiveFilterChip(
                                     selected = !allowOpen, onClick = { allowOpen = false },
@@ -326,6 +343,16 @@ private fun PrivateLoginPicker(
 internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
     val agents = bridge.agents
     val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    val pairs = agents.pairings
+    LaunchedEffect(agents.enabled, bridge.state()?.agentReadPolicy?.pairingScope) { pairs.refresh() }
+    fun manage(block: suspend () -> Unit) {
+        scope.launch {
+            try { block() }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { /* Secure storage errors are shown below. */ }
+        }
+    }
     var format by remember { mutableStateOf(McpClientFormat.JSON) }
     var copied by remember(format, agents.enabled) { mutableStateOf(false) }
     var temporary by remember { mutableStateOf(bridge.grant?.manage == false) }
@@ -375,6 +402,40 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                 tone = DesktopBannerTone.ERROR,
             )
         }
+        if (pairs.failed) {
+            Text(stringResource(Res.string.desktop_access_retry), color = colors.error)
+            TextButton({ manage { pairs.refresh() } }) { Text(stringResource(Res.string.local_retry)) }
+        }
+        if (pairs.entries.isNotEmpty()) {
+            DesktopSectionHeader(title = stringResource(Res.string.agent_until_revoked) + " · " + pairs.entries.size,
+                icon = MonicaIcons.Field.security,
+                trailing = {
+                    if (pairs.entries.size + agents.active.size > 1) {
+                        TextButton({ manage { agents.revokeAll() } }, Modifier.testTag("agent-revoke-all"), enabled = !pairs.updating) {
+                            Text(stringResource(Res.string.agent_revoke_all))
+                        }
+                    }
+                })
+            pairs.entries.forEach { pair -> key(pair.fingerprint) {
+                Surface(shape = RoundedCornerShape(18.dp), color = if (pair.paused || !agents.enabled) colors.surfaceContainer else colors.secondaryContainer) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp).testTag("agent-pair"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(pair.sources.values.joinToString(" · ") + " · " + pair.fingerprint.take(8), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(if (pair.allowOpen) Res.string.agent_search_open else Res.string.agent_titles_only) +
+                            " · " + (pair.prefix?.let { stringResource(Res.string.ai_active_prefix, it) } ?: stringResource(Res.string.ai_all_titles)),
+                            style = MaterialTheme.typography.bodyMedium)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton({ manage { agents.changePair(pair, !pair.paused) } },
+                                Modifier.testTag("agent-pair-toggle"), enabled = !pairs.updating) {
+                                Text(stringResource(if (pair.paused) Res.string.agent_resume else Res.string.agent_pause))
+                            }
+                            TextButton({ manage { agents.changePair(pair, null) } }, Modifier.testTag("agent-pair-revoke"), enabled = !pairs.updating) {
+                                Text(stringResource(Res.string.desktop_source_revoke))
+                            }
+                        }
+                    }
+                }
+            } }
+        }
         if (agents.enabled) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -385,7 +446,7 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                     McpClientPicker(format) { format = it }
                     FilledTonalButton({
                         val args = listOf("desktop", "--client", agents.file.absolutePath, "mcp")
-                        clipboard.setText(AnnotatedString(format.render("monica-desktop", binary, args)))
+                        clipboard.setText(AnnotatedString(format.render("monica-desktop", binary, args, java.util.UUID.randomUUID())))
                         copied = true
                     }, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("agent-config")) {
                         Icon(if (copied) MonicaIcons.Action.check else MonicaIcons.Action.copy, null, Modifier.size(16.dp))
@@ -400,7 +461,7 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                     title = stringResource(Res.string.agent_grants) + " · " + active.size,
                     icon = MonicaIcons.Field.security,
                     trailing = {
-                        if (active.size > 1) TextButton(agents::revokeReads, Modifier.testTag("agent-revoke-all")) {
+                        if (active.size > 1 && pairs.entries.isEmpty()) TextButton(agents::revokeReads, Modifier.testTag("agent-revoke-all")) {
                             Text(stringResource(Res.string.agent_revoke_all))
                         }
                     },

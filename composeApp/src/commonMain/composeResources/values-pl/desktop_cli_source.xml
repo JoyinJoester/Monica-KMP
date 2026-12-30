@@ -12,7 +12,7 @@
     <string name="ai_active_prefix">Tytuły zaczynające się od „%1$s”</string>
     <string name="ai_prefix_invalid">Wpisz do 128 znaków. Prefiks nie może zawierać znaków sterujących ani składać się z samych spacji.</string>
     <string name="agent_request">Lokalne żądanie MCP · %1$s</string>
-    <string name="agent_identity_hint">Identyfikator nie potwierdza tożsamości aplikacji. Zatwierdzaj tylko własne żądania. Limit czasu to 25 sekund.</string>
+    <string name="agent_identity_hint">Identyfikator nie potwierdza tożsamości aplikacji. Zatwierdzaj tylko własne żądania. Limit czasu to %1$d sekund.</string>
     <string name="agent_share_names">Udostępnij jednorazowo nazwę środowiska i nazwy zmiennych. Wartości pozostają prywatne.</string>
     <string name="agent_empty">Najpierw dodaj środowisko w sekcji dostępu klientów.</string>
     <string name="agent_on_demand">Pytaj przy użyciu</string>
@@ -35,4 +35,11 @@
     <string name="agent_paused">Wstrzymane do wznowienia lub zablokowania</string>
     <string name="agent_resume">Wznów żądania</string>
     <string name="agent_titles_scope">W tym czasie AI może wyszukiwać pasujące tytuły. Otwarcie wpisu wymaga oddzielnej zgody.</string>
+    <string name="agent_until_revoked">Do ręcznego odwołania</string>
+    <string name="agent_pair_help">Bez limitu czasu i liczby wywołań, również po ponownym uruchomieniu. Blokada wstrzymuje dostęp. Skopiuj konfigurację osobno dla każdego klienta.</string>
+    <string name="agent_update_config">Ponownie skopiuj konfigurację MCP, aby włączyć stały dostęp.</string>
+    <string name="agent_wait">Czas na zatwierdzenie</string>
+    <string name="agent_all_words">Wszystkie słowa</string>
+    <string name="agent_compare">Porównaj tylko żądane nazwy. Pozostałe nazwy i wartości zostają na urządzeniu.</string>
+    <string name="agent_missing">Brakujące nazwy</string>
 </resources>

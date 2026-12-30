@@ -12,7 +12,7 @@
     <string name="ai_active_prefix">Названия, начинающиеся с «%1$s»</string>
     <string name="ai_prefix_invalid">Введите до 128 символов без управляющих знаков. Одни пробелы недопустимы.</string>
     <string name="agent_request">Локальный запрос MCP · %1$s</string>
-    <string name="agent_identity_hint">Номер не подтверждает подлинность приложения. Одобряйте только свои запросы. Срок действия — 25 секунд.</string>
+    <string name="agent_identity_hint">Номер не подтверждает подлинность приложения. Одобряйте только свои запросы. Срок действия — %1$d секунд.</string>
     <string name="agent_share_names">Однократно передать имя окружения и имена переменных. Значения не передаются.</string>
     <string name="agent_empty">Сначала добавьте окружение в разделе доступа клиентов.</string>
     <string name="agent_on_demand">Запрашивать по мере необходимости</string>
@@ -35,4 +35,11 @@
     <string name="agent_paused">Приостановлено до возобновления или блокировки</string>
     <string name="agent_resume">Возобновить запросы</string>
     <string name="agent_titles_scope">В это время ИИ может искать подходящие заголовки. Для открытия записи нужно отдельное разрешение.</string>
+    <string name="agent_until_revoked">До ручного отзыва</string>
+    <string name="agent_pair_help">Без ограничений по времени и числу запросов даже после перезапуска. При блокировке доступ приостанавливается. Копируйте настройки отдельно для каждого клиента.</string>
+    <string name="agent_update_config">Скопируйте настройки MCP заново для постоянного доступа.</string>
+    <string name="agent_wait">Время на подтверждение</string>
+    <string name="agent_all_words">Все слова</string>
+    <string name="agent_compare">Сверяются только запрошенные имена. Остальные имена и значения остаются на устройстве.</string>
+    <string name="agent_missing">Нет в списке</string>
 </resources>

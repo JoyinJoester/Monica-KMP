@@ -19,6 +19,7 @@ internal class DesktopAgentConnections(
     private val bridge: DesktopLoginBridge,
     private val preferences: DesktopWorkspacePreferences?,
 ) : AutoCloseable {
+    val pairings = AgentPairings(bridge)
     val file = File(bridge.directory, "mcp-on-demand.json")
     private var owner: FileChannel? = null
     private var endpoint by mutableStateOf<DesktopLoginGrant?>(null)
@@ -28,7 +29,7 @@ internal class DesktopAgentConnections(
     var pending by mutableStateOf<Prompt?>(null)
         private set
     private val leases = mutableStateMapOf<UUID, Lease>()
-    val active get() = leases.values.toList()
+    val active get() = leases.values.filter { it.pair == null }
     private val pausedClients = mutableStateListOf<UUID>()
     val paused: List<UUID> get() = pausedClients
     private val events = mutableStateListOf<Event>()
@@ -48,6 +49,7 @@ internal class DesktopAgentConnections(
     class Prompt(
         val client: UUID, val sources: List<DesktopLoginLibrary>, val action: Action,
         val query: String, val reason: String?, val offset: Int,
+        val profile: String?, val timeoutSeconds: Int, val requiredKeys: List<String>, val allWords: Boolean,
     ) {
         val namesOnly get() = action == Action.NAMES
         val answer = CompletableDeferred<Decision?>()
@@ -61,17 +63,18 @@ internal class DesktopAgentConnections(
         class Names(val environment: AgentEnvironment) : Decision
         class Review(val prompt: Prompt, val source: DesktopLoginLibrary, val open: suspend () -> Unit) : Decision
     }
-    inner class Lease(val client: UUID, val scope: Decision.Login) {
-        private val until = System.nanoTime() + scope.minutes * 60_000_000_000L
+    inner class Lease(val client: UUID, val scope: Decision.Login, val pair: AgentPairing? = null, val profile: String? = pair?.fingerprint) {
+        private val until = System.nanoTime() + scope.minutes.coerceAtLeast(0) * 60_000_000_000L
         val seconds get() = ((until - System.nanoTime()).coerceAtLeast(0) + 999_999_999L) / 1_000_000_000L
         var remaining by mutableIntStateOf(128)
             private set
         private val library = bridge.scoped(scope.sources)
-        fun live() = leases[client] === this && seconds > 0 && library.current() && endpoint?.live() == true
+        fun live() = leases[client] === this && library.current() && endpoint?.live() == true &&
+            if (pair == null) seconds > 0 else !pair.paused && pair in pairings.entries && !pairings.failed && !pairings.updating
         private val request = library.newSession(false, scope.prefix, ::live)
         suspend fun call(input: JsonObject): JsonObject {
             check(live() && remaining > 0)
-            remaining--
+            if (pair == null) remaining--
             return try {
                 if (scope.allowOpen) request(input) else searchTitles(input, request)
             } finally {
@@ -121,7 +124,7 @@ internal class DesktopAgentConnections(
 
     fun prune() {
         if (endpoint?.live() == false) { close(); failed = true; return }
-        active.filterNot { it.live() }.forEach { leases.remove(it.client) }
+        leases.values.filterNot { it.live() }.forEach { leases.remove(it.client) }
         pending?.let { if (it.sources.none { source -> source.sameSession() }) it.answer.complete(null) }
     }
     fun cancelPending() {
@@ -131,7 +134,7 @@ internal class DesktopAgentConnections(
     }
     fun revokeReads() {
         pending?.takeUnless { it.namesOnly }?.let { pending = null; it.answer.complete(null) }
-        active.forEach(::revoke)
+        leases.values.toList().forEach(::revoke)
     }
     fun revoke(lease: Lease) = endLease(lease, pause = false)
     fun pause(lease: Lease) = endLease(lease, pause = true)
@@ -144,16 +147,36 @@ internal class DesktopAgentConnections(
             pending = null
             it.answer.complete(null)
         }
-        record(lease.client, if (pause) Action.PAUSE else Action.REVOKE, true)
+        record(lease.pair?.fingerprint?.take(8) ?: lease.client.toString().take(8), if (pause) Action.PAUSE else Action.REVOKE, true)
     }
 
     fun resume(client: UUID) {
         if (pausedClients.remove(client)) record(client, Action.RESUME, true)
     }
+    suspend fun changePair(pair: AgentPairing, pause: Boolean?) {
+        leases.values.filter { it.pair == pair }.forEach { leases.remove(it.client) }
+        if (pending?.profile == pair.fingerprint) cancelPending()
+        pairings.update { rows ->
+            check(pair in rows)
+            if (pause == null) rows - pair else rows.map { if (it == pair) it.copy(paused = pause) else it }
+        }
+        val action = when (pause) { null -> Action.REVOKE; true -> Action.PAUSE; false -> Action.RESUME }
+        record(pair.fingerprint.take(8), action, true)
+    }
+
+    suspend fun revokeAll() {
+        cancelPending()
+        revokeReads()
+        if (bridge.state()?.agentReadPolicy?.pairingScope != null) pairings.update { emptyList() }
+    }
+
     private class Declined : SecurityException()
     val audit = AgentAudit(bridge.directory)
     private fun record(client: UUID, action: Action, success: Boolean, declined: Boolean = false) {
-        val event = Event(LocalDateTime.now().withNano(0).toString(), client.toString().take(8), action, success, declined)
+        record(client.toString().take(8), action, success, declined)
+    }
+    private fun record(shortId: String, action: Action, success: Boolean, declined: Boolean = false) {
+        val event = Event(LocalDateTime.now().withNano(0).toString(), shortId, action, success, declined)
         events.add(0, event)
         if (bridge.state()?.agentReadPolicy?.keepHistory == true) audit.append(event)
         if (events.size > 8) events.removeAt(events.lastIndex)
@@ -178,21 +201,28 @@ internal class DesktopAgentConnections(
         }
     }
 
-    private suspend fun ask(client: UUID, action: Action, input: JsonObject, reason: String?): Decision {
+    private fun approvalSeconds() = bridge.state()?.agentReadPolicy?.approvalSeconds?.takeIf { it in listOf(25, 60, 120) } ?: 25
+
+    private suspend fun ask(client: UUID, action: Action, input: JsonObject, reason: String?,
+        profile: String?, requiredKeys: List<String> = emptyList()): Decision {
         val sources = if (action == Action.NAMES) bridge.choices() else bridge.readChoices()
         val prompt = Prompt(client, sources, action, input["query"]?.jsonPrimitive?.content.orEmpty(), reason,
-            input["offset"]?.jsonPrimitive?.int ?: 0)
+            input["offset"]?.jsonPrimitive?.int ?: 0, profile,
+            approvalSeconds(),
+            requiredKeys, input["allWords"] == JsonPrimitive(true))
         check(prompt.sources.isNotEmpty() && pending == null)
         pending = prompt
         try {
             bridge.raise()
-            val answer = withTimeoutOrNull(25_000) { prompt.answer.await() } ?: throw SecurityException()
+            val answer = withTimeoutOrNull(prompt.timeoutSeconds * 1000L) {
+                prompt.answer.await() ?: throw SecurityException()
+            } ?: throw AgentRequestFailure("timeout")
             check(pending === prompt && prompt.sources.first().sameSession() && !bridge.updatingRules)
             when (answer) {
                 is Decision.Login -> require(action == Action.SEARCH && answer.sources.isNotEmpty() &&
                     answer.sources.all { it in prompt.sources && it.current() } &&
                     (!answer.allowOpen || bridge.state()?.agentReadPolicy?.allows(AgentOperation.OPEN) == true) &&
-                    answer.minutes in listOf(0, 1, 5, 10) && (answer.prefix == null || isValidTitlePrefix(answer.prefix)))
+                    (answer.minutes in listOf(0, 1, 5, 10) || answer.minutes == UNTIL_REVOKED && profile != null) && (answer.prefix == null || isValidTitlePrefix(answer.prefix)))
                 is Decision.Names -> require(action == Action.NAMES && answer.environment in environments())
                 is Decision.Review -> {
                     require(action == Action.REVIEW && answer.prompt === prompt && answer.source in sources && answer.source.current())
@@ -208,14 +238,48 @@ internal class DesktopAgentConnections(
     fun environments() = bridge.state()?.takeIf { it.isUnlocked }?.secureItems.orEmpty().mapNotNull(AgentEnvironment::from)
 
     private suspend fun dispatch(envelope: JsonObject): JsonObject {
-        require(envelope.keys == setOf("op", "client", "request") && envelope["op"] == JsonPrimitive("interactive"))
+        require(envelope.keys - "profile" == setOf("op", "client", "request") && envelope["op"] == JsonPrimitive("interactive"))
         val client = UUID.fromString(envelope.getValue("client").jsonPrimitive.content)
+        val profile = envelope["profile"]?.let { profileFingerprint(UUID.fromString(displayText(it, 36))) }
         val raw = envelope.getValue("request").jsonObject
         val reason = raw["reason"]?.let { displayText(it, 160).also { text -> require(text.isNotBlank()) } }
         val input = JsonObject(raw - "reason")
+        prune()
+        val server = checkNotNull(endpoint)
+        if (profile != null) pairings.load()
+        check(endpoint === server && server.live() && !bridge.updatingRules)
+        val pair = pairings.entries.singleOrNull { it.fingerprint == profile }
+        val lease = leases[client]?.takeIf { it.profile == profile && it.pair == pair }
+        val paused = client in pausedClients || pair?.paused == true
+        if (raw.size == 1 && input["op"] == JsonPrimitive("accessStatus")) {
+            return buildJsonObject {
+                put("version", 2)
+                put("supportsPersistentAccess", profile != null)
+                put("approvalSeconds", approvalSeconds())
+                put("access", when {
+                    paused -> "paused"
+                    pair != null -> "until_revoked"
+                    lease != null -> "timed"
+                    else -> "approval_required"
+                })
+                if (!paused && (pair != null || lease != null)) {
+                    put("allowOpen", pair?.allowOpen ?: checkNotNull(lease).scope.allowOpen)
+                    if (pair == null && lease != null) {
+                        put("seconds", lease.seconds)
+                        put("remaining", lease.remaining)
+                    }
+                }
+            }
+        }
+        if (raw.size == 1 && input["op"] == JsonPrimitive("endTask")) {
+            if (lease != null && pair == null) revoke(lease)
+            return buildJsonObject { put("released", lease != null && pair == null) }
+        }
+        var requiredKeys = emptyList<String>()
         val action = when (input["op"]) {
             JsonPrimitive("catalogSearch") -> {
-                require(input.keys == setOf("op", "query", "offset"))
+                require(input.keys - "allWords" == setOf("op", "query", "offset"))
+                input["allWords"]?.let { require(it == JsonPrimitive(true) || it == JsonPrimitive(false)) }
                 displayText(input.getValue("query"), 128)
                 val offset = input.getValue("offset").jsonPrimitive
                 require(!offset.isString && offset.int in 0..100000)
@@ -227,29 +291,45 @@ internal class DesktopAgentConnections(
                 Action.REVIEW
             }
             JsonPrimitive("catalogOpen") -> { require(reason == null); Action.OPEN }
-            JsonPrimitive("environmentKeys") -> { require(input.size == 1); Action.NAMES }
+            JsonPrimitive("environmentKeys") -> {
+                require(input.keys - "requiredKeys" == setOf("op"))
+                input["requiredKeys"]?.let { keys ->
+                    require(reason != null && keys is JsonArray)
+                    requiredKeys = AgentEnvironment.requiredKeys(keys.map { displayText(it, 64) })
+                }
+                Action.NAMES
+            }
             else -> throw SecurityException()
         }
-        prune()
-        val server = checkNotNull(endpoint)
         var declined = false
         var success = false
         try {
             val policy = checkNotNull(bridge.state()).agentReadPolicy
-            if (client in pausedClients || bridge.updatingRules || !policy.allows(checkNotNull(action.operation))) {
-                throw Declined()
-            }
+            if (paused) throw AgentRequestFailure("paused")
+            if (!policy.allows(checkNotNull(action.operation))) throw SecurityException()
             val result = when (action) {
                 Action.NAMES -> {
-                    val env = (ask(client, action, input, reason) as Decision.Names).environment
-                    buildJsonObject { put("environment", env.name); putJsonArray("keys") { env.keys.forEach { add(it) } } }
+                    val env = (ask(client, action, input, reason, profile, requiredKeys) as Decision.Names).environment
+                    buildJsonObject {
+                        if (requiredKeys.isEmpty()) {
+                            put("environment", env.name)
+                            putJsonArray("keys") { env.keys.forEach { add(it) } }
+                        } else {
+                            putJsonArray("listed") { requiredKeys.filter { it in env.keys }.forEach { add(it) } }
+                            putJsonArray("missing") { requiredKeys.filterNot { it in env.keys }.forEach { add(it) } }
+                        }
+                    }
                 }
                 Action.REVIEW -> {
-                    ask(client, action, input, reason)
+                    ask(client, action, input, reason, profile)
                     buildJsonObject { put("status", "opened") }
                 }
-                Action.SEARCH -> leases[client]?.call(input) ?: approveSearch(client, input, reason, server)
-                Action.OPEN -> (leases[client] ?: throw SecurityException()).call(input)
+                Action.SEARCH -> when {
+                    lease != null -> lease.call(input)
+                    pair != null -> resumePair(client, pair).call(input)
+                    else -> approveSearch(client, input, reason, server, profile)
+                }
+                Action.OPEN -> (lease ?: throw AgentRequestFailure("expired")).call(input)
                 else -> throw SecurityException()
             }
             check(endpoint === server && server.live())
@@ -257,22 +337,47 @@ internal class DesktopAgentConnections(
             return result
         } catch (error: Declined) {
             declined = true
-            throw error
+            throw AgentRequestFailure("declined")
         } finally {
-            if (endpoint === server) record(client, action, success, declined)
+            if (endpoint === server) record((pair ?: pairings.entries.singleOrNull { it.fingerprint == profile })?.fingerprint?.take(8)
+                ?: client.toString().take(8), action, success, declined)
         }
     }
 
-    private suspend fun approveSearch(client: UUID, input: JsonObject, reason: String?, server: DesktopLoginGrant): JsonObject {
-        val scope = ask(client, Action.SEARCH, input, reason) as Decision.Login
+    private fun resumePair(client: UUID, pair: AgentPairing): Lease {
+        check(!pair.paused && pair in pairings.entries && !pairings.failed)
+        val available = bridge.readChoices()
+        val sources = pair.sources.keys.map { id ->
+            available.singleOrNull { it.sourceId == id && it.current() } ?: throw AgentRequestFailure("unavailable")
+        }
+        val scope = Decision.Login(sources, UNTIL_REVOKED, pair.prefix, pair.allowOpen)
+        // Reconnecting discards the old process's open handles. Never share a session between processes.
+        leases.values.filter { it.pair == pair }.forEach { leases.remove(it.client) }
+        return Lease(client, scope, pair).also { leases[client] = it }
+    }
+
+    private suspend fun approveSearch(client: UUID, input: JsonObject, reason: String?, server: DesktopLoginGrant,
+        profile: String?): JsonObject {
+        val scope = ask(client, Action.SEARCH, input, reason, profile) as Decision.Login
         check(endpoint === server && server.live())
         if (scope.minutes == 0) {
             record(client, Action.ONCE, true)
             val search = bridge.scoped(scope.sources).newSession(false, scope.prefix) { endpoint === server && server.live() }
             return searchTitles(input, search)
         }
-        if (leases.size + pausedClients.size >= 16) throw SecurityException()
-        val lease = Lease(client, scope)
+        if (scope.minutes == UNTIL_REVOKED) {
+            val pair = AgentPairing(checkNotNull(profile), scope.sources.associate { it.sourceId to it.name },
+                scope.prefix, scope.allowOpen)
+            pairings.update {
+                check(!bridge.updatingRules && endpoint === server && server.live() && scope.sources.all { source -> source.current() })
+                it + pair
+            }
+            check(endpoint === server && server.live() && scope.sources.all { it.current() })
+            record(pair.fingerprint.take(8), Action.GRANT, true)
+            return resumePair(client, pair).call(input)
+        }
+        if (active.size + pausedClients.size >= 16) throw SecurityException()
+        val lease = Lease(client, scope, profile = profile)
         leases[client] = lease
         record(client, Action.GRANT, true)
         return lease.call(input)
@@ -295,6 +400,7 @@ internal class DesktopAgentConnections(
         pending?.answer?.complete(null)
         pending = null
         leases.clear()
+        pairings.reset()
         pausedClients.clear()
         events.clear()
         endpoint?.close()

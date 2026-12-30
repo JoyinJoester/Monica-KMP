@@ -12,7 +12,7 @@
     <string name="ai_active_prefix">仅限以“%1$s”开头的标题</string>
     <string name="ai_prefix_invalid">前缀最多 128 个字符，不能全为空白或包含控制字符。</string>
     <string name="agent_request">本机 MCP 请求 · %1$s</string>
-    <string name="agent_identity_hint">编号无法验证应用身份。请只批准你刚发起的请求，25 秒内有效。</string>
+    <string name="agent_identity_hint">编号无法验证应用身份。请只批准你刚发起的请求，%1$d 秒内有效。</string>
     <string name="agent_share_names">仅本次分享所选环境的名称和变量名，不分享变量值。</string>
     <string name="agent_empty">请先在「客户端访问」中添加环境。</string>
     <string name="agent_on_demand">按需授权</string>
@@ -35,4 +35,11 @@
     <string name="agent_paused">已暂停，直至恢复或锁库</string>
     <string name="agent_resume">恢复请求</string>
     <string name="agent_titles_scope">授权期间，AI 可以搜索符合条件的标题。打开条目需要另行确认。</string>
+    <string name="agent_until_revoked">直到手动撤销</string>
+    <string name="agent_pair_help">此配置重启后仍然有效，不限时间和次数。锁库时暂停访问。请为每个客户端单独复制配置。</string>
+    <string name="agent_update_config">请重新复制 MCP 配置以启用长期授权。</string>
+    <string name="agent_wait">审批等待时间</string>
+    <string name="agent_all_words">匹配全部关键词</string>
+    <string name="agent_compare">只核对请求中的变量名，其他名称和变量值留在本机。</string>
+    <string name="agent_missing">清单中缺少</string>
 </resources>

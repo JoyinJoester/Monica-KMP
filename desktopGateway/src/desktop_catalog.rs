@@ -4,6 +4,7 @@ enum Catalog {
     Interactive {
         path: std::path::PathBuf,
         client: String,
+        profile: Option<uuid::Uuid>,
     },
 }
 impl Catalog {
@@ -15,6 +16,9 @@ impl Catalog {
             return Ok(Self::Interactive {
                 path: path.to_owned(),
                 client: uuid::Uuid::new_v4().to_string(),
+                profile: std::env::var("MONICA_MCP_PROFILE").ok()
+                    .map(|id| uuid::Uuid::parse_str(&id).map_err(|_| E::InvalidConfig))
+                    .transpose()?,
             });
         }
         Ok(Self::Temporary(std::sync::Arc::new(descriptor(path)?)))
@@ -25,7 +29,7 @@ impl Catalog {
                 let d = d.clone();
                 tokio::task::spawn_blocking(move || exchange(&d, request))
             }
-            Self::Interactive { path, client } => {
+            Self::Interactive { path, client, profile } => {
                 // Tool discovery works before unlock and cannot prompt or access a vault.
                 if request["op"] == "catalog" {
                     return Ok(
@@ -33,7 +37,10 @@ impl Catalog {
                     );
                 }
                 let path = path.clone();
-                let envelope = json!({"op":"interactive", "client":client, "request":request});
+                let mut envelope = json!({"op":"interactive", "client":client, "request":request});
+                if let Some(id) = profile {
+                    envelope["profile"] = json!(id.to_string());
+                }
                 tokio::task::spawn_blocking(move || exchange(&descriptor(&path)?, envelope))
             }
         };
@@ -63,6 +70,7 @@ impl ServerHandler for Catalog {
         let mut schema = json!({"type":"object","additionalProperties":false,"properties":{"query":{"type":"string","maxLength":128},"offset":{"type":"integer","minimum":0,"maximum":100000}}});
         if interactive {
             schema["properties"]["reason"] = reason.clone();
+            schema["properties"]["allWords"] = json!({"type":"boolean","description":"Match every space-separated word in any order in the title."});
         }
         let mut tools = vec![
             Tool::new(
@@ -111,6 +119,26 @@ impl ServerHandler for Catalog {
                     .as_object().unwrap().clone(),
             ).with_annotations(ToolAnnotations::new().read_only(true).destructive(false).open_world(false)));
         }
+        if interactive {
+            let empty = json!({"type":"object","additionalProperties":false,"properties":{}});
+            tools.push(Tool::new(
+                "monica_access_status",
+                "Check the desktop protocol and this connection's access without requesting access or listing vault data.",
+                empty.as_object().unwrap().clone(),
+            ).with_annotations(ToolAnnotations::new().read_only(true).open_world(false)));
+            tools.push(Tool::new(
+                "monica_end_task",
+                "Release this process's timed login grant when a task finishes. Persistent approvals remain under the person's control.",
+                empty.as_object().unwrap().clone(),
+            ).with_annotations(ToolAnnotations::new().read_only(false).destructive(false).open_world(false)));
+            tools.push(Tool::new(
+                "monica_check_environment",
+                "Compare required names from a project template with a human-selected name list. Only submit variable identifiers, never values or files. A listed name does not imply a working value.",
+                json!({"type":"object","additionalProperties":false,"required":["requiredKeys","reason"],"properties":{
+                    "requiredKeys":{"type":"array","minItems":1,"maxItems":48,"uniqueItems":true,"items":{"type":"string","pattern":"^[A-Za-z_][A-Za-z0-9_]{0,63}$"}},"reason":reason
+                }}).as_object().unwrap().clone(),
+            ).with_annotations(ToolAnnotations::new().read_only(true).destructive(false).open_world(false)));
+        }
         Ok(ListToolsResult::with_all_items(tools))
     }
     async fn call_tool(
@@ -123,12 +151,17 @@ impl ServerHandler for Catalog {
             return Ok(CallToolResult::structured_error(E::InvalidRequest.response()).into());
         }
         let interactive = matches!(self, Self::Interactive { .. });
-        let reason = if interactive && matches!(&*p.name, "monica_environment_keys" | "monica_search_login_titles" | "monica_request_login_review") {
+        let reason = if interactive && matches!(&*p.name, "monica_check_environment" | "monica_environment_keys" | "monica_search_login_titles" | "monica_request_login_review") {
             a.remove("reason")
         } else {
             None
         };
         let mut request = match &*p.name {
+            "monica_access_status" if interactive && a.is_empty() => json!({"op":"accessStatus"}),
+            "monica_end_task" if interactive && a.is_empty() => json!({"op":"endTask"}),
+            "monica_check_environment" if interactive && reason.is_some() && a.len() == 1 && a.get("requiredKeys").is_some_and(Value::is_array) => {
+                json!({"op":"environmentKeys","requiredKeys":a["requiredKeys"]})
+            }
             "monica_request_login_review" if interactive && reason.is_some() && a.len() == 1 && a.get("query").is_some_and(Value::is_string) => {
                 json!({"op":"reviewLogin","query":a["query"]})
             }
@@ -137,8 +170,12 @@ impl ServerHandler for Catalog {
             {
                 json!({"op":"environmentKeys"})
             }
-            "monica_search_login_titles" if a.keys().all(|k| k == "query" || k == "offset") => {
-                json!({"op":"catalogSearch","query":a.get("query").cloned().unwrap_or(json!("")),"offset":a.get("offset").cloned().unwrap_or(json!(0))})
+            "monica_search_login_titles" if a.keys().all(|k| k == "query" || k == "offset" || (interactive && k == "allWords")) => {
+                let mut search = json!({"op":"catalogSearch","query":a.get("query").cloned().unwrap_or(json!("")),"offset":a.get("offset").cloned().unwrap_or(json!(0))});
+                if let Some(words) = a.remove("allWords") {
+                    search["allWords"] = words;
+                }
+                search
             }
             "monica_open_login"
                 if a.keys().all(|k| k == "handle")

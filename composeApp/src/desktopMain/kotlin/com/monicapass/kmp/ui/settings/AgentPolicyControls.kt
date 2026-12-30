@@ -100,6 +100,14 @@ private fun PolicyEditor(bridge: DesktopLoginBridge, initial: AgentReadPolicy, d
         title = { Text(stringResource(Res.string.agent_policy)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(Res.string.agent_wait), style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(25, 60, 120).forEach { seconds ->
+                        ExpressiveFilterChip(draft.approvalSeconds == seconds, { draft = draft.copy(approvalSeconds = seconds) },
+                            label = { Text(stringResource(Res.string.settings_security_duration_seconds, seconds)) },
+                            enabled = !saving, modifier = Modifier.testTag("agent-wait-$seconds"))
+                    }
+                }
                 Text(stringResource(Res.string.agent_policy_help), style = MaterialTheme.typography.bodySmall)
                 OperationChips(draft.operations, false, !saving) { draft = draft.copy(operations = it) }
                 Row(verticalAlignment = Alignment.CenterVertically) {

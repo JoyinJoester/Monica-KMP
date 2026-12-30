@@ -12,7 +12,7 @@
     <string name="ai_active_prefix">Titles starting with “%1$s”</string>
     <string name="ai_prefix_invalid">Enter up to 128 characters. Avoid blank prefixes and control characters.</string>
     <string name="agent_request">Local MCP request · %1$s</string>
-    <string name="agent_identity_hint">The ID does not verify the app. Only approve a request you initiated. Expires in 25 seconds.</string>
+    <string name="agent_identity_hint">The ID does not verify the app. Only approve a request you initiated. Expires in %1$d seconds.</string>
     <string name="agent_share_names">Share the selected environment name and variable names once. Values are never shared.</string>
     <string name="agent_empty">Add an environment in Client access first.</string>
     <string name="agent_on_demand">Ask on demand</string>
@@ -35,4 +35,11 @@
     <string name="agent_paused">Paused until resumed or locked</string>
     <string name="agent_resume">Resume requests</string>
     <string name="agent_titles_scope">AI can search matching titles during this time. Opening an item requires separate approval.</string>
+    <string name="agent_until_revoked">Until revoked</string>
+    <string name="agent_pair_help">This configuration keeps access after restart, without a time or call limit. Locking suspends access. Use a separate configuration for each client.</string>
+    <string name="agent_update_config">Copy a new MCP configuration to enable persistent access.</string>
+    <string name="agent_wait">Approval timeout</string>
+    <string name="agent_all_words">Match all words</string>
+    <string name="agent_compare">Compare only the requested names with your list. Other names and values stay private.</string>
+    <string name="agent_missing">Missing names</string>
 </resources>

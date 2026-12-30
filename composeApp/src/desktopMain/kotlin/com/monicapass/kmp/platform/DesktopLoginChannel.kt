@@ -42,18 +42,22 @@ internal class DesktopLoginBridge(val directory: File, val state: () -> VaultApp
         val policy = app.agentReadPolicy
         check(!updatingRules && app.isUnlocked && sources.all { it.current() })
         return DesktopLoginLibrary.scoped(sources, policy, review) {
-            !updatingRules && state() === app && app.isUnlocked && app.agentReadPolicy == policy
+            val current = app.agentReadPolicy
+            !updatingRules && state() === app && app.isUnlocked &&
+                (current === policy || current.copy(pairingScope = policy.pairingScope) == policy)
         }
     }
     suspend fun saveRules(expected: AgentReadPolicy, next: AgentReadPolicy) {
         val app = checkNotNull(state())
-        check(!updatingRules && app.isUnlocked && app.agentReadPolicy == expected)
+        check(!updatingRules && !agents.pairings.updating && app.isUnlocked && app.agentReadPolicy == expected)
         updatingRules = true
         try {
             agents.cancelPending()
             agents.revokeReads()
             if (grant?.manage == false) revokeManual()
-            app.saveAgentReadPolicy(expected, next)
+            if (expected.pairingScope != null) agents.pairings.update { emptyList() }
+            app.saveAgentReadPolicy(expected, next.copy(pairingScope = null))
+            agents.pairings.reset()
         } finally { updatingRules = false }
     }
     fun enable(source: DesktopLoginLibrary, manage: Boolean, minutes: Int = if (manage) 10 else 5, titlePrefix: String? = null) {
@@ -143,11 +147,11 @@ internal class DesktopLoginGrant(private val directory: File, val source: Deskto
         val response = try {
             val req = Json.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true)).jsonObject
             val value = runBlocking(DesktopCliUiDispatcher) {
-                withTimeout(30_000) { request(req) }
+                withTimeout(if (req["op"] == JsonPrimitive("interactive")) 130_000L else 30_000L) { request(req) }
             }
             buildJsonObject { put("ok",true); put("data",value) }
         } catch (e: Exception) {
-            buildJsonObject { put("ok",false); put("error",when (e) { is DesktopWriteUnconfirmed -> "unconfirmed"; is SecurityException -> "denied"; is IllegalArgumentException -> "invalid"; else -> "stale" }) }
+            buildJsonObject { put("ok",false); put("error",when (e) { is AgentRequestFailure -> e.code; is DesktopWriteUnconfirmed -> "unconfirmed"; is SecurityException -> "denied"; is IllegalArgumentException -> "invalid"; else -> "stale" }) }
         }
         val payload = response.toString().encodeToByteArray()
         check(live() && payload.size <= 65536)

@@ -32,6 +32,12 @@ pub enum GatewayError {
         "This desktop grant cannot be read by this user. Reauthorize in Monica after checking system secret storage."
     )]
     DesktopGrantUnavailable,
+    #[error("The request expired in Monica. Wait for the person to ask you to retry.")]
+    DesktopApprovalTimeout,
+    #[error("The person paused this connection in Monica. Wait for them to resume it.")]
+    DesktopPaused,
+    #[error("The current selection has no active desktop grant. Ask the person before starting a new search.")]
+    DesktopApprovalRequired,
     #[error(
         "The configuration, vault, connection, grant or output file already exists. Use a new name."
     )]

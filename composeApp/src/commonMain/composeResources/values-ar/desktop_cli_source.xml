@@ -12,7 +12,7 @@
     <string name="ai_active_prefix">العناوين التي تبدأ بـ «%1$s»</string>
     <string name="ai_prefix_invalid">أدخل بادئة غير فارغة من 128 حرفًا على الأكثر، دون محارف تحكم.</string>
     <string name="agent_request">طلب MCP محلي · %1$s</string>
-    <string name="agent_identity_hint">لا يثبت المعرّف هوية التطبيق. وافق فقط على طلب بدأته بنفسك. تنتهي المهلة بعد 25 ثانية.</string>
+    <string name="agent_identity_hint">لا يثبت المعرّف هوية التطبيق. وافق فقط على طلب بدأته بنفسك. تنتهي المهلة بعد %1$d ثانية.</string>
     <string name="agent_share_names">شارك اسم البيئة المحددة وأسماء المتغيرات لمرة واحدة. لا تتم مشاركة القيم.</string>
     <string name="agent_empty">أضف بيئة أولاً من إعدادات وصول العملاء.</string>
     <string name="agent_on_demand">طلب الإذن عند الحاجة</string>
@@ -35,4 +35,11 @@
     <string name="agent_paused">متوقفة حتى الاستئناف أو القفل</string>
     <string name="agent_resume">استئناف الطلبات</string>
     <string name="agent_titles_scope">يمكن للذكاء الاصطناعي البحث في العناوين المطابقة خلال هذه المدة. يتطلب فتح عنصر موافقة منفصلة.</string>
+    <string name="agent_until_revoked">حتى الإلغاء اليدوي</string>
+    <string name="agent_pair_help">يستمر الوصول بعد إعادة التشغيل بلا حد للوقت أو عدد الطلبات ويتوقف مؤقتًا عند القفل. انسخ إعدادًا منفصلًا لكل عميل.</string>
+    <string name="agent_update_config">أعد نسخ إعداد MCP لتفعيل الوصول الدائم.</string>
+    <string name="agent_wait">مهلة الموافقة</string>
+    <string name="agent_all_words">مطابقة كل الكلمات</string>
+    <string name="agent_compare">تُقارن الأسماء المطلوبة فقط. تبقى القيم والأسماء الأخرى على الجهاز.</string>
+    <string name="agent_missing">أسماء مفقودة</string>
 </resources>

@@ -12,7 +12,7 @@
     <string name="ai_active_prefix">“%1$s” ile başlayan başlıklar</string>
     <string name="ai_prefix_invalid">En fazla 128 karakter girin. Kontrol karakterleri veya yalnızca boşluk kullanmayın.</string>
     <string name="agent_request">Yerel MCP isteği · %1$s</string>
-    <string name="agent_identity_hint">Kimlik, uygulamayı doğrulamaz. Yalnızca kendi başlattığınız istekleri onaylayın. Süre 25 saniyedir.</string>
+    <string name="agent_identity_hint">Kimlik, uygulamayı doğrulamaz. Yalnızca kendi başlattığınız istekleri onaylayın. Süre %1$d saniyedir.</string>
     <string name="agent_share_names">Ortam adını ve değişken adlarını bir kez paylaşın. Değerler paylaşılmaz.</string>
     <string name="agent_empty">Önce İstemci erişimi bölümünde bir ortam ekleyin.</string>
     <string name="agent_on_demand">İstek üzerine izin ver</string>
@@ -35,4 +35,11 @@
     <string name="agent_paused">Devam ettirilene veya kilitlenene kadar duraklatıldı</string>
     <string name="agent_resume">İstekleri sürdür</string>
     <string name="agent_titles_scope">Bu süre içinde yapay zekâ eşleşen başlıkları arayabilir. Kayıt açmak için ayrı onay gerekir.</string>
+    <string name="agent_until_revoked">İptal edilene kadar</string>
+    <string name="agent_pair_help">Yeniden başlatılsa bile süre ve çağrı sınırı yoktur. Kilitliyken erişim durur. Her istemci için ayrı yapılandırma kopyalayın.</string>
+    <string name="agent_update_config">Kalıcı erişim için MCP yapılandırmasını yeniden kopyalayın.</string>
+    <string name="agent_wait">Onay süresi</string>
+    <string name="agent_all_words">Tüm sözcükleri eşleştir</string>
+    <string name="agent_compare">Yalnızca istenen adlar karşılaştırılır. Diğer adlar ve değerler cihazda kalır.</string>
+    <string name="agent_missing">Eksik adlar</string>
 </resources>

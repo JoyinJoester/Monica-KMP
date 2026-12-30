@@ -12,7 +12,7 @@
     <string name="ai_active_prefix">Tiêu đề bắt đầu bằng “%1$s”</string>
     <string name="ai_prefix_invalid">Nhập tối đa 128 ký tự, không dùng ký tự điều khiển hoặc chỉ dùng khoảng trắng.</string>
     <string name="agent_request">Yêu cầu MCP cục bộ · %1$s</string>
-    <string name="agent_identity_hint">Mã này không xác minh danh tính ứng dụng. Chỉ duyệt yêu cầu do bạn khởi tạo. Hết hạn sau 25 giây.</string>
+    <string name="agent_identity_hint">Mã này không xác minh danh tính ứng dụng. Chỉ duyệt yêu cầu do bạn khởi tạo. Hết hạn sau %1$d giây.</string>
     <string name="agent_share_names">Chỉ chia sẻ tên môi trường và tên biến đã chọn một lần. Không chia sẻ giá trị.</string>
     <string name="agent_empty">Trước tiên hãy thêm môi trường trong phần Truy cập máy khách.</string>
     <string name="agent_on_demand">Cấp quyền khi cần</string>
@@ -35,4 +35,11 @@
     <string name="agent_paused">Tạm dừng đến khi tiếp tục hoặc khóa</string>
     <string name="agent_resume">Tiếp tục yêu cầu</string>
     <string name="agent_titles_scope">Trong thời gian này, AI có thể tìm tiêu đề phù hợp. Cần phê duyệt riêng để mở mục.</string>
+    <string name="agent_until_revoked">Đến khi thu hồi</string>
+    <string name="agent_pair_help">Không giới hạn thời gian và số lần gọi kể cả sau khi khởi động lại. Khóa sẽ tạm dừng truy cập. Sao chép cấu hình riêng cho từng ứng dụng.</string>
+    <string name="agent_update_config">Sao chép lại cấu hình MCP để cấp quyền lâu dài.</string>
+    <string name="agent_wait">Thời gian chờ duyệt</string>
+    <string name="agent_all_words">Khớp mọi từ</string>
+    <string name="agent_compare">Chỉ đối chiếu các tên được yêu cầu. Tên khác và giá trị vẫn ở trên thiết bị.</string>
+    <string name="agent_missing">Tên còn thiếu</string>
 </resources>

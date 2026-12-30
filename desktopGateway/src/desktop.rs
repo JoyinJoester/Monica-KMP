@@ -139,7 +139,12 @@ fn exchange(d: &Descriptor, request: Value) -> Result<Value> {
         Duration::from_secs(2),
     )
     .map_err(fail)?;
-    s.set_read_timeout(Some(Duration::from_secs(35)))
+    let timeout = match request["op"].as_str() {
+        Some("interactive") => 135,
+        Some("owner") => 1,
+        _ => 35,
+    };
+    s.set_read_timeout(Some(Duration::from_secs(timeout)))
         .map_err(fail)?;
     s.set_write_timeout(Some(Duration::from_secs(3)))
         .map_err(fail)?;
@@ -182,6 +187,11 @@ fn exchange(d: &Descriptor, request: Value) -> Result<Value> {
             Some("unconfirmed") => E::WriteOutcomeUnknown,
             Some("stale") => E::ObjectChanged,
             Some("invalid") => E::InvalidRequest,
+            Some("declined") => E::ApprovalDenied,
+            Some("timeout") => E::DesktopApprovalTimeout,
+            Some("paused") => E::DesktopPaused,
+            Some("expired") => E::DesktopApprovalRequired,
+            Some("unavailable") => E::DesktopGrantUnavailable,
             _ => E::PermissionDenied,
         });
     }

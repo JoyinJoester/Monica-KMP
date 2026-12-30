@@ -12,7 +12,7 @@
     <string name="ai_active_prefix">Judul yang diawali “%1$s”</string>
     <string name="ai_prefix_invalid">Masukkan awalan hingga 128 karakter, tanpa karakter kontrol atau hanya spasi.</string>
     <string name="agent_request">Permintaan MCP lokal · %1$s</string>
-    <string name="agent_identity_hint">ID tidak memverifikasi identitas aplikasi. Hanya setujui permintaan yang Anda mulai. Berlaku selama 25 detik.</string>
+    <string name="agent_identity_hint">ID tidak memverifikasi identitas aplikasi. Hanya setujui permintaan yang Anda mulai. Berlaku selama %1$d detik.</string>
     <string name="agent_share_names">Bagikan nama lingkungan dan nama variabel yang dipilih satu kali. Nilai tidak dibagikan.</string>
     <string name="agent_empty">Tambahkan lingkungan di Akses klien terlebih dahulu.</string>
     <string name="agent_on_demand">Minta izin saat diperlukan</string>
@@ -35,4 +35,11 @@
     <string name="agent_paused">Dijeda hingga dilanjutkan atau dikunci</string>
     <string name="agent_resume">Lanjutkan permintaan</string>
     <string name="agent_titles_scope">AI dapat mencari judul yang cocok selama waktu ini. Membuka entri memerlukan persetujuan terpisah.</string>
+    <string name="agent_until_revoked">Hingga dicabut</string>
+    <string name="agent_pair_help">Akses tanpa batas waktu atau jumlah panggilan meski dimulai ulang. Penguncian menjeda akses. Salin konfigurasi terpisah untuk tiap klien.</string>
+    <string name="agent_update_config">Salin ulang konfigurasi MCP untuk mengaktifkan akses tetap.</string>
+    <string name="agent_wait">Waktu tunggu persetujuan</string>
+    <string name="agent_all_words">Cocokkan semua kata</string>
+    <string name="agent_compare">Hanya cocokkan nama yang diminta. Nama lain dan nilai tetap di perangkat.</string>
+    <string name="agent_missing">Nama yang tidak ada</string>
 </resources>

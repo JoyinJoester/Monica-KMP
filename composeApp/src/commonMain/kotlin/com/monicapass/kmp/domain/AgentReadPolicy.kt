@@ -10,6 +10,9 @@ data class AgentReadPolicy(
     val deny: Set<AgentLocation> = emptySet(),
     val operations: Set<AgentOperation> = AgentOperation.entries.toSet(),
     val keepHistory: Boolean = false,
+    val approvalSeconds: Int = 25,
+    // Rotated on policy changes. Grants themselves stay in the device's secure store.
+    val pairingScope: String? = null,
     val restrictSites: Boolean = false,
     val sites: Map<String, Set<AgentOperation>> = emptyMap(),
 ) {
