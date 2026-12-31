@@ -25,4 +25,5 @@
     <string name="nearby_review">Examiner les modifications</string>
     <string name="nearby_keep_all">Garder toutes les versions locales</string>
     <string name="nearby_both">Synchronisation bidirectionnelle</string>
+    <string name="nearby_expanded_scope">Inclure les clés de l’authentificateur, le portefeuille, les notes, les pièces jointes, les champs personnalisés et les dossiers imbriqués</string>
 </resources>

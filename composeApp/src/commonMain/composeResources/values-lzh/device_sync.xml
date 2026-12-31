@@ -25,4 +25,5 @@
     <string name="nearby_review">核閱變更</string>
     <string name="nearby_keep_all">皆留本機之本</string>
     <string name="nearby_both">雙向同步</string>
+    <string name="nearby_expanded_scope">兼同步驗證密鑰、卡包、筆記、附件、自訂欄及目錄層級</string>
 </resources>

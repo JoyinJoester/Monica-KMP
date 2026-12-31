@@ -25,4 +25,5 @@
     <string name="nearby_review">Xem thay đổi</string>
     <string name="nearby_keep_all">Giữ tất cả phiên bản cục bộ</string>
     <string name="nearby_both">Đồng bộ hai chiều</string>
+    <string name="nearby_expanded_scope">Bao gồm khóa xác thực, ví, ghi chú, tệp đính kèm, trường tùy chỉnh và phân cấp thư mục</string>
 </resources>

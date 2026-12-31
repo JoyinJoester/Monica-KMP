@@ -25,4 +25,5 @@
     <string name="nearby_review">Değişiklikleri incele</string>
     <string name="nearby_keep_all">Tüm yerel sürümleri koru</string>
     <string name="nearby_both">Çift yönlü eşitleme</string>
+    <string name="nearby_expanded_scope">Kimlik doğrulama anahtarlarını, cüzdanı, notları, ekleri, özel alanları ve klasör hiyerarşisini dahil et</string>
 </resources>

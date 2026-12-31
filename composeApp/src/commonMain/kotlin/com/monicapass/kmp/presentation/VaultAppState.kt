@@ -1204,7 +1204,8 @@ class VaultAppState(
 
     internal val nearbyGeneration get() = vault.sessionGeneration
     internal var nearbyDialogOpen by mutableStateOf(false)
-    internal suspend fun nearbySnapshot(generation: Long, pairId: String? = null) = vault.nearbySnapshot(generation, pairId)
+    internal suspend fun nearbySnapshot(generation: Long, pairId: String? = null) =
+        vault.nearbySnapshot(generation, pairId, providers.mdbx.nearbyDatabase())
 
     internal suspend fun transferNearby(generation: Long, sync: NearbySync, mode: NearbyMode,
         current: NearbySnapshot, invitation: String, showCode: suspend (String) -> Unit): NearbyReview? {
@@ -1212,7 +1213,7 @@ class VaultAppState(
         var review: NearbyReview? = null
         if (mode != NearbyMode.PAIR) {
             val fresh = nearbySnapshot(generation, checkNotNull(peer).pairId)
-            check(fresh.peer == peer && fresh.outgoing(mode) == current.outgoing(mode))
+            check(!fresh.unavailable && fresh.peer == peer && fresh.selected(mode) == current.selected(mode))
         }
         val delivered = sync.transfer(mode, current, invitation, showCode,
             savePeer = { next ->
@@ -1225,7 +1226,7 @@ class VaultAppState(
                 review = result
             })
         if (delivered) {
-            val confirmed = vault.confirmNearby(generation, checkNotNull(peer), current.outgoing(mode))
+            val confirmed = vault.confirmNearbyRecords(generation, checkNotNull(peer), current.selected(mode))
             review = review?.let { NearbyReview(confirmed, it.added, it.skipped, it.changes) }
         }
         return review
@@ -1240,11 +1241,12 @@ class VaultAppState(
                 try {
                     val current = nearbySnapshot(generation, id)
                     if (current.peer?.automatic != true || nearbyDialogOpen || !steamForeground) return
+                    if (current.unavailable) continue
                     val review = kotlinx.coroutines.withTimeoutOrNull(45_000L) {
                         transferNearby(generation, sync, NearbyMode.BOTH, current, "") { error("Unexpected pairing") }
                     } ?: continue
                     val updates = review.changes.filter {
-                        !it.conflict && it.local.isDeleted == it.remote.isDeleted && it.local.id !in current.peer.pending
+                        current.peer.database == null && !it.conflict && it.local.isDeleted == it.remote.isDeleted && it.local.id !in current.peer.reviews
                     }
                     if (updates.isNotEmpty()) {
                         applyNearby(generation, NearbyReview(review.peer, 0, 0, updates), updates.mapTo(hashSetOf()) { it.local.id })
@@ -1260,13 +1262,13 @@ class VaultAppState(
 
     internal suspend fun receiveNearby(generation: Long, peer: com.monicapass.kmp.nearby.NearbyPeer,
         rows: com.monicapass.kmp.nearby.NearbyReceived): com.monicapass.kmp.nearby.NearbyReview {
-        val review = vault.receiveNearby(generation, peer, rows)
+        val review = vault.receiveNearby(generation, peer, rows, providers.mdbx.nearbyDatabase())
         if (review.added > 0) refreshNearby(generation)
         return review
     }
 
     internal suspend fun applyNearby(generation: Long, review: com.monicapass.kmp.nearby.NearbyReview, selected: Set<String>) {
-        vault.applyNearby(generation, review, selected, currentEpochMillis())
+        vault.applyNearby(generation, review, selected, currentEpochMillis(), providers.mdbx.nearbyDatabase())
         refreshNearby(generation)
     }
 
@@ -1274,9 +1276,11 @@ class VaultAppState(
         kotlinx.coroutines.withContext(scope.coroutineContext.minusKey(Job)) {
             if (isUnlocked && generation == vault.sessionGeneration) {
                 val latest = vault.getAll()
+                val items = vault.getSecureItems()
                 val categories = vault.getCategories()
                 if (isUnlocked && generation == vault.sessionGeneration) {
                     entries = latest
+                    secureItems = items
                     categoryRecords = categories
                 }
             }

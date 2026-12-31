@@ -25,4 +25,5 @@
     <string name="nearby_review">변경 사항 검토</string>
     <string name="nearby_keep_all">로컬 버전 모두 유지</string>
     <string name="nearby_both">양방향 동기화</string>
+    <string name="nearby_expanded_scope">인증 비밀 키, 지갑, 메모, 첨부 파일, 사용자 지정 필드 및 폴더 계층 포함</string>
 </resources>

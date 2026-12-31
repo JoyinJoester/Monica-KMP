@@ -75,6 +75,7 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
                     status = Res.string.nearby_status_completed
                 } else if (mode == null) {
                     state.saveNearbyPeer(generation, current.peer, null)
+                    sync.revoke(checkNotNull(current.peer))
                     status = null
                 } else {
                     val result = state.transferNearby(generation, sync, mode, current, link) { value ->
@@ -97,7 +98,7 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
         }
         job?.start()
     }
-    fun selectDevice(device: NearbyPeer, automatic: Boolean = device.automatic) {
+    fun selectDevice(device: NearbyPeer, next: NearbyPeer = device) {
         if (job != null) return
         status = null
         counts = null
@@ -105,7 +106,10 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
         invitation = ""
         job = scope.launch(start = CoroutineStart.LAZY) {
             try {
-                if (automatic != device.automatic) state.saveNearbyPeer(generation, device, device.copy(automatic = automatic))
+                if (next != device) {
+                    state.saveNearbyPeer(generation, device, next)
+                    if (next.database != device.database || next.fullVault != device.fullVault) sync.revoke(device)
+                }
                 snapshot = state.nearbySnapshot(generation, device.pairId)
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { status = Res.string.nearby_status_failed }
@@ -149,7 +153,8 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
                                 }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(checked, onCheckedChange = null)
                                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                                        Text(change.local.title, maxLines = 2)
+                                        Text(if (change.local.title == change.remote.title) change.local.title
+                                            else change.local.title + " → " + change.remote.title, maxLines = 2)
                                         Text(changeDescription(change), style = MaterialTheme.typography.bodySmall)
                                     }
                                 }
@@ -178,7 +183,7 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
                         if (current.devices.size > 1 && !forget && mode == null) {
                             current.devices.forEach { device ->
                                 FilterChip(selected = device == peer, onClick = { selectDevice(device) }, label = {
-                                    Text(device.name + " · " + device.remoteId.takeLast(6) + if (device.pending.isEmpty()) "" else " (" + device.pending.size + ")")
+                                    Text(device.name + " · " + device.remoteId.takeLast(6) + if (device.reviews.isEmpty()) "" else " (" + device.reviews.size + ")")
                                 })
                             }
                         }
@@ -186,29 +191,51 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
                             Text(stringResource(Res.string.nearby_forget_body))
                             TextButton({ start(null) }) { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) }
                         } else {
-                            val count = current.entries.size + if (mode == NearbyMode.SEND) 0 else current.returning.size
-                            Text(stringResource(Res.string.nearby_login_scope, count))
+                            val count = current.selected(mode ?: NearbyMode.BOTH).size
+                            val database = state.providers.mdbx.nearbyDatabase()
+                            if (mode == null && (database != null || peer.database != null)) {
+                                Text(stringResource(Res.string.v2_select_database), style = MaterialTheme.typography.labelLarge)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(peer.database == null, { selectDevice(peer, peer.selectDatabase(null)) },
+                                        enabled = peer.reviews.isEmpty(), label = { Text(stringResource(Res.string.category_selection_menu_local_database)) })
+                                    if (database != null) FilterChip(peer.database == database.identity,
+                                        { selectDevice(peer, peer.selectDatabase(database.identity)) }, enabled = peer.reviews.isEmpty(),
+                                        label = { Text(state.providers.mdbx.connection?.name.orEmpty(), maxLines = 1) })
+                                }
+                            }
+                            if (mode == null && peer.database == null) {
+                                Row(Modifier.fillMaxWidth().toggleable(peer.fullVault, enabled = peer.reviews.isEmpty()) {
+                                    selectDevice(peer, peer.copy(fullVault = it, automatic = false, checkpoint = null, wireVersions = emptyMap()))
+                                }, verticalAlignment = Alignment.CenterVertically) {
+                                    Text(stringResource(Res.string.nearby_expanded_scope), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                    Switch(peer.fullVault, onCheckedChange = null, enabled = peer.reviews.isEmpty())
+                                }
+                            } else if (peer.fullVault) {
+                                Text(stringResource(Res.string.nearby_expanded_scope), style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (current.unavailable) Text("MDBX · " + stringResource(Res.string.v2_select_database))
+                            else if (!peer.fullVault) Text(stringResource(Res.string.nearby_login_scope, count))
                             if (mode != null) {
                                 Button({ start(mode) }, Modifier.fillMaxWidth()) {
                                     Text(stringResource(if (mode == NearbyMode.BOTH) Res.string.nearby_both else Res.string.export_data_button) + " · " + count)
                                 }
                             } else {
                                 Text(stringResource(Res.string.nearby_manual_both_hint), style = MaterialTheme.typography.bodySmall)
-                                Button({ sending = NearbyMode.BOTH }, Modifier.fillMaxWidth()) {
+                                Button({ sending = NearbyMode.BOTH }, Modifier.fillMaxWidth(), enabled = !current.unavailable) {
                                     Text(stringResource(Res.string.nearby_both))
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilledTonalButton({ sending = NearbyMode.SEND }, Modifier.weight(1f), enabled = current.entries.isNotEmpty()) {
+                                    FilledTonalButton({ sending = NearbyMode.SEND }, Modifier.weight(1f), enabled = current.selected(NearbyMode.SEND).isNotEmpty()) {
                                         Text(stringResource(Res.string.export_data_button))
                                     }
-                                    FilledTonalButton({ start(NearbyMode.RECEIVE) }, Modifier.weight(1f)) { Text(stringResource(Res.string.import_data_button)) }
+                                    FilledTonalButton({ start(NearbyMode.RECEIVE) }, Modifier.weight(1f), enabled = !current.unavailable) { Text(stringResource(Res.string.import_data_button)) }
                                 }
                                 if (current.changes.isNotEmpty()) {
                                     FilledTonalButton({ review = NearbyReview(peer, 0, 0, current.changes) }, Modifier.fillMaxWidth()) {
                                         Text(stringResource(Res.string.nearby_review) + " · " + current.changes.size)
                                     }
                                 }
-                                Row(Modifier.fillMaxWidth().toggleable(peer.automatic) { selectDevice(peer, it) },
+                                Row(Modifier.fillMaxWidth().toggleable(peer.automatic) { selectDevice(peer, peer.copy(automatic = it)) },
                                     verticalAlignment = Alignment.CenterVertically) {
                                     Text(stringResource(Res.string.nearby_automatic), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                                     Switch(peer.automatic, onCheckedChange = null)
@@ -229,8 +256,8 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
                     MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
                 val retry = retryMode
                 if (status == Res.string.nearby_status_failed && job == null && pending == null && peer != null &&
-                    retry != null && retry != NearbyMode.PAIR && mode == null && !forget &&
-                    (retry != NearbyMode.SEND || current.entries.isNotEmpty())) {
+                    !current.unavailable && retry != null && retry != NearbyMode.PAIR && mode == null && !forget &&
+                    (retry != NearbyMode.SEND || current.selected(NearbyMode.SEND).isNotEmpty())) {
                     OutlinedButton({
                         status = null
                         if (retry == NearbyMode.RECEIVE) start(retry) else sending = retry
@@ -253,8 +280,32 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
 
 @Composable
 private fun changeDescription(change: NearbyChange): String {
-    val local = change.local.nearbyContent()
-    val remote = change.remote.nearbyContent()
+    if (change.local.login == null || change.remote.login == null || change.addition) {
+        return listOfNotNull(
+            if (change.conflict) stringResource(Res.string.sync_conflict) else null,
+            stringResource(when (change.remote.type) {
+                "login" -> Res.string.item_type_password
+                "totp" -> Res.string.item_type_authenticator
+                "card" -> Res.string.item_type_bank_card
+                "document-ref" -> Res.string.item_type_document
+                "note" -> Res.string.nav_notes
+                "payment-account" -> Res.string.payment_account
+                "billing-address" -> Res.string.billing_address
+                else -> Res.string.providers_folder
+            }),
+            if (change.local.files.portableContent() != change.remote.files.portableContent() ||
+                change.addition && change.remote.files.isNotEmpty()) stringResource(Res.string.kmp_sync_field_attachments) else null,
+            when {
+                change.addition -> Res.string.import_data_button
+                change.remote.isDeleted -> Res.string.timeline_trash_title
+                change.local.isDeleted -> Res.string.note_draft_restore_action
+                else -> null
+            }?.let { stringResource(it) },
+            change.remote.path.joinToString(" / ") { it.title }.takeIf { it.isNotEmpty() },
+        ).joinToString(" · ")
+    }
+    val local = change.local.login.nearbyContent()
+    val remote = change.remote.login.nearbyContent()
     val fields = mutableListOf<String>()
     if (change.conflict) fields += stringResource(Res.string.sync_conflict)
     if (local.isDeleted != remote.isDeleted) fields += stringResource(
@@ -266,8 +317,15 @@ private fun changeDescription(change: NearbyChange): String {
     if (local.website != remote.website || local.appName != remote.appName || local.appPackageName != remote.appPackageName) {
         fields += stringResource(Res.string.kmp_sync_field_website)
     }
+    if (local.customFields != remote.customFields) fields += stringResource(Res.string.bitwarden_sync_snapshot_custom_fields)
+    if (local.attachments != remote.attachments) fields += stringResource(Res.string.kmp_sync_field_attachments)
+    if (local.isFavorite != remote.isFavorite) fields += stringResource(Res.string.favorite)
+    if (local.category != remote.category || change.local.path != change.remote.path) {
+        fields += stringResource(Res.string.category) + " · " + change.remote.path.joinToString(" / ") { it.title }.ifEmpty { remote.category }
+    }
     if (local.notes != remote.notes) fields += stringResource(Res.string.kmp_sync_field_notes)
-    if (local.copy(username = remote.username, password = remote.password, website = remote.website,
+    if (local.copy(category = remote.category, isFavorite = remote.isFavorite, customFields = remote.customFields,
+            attachments = remote.attachments, username = remote.username, password = remote.password, website = remote.website,
             appName = remote.appName, appPackageName = remote.appPackageName, notes = remote.notes,
             isDeleted = remote.isDeleted, passwordHistory = remote.passwordHistory) != remote) {
         fields += stringResource(Res.string.kmp_sync_field_other)

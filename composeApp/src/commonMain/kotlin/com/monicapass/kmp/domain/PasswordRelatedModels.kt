@@ -19,7 +19,11 @@ data class VaultCategory(
     val bitwardenFolderId: String? = null,
     val mdbxDatabaseId: Long? = null,
     val syncItemTypes: List<String> = emptyList(),
+    val nearbyPath: List<VaultFolderNode> = emptyList(),
 )
+
+@Serializable
+data class VaultFolderNode(val id: String, val title: String, val parent: String? = null)
 
 @Serializable
 data class VaultCustomField(

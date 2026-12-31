@@ -706,6 +706,33 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         loginPort()?.let { loginTransfer.open(it) }
     }
 
+    internal fun nearbyDatabase(): com.monicapass.kmp.nearby.NearbyDatabase? {
+        val engine = native ?: return null
+        val selected = connection ?: return null
+        var expected = revision ?: return null
+        val identity = expected.vaultIdentity?.takeIf { it.isNotBlank() } ?: return null
+        val token = generation
+        fun available() = token == generation && native === engine && connection == selected && revision === expected &&
+            !busy && foreground && vault.isUnlocked && !identityRecovery && !recoveryBlocked && !explicitlyReadOnly &&
+            expected.writeAllowed && pendingOperations.isEmpty() && treeIntent == null && passkeyIntent == null
+        if (!available()) return null
+        return MdbxNearbyDatabase("mdbx:" + identity + ":" + selected.location, engine,
+            revision = { check(available()); expected },
+            write = { change ->
+                check(available())
+                val result = engine.write(expected, change)
+                check(available())
+                recordSaved(result, token)
+                expected = result.revision
+                revision = expected
+                recoveryPath = result.recoveryPath
+                detail = null
+                history = null
+                acknowledgeSaved(result, token)
+            },
+            reload = { if (available()) reload(token) })
+    }
+
     internal fun loginPort(): LoginPort? {
         val engine = native ?: return null
         val location = connection ?: return null

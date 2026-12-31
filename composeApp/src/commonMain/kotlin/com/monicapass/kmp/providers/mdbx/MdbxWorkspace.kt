@@ -59,7 +59,8 @@ data class MdbxPendingOperation(val id: String, val proof: String, val commitId:
 data class MdbxWriteResult(val revision: MdbxRevision, val recoveryPath: String, val operation: MdbxPendingOperation? = null, val noOp: Boolean = false)
 enum class MdbxFolderAction { SAVE, MOVE, TRASH, RESTORE }
 sealed interface MdbxChange {
-    data class Folder(val id: String? = null, val title: String, val parent: String? = null, val action: MdbxFolderAction = MdbxFolderAction.SAVE) : MdbxChange
+    data class Folder(val id: String? = null, val title: String, val parent: String? = null, val action: MdbxFolderAction = MdbxFolderAction.SAVE,
+        val createId: String? = null) : MdbxChange
     data class Entry(val id: String? = null, val folder: String, val type: String, val title: String, val payload: String, val uploads: List<MdbxUpload> = emptyList(), val removed: Set<String> = emptySet(),
         val tokenMetadata: MdbxTokenMetadata? = null, val createId: String? = null) : MdbxChange {
         override fun toString() = "Entry(<redacted>)"

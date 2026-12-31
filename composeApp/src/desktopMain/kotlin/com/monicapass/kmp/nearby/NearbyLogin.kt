@@ -1,6 +1,7 @@
 package com.monicapass.kmp.nearby
 
 import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.VaultCustomField
 import com.monicapass.kmp.domain.VaultPasswordHistoryEntry
 import java.time.Instant
 import java.util.UUID
@@ -46,7 +47,18 @@ internal fun VaultEntry.wireRow(clock: JsonObject? = null) = buildJsonObject {
         unsupported.forEach { put(it, "") }
         put("is_archived", false)
         put("archived_at", JsonNull)
-        putJsonArray("custom_fields") {}
+        putJsonArray("custom_fields") {
+            customFields.forEachIndexed { index, field -> addJsonObject {
+                put("title", field.title)
+                put("value", field.value)
+                put("is_protected", field.isProtected || field.fieldType == VaultCustomField.FIELD_TYPE_PASSWORD)
+                put("sort_order", index)
+                put("field_type", field.fieldType)
+                put("placeholder", field.placeholder)
+                put("is_required", field.isRequired)
+                field.presetId?.let { put("preset_id", it) }
+            } }
+        }
         putJsonObject("extensions") { put("is_favorite", isFavorite) }
     }
 }
@@ -56,8 +68,15 @@ internal fun JsonObject.toLogin(): VaultEntry? {
     val data = get("data") as? JsonObject ?: return null
     if (data["entry_type"] != JsonPrimitive("login") || data["login_type"] != JsonPrimitive("PASSWORD") ||
         data["is_archived"] != JsonPrimitive(false) || (data["trashed"] ?: JsonPrimitive(false)) != JsonPrimitive(trashed) ||
-        data["custom_fields"] != JsonArray(emptyList()) || unsupported.any { data[it] != JsonPrimitive("") } ||
-        data["assets"]?.let { it != JsonArray(emptyList()) } == true) return null
+        unsupported.any { data[it] != JsonPrimitive("") }) return null
+    val fields = (data["custom_fields"] as? JsonArray ?: return null).also { require(it.size <= 1024) }
+        .mapIndexed { index, value ->
+            val field = value.jsonObject
+            VaultCustomField(UUID.randomUUID().toString(), field.string("title"), field.string("value"),
+                field.getValue("is_protected").jsonPrimitive.boolean, field["sort_order"]?.jsonPrimitive?.int ?: index,
+                presetId = field["preset_id"]?.jsonPrimitive?.contentOrNull, fieldType = field.string("field_type", "TEXT"),
+                placeholder = field.string("placeholder", ""), isRequired = field["is_required"]?.jsonPrimitive?.boolean ?: false)
+        }.sortedBy { it.sortOrder }
     val extras = data["extensions"] as? JsonObject ?: return null
     if (listOf("bound_note_entry_id", "sso_ref_entry_id", "passkey_bindings", "password_group_id").any {
             extras[it] != null && extras[it] != JsonNull && extras[it] != JsonPrimitive("")
@@ -73,7 +92,7 @@ internal fun JsonObject.toLogin(): VaultEntry? {
     }
     val now = System.currentTimeMillis()
     return VaultEntry(id = "nearby-" + getValue("id").jsonPrimitive.content,
-        isDeleted = trashed, deletedAtEpochMillis = now.takeIf { trashed }, passwordHistory = versions,
+        customFields = fields, isDeleted = trashed, deletedAtEpochMillis = now.takeIf { trashed }, passwordHistory = versions,
         title = field("title"), username = field("username"), password = field("password_plain"),
         website = field("website"), notes = field("notes"), category = field("folder").ifBlank { "未分类" },
         isFavorite = extras["is_favorite"] == JsonPrimitive(true), appPackageName = field("app_package_name"),

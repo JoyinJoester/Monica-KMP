@@ -25,4 +25,5 @@
     <string name="nearby_review">Revisar alterações</string>
     <string name="nearby_keep_all">Manter todas as versões locais</string>
     <string name="nearby_both">Sincronização bidirecional</string>
+    <string name="nearby_expanded_scope">Incluir chaves do autenticador, carteira, notas, anexos, campos personalizados e hierarquia de pastas</string>
 </resources>

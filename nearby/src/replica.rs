@@ -970,6 +970,9 @@ fn incoming_state(baseline: &State, value: &Value, omit: bool) -> Result<State> 
         }
         attach_alias(&mut state, alias, canonical)?;
     }
+    // A fresh desktop import has no stored candidates. Until an alias or
+    // collision can merge records, a new fingerprint cannot have a match.
+    let mut distinct = (state.records.is_empty() && state.aliases.is_empty()).then(BTreeSet::new);
     for mut record in wire.records.into_values() {
         record.id = resolve(&state, &record.id);
         state.counter = state
@@ -987,12 +990,20 @@ fn incoming_state(baseline: &State, value: &Value, omit: bool) -> Result<State> 
             }
             continue;
         }
+        if record.data["entry_type"] == "vault-metadata" {
+            distinct = None;
+        }
         // Root metadata belongs to its source vault, even when two vaults have the same tags.
         if !state.records.contains_key(&record.id)
             && !record.deleted
             && record.data.get("entry_type").and_then(Value::as_str) != Some("vault-metadata")
         {
             let f = fingerprint(false, &record.data)?;
+            if distinct.as_mut().is_some_and(|seen| seen.insert(f.clone())) {
+                merge_record(&mut state, record, 0)?;
+                continue;
+            }
+            distinct = None;
             let duplicate = state
                 .records
                 .values()
@@ -1111,6 +1122,29 @@ pub(super) fn request(value: &Value) -> Result<Value> {
                     return Err("invalid_record");
                 }
                 let state = &mut scan.state;
+                // A native trash scan has only a summary. Reuse the previously
+                // acknowledged body from this pairing's journal, never an empty tombstone.
+                if let Some(kind) = item.get("trash_previous") {
+                    let binding = state
+                        .bindings
+                        .get(&local.local_id)
+                        .ok_or("invalid_record")?;
+                    let previous = state
+                        .records
+                        .get(&binding.record_id)
+                        .ok_or("invalid_record")?;
+                    if !local.deleted
+                        || local.local_id != local.global_id
+                        || local.global_id != previous.id
+                        || binding.scope != local.scope
+                        || binding.clock != previous.clock
+                        || previous.data["entry_type"] != *kind
+                    {
+                        return Err("invalid_record");
+                    }
+                    local.data = previous.data.clone();
+                    local.data["trashed"] = json!(true);
+                }
                 // Desktop keeps incoming rows in a separate replica. Only explicit
                 // bindings can match, so avoid a full records scan on every insert.
                 if local.global_id.is_empty() && !state.bindings.contains_key(&local.local_id) {
@@ -1305,8 +1339,19 @@ pub(super) fn request(value: &Value) -> Result<Value> {
                     .map(|binding| resolve(&replica.state, &binding.record_id))
                     .filter_map(|id| replica.state.records.get(&id))
                     .filter(|row| {
-                        row.data["entry_type"] == "login"
-                            && (!row.deleted || row.data["trashed"] == true)
+                        matches!(
+                            row.data["entry_type"].as_str(),
+                            Some(
+                                "login"
+                                    | "totp"
+                                    | "note"
+                                    | "card"
+                                    | "document-ref"
+                                    | "billing-address"
+                                    | "payment-account"
+                                    | "folder"
+                            )
+                        ) && (!row.deleted || row.data["trashed"] == true)
                     })
                     .map(|row| (row.id.clone(), row.clone()))
                     .collect();
@@ -1460,7 +1505,12 @@ pub(super) fn request(value: &Value) -> Result<Value> {
                     continue; // An unavailable source is not a deletion or a new local copy.
                 }
                 validate_portable_totp(&record.data)?;
-                let item = json!({"record":record,"local_id":binding.map(|(id,_)|id),"scope":binding.map(|(_,b)|&b.scope),"expected_guard":binding.map(|(_,b)|&b.guard)});
+                let mut item = json!({"record":record,"local_id":binding.map(|(id,_)|id),"scope":binding.map(|(_,b)|&b.scope),"expected_guard":binding.map(|(_,b)|&b.guard)});
+                if value["include_version"] == true {
+                    let bytes =
+                        Zeroizing::new(serde_json::to_vec(record).map_err(|_| "invalid_record")?);
+                    item["wire_version"] = json!(hash(&bytes));
+                }
                 bytes += serde_json::to_vec(&item)
                     .map_err(|_| "invalid_record")?
                     .len();

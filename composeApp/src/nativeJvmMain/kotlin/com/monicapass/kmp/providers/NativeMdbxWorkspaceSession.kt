@@ -230,7 +230,11 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
             is MdbxChange.Folder -> when (change.action) {
                 MdbxFolderAction.SAVE -> {
                     require(change.title.isNotBlank() && change.title.length <= 512)
-                    if (change.id == null) MdbxWriteCommand.CreateProjectWithParent(UUID.randomUUID().toString(), change.title, change.parent)
+                    if (change.id == null) {
+                        val id = change.createId ?: UUID.randomUUID().toString()
+                        require(UUID.fromString(id).toString() == id)
+                        MdbxWriteCommand.CreateProjectWithParent(id, change.title, change.parent)
+                    }
                     else MdbxWriteCommand.RenameProject(change.id, change.title)
                 }
                 MdbxFolderAction.MOVE -> MdbxWriteCommand.MoveProject(requireNotNull(change.id), change.parent)

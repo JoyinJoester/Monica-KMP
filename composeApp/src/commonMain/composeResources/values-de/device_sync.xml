@@ -25,4 +25,5 @@
     <string name="nearby_review">Änderungen prüfen</string>
     <string name="nearby_keep_all">Alle lokalen Versionen behalten</string>
     <string name="nearby_both">Beidseitig synchronisieren</string>
+    <string name="nearby_expanded_scope">Authentifikatorschlüssel, Wallet, Notizen, Anhänge, eigene Felder und Ordnerstruktur einbeziehen</string>
 </resources>

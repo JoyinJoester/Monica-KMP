@@ -166,3 +166,50 @@ fn new_peer_negotiates_full_transfer_with_capability_absent_legacy_peer() {
         std::fs::read(peer_in.join("changes.mdbxsync")).unwrap()
     );
 }
+
+#[test]
+fn desktop_receipts_filter_the_remote_snapshot_without_resealing_the_local_delta() {
+    let _guard = serial_sessions();
+    let root = TestDirectory::new();
+    let host_out = root.directory("host-out");
+    let peer_out = root.directory("peer-out");
+    let host_in = root.directory("host-in");
+    let peer_in = root.directory("peer-in");
+    let host_key = bundle(&host_out, false, 1);
+    let peer_key = bundle(&peer_out, true, 10);
+    let prior = root.directory("prior");
+    let prior_key = bundle(&prior, false, 10);
+    let receipts = Snapshot::open(&prior, &prior_key, &Job::new("checking"))
+        .unwrap()
+        .inventory;
+    let trusted = peering::random_key();
+    let device = |id| json!({"device_id":id,"name":id,"pair_id":"pair","content_type":"vault","vault_content_version":2,"incremental_sync":1});
+    let host = call(json!({
+        "operation":"start", "protocol":2, "listen_address":"127.0.0.1", "vault_id":"shared",
+        "outgoing_directory":host_out, "incoming_directory":host_in, "content_key":host_key,
+        "expected_device_id":"peer", "trusted_key":trusted, "device":device("host"),
+        "received_inventory":receipts
+    }));
+    let peer = call(json!({
+        "operation":"connect", "protocol":2, "vault_id":"shared", "outgoing_directory":peer_out,
+        "incoming_directory":peer_in, "content_key":peer_key, "expected_device_id":"host", "device":device("peer"),
+        "invitation":format!("monica-lan:2:127.0.0.1:{}:{}",host["port"],trusted)
+    }));
+    for handle in [
+        host["handle"].as_u64().unwrap(),
+        peer["handle"].as_u64().unwrap(),
+    ] {
+        assert_eq!(wait(handle).phase, "completed");
+        call(json!({"operation":"release", "handle":handle}));
+    }
+    let received = Snapshot::open(&host_in, &peer_key, &Job::new("checking")).unwrap();
+    assert_eq!(received.inventory.records.len(), 2);
+    assert!(received.wire.records["record-2"].deleted);
+    assert_eq!(received.inventory.assets.len(), 1);
+    for file in ["changes.mdbxsync", "assets.monica"] {
+        assert_eq!(
+            std::fs::read(host_out.join(file)).unwrap(),
+            std::fs::read(peer_in.join(file)).unwrap()
+        );
+    }
+}

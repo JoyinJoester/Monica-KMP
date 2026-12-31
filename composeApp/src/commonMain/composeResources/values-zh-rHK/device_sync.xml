@@ -25,4 +25,5 @@
     <string name="nearby_review">查看待確認的變更</string>
     <string name="nearby_keep_all">全部保留本機版本</string>
     <string name="nearby_both">雙向同步</string>
+    <string name="nearby_expanded_scope">一併同步驗證器密鑰、卡包、筆記、附件、自訂欄位和資料夾層級</string>
 </resources>

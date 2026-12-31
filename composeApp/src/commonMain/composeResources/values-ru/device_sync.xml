@@ -25,4 +25,5 @@
     <string name="nearby_review">Проверить изменения</string>
     <string name="nearby_keep_all">Сохранить все локальные версии</string>
     <string name="nearby_both">Двусторонняя синхронизация</string>
+    <string name="nearby_expanded_scope">Включить ключи аутентификатора, кошелёк, заметки, вложения, пользовательские поля и структуру папок</string>
 </resources>

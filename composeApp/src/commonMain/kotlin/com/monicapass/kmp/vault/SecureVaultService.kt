@@ -1722,8 +1722,11 @@ class SecureVaultService(
         }
     }
 
-    private fun nearbyDigest(entry: VaultEntry): String {
-        val bytes = json.encodeToString(entry.nearbyContent()).encodeToByteArray()
+    private fun nearbyDigest(row: NearbyRecord): String {
+        if (row.nativeId != null && row.isDeleted) return "trash:" + row.type
+        val canonical = if (row.expanded) json.encodeToString(row.content())
+            else json.encodeToString(checkNotNull(row.login).nearbyContent())
+        val bytes = canonical.encodeToByteArray()
         return try { maintenanceHash(bytes) } finally { crypto.clear(bytes) }
     }
 
@@ -1733,6 +1736,18 @@ class SecureVaultService(
         val legacy = snapshot.passkeys.mapNotNull { it.legacyBoundPasswordId }.toSet() +
             snapshot.secureItems.mapNotNull { it.authenticator?.legacyBoundPasswordId }
         return snapshot.entries.filter { it.simpleNearbyLogin() && it.id !in bound && it.legacyAndroidId !in legacy }
+    }
+
+    private fun nearbyRows(full: Boolean): List<NearbyRecord> = buildList {
+        val folders = if (full) snapshot.categories.syncPaths() else emptyMap()
+        for ((id, path) in folders) add(NearbyRecord(path = path, folderId = id))
+        for (entry in eligibleNearbyRows()) {
+            val row = NearbyRecord(login = entry, path = folders[entry.categoryId].orEmpty())
+            if (full || !row.expanded) add(row)
+        }
+        if (full) for (item in snapshot.secureItems) {
+            if (item.nearbyEligible()) add(NearbyRecord(secure = item, path = folders[item.categoryId].orEmpty()))
+        }
     }
 
     private fun pairedDevices() = listOfNotNull(snapshot.nearbyPeer) + snapshot.nearbyDevices
@@ -1755,32 +1770,89 @@ class SecureVaultService(
         pairedDevices().filter { it.automatic }.map { it.pairId }
     }
 
-    internal suspend fun nearbySnapshot(generation: Long, pairId: String? = null) = withVaultLock {
-        requireUnlocked()
-        check(generation == sessionGeneration)
-        val devices = pairedDevices()
-        val peer = if (pairId == null) devices.firstOrNull() else devices.single { it.pairId == pairId }
-        if (peer != null && peer.pairId in snapshot.cleanNearbyPairs) {
-            return@withVaultLock NearbySnapshot(peer, emptyList(), devices = devices)
+    internal suspend fun nearbySnapshot(generation: Long, pairId: String? = null, database: NearbyDatabase? = null): NearbySnapshot {
+        val peer = withVaultLock {
+            requireUnlocked()
+            check(generation == sessionGeneration)
+            if (pairId == null) pairedDevices().firstOrNull() else pairedDevices().single { it.pairId == pairId }
         }
-        val entries = mutableListOf<VaultEntry>()
-        val returning = mutableListOf<VaultEntry>()
-        val changes = mutableListOf<NearbyChange>()
-        for (row in eligibleNearbyRows()) {
-            val baseline = peer?.received?.get(row.id)
-            val remote = peer?.pending?.get(row.id)
-            if (remote != null) {
-                changes += NearbyChange(row, remote, baseline == null || baseline != nearbyDigest(row))
-                continue
+        val external = if (peer?.database != null && peer.database == database?.identity) {
+            try { database.records() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { null }
+        } else null
+        return withVaultLock {
+            requireUnlocked()
+            check(generation == sessionGeneration)
+            val devices = pairedDevices()
+            if (peer != null) checkPeer(generation, peer)
+            if (peer?.database != null && external == null) {
+                return@withVaultLock NearbySnapshot(peer, emptyList(), devices = devices, unavailable = true)
             }
-            if (baseline == null && (row.isDeleted || row.id.startsWith("nearby-"))) continue
-            if (baseline != null && baseline == nearbyDigest(row)) continue
-            if (row.id.startsWith("nearby-")) returning += row else entries += row
+            if (peer != null && external == null && peer.pairId in snapshot.cleanNearbyPairs) {
+                return@withVaultLock NearbySnapshot(peer, emptyList(), devices = devices,
+                    availableAssets = snapshot.cleanNearbyPairs.getValue(peer.pairId))
+            }
+            val availableAssets = mutableMapOf<String, VaultAttachment>()
+            val rows = mutableListOf<NearbyRecord>()
+            val changes = mutableListOf<NearbyChange>()
+            val pending = peer?.reviews.orEmpty().toMutableMap()
+            for (row in external ?: nearbyRows(peer?.fullVault == true)) {
+                val baseline = peer?.received?.get(row.id)
+                val remote = pending.remove(row.id)
+                if (remote != null) {
+                    changes += NearbyChange(row, remote, baseline == null || baseline != nearbyDigest(row))
+                    continue
+                }
+                if (row.trash != null && row.id !in peer?.nativeSent.orEmpty()) continue
+                if (baseline == null && (row.isDeleted || row.imported)) continue
+                if (baseline != null && baseline == nearbyDigest(row)) {
+                    // Advertise only verified bytes already shared with this peer.
+                    if (external == null) for (file in row.files) {
+                        val hash = checkNotNull(file.sha256Hex).lowercase()
+                        if (hash in availableAssets || availableAssets.size >= 8_000) continue
+                        // Acknowledged rows already passed hash verification on send/receive.
+                        // Recheck the local blob only if a changed record needs it.
+                        if (hash !in snapshot.unavailableNearbyAssets) availableAssets[hash] = file
+                    }
+                    continue
+                }
+                rows += row
+            }
+            if (external != null) pending.forEach { (id, row) ->
+                if (id !in peer!!.received && !row.isDeleted) changes += NearbyChange(row.nativeCopy(id), row, addition = true)
+            }
+            if (peer != null && external == null && rows.isEmpty() && changes.isEmpty()) {
+                snapshot.cleanNearbyPairs[peer.pairId] = availableAssets
+            }
+            val sourceEntries = snapshot.entries
+            val sourceItems = snapshot.secureItems
+            val (returning, entries) = rows.mapNotNull { it.login }.partition { it.id.startsWith("nearby-") }
+            NearbySnapshot(peer, entries, returning, devices, changes, rows, availableAssets = availableAssets, readAsset = { row, file ->
+                if (external != null) checkNotNull(database).readAsset(row, file) else withVaultLock {
+                    checkPeer(generation, checkNotNull(peer))
+                    check(peer.fullVault && sourceEntries === snapshot.entries && sourceItems === snapshot.secureItems)
+                    readSavedDetailAttachment(row.files, file.id)
+                }
+            })
         }
-        if (peer != null && entries.isEmpty() && returning.isEmpty() && changes.isEmpty()) {
-            snapshot.cleanNearbyPairs += peer.pairId
+    }
+
+    private suspend fun removeNearbyBlobs(files: Collection<String>) = withContext(NonCancellable) {
+        if (files.isEmpty()) return@withContext
+        val unused = files.toHashSet()
+        fun retain(files: List<VaultAttachment>) { files.forEach { unused.remove(it.id) } }
+        snapshot.entries.forEach { retain(it.attachments) }
+        snapshot.secureItems.forEach { retain(it.attachments) }
+        snapshot.noteDrafts.forEach { retain(it.item.attachments) }
+        pairedDevices().forEach { device -> device.reviews.values.forEach { retain(it.files) } }
+        for (id in unused) {
+            runCatching { attachmentStorage.delete(id) }.getOrNull()
         }
-        NearbySnapshot(peer, entries, returning, devices, changes)
+    }
+
+    private suspend fun discardReviewed(peer: NearbyPeer) {
+        removeNearbyBlobs(peer.reviews.values.flatMap { row -> row.files.map { it.id } })
     }
 
     internal suspend fun saveNearbyPeer(generation: Long, expected: NearbyPeer?, next: NearbyPeer?) = withVaultLock {
@@ -1800,133 +1872,277 @@ class SecureVaultService(
                 devices.map { if (it == expected) next else it }
             }
         }
+        if (expected != null && next != null && (expected.database != next.database || expected.fullVault != next.fullVault)) {
+            check(expected.reviews.isEmpty() && !next.automatic && next.checkpoint == null)
+        }
         persist(snapshot.withDevices(updated))
+        if (next == null) discardReviewed(checkNotNull(expected))
     }
 
-    internal suspend fun confirmNearby(generation: Long, peer: NearbyPeer, sent: List<VaultEntry>) = withVaultLock {
+    internal suspend fun confirmNearby(generation: Long, peer: NearbyPeer, sent: List<VaultEntry>) =
+        confirmNearbyRecords(generation, peer, sent.map { NearbyRecord(login = it) })
+
+    internal suspend fun confirmNearbyRecords(generation: Long, peer: NearbyPeer, sent: List<NearbyRecord>) = withVaultLock {
         checkPeer(generation, peer)
-        if (sent.isEmpty()) return@withVaultLock peer
+        if (sent.isEmpty() && peer.checkpoint == null) return@withVaultLock peer
         val baseline = peer.received.toMutableMap()
         val remote = peer.remoteDigests.toMutableMap()
         // A simultaneous incoming edit still awaits a decision. Record only the
         // version actually sent, even if the user edited it again during transfer.
-        for (row in sent) if (row.id !in peer.pending) {
+        val pending = peer.reviews
+        val nativeSent = peer.nativeSent.toMutableSet()
+        for (row in sent) if (row.id !in pending) {
+            if (row.nativeId != null && row.folderId == null && !row.isDeleted) nativeSent.add(row.id)
+            else nativeSent.remove(row.id)
             baseline[row.id] = nearbyDigest(row)
             remote.remove(row.id)
         }
-        val next = peer.copy(received = baseline, remoteDigests = remote)
+        val next = peer.copy(received = baseline, remoteDigests = remote, checkpoint = null, nativeSent = nativeSent)
         if (next != peer) persist(snapshot.withPeer(next))
         next
     }
 
-    private fun localCategory(row: VaultEntry, categories: MutableList<VaultCategory>): VaultEntry {
-        if (row.category == "未分类" || row.category.isBlank()) return row.copy(category = "未分类", categoryId = null, legacyCategoryId = null)
-        val category = categories.firstOrNull { it.name == row.category && it.bitwardenVaultId == null && it.mdbxDatabaseId == null }
-            ?: VaultCategory(createEntryId(), row.category, categories.size).also { categories += it }
-        return row.copy(categoryId = category.id, legacyCategoryId = category.legacyAndroidId)
+    private suspend fun stageNearby(row: NearbyRecord, incoming: NearbyReceived, generation: Long,
+        created: MutableList<String>, local: NearbyRecord? = null): NearbyRecord {
+        if (row.files.isEmpty()) return row
+        val reusable = local?.files.orEmpty().mapTo(hashSetOf()) { it.id }
+        val files = row.files.associate { file ->
+            val retained = incoming.localAssets[file.sha256Hex]
+            val bytes = if (retained == null) incoming.readAsset(file) else try {
+                readSavedDetailAttachment(listOf(retained), retained.id)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) {
+                snapshot.cleanNearbyPairs.clear()
+                snapshot.unavailableNearbyAssets.add(checkNotNull(file.sha256Hex))
+                throw failure
+            }
+            try {
+                require(bytes.size.toLong() == file.sizeBytes)
+                // readSavedDetailAttachment already verified the digest. Reuse only a blob
+                // owned by this record, at most once even if multiple files have the same hash.
+                if (retained != null && retained.sha256Hex.equals(file.sha256Hex, true) && reusable.remove(retained.id)) {
+                    return@associate file.id to retained.copy(fileName = file.fileName, mimeType = file.mimeType,
+                        walletPhotoRole = file.walletPhotoRole, updatedAtEpochMillis = file.updatedAtEpochMillis)
+                }
+                require(maintenanceHash(bytes).equals(file.sha256Hex, true))
+                val id = "nearby-file-" + createEntryId()
+                val blob = putAttachmentContentLocked(id, bytes, null, generation) { created += id }
+                file.id to file.copy(id = id, wrappedCek = blob.wrappedCek, localPath = blob.encryptedPath,
+                    downloadState = VaultAttachment.DOWNLOAD_DOWNLOADED)
+            } finally { crypto.clear(bytes) }
+        }
+        return row.replaceFiles(files)
     }
 
-    internal suspend fun receiveNearby(generation: Long, peer: NearbyPeer, incoming: NearbyReceived) = withVaultLock {
-        checkPeer(generation, peer)
-        if (incoming.entries.isEmpty()) return@withVaultLock NearbyReview(peer, 0, incoming.skipped, emptyList())
-        val eligible = eligibleNearbyRows().associateBy { it.id }
-        val ids = snapshot.entries.mapTo(hashSetOf()) { it.id }
-        fun identity(entry: VaultEntry) = Triple(entry.title.trim().lowercase(), entry.username, entry.website.trim())
-        val known = snapshot.entries.mapTo(hashSetOf(), ::identity)
-        val seen = hashSetOf<String>()
-        val added = mutableListOf<VaultEntry>()
-        val categories = snapshot.categories.toMutableList()
-        val changes = mutableListOf<NearbyChange>()
-        val received = peer.received.toMutableMap()
-        val pending = peer.pending.toMutableMap()
-        val clocks = peer.clocks.toMutableMap()
-        val remoteDigests = peer.remoteDigests.toMutableMap()
-        for (row in incoming.entries) {
-            if (!row.id.startsWith("nearby-") || !row.simpleNearbyLogin()) continue
-            val id = incoming.bindings[row.id] ?: row.id
-            if (!seen.add(id)) continue
-            val observed = clocks[id]
-            val clock = incoming.clocks[row.id]
-            if (observed != null && clock != null && observed.covers(clock) &&
-                (observed != clock || id !in pending)) continue
-            val local = eligible[id]
-            val baseline = received[id]
-            if (local != null) {
-                if (baseline == null && (id.startsWith("nearby-") || row.isDeleted || local.isDeleted)) continue
-                val digest = nearbyDigest(row)
-                val current = nearbyDigest(local)
-                when {
-                    current == digest -> {
-                        received[id] = digest
-                        pending.remove(id)
-                        remoteDigests.remove(id)
+    internal suspend fun receiveNearby(generation: Long, peer: NearbyPeer, incoming: NearbyReceived,
+        database: NearbyDatabase? = null): NearbyReview {
+        val external = if (peer.database != null) checkNotNull(database).also { check(it.identity == peer.database) }.records() else null
+        return withVaultLock {
+            checkPeer(generation, peer)
+            if (incoming.records.isEmpty()) return@withVaultLock NearbyReview(peer, 0, incoming.skipped, emptyList())
+            val eligible = (external ?: nearbyRows(peer.fullVault)).associateBy { it.id }
+            val ids = (snapshot.entries.map { it.id } + snapshot.secureItems.map { it.id } + snapshot.categories.map { it.id }).toHashSet()
+            fun identity(entry: VaultEntry) = Triple(entry.title.trim().lowercase(), entry.username, entry.website.trim())
+            val known = snapshot.entries.mapTo(hashSetOf(), ::identity)
+            val seen = hashSetOf<String>()
+            val added = mutableListOf<NearbyRecord>()
+            val folders = NearbyFolders(snapshot.categories, ::createEntryId)
+            val changes = mutableListOf<NearbyChange>()
+            val received = peer.received.toMutableMap()
+            val pending = peer.reviews.toMutableMap()
+            val clocks = peer.clocks.toMutableMap()
+            val remoteDigests = peer.remoteDigests.toMutableMap()
+            val versions = peer.wireVersions.toMutableMap()
+            fun rememberVersion(row: NearbyRecord) {
+                val version = incoming.wireVersions[row.id] ?: return
+                // Reserve room for attachment hashes and the envelope in the 8 MiB helper frame.
+                val global = row.id.removePrefix("nearby-")
+                if (versions.size < 50_000 || global in versions) versions[global] = version
+            }
+            val created = mutableListOf<String>()
+            var writing = false
+            try {
+                for (row in incoming.records.sortedBy { if (it.folderId == null) Int.MAX_VALUE else it.path.size }) {
+                    if (!row.imported || (row.expanded && !peer.fullVault) || row.login?.simpleNearbyLogin() == false ||
+                        row.secure?.nearbyEligible() == false || (row.folderId != null && row.folderDeleted)) continue
+                    val id = incoming.bindings[row.id] ?: if (external != null) row.id.removePrefix("nearby-") else row.id
+                    if (!seen.add(id)) continue
+                    val observed = clocks[id]
+                    val clock = incoming.clocks[row.id]
+                    if (observed != null && clock != null && observed.covers(clock) &&
+                        (observed != clock || id !in pending)) {
+                        if (observed == clock && id in received) rememberVersion(row)
+                        continue
                     }
-                    digest == baseline || digest == remoteDigests[id] -> pending.remove(id)
-                    else -> {
-                        val candidate = if (observed != null && observed == clock) pending.getValue(id) else row
+                    val local = eligible[id]
+                    val baseline = received[id]
+                    val digest = nearbyDigest(row)
+                    if (local != null) {
+                        if (local.type != row.type) continue
+                        val current = nearbyDigest(local)
+                        if (baseline == null && (row.isDeleted || local.isDeleted ||
+                            local.imported && (local.folderId == null || current != digest))) continue
+                        when {
+                            current == digest -> {
+                                received[id] = digest
+                                pending.remove(id)
+                                remoteDigests.remove(id)
+                            }
+                            digest == baseline || digest == remoteDigests[id] -> pending.remove(id)
+                            else -> {
+                                val candidate = if (observed != null && observed == clock) pending.getValue(id)
+                                    else stageNearby(row, incoming, generation, created, local.takeIf { external == null })
+                                pending[id] = candidate
+                                changes += NearbyChange(local, candidate, current != baseline)
+                            }
+                        }
+                    } else if (external != null && !row.isDeleted && baseline == null && digest != remoteDigests[id]) {
+                        val candidate = stageNearby(row, incoming, generation, created)
                         pending[id] = candidate
-                        changes += NearbyChange(local, candidate, current != baseline)
+                        changes += NearbyChange(candidate.nativeCopy(id), candidate, addition = true)
+                    } else if (external == null && !row.isDeleted && id == row.id && baseline == null && ids.add(id) &&
+                        (row.login == null || known.add(identity(row.login)))) {
+                        val installed = folders.install(stageNearby(row, incoming, generation, created))
+                        added += installed
+                        received[installed.id] = nearbyDigest(installed)
+                    } else continue
+                    if (clock != null) clocks[id] = clock
+                    rememberVersion(row)
+                }
+                val next = peer.copy(received = received, pending = emptyMap(), queued = pending, clocks = clocks,
+                    remoteDigests = remoteDigests, wireVersions = versions)
+                if (added.isNotEmpty() || next != peer) {
+                    writing = true
+                    persist(snapshot.copy(entries = snapshot.entries + added.mapNotNull { it.login },
+                        secureItems = snapshot.secureItems + added.mapNotNull { it.secure }, categories = folders.values.values.toList()).withPeer(next))
+                    discardReviewed(peer)
+                }
+                NearbyReview(next, added.size, incoming.skipped + incoming.records.size - added.size - changes.size, changes)
+            } catch (failure: Throwable) {
+                // A write may fail after atomic replacement. Only the reconciled snapshot
+                // can tell us which staged files are safe to release after a write attempt.
+                if (!writing || (isUnlocked && generation == sessionGeneration)) removeNearbyBlobs(created)
+                throw failure
+            }
+        }
+    }
+
+    private fun mergeNearbyLogin(local: VaultEntry, remote: VaultEntry, now: Long): VaultEntry {
+        val changed = local.copy(
+            customFields = remote.customFields, attachments = remote.attachments,
+            title = remote.title, username = remote.username, password = remote.password,
+            website = remote.website, websites = if (local.website == remote.website) local.websites else emptyList(),
+            notes = remote.notes, category = remote.category, isFavorite = remote.isFavorite,
+            appPackageName = remote.appPackageName, appName = remote.appName, email = remote.email,
+            phone = remote.phone, addressLine = remote.addressLine, city = remote.city, state = remote.state,
+            zipCode = remote.zipCode, country = remote.country, isDeleted = remote.isDeleted,
+            deletedAtEpochMillis = if (remote.isDeleted) local.deletedAtEpochMillis ?: now else null,
+            updatedAtEpochMillis = now,
+        )
+        val history = (local.passwordHistory + remote.passwordHistory).distinctBy { it.password to it.lastUsedAtEpochMillis }
+            .sortedByDescending { it.lastUsedAtEpochMillis }.toMutableList()
+        if (local.password != remote.password && remote.passwordHistory.none { it.password == local.password }) {
+            history.add(0, VaultPasswordHistoryEntry(createEntryId(), local.password, now))
+        }
+        return changed.copy(passwordHistory = history.take(maxOf(DEFAULT_HISTORY_LIMIT,
+            local.passwordHistory.size, remote.passwordHistory.size)))
+    }
+
+    internal suspend fun applyNearby(generation: Long, review: NearbyReview, selected: Set<String>, now: Long,
+        database: NearbyDatabase? = null) {
+        val peer = review.peer
+        val external = if (peer.database != null) checkNotNull(database).also { check(it.identity == peer.database) } else null
+        val records = external?.records()?.associateBy { it.id }
+        val accepted = mutableMapOf<String, NearbyRecord>()
+        val pending = peer.reviews.toMutableMap()
+        val received = peer.received.toMutableMap()
+        val remoteDigests = peer.remoteDigests.toMutableMap()
+        withVaultLock {
+            checkPeer(generation, peer)
+            val eligible = records ?: nearbyRows(peer.fullVault).associateBy { it.id }
+            check(review.changes.isNotEmpty())
+            for (change in review.changes) {
+                val local = change.local
+                val remote = change.remote
+                val id = local.id
+                if (change.addition) check(external != null && id !in eligible && id !in received)
+                else check(eligible[id] == local)
+                check(pending.remove(id) == remote)
+                val digest = nearbyDigest(remote)
+                remoteDigests[id] = digest
+                if (id !in selected) {
+                    if (!change.addition) received[id] = digest
+                    continue
+                }
+                accepted[id] = when {
+                    change.addition || local.trash != null -> remote.nativeCopy(id)
+                    local.login != null -> remote.copy(login = mergeNearbyLogin(local.login, checkNotNull(remote.login), now))
+                    local.secure != null -> remote.copy(secure = checkNotNull(remote.secure).copy(id = id,
+                        createdAtEpochMillis = local.secure.createdAtEpochMillis, updatedAtEpochMillis = now,
+                        legacyAndroidId = local.secure.legacyAndroidId, androidBackupMetadata = local.secure.androidBackupMetadata))
+                    else -> remote.copy(folderId = id)
+                }
+            }
+            check(accepted.keys == selected)
+        }
+        if (external != null && accepted.isNotEmpty()) {
+            try {
+                for ((id, row) in accepted.entries.sortedBy { if (it.value.folderId == null) Int.MAX_VALUE else it.value.path.size }) {
+                    withVaultLock { checkPeer(generation, peer) }
+                    external.apply(records?.get(id), row.nativeCopy(id)) { file ->
+                        withVaultLock {
+                            checkPeer(generation, peer)
+                            readSavedDetailAttachment(row.files, file.id)
+                        }
                     }
                 }
-            } else if (!row.isDeleted && id == row.id && baseline == null && ids.add(id) && known.add(identity(row))) {
-                added += localCategory(row, categories)
-                received[id] = nearbyDigest(row)
-            } else continue
-            if (clock != null) clocks[id] = clock
+                // Native restore first reveals the retained original. A different remote
+                // body needs a fresh review against that original before overwriting it.
+                val restored = accepted.keys.filter { records?.get(it)?.trash != null && !accepted.getValue(it).isDeleted }
+                if (restored.isNotEmpty()) {
+                    val actual = external.records().associateBy { it.id }
+                    for (id in restored) if (actual[id]?.let(::nearbyDigest) != remoteDigests[id]) {
+                        pending[id] = peer.reviews.getValue(id)
+                        remoteDigests.remove(id)
+                        accepted.remove(id)
+                    }
+                }
+            } finally { external.refresh() }
         }
-        val next = peer.copy(received = received, pending = pending, clocks = clocks, remoteDigests = remoteDigests)
-        if (added.isNotEmpty() || next != peer) {
-            persist(snapshot.copy(entries = snapshot.entries + added, categories = categories).withPeer(next))
-        }
-        NearbyReview(next, added.size, incoming.skipped + incoming.entries.size - added.size - changes.size, changes)
-    }
-
-    internal suspend fun applyNearby(generation: Long, review: NearbyReview, selected: Set<String>, now: Long) = withVaultLock {
-        checkPeer(generation, review.peer)
-        val eligible = eligibleNearbyRows().associateBy { it.id }
-        val replacements = mutableMapOf<String, VaultEntry>()
-        val categories = snapshot.categories.toMutableList()
-        val received = review.peer.received.toMutableMap()
-        val pending = review.peer.pending.toMutableMap()
-        val remoteDigests = review.peer.remoteDigests.toMutableMap()
-        check(review.changes.isNotEmpty())
-        for (change in review.changes) {
-            val local = change.local
-            val remote = change.remote
-            check(eligible[local.id] == local && pending.remove(local.id) == remote)
-            val digest = nearbyDigest(remote)
-            remoteDigests[local.id] = digest
-            if (local.id !in selected) {
-                // Keeping local is an explicit decision to send it on the next exchange.
-                received[local.id] = digest
-                continue
+        withVaultLock {
+            checkPeer(generation, peer)
+            val folders = NearbyFolders(snapshot.categories, ::createEntryId)
+            val eligible = if (external == null) nearbyRows(peer.fullVault).associateBy { it.id } else emptyMap()
+            val replacements = mutableMapOf<String, VaultEntry>()
+            val items = mutableMapOf<String, VaultSecureItem>()
+            for (change in review.changes) {
+                val id = change.local.id
+                if (external == null) check(eligible[id] == change.local)
+                val row = accepted[id] ?: continue
+                val installed = if (external != null) row.nativeCopy(id) else folders.install(row, id)
+                received[id] = nearbyDigest(installed)
+                if (received[id] == remoteDigests[id]) remoteDigests.remove(id)
+                if (external == null) {
+                    installed.login?.let { replacements[id] = it }
+                    installed.secure?.let { items[id] = it }
+                }
             }
-            val changed = local.copy(
-                title = remote.title, username = remote.username, password = remote.password,
-                website = remote.website, websites = if (local.website == remote.website) local.websites else emptyList(),
-                notes = remote.notes, category = remote.category, isFavorite = remote.isFavorite,
-                appPackageName = remote.appPackageName, appName = remote.appName, email = remote.email,
-                phone = remote.phone, addressLine = remote.addressLine, city = remote.city, state = remote.state,
-                zipCode = remote.zipCode, country = remote.country, isDeleted = remote.isDeleted,
-                deletedAtEpochMillis = if (remote.isDeleted) local.deletedAtEpochMillis ?: now else null,
-                updatedAtEpochMillis = now,
-            )
-            val history = (local.passwordHistory + remote.passwordHistory).distinctBy { it.password to it.lastUsedAtEpochMillis }
-                .sortedByDescending { it.lastUsedAtEpochMillis }.toMutableList()
-            if (local.password != remote.password && remote.passwordHistory.none { it.password == local.password }) {
-                history.add(0, VaultPasswordHistoryEntry(createEntryId(), local.password, now))
+            val next = peer.copy(received = received, remoteDigests = remoteDigests, pending = emptyMap(), queued = pending,
+                nativeSent = peer.nativeSent - selected)
+            val notes = snapshot.loginNoteHistory.recordNoteChanges(snapshot.entries.associateBy { it.id }, replacements.values.toList(), now)
+            val updatedEntries = snapshot.entries.map { original ->
+                val entry = replacements[original.id] ?: original
+                val folder = folders.values[entry.categoryId]
+                if (folder?.nearbyPath.isNullOrEmpty() || entry.category == folder?.name) entry
+                else entry.copy(category = checkNotNull(folder).name)
             }
-            val merged = localCategory(changed.copy(passwordHistory = history.take(maxOf(DEFAULT_HISTORY_LIMIT,
-                local.passwordHistory.size, remote.passwordHistory.size))), categories)
-            replacements[local.id] = merged
-            received[local.id] = nearbyDigest(merged)
-            if (received[local.id] == digest) remoteDigests.remove(local.id)
+            persist(snapshot.copy(entries = updatedEntries, categories = folders.values.values.toList(),
+                secureItems = snapshot.secureItems.map { items[it.id] ?: it }, loginNoteHistory = notes).withPeer(next))
+            discardReviewed(peer)
+            if (external == null) {
+                removeNearbyBlobs(accepted.keys.flatMap { id -> eligible.getValue(id).files.map { it.id } })
+            }
         }
-        check(replacements.keys == selected)
-        val next = review.peer.copy(received = received, remoteDigests = remoteDigests, pending = pending)
-        val notes = snapshot.loginNoteHistory.recordNoteChanges(eligible, replacements.values.toList(), now)
-        persist(snapshot.copy(entries = snapshot.entries.map { replacements[it.id] ?: it }, categories = categories,
-            loginNoteHistory = notes).withPeer(next))
     }
 
     suspend fun upsert(entry: VaultEntry) = withVaultLock withLock@{
@@ -2814,7 +3030,7 @@ class SecureVaultService(
                 passkeys = passkeys,
             ),
         )
-        removedAttachments.forEach { attachment -> attachmentStorage.delete(attachment.id) }
+        removedAttachments.filterNot { attachmentIsReferenced(it.id) }.forEach { attachmentStorage.delete(it.id) }
     }
 
     suspend fun delete(id: String) = permanentlyDelete(id)
@@ -3099,7 +3315,8 @@ class SecureVaultService(
     private fun attachmentIsReferenced(id: String): Boolean =
         snapshot.entries.any { entry -> entry.attachments.any { it.id == id } } ||
             snapshot.secureItems.any { item -> item.attachments.any { it.id == id } } ||
-            snapshot.noteDrafts.any { draft -> draft.item.attachments.any { it.id == id } }
+            snapshot.noteDrafts.any { draft -> draft.item.attachments.any { it.id == id } } ||
+            pairedDevices().any { peer -> peer.queued.values.any { row -> row.files.any { it.id == id } } }
 
     private suspend fun discardAttachmentDraftsLocked(itemId: String) {
         attachmentDrafts.filterValues { it.itemId == itemId }.keys.toList().forEach { id ->
@@ -3442,7 +3659,9 @@ private data class VaultSnapshot(
     // Only accessed under the vault mutex. Copying or decoding a snapshot drops
     // these empty-scan results, including on changes to bindings or trust.
     @kotlinx.serialization.Transient
-    val cleanNearbyPairs = mutableSetOf<String>()
+    val cleanNearbyPairs = mutableMapOf<String, Map<String, VaultAttachment>>()
+    @kotlinx.serialization.Transient
+    val unavailableNearbyAssets = mutableSetOf<String>()
 }
 
 private fun <T> mergeById(existing: List<T>, incoming: List<T>, id: (T) -> String): List<T> {

@@ -514,18 +514,32 @@ fn exchange(
             .device
             .as_ref()
             .is_some_and(|d| d.incremental_sync == 1 && !d.pair_id.is_empty());
+    if flow.send && !incremental && !prepared.required_assets.is_empty() {
+        return Err("asset_unavailable");
+    }
     if incremental {
         if local.device.as_ref().map(|d| &d.pair_id) != remote.device.as_ref().map(|d| &d.pair_id) {
             return Err("different_device");
         }
-        let snapshot = replica::incremental::Snapshot::open(
-            prepared.outgoing.as_ref().ok_or("missing_sync_bundle")?,
-            &prepared.secrets.content_key,
-            job,
-        )?;
+        // Desktop has already exported just its reviewed, unacknowledged delta.
+        // Its incoming receipts are separate from that outgoing bundle. Avoid
+        // resealing the delta, so its ciphertext stays resumable across retries.
+        let snapshot = if prepared.received_inventory.is_none() {
+            Some(replica::incremental::Snapshot::open(
+                prepared.outgoing.as_ref().ok_or("missing_sync_bundle")?,
+                &prepared.secrets.content_key,
+                job,
+            )?)
+        } else {
+            None
+        };
         let empty = replica::incremental::Inventory::empty();
         let inventory = if flow.receive {
-            &snapshot.inventory
+            prepared
+                .received_inventory
+                .as_ref()
+                .or_else(|| snapshot.as_ref().map(|s| &s.inventory))
+                .ok_or("invalid_inventory")?
         } else {
             &empty
         };
@@ -539,7 +553,19 @@ fn exchange(
             bytes
         };
         let remote_inventory = replica::incremental::Inventory::parse(&remote_bytes)?;
-        if flow.send {
+        if flow.send && !remote_inventory.contains_assets(&prepared.required_assets) {
+            return Err("asset_unavailable");
+        }
+        // Keep the original resumable bundle. A metadata-only edit needs no
+        // attachment file when the receiver already has every listed hash.
+        if flow.send
+            && prepared.received_inventory.is_some()
+            && !prepared.bundled_assets.is_empty()
+            && remote_inventory.contains_assets(&prepared.bundled_assets)
+        {
+            local.files.retain(|file| file.name != "assets.monica");
+        }
+        if let Some(snapshot) = snapshot.filter(|_| flow.send) {
             let peer_id = remote
                 .device
                 .as_ref()

@@ -99,6 +99,11 @@ fun MdbxWorkspaceScreen(
             }
         }
     }
+    val nearby = remember { com.monicapass.kmp.nearby.nearbySync() }
+    var showNearby by remember(state.connection) { mutableStateOf(false) }
+    if (app != null && nearby != null && showNearby && state.unlocked && app.isUnlocked) {
+        com.monicapass.kmp.ui.password.NearbyDialog(app, nearby) { showNearby = false }
+    }
     var tokenEditor by remember { mutableStateOf(false) }
     var previewAttachment by remember { mutableStateOf<MdbxAttachment?>(null) }
     var copyNative by remember { mutableStateOf<MdbxDetail?>(null) }
@@ -199,6 +204,13 @@ fun MdbxWorkspaceScreen(
                         actions = if (state.unlocked) {
                             {
                                 if (app != null) {
+                                    if (nearby != null && !state.identityRecovery) {
+                                        DesktopTooltip(stringResource(Res.string.nearby_menu_sync)) {
+                                            IconButton({ showNearby = true }, enabled = state.nearbyDatabase() != null) {
+                                                Icon(MonicaIcons.Action.sync, stringResource(Res.string.nearby_menu_sync))
+                                            }
+                                        }
+                                    }
                                     DesktopTooltip(stringResource(Res.string.providers_back_local)) {
                                         IconButton(
                                             onClick = { state.returnToPasswords(); app.providers.hide() },

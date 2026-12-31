@@ -25,4 +25,5 @@
     <string name="nearby_review">查看待确认的变更</string>
     <string name="nearby_keep_all">全部保留本机版本</string>
     <string name="nearby_both">双向同步</string>
+    <string name="nearby_expanded_scope">同时同步验证器密钥、卡包、笔记、附件、自定义字段和文件夹层级</string>
 </resources>

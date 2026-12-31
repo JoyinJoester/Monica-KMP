@@ -199,6 +199,9 @@ struct Prepared {
     expected_device: Option<String>,
     network_bindings: network::Bindings,
     resume_root: Option<PathBuf>,
+    received_inventory: Option<replica::incremental::Inventory>,
+    required_assets: std::collections::BTreeSet<String>,
+    bundled_assets: std::collections::BTreeSet<String>,
 }
 
 fn prepare(value: &Value) -> Result<Prepared> {
@@ -315,7 +318,21 @@ fn prepare(value: &Value) -> Result<Prepared> {
     {
         return Err("invalid_destination");
     }
+    let received_inventory = value
+        .get("received_inventory")
+        .map(|inventory| {
+            let bytes = serde_json::to_vec(inventory).map_err(|_| "invalid_inventory")?;
+            replica::incremental::Inventory::parse(&bytes)
+        })
+        .transpose()?;
+    let asset_ids = |name: &str| {
+        let ids = value.get(name).cloned().unwrap_or_else(|| json!([]));
+        serde_json::from_value(ids).map_err(|_| "invalid_inventory")
+    };
     Ok(Prepared {
+        received_inventory,
+        required_assets: asset_ids("required_assets")?,
+        bundled_assets: asset_ids("bundled_assets")?,
         vault_id,
         outgoing,
         incoming,

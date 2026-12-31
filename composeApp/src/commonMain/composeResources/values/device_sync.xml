@@ -25,4 +25,5 @@
     <string name="nearby_review">Review changes</string>
     <string name="nearby_keep_all">Keep all local versions</string>
     <string name="nearby_both">Two-way sync</string>
+    <string name="nearby_expanded_scope">Include authenticator secrets, wallet, notes, attachments, custom fields and folder hierarchy</string>
 </resources>

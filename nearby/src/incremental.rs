@@ -68,6 +68,10 @@ impl Inventory {
         Ok(inventory)
     }
 
+    pub(crate) fn contains_assets(&self, ids: &BTreeSet<String>) -> bool {
+        ids.is_subset(&self.assets)
+    }
+
     pub(crate) fn bytes(&self) -> Result<Zeroizing<Vec<u8>>> {
         let bytes = Zeroizing::new(serde_json::to_vec(self).map_err(|_| "invalid_inventory")?);
         if bytes.len() > MAX_INVENTORY {
