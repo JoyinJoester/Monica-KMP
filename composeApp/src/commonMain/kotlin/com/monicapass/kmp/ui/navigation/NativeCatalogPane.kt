@@ -16,6 +16,7 @@ import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.ui.components.requestOpenProviderSource
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.password.NativeSourceTiles
+import com.monicapass.kmp.ui.secondary.WalletCatalogCards
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
@@ -97,7 +98,8 @@ internal fun NativeCatalogItemsSection(
     val current = rows.filter { (source, _) -> source.current() && (sourceFilter == null || source.key == sourceFilter) }
     val trimmed = searchQuery.trim()
     val filtered = if (trimmed.isEmpty()) current else current.filter { (source, item) ->
-        source.name.contains(trimmed, ignoreCase = true) || item.title.contains(trimmed, ignoreCase = true)
+        val title = if (page == NativeItemPage.WALLET) item.previewTitle else item.title
+        source.name.contains(trimmed, ignoreCase = true) || title.contains(trimmed, ignoreCase = true)
     }
     val lockedSelected = sourceFilter?.let { key -> provider.sourceTiles().firstOrNull { it.key == key && !it.open } }
     LaunchedEffect(filtered.size, lockedSelected != null) {
@@ -126,7 +128,15 @@ internal fun NativeCatalogItemsSection(
         }
         return
     }
-    if (filtered.isNotEmpty()) {
+    fun open(source: NativeItemCatalog, item: NativeItemSummary) {
+        state.desktopWorkspace.requestLeave {
+            state.desktopWorkspace.resetEditors()
+            state.openNativeRecord(source, item) { refresh++ }
+        }
+    }
+    if (page == NativeItemPage.WALLET && filtered.isNotEmpty()) {
+        WalletCatalogCards(filtered, state, modifier, ::open)
+    } else if (filtered.isNotEmpty()) {
         Surface(
             modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             shape = RoundedCornerShape(16.dp),
@@ -146,12 +156,7 @@ internal fun NativeCatalogItemsSection(
                             NativeItemPage.VAULT_V2 -> MonicaIcons.Navigation.passwords
                         },
                         selected = state.currentNativeRecord?.let { it.sourceKey == source.key && it.itemId == item.id } == true,
-                        onClick = {
-                            state.desktopWorkspace.requestLeave {
-                                state.desktopWorkspace.resetEditors()
-                                state.openNativeRecord(source, item) { refresh++ }
-                            }
-                        },
+                        onClick = { open(source, item) },
                         modifier = Modifier.fillMaxWidth().testTag("native-catalog-item-" + item.id),
                     )
                 }

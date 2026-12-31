@@ -101,16 +101,31 @@ internal fun WalletLettering(
             WalletNetworkMark(pass.brand, ink, Modifier.size(48.dp, 28.dp))
         }
     }
-    @Composable fun identity() {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) { if (all) heading(subtitle = false) }
-            if (pass.isMaskedIdentifier) {
-                val tail = if (listItemId != null) Modifier.testTag("wallet-tail-$listItemId") else Modifier
-                Text(if (all) pass.shortIdentifier else fullNumber, tail.width(IntrinsicSize.Max), color = ink,
-                    style = digits, softWrap = false, maxLines = 1)
-            } else {
-                Box(Modifier.weight(1f)) { number(suffix, 14) }
+    @Composable fun identifier() {
+        if (pass.isMaskedIdentifier) {
+            val tail = if (listItemId != null) Modifier.testTag("wallet-tail-$listItemId") else Modifier
+            Text(if (all) pass.shortIdentifier else fullNumber, tail.width(IntrinsicSize.Max), color = ink,
+                style = digits, softWrap = false, maxLines = 1)
+        } else {
+            number(suffix, 14)
+        }
+    }
+    @Composable fun identity(stacked: Boolean = false) {
+        if (!all) {
+            identifier()
+        } else if (stacked) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                symbol()
+                Column(Modifier.weight(1f)) {
+                    heading(icon = false, subtitle = false)
+                    identifier()
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)) { heading(subtitle = false) }
+                if (pass.isMaskedIdentifier) identifier() else Box(Modifier.weight(1f)) { identifier() }
             }
         }
     }
@@ -137,7 +152,15 @@ internal fun WalletLettering(
             Box(Modifier.fillMaxSize()) {
                 when (style.layout) {
                     FaceLayout.BRAND -> {
-                        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp).padding(end = reserved)) { identity() }
+                        // Leave the full title width available beside favorites, drag handles and stack controls.
+                        if (!all && listItemId != null) {
+                            Box(Modifier.align(Alignment.CenterStart).padding(horizontal = 18.dp)) { identifier() }
+                        } else {
+                            Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp).padding(end = reserved)) {
+                                identity(stacked = fullNumber.isNotBlank() && (reserved > 64.dp ||
+                                    (listItemId != null && (!pass.isMaskedIdentifier || density.fontScale > 1.1f))))
+                            }
+                        }
                         if (all) {
                             Row(Modifier.align(Alignment.BottomStart).padding(18.dp),
                                 verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -27,6 +27,7 @@ import com.monicapass.kmp.providers.keepass.*
 import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
 import com.monicapass.kmp.ui.MonicaResourceProvider
 import com.monicapass.kmp.ui.MonicaTheme
+import com.monicapass.kmp.ui.capturePageDesign
 import com.monicapass.kmp.ui.screens.PasswordVaultScreen
 import com.monicapass.kmp.ui.platform.LocalDesktopWorkspace
 import com.monicapass.kmp.ui.providers.ProviderWorkspaceScreen
@@ -342,7 +343,7 @@ class DesktopQuickFilterDatabaseTest {
         } finally { mainClock.autoAdvance = true }
     }
 
-    @Test fun notesFiltersUnlockedNativeCatalogRowsViaSidebarAndEditsInPlace() {
+    @Test fun notesAndWalletFilterNativeCatalogRowsViaSidebarAndOpenInPlace() {
         val folder = Files.createTempDirectory("quick-filter-notes-")
         val path = folder.resolve("catalog.kdbx").toString()
         val gateway = object : LocalKeePassGateway {
@@ -381,11 +382,25 @@ class DesktopQuickFilterDatabaseTest {
                 ),
             )
             settle()
+            for ((kind, title) in listOf("BANK_CARD" to "Travel card", "DOCUMENT" to "Passport", "BILLING_ADDRESS" to "Home")) {
+                provider.saveKeePass(
+                    null, root,
+                    NativeKeePassEntryPatch(listOf(
+                        NativeKeePassField("Title", title, false),
+                        NativeKeePassField("MonicaItemType", kind, false),
+                        NativeKeePassField("Notes", "synthetic private card data", true),
+                    )),
+                )
+                settle()
+            }
             provider.clearDetail()
             provider.hide()
             app.selectDestination(VaultDestination.NOTES)
             val catalog = provider.itemCatalogs().single()
             val row = runBlocking { catalog.rows(NativeItemPage.NOTES).single() }
+            val cards = runBlocking { catalog.rows(NativeItemPage.WALLET) }
+            assertEquals(3, cards.size)
+            val card = cards.single { it.title == "Travel card" }
             runDesktopComposeUiTest(width = 1100, height = 840) {
                 setContent {
                     val base = LocalWindowInfo.current
@@ -437,6 +452,17 @@ class DesktopQuickFilterDatabaseTest {
                 waitUntil(timeoutMillis = 25_000) {
                     !provider.busy && provider.keepassWorkspace?.entries?.any { it.id == row.id && it.title == "Edited in Monica Notes" } == true
                 }
+                onNodeWithTag("monica-native-close").performClick()
+
+                runOnIdle { app.selectDestination(VaultDestination.WALLET) }
+                val cardTag = "native-catalog-item-" + card.id
+                waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag(cardTag).fetchSemanticsNodes().isNotEmpty() }
+                onNodeWithTag(cardTag).assertHeightIsAtLeast(120.dp).assertIsDisplayed()
+                onNodeWithText(card.previewTitle).assertIsDisplayed()
+                onNodeWithText("synthetic private card data", substring = true).assertDoesNotExist()
+                onRoot().capturePageDesign("wallet-native-list")
+                onNodeWithTag(cardTag).performClick()
+                waitUntil(timeoutMillis = 10_000) { app.currentNativeRecord?.itemId == card.id }
                 onNodeWithTag("monica-native-close").performClick()
                 onNodeWithTag("sidebar-database").performClick()
                 onNodeWithTag("sidebar-source-open-selected").assertDoesNotExist()

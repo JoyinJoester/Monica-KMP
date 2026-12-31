@@ -2,10 +2,13 @@ package com.monicapass.kmp.ui.secondary
 
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import com.monicapass.kmp.ui.components.vaultRowColor
-import com.monicapass.kmp.ui.components.vaultSelectionMark
-import com.monicapass.kmp.ui.components.vaultRowShape
-import com.monicapass.kmp.domain.VaultCardFaceDisplayMode
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import com.monicapass.kmp.ui.components.selectionBadgeShape
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
@@ -22,15 +25,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
@@ -104,6 +109,8 @@ import org.jetbrains.compose.resources.stringResource
 import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import com.monicapass.kmp.platform.decodeImageBitmap
 import kotlinx.coroutines.launch
+import com.monicapass.kmp.providers.NativeItemCatalog
+import com.monicapass.kmp.providers.NativeItemSummary
 import com.monicapass.kmp.ui.desktop.*
 
 internal val walletTypes = listOf(
@@ -156,7 +163,80 @@ fun WalletVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         })
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun Modifier.walletListFrame(active: Boolean, hovered: Boolean, focused: Boolean = false): Modifier {
+    if (!isDesktopUi) return this
+    val outline = when {
+        focused -> BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
+        active -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        hovered -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        else -> null
+    }
+    // Reserve the same space for the focus ring in every state, outside the artwork.
+    val ring = if (outline == null) this else border(outline, WalletCardCornerShape)
+    return ring.padding(4.dp)
+}
+
+/** Native catalogs expose summaries only. Never open a record to paint its list card. */
+@Composable
+internal fun WalletCatalogCards(
+    rows: List<Pair<NativeItemCatalog, NativeItemSummary>>,
+    state: VaultAppState,
+    modifier: Modifier,
+    open: (NativeItemCatalog, NativeItemSummary) -> Unit,
+) {
+    val scroll = rememberLazyListState()
+    Box(modifier) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().testTag("native-catalog-WALLET"),
+            state = scroll,
+            contentPadding = PaddingValues(start = 12.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            items(rows, key = { (source, item) -> "${source.key.length}:${source.key}${item.id}" }) { (source, item) ->
+                val active = state.currentNativeRecord?.let { it.sourceKey == source.key && it.itemId == item.id } == true
+                val interactions = remember { MutableInteractionSource() }
+                val hovered by interactions.collectIsHoveredAsState()
+                val (template, label) = when (item.type) {
+                    "DOCUMENT", "document-ref" -> WalletFaceTemplate.Membership to Res.string.item_type_document
+                    "BILLING_ADDRESS", "billing-address" -> WalletFaceTemplate.Dusk to Res.string.billing_address
+                    "PAYMENT_ACCOUNT", "payment-account" -> WalletFaceTemplate.Sunset to Res.string.kmp_ui_payment_account
+                    "BANK_CARD", "card" -> WalletFaceTemplate.Bank to Res.string.item_type_bank_card
+                    else -> WalletFaceTemplate.Sunset to Res.string.nav_card_wallet
+                }
+                val icon = when (template) {
+                    WalletFaceTemplate.Membership -> MonicaIcons.Field.identityDocument
+                    WalletFaceTemplate.Dusk -> MonicaIcons.Field.source
+                    else -> template.icon ?: MonicaIcons.Navigation.wallet
+                }
+                val ink = template.ink
+                val click = { open(source, item) }
+                Box(Modifier.fillMaxWidth().walletListFrame(active, hovered)
+                    .clip(WalletCardCornerShape).testTag("native-catalog-item-" + item.id)
+                    .semantics { selected = active }
+                    .desktopItemClickable(onClick = click, onDoubleClick = click, desktopInteractionSource = interactions)) {
+                    template.Background(Modifier.matchParentSize())
+                    Column(Modifier.fillMaxWidth().heightIn(min = 128.dp).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(icon, null, Modifier.size(22.dp), ink)
+                            Text(item.previewTitle.ifBlank { stringResource(label) }, Modifier.weight(1f), color = ink,
+                                style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            if (item.favorite) Icon(MonicaIcons.Action.favorite, stringResource(Res.string.kmp_ui_favorited),
+                                Modifier.size(18.dp), ink)
+                        }
+                        Text(source.name, color = ink, style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+        Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
+            DesktopListScrollbar(scroll, Modifier.fillMaxHeight())
+        }
+    }
+}
+
 @Composable
 internal fun WalletListCard(
     item: VaultSecureItem,
@@ -174,26 +254,22 @@ internal fun WalletListCard(
     onModifiedClick: ((Boolean, Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier,
     focused: Boolean = false,
+    dragHandle: @Composable () -> Unit = {},
 ) {
     val desktop = isDesktopUi
-    val isActiveDetail = desktop && !selectionMode && state?.secondaryDetailItemId == item.id
+    val activeId = if (state?.isSecondaryEditorOpen == true) state.secondaryEditorItemId else state?.secondaryDetailItemId
+    val isActiveDetail = desktop && !selectionMode && activeId == item.id
     val highlighted = selected || isActiveDetail
     val showFace = item.bankCard != null || item.document != null || item.billingAddress != null
-    val style = item.walletCardFace()
-    val compactFace = desktop && LocalDesktopSplitList.current && showFace &&
-        (style == null || (style.displayMode == VaultCardFaceDisplayMode.ALL &&
-            (style.autoMatch || style.imageAttachmentName.isBlank())))
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val containerColor = when {
-        compactFace -> vaultRowColor(highlighted, hovered)
         selected -> MaterialTheme.colorScheme.primaryContainer
         isActiveDetail -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
         desktop -> MaterialTheme.colorScheme.surfaceContainerLow
         else -> MaterialTheme.colorScheme.surfaceContainer
     }
     val contentColor = when {
-        compactFace && highlighted -> MaterialTheme.colorScheme.onSecondaryContainer
         selected -> MaterialTheme.colorScheme.onPrimaryContainer
         isActiveDetail -> MaterialTheme.colorScheme.onSecondaryContainer
         else -> MaterialTheme.colorScheme.onSurface
@@ -201,20 +277,21 @@ internal fun WalletListCard(
     var menuExpanded by remember(item.id) { mutableStateOf(false) }
     @Composable
     fun WalletCardActions(typeIcon: ImageVector? = null) {
+        val onArt = typeIcon == null && !selectionMode
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (typeIcon != null) Icon(typeIcon, contentDescription = null, tint = contentColor.copy(alpha = 0.7f), modifier = Modifier.size(24.dp))
             if (typeIcon != null) WalletSourceStatus(item, contentColor)
-            if (typeIcon == null && selectionMode) Spacer(Modifier.width(32.dp))
+            if (selectionMode) dragHandle()
             if (!selectionMode && item.isFavorite) {
                 Spacer(Modifier.width(8.dp))
-                Icon(MonicaIcons.Action.favorite, contentDescription = stringResource(Res.string.kmp_ui_favorited), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                Icon(MonicaIcons.Action.favorite, contentDescription = stringResource(Res.string.kmp_ui_favorited), tint = if (onArt) Color.White else MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             }
             if (selectionMode) {
                 Checkbox(checked = selected, onCheckedChange = onSelectionChange)
             } else {
                 Box {
                     IconButton(onClick = { menuExpanded = true }) {
-                        Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.kmp_ui_more_actions), tint = contentColor)
+                        Icon(MonicaIcons.Action.more, contentDescription = stringResource(Res.string.kmp_ui_more_actions), tint = if (onArt) Color.White else contentColor)
                     }
                     MonicaDropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                         if (onMoveUp != null) MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.migration_wallet_move_up)) }, onClick = { menuExpanded = false; onMoveUp() },
@@ -241,41 +318,30 @@ internal fun WalletListCard(
         }
     }
     Card(
-        modifier = modifier.fillMaxWidth().widthIn(max = 720.dp).desktopItemClickable(
+        modifier = modifier.fillMaxWidth().walletListFrame(highlighted, hovered, focused).semantics { this.selected = highlighted }.desktopItemClickable(
             desktopInteractionSource = interactions,
             onClick = onClick,
             onLongClick = onLongClick,
             onDoubleClick = onDoubleClick, onModifiedClick = onModifiedClick,
         ),
         shape = when {
-            compactFace -> vaultRowShape(highlighted)
             showFace -> WalletCardCornerShape
             desktop -> DesktopExpressive.pane
             else -> androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
         },
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = if (desktop) {
-            if (focused) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-            else if (highlighted && !compactFace) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
-            else null
-        } else null,
         elevation = CardDefaults.cardElevation(defaultElevation = if (desktop) 0.dp else if (selected) 4.dp else 2.dp),
     ) {
-        if (compactFace) {
-            Row(Modifier.fillMaxWidth().vaultSelectionMark(highlighted).padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    WalletSplitIdentity(item, highlighted || hovered, Modifier.fillMaxWidth())
-                    WalletSourceStatus(item, contentColor)
-                }
-                WalletCardActions()
-            }
-        } else if (showFace) {
-            val face = Modifier.fillMaxWidth().aspectRatio(WALLET_CARD_ASPECT_RATIO)
+        if (showFace) {
+            val face = Modifier.fillMaxWidth().aspectRatio(WALLET_CARD_ASPECT_RATIO).testTag("wallet-list-face-${item.id}")
             val actions: @Composable () -> Unit = {
-                Surface(shape = RoundedCornerShape(24.dp), color = containerColor.copy(alpha = .94f), contentColor = contentColor) {
-                    WalletCardActions()
-                }
+                val shape = if (selectionMode || item.isFavorite) RoundedCornerShape(24.dp)
+                    else selectionBadgeShape(highlighted || hovered)
+                Surface(
+                    shape = shape,
+                    color = if (selectionMode) containerColor else Color.Black.copy(alpha = .42f),
+                    contentColor = if (selectionMode) contentColor else Color.White,
+                ) { WalletCardActions() }
             }
             if (state != null) {
                 WalletStackFace(item, state, face, elevation = 0.dp, actions = actions)

@@ -469,16 +469,19 @@ internal fun MigratedWalletList(
                         )
                     }
                 }
+                val listWidth = if (isDesktopUi && !LocalDesktopSplitList.current) Modifier.widthIn(max = 480.dp) else Modifier
+                val listPane = Modifier.align(Alignment.CenterHorizontally).then(listWidth).fillMaxWidth()
                 if (isDesktopUi && effectiveSource != "local") {
                     NativeCatalogItemsSection(
                         state = state,
                         page = NativeItemPage.WALLET,
+                        modifier = if (visible.isEmpty()) listPane else listPane.heightIn(max = 212.dp),
                         sourceFilter = effectiveSource,
                         searchQuery = state.searchQuery,
                         onVisibleCountChange = { nativeRowCount = it },
                     )
                 } else LaunchedEffect(effectiveSource) { nativeRowCount = 0 }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(listPane.weight(1f)) {
                 val listState = rememberLazyListState()
                 var localSingles by remember { mutableStateOf(singles) }
                 var dragBase by remember { mutableStateOf<List<VaultSecureItem>?>(null) }
@@ -564,7 +567,12 @@ internal fun MigratedWalletList(
                         }, onSelectAll = { selected = visibleIds },
                         onToggleSelection = { modifySelection(it, true, false) },
                         onRangeSelection = { anchor, id -> if (selectionAnchor == null) selectionAnchor = anchor; modifySelection(id, false, true) }),
-                    contentPadding = PaddingValues(12.dp, 12.dp, if (isDesktopUi) 28.dp else 12.dp, if (isDesktopUi) 12.dp else 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    contentPadding = PaddingValues(
+                        start = 12.dp, top = 8.dp, end = if (isDesktopUi) 20.dp else 12.dp,
+                        bottom = if (isDesktopUi && selected.isEmpty()) 12.dp else 96.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(if (isDesktopUi) 4.dp else 8.dp),
+                ) {
                     if (visible.isEmpty() && (!isDesktopUi || nativeRowCount == 0)) item { SecondaryEmptyState(stringResource(Res.string.migration_wallet_ime_empty_card_wallet_title)) }
                     items(stacks, key = { "stack:${it.id}" }) { stack ->
                         val visibleCover = browseStack != stack.id || showCover
@@ -573,11 +581,12 @@ internal fun MigratedWalletList(
                         val displayedCover = stack.coverId.takeIf { it in stackIds } ?: stackIds.first()
                         val member = all.first { it.id == displayedCover }
                         DesktopItemContextMenu(stackContextActions(stack)) {
-                        Box(Modifier.fillMaxWidth().padding(bottom = 14.dp).desktopItemClickable(
+                        Box(Modifier.fillMaxWidth().padding(horizontal = if (isDesktopUi) 4.dp else 0.dp)
+                            .padding(bottom = 14.dp).desktopItemClickable(
                             onClick = { openItem("stack:${stack.id}") },
                             onLongClick = { selected = selected + stackIds },
                             onModifiedClick = { control, shift -> modifySelection("stack:${stack.id}", control, shift) })) {
-                            Box(Modifier.fillMaxWidth().aspectRatio(85.6f / 53.98f).onGloballyPositioned { coverBounds[stack.id] = it.boundsInWindow() }) {
+                            Box(Modifier.fillMaxWidth().aspectRatio(WALLET_CARD_ASPECT_RATIO).onGloballyPositioned { coverBounds[stack.id] = it.boundsInWindow() }) {
                                 WalletStackBackplates((stack.memberIds.size - 1).coerceAtMost(3), Modifier.fillMaxSize())
                                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (visibleCover) 1f else 0f }) {
                                     WalletStackFace(member, state, Modifier.fillMaxSize().then(
@@ -607,26 +616,33 @@ internal fun MigratedWalletList(
                     items(localSingles, key = { it.id }) { item ->
                         ReorderableItem(reorder, key = item.id, enabled = reorderEnabled) {
                             DesktopItemContextMenu(contextActions(item)) {
-                            Box(if (selected.isNotEmpty()) Modifier.longPressDraggableHandle(enabled = reorderEnabled,
-                                interactionSource = interactions, onDragStarted = { startDrag() }) else Modifier) {
-                                WalletListCard(item, item.id in selected, selected.isNotEmpty(),
+                                val drag = if (selected.isNotEmpty()) Modifier.longPressDraggableHandle(
+                                    enabled = reorderEnabled, interactionSource = interactions, onDragStarted = { startDrag() },
+                                ) else Modifier
+                                WalletListCard(
+                                    item, item.id in selected, selected.isNotEmpty(), modifier = drag,
                                     focused = listFocused && activeRow == item.id,
                                     onClick = { openItem(item.id) },
-                                    onLongClick = { selected = selected + item.id }, onSelectionChange = { checked -> selected = if (checked) selected + item.id else selected - item.id },
-                                    onFavorite = { mutateFromList { state.toggleSecureItemFavorite(item.id) } }, onDelete = { mutateFromList { deleteIds = setOf(item.id) } },
+                                    onLongClick = { selected = selected + item.id },
+                                    onSelectionChange = { checked -> selected = if (checked) selected + item.id else selected - item.id },
+                                    onFavorite = { mutateFromList { state.toggleSecureItemFavorite(item.id) } },
+                                    onDelete = { mutateFromList { deleteIds = setOf(item.id) } },
                                     onMoveUp = if (item.id != singles.firstOrNull()?.id) ({ moveItem(item.id, -1) }) else null,
                                     onMoveDown = if (item.id != singles.lastOrNull()?.id) ({ moveItem(item.id, 1) }) else null,
                                     state = state,
                                     onDoubleClick = if (selected.isEmpty()) ({ openEditor(item.id) }) else null,
-                                    onModifiedClick = { control, shift -> modifySelection(item.id, control, shift) })
-                                if (selected.isNotEmpty() && isDesktopUi) Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 48.dp)) {
-                                    DesktopTooltip(stringResource(Res.string.desktop_drag_reorder)) {
-                                        Icon(Icons.Default.DragHandle, stringResource(Res.string.desktop_drag_reorder), Modifier.size(24.dp)
-                                            .testTag("wallet_drag_${item.id}").draggableHandle(enabled = reorderEnabled,
-                                                interactionSource = interactions, onDragStarted = { startDrag() }))
-                                    }
-                                }
-                            }
+                                    onModifiedClick = { control, shift -> modifySelection(item.id, control, shift) },
+                                    dragHandle = {
+                                        if (isDesktopUi) DesktopTooltip(stringResource(Res.string.desktop_drag_reorder)) {
+                                            Icon(
+                                                Icons.Default.DragHandle, stringResource(Res.string.desktop_drag_reorder),
+                                                Modifier.testTag("wallet_drag_${item.id}").draggableHandle(
+                                                    enabled = reorderEnabled, interactionSource = interactions, onDragStarted = { startDrag() },
+                                                ).padding(start = 8.dp).size(24.dp),
+                                            )
+                                        }
+                                    },
+                                )
                             }
                         }
                     }
@@ -724,7 +740,7 @@ internal fun MigratedWalletList(
         }
     }
     WalletStackOverlayHost(modifier) {
-        DesktopMasterDetail(detail = detail, emptyDetail = emptyDetail, list = { pane ->
+        DesktopMasterDetail(detail = detail, emptyDetail = emptyDetail, preferredListWidth = 384.dp, list = { pane ->
             savedList.SaveableStateProvider("wallet-list") {
                 DesktopItemContextMenu(keyboardActions, keyboardOnly = true) { list(pane) }
             }

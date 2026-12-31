@@ -64,6 +64,52 @@ class WalletDesktopSplitInteractionTest {
         assertContentEquals(before, fixture.vaultFile.readBytes())
     }
 
+    @Test fun splitWalletShowsMatchedAndCustomFacesWithPrivateFieldsMasked() {
+        val cards = listOf(
+            VaultSecureItem("bank", VaultSecureItemType.BANK_CARD, "Travel rewards", isFavorite = true,
+                bankCard = VaultBankCardData("4111111111111234", "ALEX MORGAN", "09", "2032", cvv = "742", bankName = "North Bank")),
+            VaultSecureItem("pass", VaultSecureItemType.DOCUMENT, "Coastal Express",
+                document = VaultDocumentData(VaultDocumentType.OTHER, "SYNTHETIC-2058", "Alex Morgan",
+                    issuedBy = "Pacific Rail", walletTemplate = "TRAVEL", walletFields = mapOf("serviceNumber" to "G 218"))),
+            VaultSecureItem("address", VaultSecureItemType.BILLING_ADDRESS, "Home",
+                billingAddress = VaultBillingAddressData(fullName = "Alex Morgan", streetAddress = "42 Garden Lane",
+                    city = "Seattle", country = "US", postalCode = "98101")),
+            VaultSecureItem("private", VaultSecureItemType.BANK_CARD, "Private title",
+                bankCard = VaultBankCardData("4111111111118855", "Private holder", "05", "2035",
+                    cardFace = VaultCardFaceConfig("", layout = VaultCardFaceLayout.TICKET,
+                        displayMode = VaultCardFaceDisplayMode.HIDDEN))),
+        )
+        withWallet(cards = cards) { state, _, _ ->
+            val inList = hasAnyAncestor(hasTestTag("desktop_master_list"))
+            for (item in cards) {
+                val face = onNodeWithTag("wallet-list-face-" + item.id, useUnmergedTree = true)
+                val bounds = face.assertIsDisplayed().getUnclippedBoundsInRoot()
+                val faceWidth = bounds.right - bounds.left
+                assertTrue(faceWidth > 300.dp)
+                assertEquals(WALLET_CARD_ASPECT_RATIO, faceWidth / (bounds.bottom - bounds.top), .02f)
+            }
+            onNodeWithTag("wallet-tail-bank", useUnmergedTree = true).assertTextEquals("•••• 1234")
+            onNodeWithText("Pacific Rail", useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithText("42 Garden Lane", useUnmergedTree = true).assertIsDisplayed()
+            for (value in listOf("4111111111111234", "742", "SYNTHETIC-2058", "Private title", "Private holder", "8855")) {
+                onNode(hasText(value, substring = true) and inList, useUnmergedTree = true).assertDoesNotExist()
+            }
+            onNode(hasText("Coastal Express") and inList).performMouseInput { click() }
+            waitUntil(timeoutMillis = 15_000) { state.secondaryDetailItemId == "pass" }
+            onNode(hasText("Coastal Express") and inList).assertIsSelected()
+            saveScreenshot("wallet-mixed-list")
+            onNode(hasText("Travel rewards") and inList).performMultiModalInput {
+                key { keyDown(androidx.compose.ui.input.key.Key.CtrlLeft) }
+                mouse { click() }
+                key { keyUp(androidx.compose.ui.input.key.Key.CtrlLeft) }
+            }
+            onNodeWithTag("wallet_drag_bank", useUnmergedTree = true).assertIsDisplayed()
+            onNode(hasText("Travel rewards") and inList).assertIsSelected()
+            onNode(hasText("Coastal Express") and inList).assertIsNotSelected()
+            saveScreenshot("wallet-mixed-selection")
+        }
+    }
+
     @Test fun cardAndNumberShareTheFirstRowOnlyWhenThePaneIsWide() = withWallet(viewport = 1560) { state, _, width ->
         runOnIdle { state.openSecondaryDetail("alpha") }
         val face = onNodeWithTag("wallet-bank-face")
@@ -306,14 +352,18 @@ class WalletDesktopSplitInteractionTest {
         ImageIO.write(image, "png", File(directory, "$name.png"))
     }
 
-    private fun withWallet(viewport: Int = 1100, body: ComposeUiTest.(VaultAppState, MigrationInteractionFixture, MutableState<androidx.compose.ui.unit.Dp>) -> Unit) {
+    private fun withWallet(viewport: Int = 1100, cards: List<VaultSecureItem>? = null, body: ComposeUiTest.(VaultAppState, MigrationInteractionFixture, MutableState<androidx.compose.ui.unit.Dp>) -> Unit) {
         MigrationInteractionFixture().use { fixture ->
             runBlocking {
                 assertIs<VaultCreateResult.Success>(fixture.service.create(MASTER))
-                listOf("alpha" to "Split Alpha", "beta" to "Split Beta").forEach { (id, title) ->
-                    fixture.service.saveSecureItem(VaultSecureItem(id, VaultSecureItemType.BANK_CARD, title,
-                        bankCard = VaultBankCardData("4111111111111111", "SYNTHETIC", "12", "2030")), 1)
+                val items = cards ?: listOf("alpha" to "Split Alpha", "beta" to "Split Beta").map { (id, title) ->
+                    VaultSecureItem(id, VaultSecureItemType.BANK_CARD, title,
+                        bankCard = VaultBankCardData("4111111111111111", "SYNTHETIC", "12", "2030"))
                 }
+                items.forEach { fixture.service.saveSecureItem(it, 1) }
+                if (cards != null) fixture.service.saveUiPreferences(VaultUiPreferences(
+                    defaultsVersion = 5, quickSetupCompleted = true, walletItemOrder = cards.map { it.id },
+                ))
                 fixture.service.lock()
             }
             runDesktopComposeUiTest(width = viewport, height = 1000) {
