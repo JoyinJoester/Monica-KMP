@@ -187,18 +187,39 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
     suspend fun collections(cursor: String? = null, expected: NativeMdbxRevision? = null, deleted: Boolean = false): NativeMdbxPage<NativeMdbxCollection> =
         read(expected) { current, revision ->
             val page = if (deleted) current.vault.listDeletedCollectionSummaries(100u, cursor) else current.vault.listCollectionSummaries(100u, cursor)
-            val method = unlockMethod(current.vault)
-            NativeMdbxPage(page.items.map { NativeMdbxCollection(it.collectionId, it.title, it.groupId, it.deleted,
-                allowsWrite(current.vault, MdbxTigaScope(MdbxTigaScopeType.PROJECT, it.collectionId), method)) }, page.nextCursor, revision)
+            val writable = writePreviews(current.vault, page.items.map { MdbxTigaScope(MdbxTigaScopeType.PROJECT, it.collectionId) })
+            NativeMdbxPage(page.items.mapIndexed { index, it -> NativeMdbxCollection(it.collectionId, it.title, it.groupId, it.deleted, writable[index]) }, page.nextCursor, revision)
         }
 
     suspend fun objects(collectionId: String, expected: NativeMdbxRevision, cursor: String? = null, deleted: Boolean = false): NativeMdbxPage<NativeMdbxObject> =
         read(expected) { current, revision ->
             val page = if (deleted) current.vault.listDeletedObjectSummaries(collectionId, null, 100u, cursor)
                 else current.vault.listObjectSummaries(collectionId, null, 100u, cursor)
-            val method = unlockMethod(current.vault)
-            NativeMdbxPage(page.items.map { summary(current.vault, it, method) }, page.nextCursor, revision)
+            objectPage(current.vault, page, revision)
         }
+
+    suspend fun searchObjects(
+        expected: NativeMdbxRevision, query: String, collectionId: String, type: String? = null,
+        deleted: Boolean = false, cursor: String? = null,
+    ): NativeMdbxPage<NativeMdbxObject> {
+        require(query.isNotEmpty() && query.codePointCount(0, query.length) <= 256)
+        var next = cursor
+        val seen = hashSetOf<String>()
+        while (true) {
+            next?.let { if (!seen.add(it)) fail(NativeMdbxFailure.CHANGED) }
+            val page = read(expected) { current, revision ->
+                val matches = current.vault.searchObjectSummaries(query, collectionId, type, deleted, next)
+                objectPage(current.vault, matches, revision)
+            }
+            if (page.items.isNotEmpty() || page.cursor == null) return page
+            next = page.cursor
+        }
+    }
+
+    private fun objectPage(vault: MdbxVault, page: MdbxObjectSummaryPage, revision: NativeMdbxRevision): NativeMdbxPage<NativeMdbxObject> {
+        val writable = writePreviews(vault, page.items.map { MdbxTigaScope(MdbxTigaScopeType.ENTRY, it.objectId) })
+        return NativeMdbxPage(page.items.mapIndexed { index, item -> summary(item, writable[index]) }, page.nextCursor, revision)
+    }
 
     suspend fun objectSummary(id: String, expected: NativeMdbxRevision): NativeMdbxObject = read(expected) { current, _ ->
         summary(current.vault, current.vault.getObjectSummary(id) ?: fail(NativeMdbxFailure.CHANGED))
@@ -216,20 +237,33 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         ttl.toLong() * 1000
     }
 
-    suspend fun reveal(id: String, expected: NativeMdbxRevision, forExport: Boolean = false): NativeMdbxDisclosure = read(expected) { current, _ ->
+    suspend fun reveal(id: String, expected: NativeMdbxRevision, forExport: Boolean = false): NativeMdbxDisclosure =
+        read(expected) { current, _ -> revealOpened(current, id, forExport) }
+
+    /** Reveals a bounded batch under one session lock and one revision check.
+     * Payloads are still authorized individually and are never persisted. */
+    suspend fun revealBatch(ids: List<String>, expected: NativeMdbxRevision, forExport: Boolean = false): List<NativeMdbxDisclosure> {
+        val saved = ids.toList()
+        require(saved.size in 1..16 && saved.toSet().size == saved.size)
+        return read(expected) { current, _ ->
+            summaries(current.vault, saved).map { item -> revealOpened(current, item.id, forExport, item) }
+        }
+    }
+
+    private fun revealOpened(current: Opened, id: String, forExport: Boolean, reviewed: NativeMdbxObject? = null): NativeMdbxDisclosure {
         if (forExport) {
             val authorization = current.vault.authorizeTigaOperation(MdbxTigaScope(MdbxTigaScopeType.ENTRY, id), MdbxTigaOperation.EXPORT_DATA, device)
             if (authorization.outcome !in setOf(MdbxAuthorizationOutcome.ALLOW, MdbxAuthorizationOutcome.ALLOW_WITH_CONSTRAINTS) ||
                 authorization.constraints.isNotEmpty()) fail(NativeMdbxFailure.POLICY)
         }
-        val item = current.vault.getObjectSummary(id) ?: fail(NativeMdbxFailure.CHANGED)
+        val item = reviewed ?: summary(current.vault, current.vault.getObjectSummary(id) ?: fail(NativeMdbxFailure.CHANGED))
         val result = current.vault.revealObjectWithDeviceContextAndLimits(id, device, MdbxObjectDisclosureLimits(4uL * 1024uL * 1024uL))
         val decision = result.authorization
         if (decision.outcome !in setOf(MdbxAuthorizationOutcome.ALLOW, MdbxAuthorizationOutcome.ALLOW_WITH_CONSTRAINTS) ||
             decision.constraints.any { it.kind != MdbxAuthorizationConstraintKind.NO_PLAINTEXT_PERSISTENCE }) fail(NativeMdbxFailure.POLICY)
         val record = result.`object` ?: fail(NativeMdbxFailure.POLICY)
-        if (record.objectId != item.objectId || record.collectionId != item.collectionId || record.objectTypeId != item.objectTypeId ||
-            record.payloadSchemaVersion != item.payloadSchemaVersion) fail(NativeMdbxFailure.CHANGED)
+        if (record.objectId != item.id || record.collectionId != item.collectionId || record.objectTypeId != item.type ||
+            record.payloadSchemaVersion != item.schemaVersion) fail(NativeMdbxFailure.CHANGED)
         val attachments = mutableListOf<MdbxAttachmentSummary>()
         var cursor: String? = null
         val seen = mutableSetOf<String>()
@@ -240,7 +274,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             cursor = page.nextCursor
             if (cursor != null && (page.items.isEmpty() || !seen.add(cursor))) fail(NativeMdbxFailure.CHANGED)
         } while (cursor != null)
-        NativeMdbxDisclosure(summary(current.vault, item), record.payloadJson, attachments.map {
+        return NativeMdbxDisclosure(item, record.payloadJson, attachments.map {
             // The engine retains originalSize on replacement; storedSize is the
             // current authenticated plaintext length (ciphertext lives in chunks).
             NativeMdbxAttachment(it.attachmentId, id, item.collectionId, it.fileName, it.mediaType, it.storedSize, it.contentHash)
@@ -251,20 +285,21 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         read(expected) { current, revision ->
             val page = if (deleted) current.vault.listDeletedObjectSummaries(collectionId, "api-token", 100u, cursor)
                 else current.vault.listObjectSummaries(collectionId, "api-token", 100u, cursor)
-            val method = unlockMethod(current.vault)
-            NativeMdbxPage(page.items.map {
-                NativeMdbxTokenSummary(summary(current.vault, it, method), NativeMdbxTokenMetadataStore.favoriteAssignments(current.vault, it.objectId, it.collectionId).isNotEmpty())
+            val writable = writePreviews(current.vault, page.items.map { MdbxTigaScope(MdbxTigaScopeType.ENTRY, it.objectId) })
+            NativeMdbxPage(page.items.mapIndexed { index, it ->
+                NativeMdbxTokenSummary(summary(it, writable[index]), NativeMdbxTokenMetadataStore.favoriteAssignments(current.vault, it.objectId, it.collectionId).isNotEmpty())
             }, page.nextCursor, revision)
         }
 
     suspend fun apiTokenSummaries(expected: NativeMdbxRevision, ids: List<String>): List<NativeMdbxTokenSummary> {
         val saved = ids.toList()
         require(saved.size in 1..32 && saved.toSet().size == saved.size)
-        return read(expected) { current, _ -> saved.map { id ->
-            val item = current.vault.getObjectSummary(id) ?: fail(NativeMdbxFailure.CHANGED)
-            if (item.objectTypeId != "api-token") fail(NativeMdbxFailure.CHANGED)
-            NativeMdbxTokenSummary(summary(current.vault, item), NativeMdbxTokenMetadataStore.favoriteAssignments(current.vault, id, item.collectionId).isNotEmpty())
-        } }
+        return read(expected) { current, _ ->
+            summaries(current.vault, saved).map { item ->
+                if (item.type != "api-token") fail(NativeMdbxFailure.CHANGED)
+                NativeMdbxTokenSummary(item, NativeMdbxTokenMetadataStore.favoriteAssignments(current.vault, item.id, item.collectionId).isNotEmpty())
+            }
+        }
     }
 
     /** Bounded intent is copied before suspension; one guarded transaction and one recovery file. */
@@ -272,15 +307,15 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         val saved = targets.toList()
         require(saved.size in 1..32 && saved.map { it.id }.toSet().size == saved.size && (favorite == null) != (restore == null))
         val commands = read(expected) { current, _ -> buildList {
+            if (summaries(current.vault, saved.map { it.id }) != saved) fail(NativeMdbxFailure.CHANGED)
             for (target in saved) {
-                val actual = current.vault.getObjectSummary(target.id) ?: fail(NativeMdbxFailure.CHANGED)
-                if (summary(current.vault, actual) != target || actual.objectTypeId != "api-token") fail(NativeMdbxFailure.CHANGED)
+                if (target.type != "api-token") fail(NativeMdbxFailure.CHANGED)
                 if (favorite != null) {
-                    if (actual.deleted) fail(NativeMdbxFailure.CHANGED)
+                    if (target.deleted) fail(NativeMdbxFailure.CHANGED)
                     addAll(NativeMdbxTokenMetadataStore.favoriteCommands(target.id, target.collectionId,
                         NativeMdbxTokenMetadataStore.favoriteAssignments(current.vault, target.id, target.collectionId), favorite))
                 } else {
-                    if (actual.deleted != restore) fail(NativeMdbxFailure.CHANGED)
+                    if (target.deleted != restore) fail(NativeMdbxFailure.CHANGED)
                     add(if (restore == true) MdbxWriteCommand.RestoreEntry(target.id, target.collectionId)
                         else MdbxWriteCommand.DeleteEntry(target.id, target.collectionId))
                 }
@@ -290,13 +325,22 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         return write(expected, commands)
     }
 
-    suspend fun unlinkedLogin(id: String, expected: NativeMdbxRevision): Boolean = read(expected) { current, _ ->
-        val vault = current.vault
-        val item = vault.getObjectSummary(id) ?: fail(NativeMdbxFailure.CHANGED)
-        !item.deleted && item.objectTypeId == "login" && item.payloadSchemaVersion == 1u &&
-            vault.listObjectRelationSummariesFrom(id, null, 1u, null).items.isEmpty() &&
-            vault.listObjectRelationSummariesTo(id, null, 1u, null).items.isEmpty() &&
-            vault.listObjectLabelAssignmentSummariesByObject(id, 1u, null).items.isEmpty()
+    suspend fun unlinkedLogin(id: String, expected: NativeMdbxRevision): Boolean =
+        id in unlinkedLogins(listOf(id), expected)
+
+    suspend fun unlinkedLogins(ids: List<String>, expected: NativeMdbxRevision): Set<String> {
+        val saved = ids.toList()
+        require(saved.size <= 128 && saved.toSet().size == saved.size)
+        return read(expected) { current, _ -> current.vault.pcUnlinkedLogins(saved, null).toSet() }
+    }
+
+    suspend fun retireUnlinkedLogins(expected: NativeMdbxRevision, ids: List<String>, folder: String): NativeMdbxWriteReceipt {
+        val saved = ids.toList()
+        require(saved.size in 1..128 && saved.toSet().size == saved.size)
+        read(expected) { current, _ ->
+            if (current.vault.pcUnlinkedLogins(saved, folder) != saved) fail(NativeMdbxFailure.CHANGED)
+        }
+        return write(expected, saved.map { MdbxWriteCommand.DeleteEntry(it, folder) })
     }
 
     /** Same-file move only. Unknown links/labels and differing policies require whole-project handling. */
@@ -309,9 +353,9 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             val folder = current.vault.getCollectionSummary(destination) ?: fail(NativeMdbxFailure.CHANGED)
             if (folder.deleted) fail(NativeMdbxFailure.CHANGED)
             val policy = current.vault.resolveTigaPolicy(MdbxTigaScope(MdbxTigaScopeType.PROJECT, destination))
+            if (summaries(current.vault, moving.map { it.id }) != moving) fail(NativeMdbxFailure.CHANGED)
             moving.map { target ->
-                val actual = current.vault.getObjectSummary(target.id) ?: fail(NativeMdbxFailure.CHANGED)
-                if (summary(current.vault, actual) != target || actual.deleted || actual.objectTypeId != "api-token" || actual.payloadSchemaVersion != 1u)
+                if (target.deleted || target.type != "api-token" || target.schemaVersion != 1u)
                     fail(NativeMdbxFailure.CHANGED)
                 if (current.vault.resolveTigaPolicy(MdbxTigaScope(MdbxTigaScopeType.ENTRY, target.id)) != policy)
                     fail(NativeMdbxFailure.POLICY)
@@ -629,7 +673,8 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             if (journalFailure) fail(NativeMdbxFailure.RECOVERY)
             checkIdentity(current)
             journal(current).exclusive {
-                val record = records().singleOrNull { it.id == id }
+                val pending = records()
+                val record = pending.singleOrNull { it.id == id }
                 if (record != null) {
                     check(record.vaultId == current.vaultId && record.sourceIdentity == sourceIdentity(current))
                     check(record.proof == proof && record.commitId == commit && record.status in setOf(
@@ -649,7 +694,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                         check(receipt == null && confirmedTerminalIdentities[id] == (proof to null))
                     }
                 }
-                val recovered = recover(current)
+                val recovered = recover(current, pending)
                 checkGeneration(token)
                 if (recovered.any { it.id == id }) acknowledge(id, proof, commit)
                 checkGeneration(token)
@@ -701,13 +746,18 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         } }
     }
 
-    private suspend fun NativeMdbxJournal.Access.recover(current: Opened): List<NativeMdbxOperationRecord> {
-        // The caller holds the journal lease. Re-read only if recovery changed a record.
-        val pending = records()
+    private suspend fun NativeMdbxJournal.Access.recover(
+        current: Opened, observed: List<NativeMdbxOperationRecord>? = null,
+    ): List<NativeMdbxOperationRecord> {
+        val pending = observed ?: records()
+        if (pending.isEmpty()) return pending
+        val identity = sourceIdentity(current)
+        if (pending.any { it.vaultId != current.vaultId || it.sourceIdentity != identity }) fail(NativeMdbxFailure.RECOVERY)
+        val receipts = current.vault.pcOperationReceipts(pending.map { it.id })
+        if (receipts.size != pending.size) fail(NativeMdbxFailure.RECOVERY)
         var changed = false
-        for (record in pending) {
-            if (record.vaultId != current.vaultId || record.sourceIdentity != sourceIdentity(current)) fail(NativeMdbxFailure.RECOVERY)
-            val receipt = current.vault.getOperationReceipt(record.id)
+        for ((index, record) in pending.withIndex()) {
+            val receipt = receipts[index]
             // The keyed proof binds the complete accepted frontier. Object edits
             // may use object-history parents rather than the last branch head;
             // requiring that head as a direct parent would reject valid receipts.
@@ -826,30 +876,9 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             is MdbxWriteCommand.UpdateEntry -> scopes += MdbxTigaScope(MdbxTigaScopeType.ENTRY, command.entryId)
             else -> Unit
         }
-        for (scope in scopes) {
-            val decision = vault.authorizeTigaOperation(scope, MdbxTigaOperation.REVEAL_SECRET, device)
-            if (decision.outcome !in setOf(MdbxAuthorizationOutcome.ALLOW, MdbxAuthorizationOutcome.ALLOW_WITH_CONSTRAINTS) ||
-                decision.constraints.any { it.kind != MdbxAuthorizationConstraintKind.NO_PLAINTEXT_PERSISTENCE })
-                fail(NativeMdbxFailure.POLICY)
+        if (scopes.isNotEmpty() && !vault.pcAuthorizeReadableWrites(scopes.toList(), device)) {
+            fail(NativeMdbxFailure.POLICY)
         }
-    }
-
-    // Preview only. Authorizing a disclosure here would renew the session and append audit events.
-    private fun unlockMethod(vault: MdbxVault): MdbxUnlockMethodType? = try {
-        if (recoveryReader) null else vault.activeSessionInfo()?.unlockMethod
-    } catch (_: MdbxFfiException) { null }
-
-    private fun allowsWrite(vault: MdbxVault, scope: MdbxTigaScope, method: MdbxUnlockMethodType? = unlockMethod(vault)): Boolean {
-        if (method == null) return false
-        return try {
-            val combined = method == MdbxUnlockMethodType.PASSWORD_SECURITY_KEY
-            val policy = vault.resolveTigaPolicy(scope)
-            policy.minimumDeviceAssurance != MdbxDeviceAssurance.TRUSTED_HARDWARE &&
-                !policy.screenCaptureProtectionRequired &&
-                policy.minimumAuthFactors <= (if (combined) 2u else 1u) &&
-                (!policy.securityKeyRequired || combined || method == MdbxUnlockMethodType.SECURITY_KEY) &&
-                vault.readSessionRemainingSecs(scope) > 0uL
-        } catch (_: MdbxFfiException) { false }
     }
 
     private fun isNoOp(current: Opened, commands: List<MdbxWriteCommand>): Boolean = commands.all { command -> when (command) {
@@ -898,7 +927,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
     }
 
     private fun revision(current: Opened, token: Long) = NativeMdbxRevision(owner, token, current.vaultId, current.vault.listBranches(),
-        allowsWrite(current.vault, MdbxTigaScope(MdbxTigaScopeType.VAULT, null)))
+        writePreviews(current.vault, listOf(MdbxTigaScope(MdbxTigaScopeType.VAULT, null))).single())
     private fun validate(current: Opened, revision: NativeMdbxRevision, token: Long) {
         checkGeneration(token)
         if (revision.owner !== owner || revision.generation != token || revision.vaultId != current.vaultId) fail(NativeMdbxFailure.CHANGED)
@@ -908,9 +937,30 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
     private fun checkGeneration(token: Long) { if (generation.get() != token) fail(NativeMdbxFailure.LOCKED) }
     private fun checkIdentity(current: Opened) { if (identity() != current.identity) { lock(); fail(NativeMdbxFailure.CHANGED) } }
     private fun identity() = checkedFileIdentity(target)
-    private fun summary(vault: MdbxVault, item: MdbxObjectSummary, method: MdbxUnlockMethodType? = unlockMethod(vault)) = NativeMdbxObject(item.objectId, item.collectionId, item.objectTypeId,
+    private fun writePreviews(vault: MdbxVault, scopes: List<MdbxTigaScope>): List<Boolean> {
+        if (recoveryReader || scopes.isEmpty()) return List(scopes.size) { false }
+        // The native guard deliberately caps one request to keep policy work bounded.
+        // Chunking here preserves one session read while supporting large folders.
+        return scopes.chunked(128).flatMap { batch ->
+            vault.pcWritePreviews(batch).also { values ->
+                if (values.size != batch.size) fail(NativeMdbxFailure.CHANGED)
+            }
+        }
+    }
+
+    private fun summaries(vault: MdbxVault, ids: List<String>): List<NativeMdbxObject> {
+        val rows = vault.pcObjectSummaries(ids)
+        if (rows.size != ids.size || rows.indices.any { rows[it]?.objectId != ids[it] }) fail(NativeMdbxFailure.CHANGED)
+        val writable = writePreviews(vault, ids.map { MdbxTigaScope(MdbxTigaScopeType.ENTRY, it) })
+        return rows.mapIndexed { index, item -> summary(checkNotNull(item), writable[index]) }
+    }
+
+    private fun summary(vault: MdbxVault, item: MdbxObjectSummary) =
+        summary(item, writePreviews(vault, listOf(MdbxTigaScope(MdbxTigaScopeType.ENTRY, item.objectId))).single())
+
+    private fun summary(item: MdbxObjectSummary, writable: Boolean) = NativeMdbxObject(item.objectId, item.collectionId, item.objectTypeId,
         item.title, item.payloadSchemaVersion, item.headCommitId, item.deleted,
-        allowsWrite(vault, MdbxTigaScope(MdbxTigaScopeType.ENTRY, item.objectId), method))
+        writable)
 
     private fun copyCommand(command: MdbxWriteCommand): MdbxWriteCommand = when (command) {
         is MdbxWriteCommand.CreateProject -> command.copy()

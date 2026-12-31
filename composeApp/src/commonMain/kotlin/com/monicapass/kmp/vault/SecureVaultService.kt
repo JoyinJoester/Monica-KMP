@@ -2087,18 +2087,17 @@ class SecureVaultService(
         }
         if (external != null && accepted.isNotEmpty()) {
             try {
-                for ((id, row) in accepted.entries.sortedBy { if (it.value.folderId == null) Int.MAX_VALUE else it.value.path.size }) {
-                    withVaultLock { checkPeer(generation, peer) }
-                    external.apply(records?.get(id), row.nativeCopy(id)) { file ->
-                        withVaultLock {
-                            checkPeer(generation, peer)
-                            readSavedDetailAttachment(row.files, file.id)
-                        }
+                val ordered = accepted.map { (id, row) -> row.nativeCopy(id) }
+                    .sortedBy { if (it.folderId == null) Int.MAX_VALUE else it.path.size }
+                external.apply(checkNotNull(records), ordered, { withVaultLock { checkPeer(generation, peer) } }) { row, file ->
+                    withVaultLock {
+                        checkPeer(generation, peer)
+                        readSavedDetailAttachment(row.files, file.id)
                     }
                 }
                 // Native restore first reveals the retained original. A different remote
                 // body needs a fresh review against that original before overwriting it.
-                val restored = accepted.keys.filter { records?.get(it)?.trash != null && !accepted.getValue(it).isDeleted }
+                val restored = accepted.keys.filter { records[it]?.trash != null && !accepted.getValue(it).isDeleted }
                 if (restored.isNotEmpty()) {
                     val actual = external.records().associateBy { it.id }
                     for (id in restored) if (actual[id]?.let(::nearbyDigest) != remoteDigests[id]) {

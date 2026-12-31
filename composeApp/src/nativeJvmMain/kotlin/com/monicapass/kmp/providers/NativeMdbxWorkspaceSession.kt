@@ -111,6 +111,10 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
         val page = native.objects(folder, expected.native(), cursor, deleted)
         MdbxPage(page.items.map(::item), page.cursor, Revision(page.revision))
     }
+    override suspend fun searchItems(expected: MdbxRevision, query: String, folder: String, type: String?, deleted: Boolean, cursor: String?) = call(read = true) {
+        val page = native.searchObjects(expected.native(), query, folder, type, deleted, cursor)
+        MdbxPage(page.items.map(::item), page.cursor, Revision(page.revision))
+    }
     override suspend fun apiTokens(folder: String, expected: MdbxRevision, cursor: String?, deleted: Boolean) = call(read = true) {
         val page = native.apiTokens(folder, expected.native(), cursor, deleted)
         MdbxPage(page.items.map { item(it.item).copy(favorite = it.favorite) }, page.cursor, Revision(page.revision))
@@ -154,22 +158,47 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
         }, metadata?.let { MdbxTokenMetadata(it.payload ?: MdbxApiTokenMetadata.empty(), it.favorite) })
     }
     override suspend fun unlinkedLogin(id: String, expected: MdbxRevision) = call(read = true) { native.unlinkedLogin(id, expected.native()) }
+    override suspend fun unlinkedLogins(ids: List<String>, expected: MdbxRevision) =
+        call(read = true) { native.unlinkedLogins(ids, expected.native()) }
     override suspend fun retireLogins(ids: Set<String>, folder: String, expected: MdbxRevision) = call {
         require(durableOperations && ids.size in 1..128)
-        val commands = ids.map { id ->
-            require(native.unlinkedLogin(id, expected.native()) && native.objectSummary(id, expected.native()).collectionId == folder)
-            MdbxWriteCommand.DeleteEntry(id, folder)
-        }
-        saved(native.write(expected.native(), commands))
+        saved(native.retireUnlinkedLogins(expected.native(), ids.toList(), folder))
     }
     override suspend fun exportItem(id: String, expected: MdbxRevision) = call {
-        val detail = native.reveal(id, expected.native(), forExport = true)
-        MdbxDetail(item(detail.item), detail.payload, detail.attachments.map {
-            require(it.size <= Long.MAX_VALUE.toULong())
-            MdbxAttachment(it.id, it.entryId, it.collectionId, it.name, it.mimeType, it.size.toLong(), it.sha256)
-        })
+        toDetail(native.reveal(id, expected.native(), forExport = true))
     }
-    override suspend fun write(expected: MdbxRevision, change: MdbxChange) = call {
+    override suspend fun exportItems(ids: List<String>, expected: MdbxRevision) = call {
+        native.revealBatch(ids, expected.native(), forExport = true).map(::toDetail)
+    }
+    private fun toDetail(detail: NativeMdbxDisclosure) = MdbxDetail(item(detail.item), detail.payload, detail.attachments.map {
+        require(it.size <= Long.MAX_VALUE.toULong())
+        MdbxAttachment(it.id, it.entryId, it.collectionId, it.name, it.mimeType, it.size.toLong(), it.sha256)
+    })
+
+    override suspend fun write(expected: MdbxRevision, change: MdbxChange) = writeBatch(expected, listOf(change))
+
+    override suspend fun writeBatch(expected: MdbxRevision, changes: List<MdbxChange>) = call {
+        val savedChanges = changes.toList()
+        require(savedChanges.size in 1..128)
+        // Only independent new records and their parent folders can be coalesced.
+        // Existing objects retain their individual review and revision boundaries.
+        if (savedChanges.size > 1) require(savedChanges.all { change ->
+            when (change) {
+                is MdbxChange.Folder -> change.id == null && change.action == MdbxFolderAction.SAVE && change.createId != null
+                is MdbxChange.Entry -> change.id == null && change.createId != null && change.type != "api-token"
+                else -> false
+            }
+        })
+        val commands = mutableListOf<MdbxWriteCommand>()
+        val assets = mutableListOf<uniffi.mdbx_ffi.MdbxAttachmentBatchCommand>()
+        for (change in savedChanges) prepareChange(expected, change, commands, assets)
+        saved(native.write(expected.native(), commands, assets))
+    }
+
+    private suspend fun prepareChange(
+        expected: MdbxRevision, change: MdbxChange, commands: MutableList<MdbxWriteCommand>,
+        assets: MutableList<uniffi.mdbx_ffi.MdbxAttachmentBatchCommand>,
+    ) {
         val reviewedItem = when (change) {
             is MdbxChange.Trash -> change.item
             is MdbxChange.Move -> change.item
@@ -267,8 +296,9 @@ open class NativeMdbxWorkspaceSession(private val path: Path, private val access
                 }
             }
         }
-        val result = native.write(expected.native(), listOf(command) + metadataCommands, attachments)
-        saved(result)
+        commands += command
+        commands += metadataCommands
+        assets += attachments
     }
     override suspend fun history(expected: MdbxRevision, cursor: String?) = call(read = true) {
         val page = native.history(expected.native(), cursor)

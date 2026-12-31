@@ -195,8 +195,10 @@ class NearbyVaultTest {
         val session = NativeMdbxWorkspaceSession(directory.resolve("sync.mdbx"), DesktopMdbxJournalAccess(vault, directory, secrets))
         try {
             var revision = session.open("synthetic-database-password", null, true, false)
-            val database = MdbxNearbyDatabase("native", session, { revision }, { change ->
-                val result = session.write(revision, change)
+            val batches = mutableListOf<Int>()
+            val database = MdbxNearbyDatabase("native", session, { revision }, { changes ->
+                val result = session.writeBatch(revision, changes)
+                batches += changes.size
                 revision = result.revision
                 result.operation?.let { session.acknowledgeOperation(it) }
             }, {})
@@ -208,6 +210,7 @@ class NearbyVaultTest {
             assertTrue(review.changes.single().addition)
             assertTrue(database.records().none { it.id == id })
             vault.applyNearby(gen, review, setOf(id), 20, database)
+            assertEquals(listOf(3), batches) // Both parent folders and the entry share one recovery point.
             assertTrue(vault.getSecureItems().isEmpty())
             assertTrue(vault.getCategories().isEmpty())
             val written = database.records().single { it.id == id }
@@ -243,6 +246,47 @@ class NearbyVaultTest {
             assertEquals("updated remotely", pending.changes.single().remote.login?.password)
             vault.applyNearby(gen, NearbyReview(pending.peer!!, 0, 0, pending.changes), setOf(loginId), 50, database)
             assertEquals("updated remotely", database.records().single { it.id == loginId }.login?.password)
+
+            // Receive enough records through the real helper to cross a native transaction boundary.
+            val sync = DesktopNearbySync(File(checkNotNull(System.getProperty("monica.nearby.testExecutable"))), true)
+            val code = CompletableDeferred<String>()
+            lateinit var sender: NearbyPeer
+            lateinit var receiver: NearbyPeer
+            val empty = NearbySnapshot(null, emptyList())
+            withTimeout(25000) {
+                val host = async {
+                    sync.transfer(NearbyMode.PAIR, empty, "", { code.complete(it) }, { sender = it.copy(fullVault = true) }, { fail() })
+                }
+                sync.transfer(NearbyMode.PAIR, empty, code.await(), { fail() }, { receiver = it.selectDatabase(database.identity) }, { fail() })
+                host.await()
+            }
+            try {
+                vault.saveNearbyPeer(gen, null, receiver)
+                val notes = List(129) { index ->
+                    val key = UUID.randomUUID().toString()
+                    NearbyRecord(secure = note.copy(id = key, title = "Batch $index"), nativeId = key, path = row.path)
+                }
+                val snapshot = NearbySnapshot(sender, emptyList(), records = notes)
+                lateinit var bulk: NearbyReview
+                withTimeout(30000) {
+                    val host = async { sync.transfer(NearbyMode.SEND, snapshot, "", { fail() }, { sender = it }, { fail() }) }
+                    sync.transfer(NearbyMode.RECEIVE, vault.nearbySnapshot(gen, receiver.pairId, database), "", { fail() }, { fail() }) {
+                        bulk = vault.receiveNearby(gen, receiver, it, database)
+                    }
+                    assertTrue(host.await())
+                }
+                assertEquals(129, bulk.changes.count { it.addition })
+                val keys = notes.map { it.id }.toSet()
+                vault.applyNearby(gen, bulk, keys, 60, database)
+                assertEquals(listOf(128, 1), batches.takeLast(2))
+                val installed = database.records().filter { it.id in keys }
+                assertEquals(notes.associate { it.id to it.title }, installed.associate { it.id to it.title })
+                assertTrue(vault.nearbySnapshot(gen, receiver.pairId, database).records.none { it.id in keys })
+                assertTrue(vault.getSecureItems().isEmpty())
+            } finally {
+                sync.revoke(sender)
+                sync.revoke(receiver)
+            }
         } finally { session.closeAndWait(); vault.close() }
     }
 

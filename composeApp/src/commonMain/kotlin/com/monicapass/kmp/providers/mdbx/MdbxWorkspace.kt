@@ -106,6 +106,9 @@ interface MdbxWorkspaceSession {
     suspend fun open(password: String, key: ByteArray?, create: Boolean, glitter: Boolean): MdbxRevision
     suspend fun folders(cursor: String? = null, expected: MdbxRevision? = null, deleted: Boolean = false): MdbxPage<MdbxFolder>
     suspend fun items(folder: String, expected: MdbxRevision, cursor: String? = null, deleted: Boolean = false): MdbxPage<MdbxItem>
+    suspend fun searchItems(expected: MdbxRevision, query: String, folder: String, type: String? = null,
+        deleted: Boolean = false, cursor: String? = null): MdbxPage<MdbxItem> =
+        throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     suspend fun apiTokens(folder: String, expected: MdbxRevision, cursor: String? = null, deleted: Boolean = false): MdbxPage<MdbxItem> = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     suspend fun saveLoginProject(expected: MdbxRevision, group: String, original: List<MdbxDetail>, edited: List<MdbxLoginDraft>): MdbxWriteResult =
         throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
@@ -114,10 +117,18 @@ interface MdbxWorkspaceSession {
     suspend fun clipboardTtlMillis(id: String, expected: MdbxRevision): Long = throw MdbxWorkspaceException(MdbxProblem.POLICY)
     suspend fun reveal(id: String, expected: MdbxRevision): MdbxDetail
     suspend fun unlinkedLogin(id: String, expected: MdbxRevision): Boolean = false
+    suspend fun unlinkedLogins(ids: List<String>, expected: MdbxRevision): Set<String> =
+        ids.filter { unlinkedLogin(it, expected) }.toSet()
     suspend fun retireLogins(ids: Set<String>, folder: String, expected: MdbxRevision): MdbxWriteResult =
         throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     suspend fun exportItem(id: String, expected: MdbxRevision): MdbxDetail = throw MdbxWorkspaceException(MdbxProblem.POLICY)
+    suspend fun exportItems(ids: List<String>, expected: MdbxRevision): List<MdbxDetail> =
+        ids.map { exportItem(it, expected) }
     suspend fun write(expected: MdbxRevision, change: MdbxChange): MdbxWriteResult
+    suspend fun writeBatch(expected: MdbxRevision, changes: List<MdbxChange>): MdbxWriteResult {
+        if (changes.size != 1) throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
+        return write(expected, changes.single())
+    }
     suspend fun history(expected: MdbxRevision, cursor: String? = null): MdbxPage<MdbxCommit> = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     suspend fun attachment(expected: MdbxRevision, attachment: MdbxAttachment): ByteArray = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)
     suspend fun snapshots(expected: MdbxRevision, cursor: String? = null): MdbxPage<MdbxSnapshot> = throw MdbxWorkspaceException(MdbxProblem.UNSUPPORTED)

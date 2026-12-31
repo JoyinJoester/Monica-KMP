@@ -57,6 +57,68 @@ class MdbxWorkspaceStateTest {
 
     private suspend fun MdbxWorkspaceState.awaitIdle() = withTimeout(5_000) { while (busy) delay(5) }
 
+    @Test fun folderSearchHasIndependentPagesAndRevokesLateResults() = runBlocking<Unit> {
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        vault.create("local-master")
+        val revision = object : MdbxRevision {}
+        val target = MdbxFolder("folder", "Folder", null, false)
+        val original = MdbxItem("first", target.id, "login", "First", 1u, false)
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val session = object : MdbxWorkspaceSession by SyncSession() {
+            override suspend fun folders(cursor: String?, expected: MdbxRevision?, deleted: Boolean) =
+                MdbxPage(listOf(target), null, revision)
+            override suspend fun items(folder: String, expected: MdbxRevision, cursor: String?, deleted: Boolean) =
+                MdbxPage(listOf(original.copy(deleted = deleted)), "ordinary", revision)
+            override suspend fun searchItems(expected: MdbxRevision, query: String, folder: String, type: String?,
+                deleted: Boolean, cursor: String?): MdbxPage<MdbxItem> {
+                assertEquals(target.id, folder)
+                if (query == "late") {
+                    started.complete(Unit)
+                    withContext(NonCancellable) { release.await() }
+                }
+                val row = original.copy(id = cursor ?: query, title = query, deleted = deleted)
+                return MdbxPage(listOf(row), if (cursor == null) "second" else null, revision)
+            }
+            override suspend fun reveal(id: String, expected: MdbxRevision) = MdbxDetail(original.copy(id = id), "{}")
+        }
+        val gateway = object : MdbxWorkspaceGateway by UnavailableMdbxWorkspaceGateway {
+            override val available = true
+            override fun session(location: String) = session
+        }
+        val state = MdbxWorkspaceState(vault, this, gateway)
+        suspend fun settled() = withTimeout(5000) { while (state.busy || state.searching) delay(5) }
+        try {
+            state.connect(SavedMdbxConnection("path", "test"), "password", null, false, false) {}
+            settled()
+            state.select(target)
+            settled()
+            state.query = "late"
+            withTimeout(5000) { started.await() }
+            state.query = "match"
+            settled()
+            release.complete(Unit)
+            state.more()
+            settled()
+            assertEquals(listOf("match", "second"), state.visibleItems.map { it.id })
+            assertFalse(state.hasMore)
+            state.reveal(state.visibleItems.last())
+            settled()
+            assertEquals("second", state.detail?.item?.id)
+            state.query = ""
+            assertEquals(listOf(original), state.visibleItems)
+            assertTrue(state.hasMore)
+            state.query = "trash"
+            state.toggleTrash()
+            settled()
+            assertTrue(state.visibleItems.single().deleted)
+            state.query = "cancel"
+            state.lock()
+            assertFalse(state.searching)
+            assertTrue(state.visibleItems.isEmpty())
+        } finally { release.complete(Unit); state.lock(true); vault.close() }
+    }
+
     @Test fun unknownAndRestrictedRowsCannotEnterWriteBatchesOrRevealUnknownPayloads() = runBlocking<Unit> {
         val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
         vault.create("local-master")

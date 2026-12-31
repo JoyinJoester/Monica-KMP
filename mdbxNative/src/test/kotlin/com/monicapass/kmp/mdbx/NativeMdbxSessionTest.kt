@@ -151,6 +151,60 @@ class NativeMdbxSessionTest {
                 cursor = page.cursor
             } while (cursor != null)
             assertEquals(ids.toSet(), seen)
+            // More than three empty scan windows must still reach the end of the folder.
+            val last = seen.last()
+            val updated = session.write(rev, listOf(MdbxWriteCommand.UpdateEntry(last, project, "login", "Needle 中文", "{}")))
+            val after = updated.revision
+            assertEquals(last, session.searchObjects(after, "nEeDle 中", project, "login").items.single().id)
+            assertTrue(session.searchObjects(after, "Needle", project, "note").items.isEmpty())
+            val absent = session.searchObjects(after, "missing", project)
+            assertTrue(absent.items.isEmpty())
+            assertNull(absent.cursor)
+            val matches = mutableSetOf<String>()
+            do {
+                val page = session.searchObjects(after, "SAME", project, cursor = cursor)
+                page.items.forEach { assertTrue(matches.add(it.id)) }
+                cursor = page.cursor
+            } while (cursor != null)
+            assertEquals(seen - last, matches)
+        } finally { session.close() }
+    }
+
+    @Test fun batchPreviewsAndRetirementKeepOneRecoverableTransaction() = fixture { root ->
+        val session = journaledSession(root.resolve("batch.mdbx"), "session-test")
+        try {
+            val folder = UUID.randomUUID().toString()
+            val other = UUID.randomUUID().toString()
+            val ids = List(18) { UUID.randomUUID().toString() }
+            val seed = session.write(session.create(password), buildList {
+                add(MdbxWriteCommand.CreateProject(folder, "Work"))
+                add(MdbxWriteCommand.CreateProject(other, "Other"))
+                ids.forEach { add(MdbxWriteCommand.CreateEntry(it, if (it == ids.last()) other else folder, "login", "Login", "{}")) }
+            })
+            val rev = seed.revision
+            val page = session.objects(folder, rev)
+            assertEquals(ids.dropLast(1).toSet(), page.items.map { it.id }.toSet())
+            assertTrue(page.items.all { it.writeAllowed })
+            val batch = ids.take(16).reversed()
+            assertEquals(batch, session.revealBatch(batch, rev, forExport = true).map { it.item.id })
+            assertFailsWith<IllegalArgumentException> { session.revealBatch(ids, rev) }
+            assertEquals(ids.toSet(), session.unlinkedLogins(ids, rev))
+            assertEquals(NativeMdbxFailure.CHANGED, assertFailsWith<NativeMdbxException> {
+                session.retireUnlinkedLogins(rev, ids, folder)
+            }.reason)
+            assertEquals(1, session.pendingOperations().size)
+            assertEquals(page.items, session.objects(folder, rev).items)
+            val removed = session.retireUnlinkedLogins(rev, batch, folder)
+            val pending = session.pendingOperations()
+            assertEquals(2, pending.size)
+            assertEquals(batch.toSet(), pending.single { it.id == removed.operationId }.subjects.toSet())
+            assertEquals(batch.toSet(), session.searchObjects(removed.revision, "login", folder, deleted = true).items.map { it.id }.toSet())
+            assertEquals(ids[16], session.objects(folder, removed.revision).items.single().id)
+            openVault(removed.recoveryPath, password, "recovery").use { vault ->
+                assertEquals(17, vault.listObjectSummaries(folder, null, 100u, null).items.size)
+            }
+            session.acknowledgeOperation(removed.operationId!!, removed.proof!!, removed.commitId)
+            assertEquals(seed.operationId, session.pendingOperations().single().id)
         } finally { session.close() }
     }
 

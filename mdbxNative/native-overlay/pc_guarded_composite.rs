@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::io::Cursor;
 use mdbx_storage::repo::{AttachmentRepo, AttachmentWriteOptions};
+use mdbx_storage::repo::{ObjectMetadataSummaryRepo, ObjectSummaryRepo};
 use super::attachment_facade::vault_blob_store;
 use mdbx_storage::error::StorageError;
 use mdbx_storage::repo::{BranchRepo, CommitContext, CommitOperation, OperationCoordinator, OperationExecution, WriteOperationRequest};
@@ -11,6 +12,97 @@ use super::*;
 use super::attachment_facade::{attachment_batch_changes, attachment_batch_ids,
     execute_attachment_batch_commands, hash_attachment_batch_intent,
     validate_attachment_batch_operation_inputs};
+
+#[uniffi::export]
+impl MdbxVault {
+    /// Keep missing entries in place so callers cannot pair a later row with the wrong ID.
+    pub fn pc_object_summaries(
+        &self, ids: Vec<String>,
+    ) -> Result<Vec<Option<MdbxObjectSummary>>, MdbxFfiError> {
+        if ids.len() > 128 {
+            return Err(StorageError::Validation("object batch is too large".into()).into());
+        }
+        ids.into_iter().map(|id| self.get_object_summary(id)).collect()
+    }
+
+    pub fn pc_operation_receipts(
+        &self, ids: Vec<String>,
+    ) -> Result<Vec<Option<MdbxCommitHistoryItemV2>>, MdbxFfiError> {
+        if ids.len() > 128 {
+            return Err(StorageError::Validation("receipt batch is too large".into()).into());
+        }
+        ids.into_iter().map(|id| self.get_operation_receipt(id)).collect()
+    }
+
+    /// Computes write previews for a bounded list without crossing the FFI
+    /// boundary once per object. Previewing never authorizes or renews a session.
+    pub fn pc_write_previews(&self, scopes: Vec<MdbxTigaScope>) -> Result<Vec<bool>, MdbxFfiError> {
+        if scopes.len() > 128 {
+            return Err(StorageError::Validation("write preview batch is too large".into()).into());
+        }
+        let method = match self.active_session_info()? {
+            Some(info) => info.unlock_method,
+            None => return Ok(vec![false; scopes.len()]),
+        };
+        let combined = matches!(method, MdbxUnlockMethodType::PasswordSecurityKey);
+        let mut previews = Vec::with_capacity(scopes.len());
+        for scope in scopes {
+            let allowed = self.resolve_tiga_policy(scope.clone()).ok().is_some_and(|policy| {
+                policy.minimum_device_assurance != MdbxDeviceAssurance::TrustedHardware
+                    && !policy.screen_capture_protection_required
+                    && policy.minimum_auth_factors <= if combined { 2 } else { 1 }
+                    && (!policy.security_key_required
+                        || combined
+                        || matches!(method, MdbxUnlockMethodType::SecurityKey))
+                    && self.read_session_remaining_secs(scope).ok().is_some_and(|remaining| remaining > 0)
+            });
+            previews.push(allowed);
+        }
+        Ok(previews)
+    }
+
+    pub fn pc_unlinked_logins(
+        &self, ids: Vec<String>, collection_id: Option<String>,
+    ) -> Result<Vec<String>, MdbxFfiError> {
+        if ids.len() > 128 {
+            return Err(StorageError::Validation("login batch is too large".into()).into());
+        }
+        let conn = self.conn.lock().map_err(MdbxFfiError::from)?;
+        let mut eligible = Vec::new();
+        for id in ids {
+            let item = ObjectSummaryRepo::get(&conn, &id)?
+                .ok_or_else(|| StorageError::ConstraintViolation("login is missing".into()))?;
+            if !item.deleted && item.object_type_id.to_string() == "login"
+                && item.payload_schema_version == 1
+                && collection_id.as_ref().is_none_or(|folder| folder == &item.collection_id)
+                && ObjectMetadataSummaryRepo::list_relations_from(&conn, &id, None, 1, None)?.items.is_empty()
+                && ObjectMetadataSummaryRepo::list_relations_to(&conn, &id, None, 1, None)?.items.is_empty()
+                && ObjectMetadataSummaryRepo::list_assignments_by_object(&conn, &id, 1, None)?.items.is_empty()
+            {
+                eligible.push(id);
+            }
+        }
+        Ok(eligible)
+    }
+
+    /// Preserve per-scope audit and stop at the first rejected disclosure.
+    pub fn pc_authorize_readable_writes(
+        &self, scopes: Vec<MdbxTigaScope>, device: MdbxDeviceContext,
+    ) -> Result<bool, MdbxFfiError> {
+        if scopes.len() > 128 {
+            return Err(StorageError::Validation("authorization batch is too large".into()).into());
+        }
+        for scope in scopes {
+            let decision = self.authorize_tiga_operation(scope, MdbxTigaOperation::RevealSecret, device.clone())?;
+            if !matches!(decision.outcome, MdbxAuthorizationOutcome::Allow | MdbxAuthorizationOutcome::AllowWithConstraints)
+                || decision.constraints.iter().any(|c| c.kind != MdbxAuthorizationConstraintKind::NoPlaintextPersistence)
+            {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+}
 
 #[uniffi::export]
 impl MdbxVault {

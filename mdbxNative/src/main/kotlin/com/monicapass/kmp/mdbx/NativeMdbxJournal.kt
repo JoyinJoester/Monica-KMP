@@ -7,6 +7,7 @@ import java.nio.file.Path
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.StandardOpenOption.*
 import java.security.MessageDigest
+import java.util.Collections
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -54,6 +55,11 @@ class NativeMdbxJournal(private val directory: Path, private val cipher: NativeM
     internal var cleanupBoundaryObserver: ((String, NativeMdbxOperationRecord) -> Unit)? = null
     private val root = directory.toAbsolutePath().normalize()
     private val scope = "kmp-mdbx-journal-v1:" + digest(root.toString().toByteArray(Charsets.UTF_8))
+    // Recovery repeatedly observes the same small journal while a lease is held.
+    // The cache is lease-local and its fingerprint includes the encrypted bytes.
+    // File metadata alone is insufficient because a replacement can preserve size
+    // and timestamp while changing the authenticated record.
+    private val decodedCache = mutableMapOf<Path, Pair<ByteArray, NativeMdbxOperationRecord>>()
 
     suspend fun <T> exclusive(action: suspend Access.() -> T): T = withContext(Dispatchers.IO) {
         var ancestor: Path? = root
@@ -81,7 +87,7 @@ class NativeMdbxJournal(private val directory: Path, private val cipher: NativeM
                 lease.use {
                     val access = Access()
                     try { withContext(access.context) { access.action() } }
-                    finally { access.active = false }
+                    finally { access.active = false; decodedCache.clear() }
                 }
             }
         } finally {
@@ -115,9 +121,11 @@ class NativeMdbxJournal(private val directory: Path, private val cipher: NativeM
         checkPath(root)
         val paths = Files.list(root).use { stream -> stream.iterator().asSequence().filter {
             it.fileName.toString().endsWith(".record") || it.fileName.toString().endsWith(".acked")
-        }.take(MAX_RECORDS + 1).toList() }
+        }.take(MAX_RECORDS + 1).toList() }.sortedBy { it.fileName.toString() }
         require(paths.size <= MAX_RECORDS)
-        return paths.map { read(it) }.also { require(it.map { record -> record.id }.distinct().size == it.size) }
+        val loaded = paths.map { read(it) }.also { require(it.map { record -> record.id }.distinct().size == it.size) }
+        decodedCache.keys.retainAll(paths.toSet())
+        return loaded
     }
 
     private suspend fun prepare(record: NativeMdbxOperationRecord) {
@@ -176,6 +184,8 @@ class NativeMdbxJournal(private val directory: Path, private val cipher: NativeM
         cleanupBoundaryObserver?.invoke("CLEANUP", record)
         if (Files.exists(original, NOFOLLOW_LINKS)) NativeJournalDurability.move(original, tombstone)
         Files.delete(tombstone)
+        decodedCache.remove(original)
+        decodedCache.remove(tombstone)
         NativeJournalDurability.syncDirectory(root)
     }
 
@@ -187,18 +197,29 @@ class NativeMdbxJournal(private val directory: Path, private val cipher: NativeM
     private suspend fun read(file: Path): NativeMdbxOperationRecord {
         checkPath(file)
         require(Files.isRegularFile(file, NOFOLLOW_LINKS))
-        val encoded = boundedRead(file)
         val id = file.fileName.toString().removeSuffix(".record").removeSuffix(".acked")
         path(id)
-        val plaintext = try { cipher.open("$scope:$id:identity", encoded) } finally { encoded.fill(0) }
-        return try {
+        val encoded = boundedRead(file)
+        val fingerprint: ByteArray
+        val plaintext = try {
+            fingerprint = MessageDigest.getInstance("SHA-256").digest(encoded)
+            decodedCache[file]?.takeIf { it.first.contentEquals(fingerprint) }?.let { return it.second }
+            cipher.open("$scope:$id:identity", encoded)
+        } finally { encoded.fill(0) }
+        val record = try {
             require(plaintext.size <= MAX_BYTES)
-            decode(Json.parseToJsonElement(plaintext.toString(Charsets.UTF_8)).jsonObject).also { validate(it); check(it.id == id); if (file.toString().endsWith(".acked")) check(it.status == NativeMdbxOperationStatus.ACKED) }
+            decode(Json.parseToJsonElement(plaintext.toString(Charsets.UTF_8)).jsonObject).also {
+                validate(it); check(it.id == id)
+                if (file.toString().endsWith(".acked")) check(it.status == NativeMdbxOperationStatus.ACKED)
+            }
         } finally { plaintext.fill(0) }
+        decodedCache[file] = fingerprint to record
+        return record
     }
 
     private suspend fun publish(record: NativeMdbxOperationRecord) {
         val target = path(record.id)
+        decodedCache.remove(target)
         val plaintext = encode(record).toString().toByteArray(Charsets.UTF_8)
         val encrypted = try { require(plaintext.size <= MAX_BYTES); cipher.seal("$scope:${record.id}:identity", plaintext) } finally { plaintext.fill(0) }
         try {
@@ -223,9 +244,15 @@ class NativeMdbxJournal(private val directory: Path, private val cipher: NativeM
     }
 
     private fun boundedRead(path: Path): ByteArray = FileChannel.open(path, READ, NOFOLLOW_LINKS).use { channel ->
-        require(channel.size() in 1..MAX_BYTES.toLong())
-        val bytes = ByteArray(channel.size().toInt())
-        try { val buffer = ByteBuffer.wrap(bytes); while (buffer.hasRemaining()) check(channel.read(buffer) > 0); bytes }
+        val size = channel.size()
+        require(size in 1..MAX_BYTES.toLong())
+        val bytes = ByteArray(size.toInt())
+        try {
+            val buffer = ByteBuffer.wrap(bytes)
+            while (buffer.hasRemaining()) check(channel.read(buffer) > 0)
+            check(channel.size() == size)
+            bytes
+        }
         catch (failure: Throwable) { bytes.fill(0); throw failure }
     }
 
@@ -255,8 +282,8 @@ class NativeMdbxJournal(private val directory: Path, private val cipher: NativeM
         require(j.getValue("version").jsonPrimitive.int == 1)
         fun value(key: String) = j.getValue(key).jsonPrimitive.content
         return NativeMdbxOperationRecord(value("id"), value("vault"), value("source"), value("branch"),
-            j.getValue("frontier").jsonObject.mapValues { it.value.jsonPrimitive.content }, value("proof"), value("category"),
-            j.getValue("subjects").jsonArray.map { it.jsonPrimitive.content }, value("recovery"), value("owner"),
+            Collections.unmodifiableMap(j.getValue("frontier").jsonObject.mapValues { it.value.jsonPrimitive.content }), value("proof"), value("category"),
+            Collections.unmodifiableList(j.getValue("subjects").jsonArray.map { it.jsonPrimitive.content }), value("recovery"), value("owner"),
             NativeMdbxOperationStatus.valueOf(value("status")), j.getValue("commit").jsonPrimitive.contentOrNull,
             j.getValue("reviewed").jsonPrimitive.boolean)
     }

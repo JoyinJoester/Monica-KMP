@@ -207,6 +207,7 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().matching { it.name == "deskt
     maxHeapSize = "768m"
     maxParallelForks = 1
     jvmArgs("-XX:ActiveProcessorCount=2", "-XX:+UseSerialGC")
+    systemProperty("monica.kmp.dataDir", layout.buildDirectory.dir("desktop-test-data").get().asFile.absolutePath)
     systemProperty("user.language", "en")
     systemProperty("user.country", "US")
     systemProperty(

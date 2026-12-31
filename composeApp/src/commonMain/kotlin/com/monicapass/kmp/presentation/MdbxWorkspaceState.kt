@@ -259,6 +259,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
 
     private fun recordSaved(result: MdbxWriteResult, token: Long) {
         check(token)
+        clearSearchResults()
         if (!result.noOp) {
             if (connection?.remoteSync != null && !remoteSyncFailed) {
                 remoteReport = null
@@ -283,9 +284,68 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     var trash by mutableStateOf(false); private set
     var selectionPending by mutableStateOf(false); private set
     private var searchQuery by mutableStateOf("")
+    private var nativeSearchJob: Job? = null
+    private var searchGeneration = 0L
+    private var nativeSearchItems by mutableStateOf<List<MdbxItem>?>(null)
     var query: String
         get() = searchQuery
-        set(value) { searchQuery = value.take(256); clearTokenSelection() }
+        set(value) {
+            val next = value.take(256)
+            if (next == searchQuery) return
+            searchQuery = next
+            clearTokenSelection()
+            scheduleNativeSearch()
+        }
+    private var searchCursor by mutableStateOf<String?>(null)
+    var searching by mutableStateOf(false)
+        private set
+
+    private fun clearSearchResults() {
+        searchGeneration++
+        nativeSearchJob?.cancel()
+        nativeSearchJob = null
+        nativeSearchItems = null
+        searchCursor = null
+        searching = false
+    }
+
+    private fun scheduleNativeSearch(append: Boolean = false) {
+        if (!append) clearSearchResults()
+        if (tokenCollection || searchQuery.isEmpty() || searching || !foreground || !vault.isUnlocked) return
+        val next = if (append) searchCursor ?: return else null
+        val query = searchQuery
+        val session = native ?: return
+        val expected = revision ?: return
+        val targetFolder = folder?.id ?: return
+        val targetTrash = trash
+        val token = generation
+        fun current() = token == generation && foreground && vault.isUnlocked && native === session &&
+            revision === expected && !tokenCollection && folder?.id == targetFolder && trash == targetTrash && searchQuery == query
+        val request = ++searchGeneration
+        searching = true
+        nativeSearchJob = scope.launch {
+            try {
+                if (!append) delay(180)
+                if (!current()) return@launch
+                val page = session.searchItems(expected, query, targetFolder, deleted = targetTrash, cursor = next)
+                ensureActive()
+                if (!current()) return@launch
+                if (page.cursor != null && (page.cursor == next || page.items.isEmpty()) ||
+                    page.items.any { it.folderId != targetFolder || it.deleted != targetTrash }) {
+                    throw MdbxWorkspaceException(MdbxProblem.CHANGED)
+                }
+                nativeSearchItems = if (append) (nativeSearchItems.orEmpty() + page.items).distinctBy { it.id } else page.items
+                searchCursor = page.cursor
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                ensureActive()
+                if (current() && (error as? MdbxWorkspaceException)?.problem != MdbxProblem.UNSUPPORTED) handleFailure(error)
+            } finally {
+                if (request == searchGeneration) searching = false
+            }
+        }
+    }
     var tokenCollection by mutableStateOf(false); private set
     var tokenFolder by mutableStateOf<MdbxFolder?>(null); private set
     var tokenSelection by mutableStateOf<Set<String>>(emptySet()); private set
@@ -296,6 +356,8 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     private var tokenFolderIndex = 0
     private val tokenPageCursors = mutableSetOf<String>()
     val visibleTokens get() = items.filter { it.type == "api-token" && it.title.contains(query, true) }
+    val visibleItems get() = if (tokenCollection) visibleTokens else nativeSearchItems ?:
+        items.filter { it.folderId == folder?.id && it.deleted == trash && it.title.contains(query, true) }
     val selectedTokens get() = visibleTokens.filter { it.id in tokenSelection }
     fun clearTokenSelection() { tokenSelection = emptySet(); tokenReview = null; tokenObservation++ }
     internal fun canSelectToken(item: MdbxItem) = canWrite && item.writeAllowed && item.knownSchema() &&
@@ -442,7 +504,12 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     private var revision: MdbxRevision? = null
     private var cursor: String? = null
     private var folderCursor: String? = null
-    val hasMore get() = if (tokenCollection) tokenFolderIndex < tokenFolders.size else if (folder == null) folderCursor != null else cursor != null
+    val hasMore get() = when {
+        tokenCollection -> tokenFolderIndex < tokenFolders.size
+        folder == null -> folderCursor != null
+        searching || nativeSearchItems != null -> !searching && searchCursor != null
+        else -> cursor != null
+    }
     private var generation by mutableStateOf(0L)
     private var foreground = true
     private var retainedSelectionGeneration: Long? = null
@@ -453,7 +520,12 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     fun updateForeground(value: Boolean, retainOwnedSelection: Boolean = false) {
         val wasForeground = foreground
         foreground = value
-        if (value) { retainedSelectionGeneration = null; return }
+        if (value) {
+            retainedSelectionGeneration = null
+            if (!wasForeground && unlocked) scheduleNativeSearch()
+            return
+        }
+        clearSearchResults()
         // A retained lease lasts through result arrival until safe foreground
         // delivery. Repeated pause notifications cannot mint or extend a lease.
         if (wasForeground && retainOwnedSelection && selectionPending) {
@@ -480,6 +552,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         run { token -> val c = vault.getProviderConnections(); check(token); saved = c.localMdbx; remoteAccounts = c.targets() }
     }
     fun lock(clearSaved: Boolean = false) {
+        clearSearchResults()
         loginTransfer.dismiss()
         onSessionRevoked()
         remoteJob?.cancel(); remoteJob = null; remoteReport = null; remoteStatus = null; remoteSyncRunning = false; retryMillis = 5_000
@@ -718,9 +791,9 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         if (!available()) return null
         return MdbxNearbyDatabase("mdbx:" + identity + ":" + selected.location, engine,
             revision = { check(available()); expected },
-            write = { change ->
+            writeBatch = { changes ->
                 check(available())
-                val result = engine.write(expected, change)
+                val result = engine.writeBatch(expected, changes)
                 check(available())
                 recordSaved(result, token)
                 expected = result.revision
@@ -1102,10 +1175,12 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         reload(token)
         if (pendingOperations.isEmpty()) scheduleRemote(300)
     }
-    fun toggleTrash() { if (!busy && unlocked) { trash = !trash; detail = null; refresh() } }
+    fun toggleTrash() { if (!busy && unlocked) { clearSearchResults(); trash = !trash; detail = null; refresh() } }
     fun more() = run { token ->
         val session = native ?: return@run
         if (tokenCollection) { clearTokenSelection(); loadTokenPage(token, append = true); return@run }
+        if (searching) return@run
+        if (nativeSearchItems != null) { scheduleNativeSearch(append = true); return@run }
         if (folder == null) {
             val next = folderCursor ?: return@run
             val page = session.folders(next, revision, trash); check(token)
@@ -1117,7 +1192,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         }
     }
     fun reveal(value: MdbxItem) {
-        if (value !in items || busy || !value.knownSchema()) return
+        if (value !in visibleItems || busy || !value.knownSchema()) return
         run { token -> val result = native!!.reveal(value.id, revision!!); check(token); detail = result }
     }
     internal class FolderReview(val folder: MdbxFolder, val action: MdbxFolderAction, val options: List<MdbxFolder>,
@@ -1302,7 +1377,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             MdbxTokenMetadata(metadata, favorite)), onSaved)
     }
     fun trashItem(item: MdbxItem, onSaved: () -> Unit) {
-        if (item !in items || !item.knownSchema() || !item.writeAllowed || !canWrite) return
+        if (item !in visibleItems || !item.knownSchema() || !item.writeAllowed || !canWrite) return
         change(MdbxChange.Trash(item, trash), onSaved)
     }
     internal fun manageSelectedRecord(original: MdbxDetail, destination: MdbxFolder?, onSaved: () -> Unit) {
@@ -1323,6 +1398,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
     }
     private suspend fun reload(token: Long) {
         newActionAllowed = false
+        clearSearchResults()
         clearTokenSelection()
         // A refresh establishes a new observation. A restore must be reviewed against it again.
         snapshotPreview = null; snapshotReviewRevision = null
@@ -1354,6 +1430,7 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
             val entries = session.items(currentFolder.id, page.revision, deleted = trash); check(token)
             items = entries.items; cursor = entries.cursor
         }
+        scheduleNativeSearch()
         detail = null
         committedRefreshPending = null
     }
@@ -1410,7 +1487,12 @@ class MdbxWorkspaceState(private val vault: SecureVaultService, private val scop
         newActionAllowed = false
         val reason = (error as? MdbxWorkspaceException)?.problem ?: MdbxProblem.FAILED
         if (reason == MdbxProblem.UNCERTAIN || reason == MdbxProblem.LOCKED) lock()
-        if (reason == MdbxProblem.CHANGED) { snapshotPreview = null; snapshotReviewRevision = null; clearTokenSelection() }
+        if (reason == MdbxProblem.CHANGED) {
+            snapshotPreview = null
+            snapshotReviewRevision = null
+            clearSearchResults()
+            clearTokenSelection()
+        }
         if (reason == MdbxProblem.RECOVERY) recoveryBlocked = true
         problem = if (committedInAction && reason != MdbxProblem.LOCKED) MdbxProblem.SAVED_REFRESH else reason
     }

@@ -41,6 +41,8 @@ def apply_tree_overlay(root, compiled):
     for crate, parent, source in [
         ('mdbx-storage-core', 'connection/mod.rs', 'recovery_connection'),
         ('mdbx-ffi', 'vault_facade.rs', 'recovery_reader'),
+        ('mdbx-ffi', 'object_facade.rs', 'pc_object_search'),
+        ('mdbx-storage-ops', 'repo/object_summary.rs', 'pc_title_scan'),
     ]:
         entry = compiled / 'crates' / crate / 'src' / parent
         target = entry.parent / (source + '.rs')

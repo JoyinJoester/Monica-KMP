@@ -540,8 +540,7 @@ fun MdbxWorkspaceScreen(
                                         val folders = (if (state.trash && state.folder == null) state.folders.filter { it.deleted }
                                             else if (state.trash) emptyList()
                                             else folderIndex.children(state.folder?.id)).filter { it.title.contains(state.query, true) }
-                                        val entries = if (state.folder == null) emptyList()
-                                            else state.items.filter { it.title.contains(state.query, true) }
+                                        val entries = if (state.folder == null) emptyList() else state.visibleItems
                                         val listState = rememberLazyListState()
 
                                         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -551,7 +550,9 @@ fun MdbxWorkspaceScreen(
                                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                                                 contentPadding = PaddingValues(top = 2.dp, bottom = 16.dp),
                                             ) {
-                                                if (state.query.isNotEmpty() && folders.isEmpty() && entries.isEmpty() && !state.busy && !state.hasMore) {
+                                                if (state.searching) {
+                                                    item("search-progress") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                                                } else if (state.query.isNotEmpty() && folders.isEmpty() && entries.isEmpty() && !state.busy && !state.hasMore) {
                                                     item("empty-search") {
                                                         NativeDetailSectionCard(modifier = Modifier.padding(vertical = 8.dp)) {
                                                             Column(

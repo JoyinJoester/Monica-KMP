@@ -11,19 +11,19 @@ internal class MdbxNearbyDatabase(
     override val identity: String,
     private val session: MdbxWorkspaceSession,
     private val revision: () -> MdbxRevision,
-    private val write: suspend (MdbxChange) -> Unit,
+    private val writeBatch: suspend (List<MdbxChange>) -> Unit,
     private val reload: suspend () -> Unit,
 ) : NearbyDatabase {
     private val folders = mutableMapOf<String, MdbxFolder>()
     private val items = mutableMapOf<String, MdbxItem>()
 
-    private suspend fun <T> pages(fetch: suspend (String?) -> MdbxPage<T>, visit: suspend (T) -> Unit) {
+    private suspend fun <T> pages(fetch: suspend (String?) -> MdbxPage<T>, visit: suspend (List<T>) -> Unit) {
         var cursor: String? = null
         val seen = hashSetOf<String>()
         do {
             val page = fetch(cursor)
             revision()
-            for (row in page.items) visit(row)
+            visit(page.items)
             cursor = page.cursor
             check(cursor == null || seen.add(cursor) && seen.size <= 4096)
         } while (cursor != null)
@@ -32,25 +32,37 @@ internal class MdbxNearbyDatabase(
     override suspend fun records(): List<NearbyRecord> {
         folders.clear()
         items.clear()
-        pages({ session.folders(it, revision()) }) { folder -> if (!folder.deleted) folders[folder.id] = folder }
+        pages({ session.folders(it, revision()) }) { page ->
+            for (folder in page) if (!folder.deleted) folders[folder.id] = folder
+        }
         val index = MdbxFolderIndex(folders.values.toList())
         val result = mutableListOf<NearbyRecord>()
         for (folder in folders.values) {
             val path = index.ancestors(folder.id).map { VaultFolderNode(it.id, it.title, it.parentId) }
             if (path.size > 128 || path.first().parent != null) continue
             result += NearbyRecord(path = path, folderId = folder.id, nativeId = folder.id)
-            for (deleted in listOf(false, true)) pages({ session.items(folder.id, revision(), it, deleted) }) { item ->
-                if (item.deleted != deleted || item.schema != 1u || item.type != "login" && item.type !in nearbyTypes.values) return@pages
-                check(item.folderId == folder.id && items.put(item.id, item) == null)
+            for (deleted in listOf(false, true)) pages({ session.items(folder.id, revision(), it, deleted) }) { page ->
+                val candidates = page.filter { item ->
+                    check(item.folderId == folder.id && item.deleted == deleted && items.put(item.id, item) == null)
+                    item.schema == 1u && (item.type == "login" || item.type in nearbyTypes.values)
+                }
                 if (deleted) {
-                    result += NearbyRecord(nativeId = item.id, path = path, trash = NearbyTrash(item.type, item.title))
+                    for (item in candidates) result += NearbyRecord(nativeId = item.id, path = path, trash = NearbyTrash(item.type, item.title))
                     return@pages
                 }
-                if (item.type == "login" && !session.unlinkedLogin(item.id, revision())) return@pages
-                val detail = session.exportItem(item.id, revision())
-                check(detail.item == item)
-                val row = try { detail.record(path) } catch (_: IllegalArgumentException) { null }
-                if (row != null) result += row
+                val loginIds = candidates.filter { it.type == "login" }.map { it.id }
+                val unlinked = loginIds.chunked(128).flatMap { session.unlinkedLogins(it, revision()) }.toSet()
+                val live = candidates.filter { it.type != "login" || it.id in unlinked }
+                // Cap in-flight plaintext independently from the summary page size.
+                for (batch in live.chunked(16)) {
+                    val details = session.exportItems(batch.map { it.id }, revision())
+                    check(details.size == batch.size)
+                    details.forEachIndexed { index, detail ->
+                        check(detail.item == batch[index])
+                        val row = try { detail.record(path) } catch (_: IllegalArgumentException) { null }
+                        if (row != null) result += row
+                    }
+                }
             }
         }
         revision()
@@ -91,7 +103,7 @@ internal class MdbxNearbyDatabase(
         return bytes
     }
 
-    private suspend fun ensurePath(path: List<VaultFolderNode>, rename: Boolean): String {
+    private suspend fun ensurePath(path: List<VaultFolderNode>, rename: Boolean, write: suspend (MdbxChange) -> Unit): String {
         val nodes = path.ifEmpty {
             listOf(VaultFolderNode(UUID.nameUUIDFromBytes(identity.encodeToByteArray()).toString(), "Monica"))
         }
@@ -110,12 +122,55 @@ internal class MdbxNearbyDatabase(
         return nodes.last().id
     }
 
-    override suspend fun apply(local: NearbyRecord?, remote: NearbyRecord, read: suspend (VaultAttachment) -> ByteArray) {
+    override suspend fun apply(
+        local: Map<String, NearbyRecord>, accepted: List<NearbyRecord>, checkCurrent: suspend () -> Unit,
+        read: suspend (NearbyRecord, VaultAttachment) -> ByteArray,
+    ) {
+        val pending = mutableListOf<MdbxChange>()
+        var payloadBytes = 0
+        suspend fun flush() {
+            if (pending.isEmpty()) return
+            checkCurrent()
+            writeBatch(pending.toList())
+            pending.clear()
+            payloadBytes = 0
+        }
+        suspend fun enqueue(change: MdbxChange) {
+            val create = when (change) {
+                is MdbxChange.Folder -> change.id == null
+                is MdbxChange.Entry -> change.id == null
+                else -> false
+            }
+            val entry = change as? MdbxChange.Entry
+            val bytes = entry?.payload?.encodeToByteArray()?.size ?: 0
+            if (!create || pending.size == 128 || payloadBytes + bytes > 4 * 1024 * 1024) flush()
+            pending += change
+            payloadBytes += bytes
+            // Upload buffers belong to applyOne and must be committed before its finally block.
+            if (!create || !entry?.uploads.isNullOrEmpty()) flush()
+        }
+        try {
+            for (row in accepted) {
+                applyOne(local[row.id], row, ::enqueue) { file -> read(row, file) }
+            }
+            flush()
+        } catch (failure: Throwable) {
+            // Discard speculative parent paths. A retry observes the committed revision again.
+            folders.clear()
+            items.clear()
+            throw failure
+        }
+    }
+
+    private suspend fun applyOne(
+        local: NearbyRecord?, remote: NearbyRecord, write: suspend (MdbxChange) -> Unit,
+        read: suspend (VaultAttachment) -> ByteArray,
+    ) {
         val id = remote.id
         require(UUID.fromString(id).toString() == id && (local == null || local.id == id))
         if (remote.folderId != null) {
             require(remote.path.last().id == id && !remote.isDeleted)
-            ensurePath(remote.path, true)
+            ensurePath(remote.path, true, write)
             return
         }
         val old = items[id]
@@ -140,7 +195,7 @@ internal class MdbxNearbyDatabase(
                 for (file in remote.files) uploads += MdbxUpload(file.fileName, file.mimeType, read(file))
                 removed += original?.attachments.orEmpty().map { it.id }
             }
-            val folder = ensurePath(remote.path, false)
+            val folder = ensurePath(remote.path, false, write)
             if (old != null && folder != old.folderId) write(MdbxChange.Move(old.copy(deleted = false), folder))
             write(MdbxChange.Entry(old?.id, folder, type, remote.title, payload, uploads, removed, createId = id.takeIf { old == null }))
         } finally { uploads.forEach { it.clear() } }

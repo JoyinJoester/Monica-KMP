@@ -109,6 +109,7 @@ class MdbxWorkspaceInteractionTest {
             onNode(isDialog()).assertDoesNotExist()
             capture("list-chinese")
             onNodeWithTag("mdbx-search").performTextInput("no match")
+            waitUntil(timeoutMillis = 10_000) { !state!!.searching && state!!.visibleItems.isEmpty() }
             onNodeWithTag("mdbx-empty-search-clear").performClick()
             onNodeWithText("邮件账号").assertIsDisplayed()
             onNodeWithTag("mdbx-search").performTextInput("no match")

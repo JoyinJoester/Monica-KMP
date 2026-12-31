@@ -90,7 +90,10 @@ internal interface NearbyDatabase {
     val identity: String
     suspend fun records(): List<NearbyRecord>
     suspend fun readAsset(record: NearbyRecord, file: VaultAttachment): ByteArray
-    suspend fun apply(local: NearbyRecord?, remote: NearbyRecord, read: suspend (VaultAttachment) -> ByteArray)
+    suspend fun apply(
+        local: Map<String, NearbyRecord>, accepted: List<NearbyRecord>, checkCurrent: suspend () -> Unit,
+        read: suspend (NearbyRecord, VaultAttachment) -> ByteArray,
+    )
     suspend fun refresh()
 }
 

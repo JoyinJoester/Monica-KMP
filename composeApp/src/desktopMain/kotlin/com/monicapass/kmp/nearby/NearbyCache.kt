@@ -9,8 +9,9 @@ import kotlinx.serialization.json.*
 internal fun ByteArray.sha256Hex() = MessageDigest.getInstance("SHA-256").digest(this).toHexString()
 
 private fun File.checkedDirectory(): File {
-    check(isDirectory || mkdirs())
+    Files.createDirectories(toPath())
     check(!Files.isSymbolicLink(toPath()) && canonicalFile == absoluteFile)
+    check(isDirectory)
     return this
 }
 

@@ -28,6 +28,42 @@ internal object JournalFixtureCipher : NativeMdbxJournalCipher {
 }
 
 class NativeMdbxJournalTest {
+    @Test fun cachedReadsRequireIdenticalCiphertextAndAnActiveLease() = runBlocking<Unit> {
+        val root = Files.createTempDirectory("mdbx-journal-cache-")
+        val record = fixtureRecord()
+        var opens = 0
+        val cipher = object : NativeMdbxJournalCipher by JournalFixtureCipher {
+            override suspend fun open(scope: String, ciphertext: ByteArray): ByteArray {
+                opens++
+                return JournalFixtureCipher.open(scope, ciphertext)
+            }
+        }
+        val journal = NativeMdbxJournal(root, cipher)
+        journal.exclusive {
+            prepare(record)
+            val first = records().single()
+            assertFails { (first.subjects as MutableList).clear() }
+            assertFails { (first.frontier as MutableMap).clear() }
+            assertEquals(record, records().single())
+            assertEquals(1, opens)
+            transition(record, record.copy(status = NativeMdbxOperationStatus.NOT_APPLIED))
+            assertEquals(NativeMdbxOperationStatus.NOT_APPLIED, records().single().status)
+            assertEquals(2, opens)
+        }
+        journal.exclusive {
+            records()
+            assertEquals(3, opens)
+            val path = root.resolve("${record.id}.record")
+            val time = Files.getLastModifiedTime(path)
+            val bytes = Files.readAllBytes(path)
+            bytes[0] = (bytes[0].toInt() xor 1).toByte()
+            Files.write(path, bytes)
+            Files.setLastModifiedTime(path, time)
+            assertFails { records() }
+            assertEquals(4, opens)
+        }
+    }
+
     @Test fun longInstallationPathCanPublishAndReplaceJournalRecords() = runBlocking<Unit> {
         val parent = Files.createTempDirectory("mdbx-long-journal-")
         val root = parent.resolve("a".repeat(120)).resolve("b".repeat(120)).resolve("operations")
