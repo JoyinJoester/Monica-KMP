@@ -216,8 +216,9 @@ internal class Mdbx2RemoteSyncCoordinator(
             )
             // Network waits allow local reads/edits to append new commits. Only the
             // published segments and safe remote applies may advance this cursor.
-            state = receive.state.copy(syncedCommitInventory = receive.syncedCommitInventory)
-            stateStore.write(databaseId, state)
+            val completed = receive.state.copy(syncedCommitInventory = receive.syncedCommitInventory)
+            if (completed != state) stateStore.write(databaseId, completed)
+            state = completed
             report.copy(
                 vaultId = engine.vaultId,
                 publishedCheckpoint = state.exportCheckpoint,
@@ -707,6 +708,11 @@ internal class Mdbx2RemoteSyncCoordinator(
                     localSize != null &&
                     engine.hasBlob(reference.blobId, localSize)
                 ) {
+                    // Finalization may have succeeded just before checkpoint persistence failed.
+                    if (state.blobTransfers.any { it.blobId == reference.blobId && it.direction == DIRECTION_DOWNLOAD }) {
+                        state = state.removeBlobTransfer(reference.blobId, DIRECTION_DOWNLOAD)
+                        stateStore.write(databaseId, state)
+                    }
                     return@forEach
                 }
                 val remotePath = MdbxRemoteSyncPaths.blobPath(remoteVaultPath, reference.blobId)
@@ -728,54 +734,57 @@ internal class Mdbx2RemoteSyncCoordinator(
                     val existingTransfer = state.blobTransfers.firstOrNull {
                         it.blobId == reference.blobId && it.direction == DIRECTION_DOWNLOAD
                     }
-                    val ownerId = existingTransfer?.ownerId ?: "android-$databaseId-${UUID.randomUUID()}"
-                    var offset = existingTransfer?.nextOffset?.coerceIn(0L, totalSize.toLong()) ?: 0L
-                    // The network download has finished. Keep one unlock for this
-                    // local file batch, including its durable resume updates.
+                    val ownerId = existingTransfer?.ownerId ?: "desktop-$databaseId-" + UUID.randomUUID()
+                    val resume = existingTransfer?.takeIf {
+                        it.totalSize == remoteSize && it.nextOffset in 1L until remoteSize &&
+                            it.nextOffset % BLOB_CHUNK_SIZE.toLong() == 0L
+                    }
                     engine.withBlobTransfer { local ->
-                        if (existingTransfer == null) {
-                            runCatching { local.abortBlobTransfer(reference.blobId, ownerId) }
-                        }
-                        local.acquireBlobLease(
-                            blobId = reference.blobId,
-                            ownerId = ownerId,
-                            nowUnixSecs = nowMillis() / 1000L,
-                            ttlSecs = BLOB_LEASE_TTL_SECONDS
-                        )
+                        fun acquire() = local.acquireBlobLease(reference.blobId, ownerId,
+                            nowMillis() / 1000L, BLOB_LEASE_TTL_SECONDS)
+                        acquire()
                         try {
+                            // The native abort requires ownership and releases the lease.
+                            // Reset only this verified ciphertext's incomplete staging file.
+                            if (resume == null) {
+                                local.abortBlobTransfer(reference.blobId, ownerId)
+                                acquire()
+                            }
+                            var offset = resume?.nextOffset ?: 0L
+                            var restarted = false
                             RandomAccessFile(temporary, "r").use { input ->
                                 input.seek(offset)
-                                while (offset < totalSize.toLong()) {
-                                    val count = minOf(BLOB_CHUNK_SIZE.toLong(), totalSize.toLong() - offset).toInt()
+                                while (offset < remoteSize) {
+                                    val count = minOf(BLOB_CHUNK_SIZE.toLong(), remoteSize - offset).toInt()
                                     val bytes = ByteArray(count)
                                     input.readFully(bytes)
                                     val nextOffset = offset + count
-                                    local.writeBlobChunk(
-                                        blobId = reference.blobId,
-                                        totalSize = totalSize,
-                                        offset = offset.toULong(),
-                                        ciphertext = bytes,
-                                        finalize = nextOffset == totalSize.toLong()
-                                    )
+                                    try {
+                                        local.writeBlobChunk(reference.blobId, totalSize, offset.toULong(), bytes,
+                                            finalize = nextOffset == remoteSize)
+                                    } catch (error: MissingBlobStaging) {
+                                        if (offset == 0L || restarted) throw error
+                                        restarted = true
+                                        // A restored checkpoint can outlive its partial file. Retry once
+                                        // from the verified download without advancing a remote cursor.
+                                        local.abortBlobTransfer(reference.blobId, ownerId)
+                                        acquire()
+                                        offset = 0L
+                                        input.seek(0L)
+                                        continue
+                                    }
                                     offset = nextOffset
-                                    state = state.withBlobTransfer(
-                                        MdbxBlobTransferState(
-                                            blobId = reference.blobId,
-                                            totalSize = totalSize.toLong(),
-                                            ownerId = ownerId,
-                                            nextOffset = offset,
-                                            direction = DIRECTION_DOWNLOAD,
-                                            updatedAt = nowMillis()
-                                        )
-                                    )
-                                    stateStore.write(databaseId, state)
+                                    if (offset < remoteSize) {
+                                        state = state.withBlobTransfer(MdbxBlobTransferState(
+                                            reference.blobId, remoteSize, ownerId, offset, DIRECTION_DOWNLOAD, nowMillis()
+                                        ))
+                                        stateStore.write(databaseId, state)
+                                    }
                                 }
                             }
+                            require(local.hasBlob(reference.blobId, totalSize)) { "MDBX2 Blob transfer did not finalize" }
                         } finally {
                             runCatching { local.releaseBlobLease(reference.blobId, ownerId) }
-                        }
-                        require(local.hasBlob(reference.blobId, totalSize)) {
-                            "MDBX2 Blob transfer did not finalize"
                         }
                     }
                     val sidecar = loadSidecar(

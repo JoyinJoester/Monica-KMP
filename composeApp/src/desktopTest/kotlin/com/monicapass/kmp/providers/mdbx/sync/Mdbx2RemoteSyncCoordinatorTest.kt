@@ -286,6 +286,37 @@ class Mdbx2RemoteSyncCoordinatorTest {
     }
 
     @Test
+    fun missingPartialAttachmentRestartsOnceAndIdleSyncDoesNotRewriteCheckpoint() = runBlocking {
+        val root = tempDirectory("mdbx2-missing-partial")
+        try {
+            val transport = MemoryTransport()
+            val engine = FakeEngine("vault-a", "receiver")
+            val dao = FakeStateDao()
+            val store = MdbxSyncStateStore(dao)
+            val sync = coordinator(root, engine, dao)
+            val path = "vaults/main.mdbx"
+            sync.registerDownloadedBootstrap(1, path)
+            val bytes = ByteArray(600_000) { it.toByte() }
+            val blobId = engine.addAvailableBlob(bytes)
+            engine.expectBlob(blobId, bytes.size.toULong())
+            val file = File(root, "blob").apply { writeBytes(bytes) }
+            transport.writeFrom(MdbxRemoteSyncPaths.blobPath(path, blobId), file, MdbxRemoteWriteMode.CREATE_ONLY)
+            val partial = MdbxBlobTransferState(blobId, bytes.size.toLong(), "owner", 524288L, "download")
+            store.update(1) { it.copy(blobTransfers = listOf(partial)) }
+            assertEquals(1, sync.synchronize(1, path, transport).downloadedBlobs)
+            assertTrue(engine.hasBlob(blobId, bytes.size.toULong()))
+            assertTrue(store.read(1).blobTransfers.isEmpty())
+            store.update(1) { it.copy(blobTransfers = listOf(partial)) }
+            assertEquals(0, sync.synchronize(1, path, transport).downloadedBlobs)
+            assertTrue(store.read(1).blobTransfers.isEmpty())
+            val completed = dao.get(1)
+            assertEquals(0, sync.synchronize(1, path, transport).downloadedBlobs)
+            assertTrue(completed === dao.get(1))
+            assertEquals(1, transport.blobReadCount)
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test
     fun referencedStateWaitsWithoutAcknowledgementAndResumesAfterDependencyArrives() = runBlocking {
         val root = tempDirectory("mdbx2-state-dependencies")
         try {
@@ -1120,6 +1151,7 @@ class Mdbx2RemoteSyncCoordinatorTest {
                 finalize: Boolean
             ) {
                 val output = blobWrites.getOrPut(blobId) { ByteArrayOutputStream() }
+                if (output.size().toULong() < offset) throw MissingBlobStaging(IOException("missing partial"))
                 require(output.size().toULong() == offset)
                 output.write(ciphertext)
                 if (finalize) {

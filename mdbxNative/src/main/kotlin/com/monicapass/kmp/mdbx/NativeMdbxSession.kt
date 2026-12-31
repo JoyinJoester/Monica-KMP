@@ -187,15 +187,17 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
     suspend fun collections(cursor: String? = null, expected: NativeMdbxRevision? = null, deleted: Boolean = false): NativeMdbxPage<NativeMdbxCollection> =
         read(expected) { current, revision ->
             val page = if (deleted) current.vault.listDeletedCollectionSummaries(100u, cursor) else current.vault.listCollectionSummaries(100u, cursor)
+            val method = unlockMethod(current.vault)
             NativeMdbxPage(page.items.map { NativeMdbxCollection(it.collectionId, it.title, it.groupId, it.deleted,
-                allowsWrite(current.vault, MdbxTigaScope(MdbxTigaScopeType.PROJECT, it.collectionId))) }, page.nextCursor, revision)
+                allowsWrite(current.vault, MdbxTigaScope(MdbxTigaScopeType.PROJECT, it.collectionId), method)) }, page.nextCursor, revision)
         }
 
     suspend fun objects(collectionId: String, expected: NativeMdbxRevision, cursor: String? = null, deleted: Boolean = false): NativeMdbxPage<NativeMdbxObject> =
         read(expected) { current, revision ->
             val page = if (deleted) current.vault.listDeletedObjectSummaries(collectionId, null, 100u, cursor)
                 else current.vault.listObjectSummaries(collectionId, null, 100u, cursor)
-            NativeMdbxPage(page.items.map { summary(current.vault, it) }, page.nextCursor, revision)
+            val method = unlockMethod(current.vault)
+            NativeMdbxPage(page.items.map { summary(current.vault, it, method) }, page.nextCursor, revision)
         }
 
     suspend fun objectSummary(id: String, expected: NativeMdbxRevision): NativeMdbxObject = read(expected) { current, _ ->
@@ -249,8 +251,9 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         read(expected) { current, revision ->
             val page = if (deleted) current.vault.listDeletedObjectSummaries(collectionId, "api-token", 100u, cursor)
                 else current.vault.listObjectSummaries(collectionId, "api-token", 100u, cursor)
+            val method = unlockMethod(current.vault)
             NativeMdbxPage(page.items.map {
-                NativeMdbxTokenSummary(summary(current.vault, it), NativeMdbxTokenMetadataStore.favoriteAssignments(current.vault, it.objectId, it.collectionId).isNotEmpty())
+                NativeMdbxTokenSummary(summary(current.vault, it, method), NativeMdbxTokenMetadataStore.favoriteAssignments(current.vault, it.objectId, it.collectionId).isNotEmpty())
             }, page.nextCursor, revision)
         }
 
@@ -589,7 +592,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             checkIdentity(current)
             if (expectedSource != sourceIdentity(current) || journalFailure) fail(NativeMdbxFailure.RECOVERY)
             journal(current).exclusive {
-                recover(current); if (records().isNotEmpty()) fail(NativeMdbxFailure.RECOVERY)
+                if (recover(current).isNotEmpty()) fail(NativeMdbxFailure.RECOVERY)
                 val caller = currentCoroutineContext()
                 fun checkSync() {
                     caller.ensureActive(); checkGeneration(token); checkIdentity(current)
@@ -613,7 +616,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             val current = opened ?: fail(NativeMdbxFailure.LOCKED)
             checkIdentity(current)
             if (journalFailure) fail(NativeMdbxFailure.RECOVERY)
-            val result = journal(current).exclusive { recover(current); records() }
+            val result = journal(current).exclusive { recover(current) }
             checkGeneration(token); checkIdentity(current); result
         } }
     }
@@ -646,8 +649,9 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                         check(receipt == null && confirmedTerminalIdentities[id] == (proof to null))
                     }
                 }
-                recover(current); checkGeneration(token)
-                if (records().any { it.id == id }) acknowledge(id, proof, commit)
+                val recovered = recover(current)
+                checkGeneration(token)
+                if (recovered.any { it.id == id }) acknowledge(id, proof, commit)
                 checkGeneration(token)
                 current.vault.acknowledgePcRecoveryCheckpoint(
                     target.parent.resolve(".monica-mdbx-recovery").resolve(sourceIdentity(current)).resolve("$id.mdbx").toString(),
@@ -669,8 +673,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             if (journalFailure) fail(NativeMdbxFailure.RECOVERY)
             checkIdentity(current)
             journal(current).exclusive {
-                recover(current)
-                val record = records().single { it.id == id && it.proof == proof }
+                val record = recover(current).single { it.id == id && it.proof == proof }
                 checkGeneration(token); checkIdentity(current)
                 // Re-read native frontier only after obtaining source exclusivity.
                 val fresh = revision(current, token)
@@ -689,8 +692,7 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
             if (journalFailure) fail(NativeMdbxFailure.RECOVERY)
             validate(current, expected, token)
             journal(current).exclusive {
-                recover(current)
-                val unknown = records().filter { it.status == NativeMdbxOperationStatus.UNKNOWN }
+                val unknown = recover(current).filter { it.status == NativeMdbxOperationStatus.UNKNOWN }
                 check(unknown.isNotEmpty() && unknown.all { it.reviewed })
                 check(unknown.associate { it.id to it.proof } == operations)
                 validate(current, expected, token)
@@ -699,8 +701,11 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
         } }
     }
 
-    private suspend fun NativeMdbxJournal.Access.recover(current: Opened) {
-        for (record in records()) {
+    private suspend fun NativeMdbxJournal.Access.recover(current: Opened): List<NativeMdbxOperationRecord> {
+        // The caller holds the journal lease. Re-read only if recovery changed a record.
+        val pending = records()
+        var changed = false
+        for (record in pending) {
             if (record.vaultId != current.vaultId || record.sourceIdentity != sourceIdentity(current)) fail(NativeMdbxFailure.RECOVERY)
             val receipt = current.vault.getOperationReceipt(record.id)
             // The keyed proof binds the complete accepted frontier. Object edits
@@ -712,28 +717,33 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
                 NativeMdbxOperationStatus.PREPARED -> {
                     if (receipt != null) fail(NativeMdbxFailure.RECOVERY)
                     transition(record, record.copy(status = NativeMdbxOperationStatus.NOT_APPLIED))
+                    changed = true
                 }
                 NativeMdbxOperationStatus.EXECUTING, NativeMdbxOperationStatus.UNKNOWN -> {
                     val next = if (receipt != null) record.copy(status = NativeMdbxOperationStatus.COMMITTED, commitId = receipt.item.commitId)
                         else record.copy(status = NativeMdbxOperationStatus.UNKNOWN)
-                    if (next != record) transition(record, next)
+                    if (next != record) {
+                        transition(record, next)
+                        changed = true
+                    }
                 }
                 NativeMdbxOperationStatus.COMMITTED -> if (receipt?.item?.commitId != record.commitId) fail(NativeMdbxFailure.RECOVERY)
                 NativeMdbxOperationStatus.NOT_APPLIED -> if (receipt != null) fail(NativeMdbxFailure.RECOVERY)
                 NativeMdbxOperationStatus.ACKED -> {
                     if (record.commitId != receipt?.item?.commitId) fail(NativeMdbxFailure.RECOVERY)
                     cleanupAcknowledged(record.id)
+                    changed = true
                 }
             }
         }
+        return if (changed) records() else pending
     }
 
     private suspend fun durableWrite(current: Opened, expected: NativeMdbxRevision, token: Long, operationId: String,
         proof: String, category: String, subjects: List<String>, duplicateRisk: Boolean, execute: () -> MdbxNativeWriteOutcome): NativeMdbxWriteReceipt {
         if (journalFailure) fail(NativeMdbxFailure.RECOVERY)
         return journal(current).exclusive {
-            recover(current)
-            val pending = records()
+            val pending = recover(current)
             val permit = newActionPermit
             newActionPermit = null
             val unknown = pending.filter { it.status == NativeMdbxOperationStatus.UNKNOWN }
@@ -825,10 +835,13 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
     }
 
     // Preview only. Authorizing a disclosure here would renew the session and append audit events.
-    private fun allowsWrite(vault: MdbxVault, scope: MdbxTigaScope): Boolean {
-        if (recoveryReader) return false
+    private fun unlockMethod(vault: MdbxVault): MdbxUnlockMethodType? = try {
+        if (recoveryReader) null else vault.activeSessionInfo()?.unlockMethod
+    } catch (_: MdbxFfiException) { null }
+
+    private fun allowsWrite(vault: MdbxVault, scope: MdbxTigaScope, method: MdbxUnlockMethodType? = unlockMethod(vault)): Boolean {
+        if (method == null) return false
         return try {
-            val method = vault.activeSessionInfo()?.unlockMethod ?: return false
             val combined = method == MdbxUnlockMethodType.PASSWORD_SECURITY_KEY
             val policy = vault.resolveTigaPolicy(scope)
             policy.minimumDeviceAssurance != MdbxDeviceAssurance.TRUSTED_HARDWARE &&
@@ -895,9 +908,9 @@ class NativeMdbxSession(path: Path, private val deviceId: String, private val di
     private fun checkGeneration(token: Long) { if (generation.get() != token) fail(NativeMdbxFailure.LOCKED) }
     private fun checkIdentity(current: Opened) { if (identity() != current.identity) { lock(); fail(NativeMdbxFailure.CHANGED) } }
     private fun identity() = checkedFileIdentity(target)
-    private fun summary(vault: MdbxVault, item: MdbxObjectSummary) = NativeMdbxObject(item.objectId, item.collectionId, item.objectTypeId,
+    private fun summary(vault: MdbxVault, item: MdbxObjectSummary, method: MdbxUnlockMethodType? = unlockMethod(vault)) = NativeMdbxObject(item.objectId, item.collectionId, item.objectTypeId,
         item.title, item.payloadSchemaVersion, item.headCommitId, item.deleted,
-        allowsWrite(vault, MdbxTigaScope(MdbxTigaScopeType.ENTRY, item.objectId)))
+        allowsWrite(vault, MdbxTigaScope(MdbxTigaScopeType.ENTRY, item.objectId), method))
 
     private fun copyCommand(command: MdbxWriteCommand): MdbxWriteCommand = when (command) {
         is MdbxWriteCommand.CreateProject -> command.copy()

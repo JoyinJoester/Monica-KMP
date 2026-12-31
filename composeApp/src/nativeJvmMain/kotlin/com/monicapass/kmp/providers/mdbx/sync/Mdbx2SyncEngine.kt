@@ -46,6 +46,8 @@ internal interface Mdbx2SyncEngine {
     suspend fun <T> withBlobTransfer(block: suspend (Mdbx2BlobTransferSession) -> T): T
 }
 
+internal class MissingBlobStaging(cause: Throwable) : java.io.IOException(cause)
+
 internal interface Mdbx2BlobTransferSession {
     fun hasBlob(blobId: String, totalSize: ULong): Boolean
     fun readBlobChunk(blobId: String, totalSize: ULong, offset: ULong, maxBytes: UInt): Mdbx2BlobChunk
@@ -276,7 +278,16 @@ private class NativeMdbx2BlobTransferSession(
         offset: ULong,
         ciphertext: ByteArray,
         finalize: Boolean
-    ) = vault.writeExternalBlobChunk(blobId, totalSize, offset, ciphertext, finalize)
+    ) {
+        try {
+            vault.writeExternalBlobChunk(blobId, totalSize, offset, ciphertext, finalize)
+        } catch (error: MdbxFfiException.Storage) {
+            if (error.detail.startsWith("constraint violation: Blob transfer checkpoint offset $offset is ahead of staged size ")) {
+                throw MissingBlobStaging(error)
+            }
+            throw error
+        }
+    }
 
     override fun acquireBlobLease(blobId: String, ownerId: String, nowUnixSecs: Long, ttlSecs: Long) {
         vault.acquireExternalBlobLease(blobId, ownerId, nowUnixSecs, ttlSecs)

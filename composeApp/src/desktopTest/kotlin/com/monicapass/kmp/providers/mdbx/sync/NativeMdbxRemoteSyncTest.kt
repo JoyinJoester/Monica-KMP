@@ -35,6 +35,33 @@ class NativeMdbxRemoteSyncTest {
         acknowledgeOperation(checkNotNull(receipt.operationId), checkNotNull(receipt.proof), receipt.commitId)
     }
 
+    @Test fun nativeResumeDistinguishesMissingStagingFromInvalidChunk() = runBlocking<Unit> {
+        val root = Files.createTempDirectory("mdbx-native-blob-resume")
+        val local = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        local.create(password)
+        val access = NativeMdbxJournalAccess(local, root.resolve("install"), store())
+        val session = NativeMdbxSession(root.resolve("vault.mdbx"), access.deviceId(), journalFactory = access.journalFactory())
+        try {
+            session.create(password)
+            val origin = session.currentSourceIdentity()
+            val (vaultId, deviceId) = session.withSyncCiphertext(origin) { it.identifiers() }
+            val engine = NativeMdbx2SyncEngine(session, origin, vaultId, deviceId)
+            val bytes = ByteArray(128) { it.toByte() }
+            val blob = providerSha256(bytes)
+            engine.withBlobTransfer { transfer ->
+                transfer.acquireBlobLease(blob, deviceId, System.currentTimeMillis() / 1000, 60)
+                try {
+                    assertFailsWith<MissingBlobStaging> {
+                        transfer.writeBlobChunk(blob, 128uL, 64uL, bytes.copyOfRange(64, 128), true)
+                    }
+                    assertFailsWith<uniffi.mdbx_ffi.MdbxFfiException.Storage> {
+                        transfer.writeBlobChunk(blob, 128uL, 64uL, bytes, true)
+                    }
+                } finally { transfer.abortBlobTransfer(blob, deviceId) }
+            }
+        } finally { session.close(); local.close() }
+    }
+
     @Test fun interruptedBaseResumesExactBytesThenSecondNativeDeviceReceivesSegmentAndExternalAttachment() = syncRoundTrip(null)
 
     @Test fun multiReplicasExchangeEditsThenStayIdleAfterDisclosureAudit() = syncRoundTrip(ByteArray(32) { 42 })
