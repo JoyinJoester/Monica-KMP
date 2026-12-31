@@ -128,9 +128,11 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                 guard()
                 if (next == old.db) return@withLock snapshot(old).also { guard() }
                 val bytes = encode(next)
+                guard()
                 // Decode before writing and compare all modeled native values, not portable entries.
                 val compatibility = KeePassCompatibility(bytes)
                 val verified = decode(bytes, next.credentials, compatibility)
+                guard()
                 if (compatibility.reasons.isNotEmpty() || !semanticHash(next).contentEquals(semanticHash(verified))) {
                     synchronized(publication) { guard(); state = old.copy(reasons = old.reasons + KeePassReadOnlyReason.UNSUPPORTED_XML) }
                     failure(KeePassFailureCode.READ_ONLY)
@@ -683,9 +685,13 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
 
     private fun semanticHash(db: KeePassDatabase): ByteArray {
         val digest = MessageDigest.getInstance("SHA-256")
+        val length = java.nio.ByteBuffer.allocate(4)
         fun text(value: Any?) {
             val bytes = value?.toString()?.toByteArray(Charsets.UTF_8) ?: byteArrayOf()
-            digest.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array()); digest.update(bytes); bytes.fill(0)
+            length.clear()
+            digest.update(length.putInt(bytes.size).array())
+            digest.update(bytes)
+            bytes.fill(0)
         }
         fun normalized(times: TimeData?) = times?.copy(
             creationTime = times.creationTime?.truncatedTo(ChronoUnit.SECONDS), lastModificationTime = times.lastModificationTime?.truncatedTo(ChronoUnit.SECONDS),
@@ -706,7 +712,25 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         walkGroup(db.content.group)
         db.content.deletedObjects.forEach { text(it.copy(deletionTime = it.deletionTime.truncatedTo(ChronoUnit.SECONDS))) }
         // Compare decompressed bytes, since KDBX4 stores native binary data uncompressed.
-        for ((_, binary) in db.binaries) { text(binary.memoryProtection); val bytes = binary.inputStream().use { it.readLimited(MAX_NATIVE_BYTES) }; digest.update(bytes); bytes.fill(0) }
+        if (db.binaries.isNotEmpty()) {
+            val buffer = ByteArray(32 * 1024)
+            try {
+                for ((_, binary) in db.binaries) {
+                    text(binary.memoryProtection)
+                    binary.inputStream().use { input ->
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > MAX_NATIVE_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
+                            digest.update(buffer, 0, count)
+                        }
+                        text(total)
+                    }
+                }
+            } finally { buffer.fill(0) }
+        }
         return digest.digest()
     }
 }

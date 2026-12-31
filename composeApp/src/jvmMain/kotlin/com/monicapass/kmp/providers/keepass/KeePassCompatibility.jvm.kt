@@ -4,7 +4,7 @@ import app.keemobile.kotpass.cryptography.format.BaseCiphers
 import app.keemobile.kotpass.cryptography.format.CipherProvider
 import app.keemobile.kotpass.cryptography.format.TwofishCipher
 import app.keemobile.kotpass.models.*
-import app.keemobile.kotpass.xml.DefaultXmlContentParser
+import org.redundent.kotlin.xml.PrintOptions
 import app.keemobile.kotpass.xml.XmlContentParser
 import org.redundent.kotlin.xml.Node
 import org.redundent.kotlin.xml.TextElement
@@ -215,21 +215,42 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
         if (!context.version.isAtLeast(4, 1)) auditOldVersion(root)
         val rootNode = root.firstOrNull("Root") ?: failure(KeePassFailureCode.INVALID_FORMAT)
         val groupNode = rootNode.firstOrNull("Group") ?: failure(KeePassFailureCode.INVALID_FORMAT)
-        val group = invokeReader("GroupKt", "unmarshalGroup", context, groupNode) as Group
+        val group = invokeXml("GroupKt", "unmarshalGroup", context, groupNode) as Group
         val deleted = rootNode.firstOrNull("DeletedObjects")?.nodes().orEmpty().mapNotNull {
-            invokeReader("DeletedObjectKt", "unmarshalDeletedObject", it) as DeletedObject?
+            invokeXml("DeletedObjectKt", "unmarshalDeletedObject", it) as DeletedObject?
         }
         return DatabaseContent(meta, restoreGroup(group, groupNode), deleted)
     }
     override fun marshalContent(context: XmlContext.Encode, content: DatabaseContent, pretty: Boolean): String {
-        val xml = DefaultXmlContentParser.marshalContent(context, content, pretty = true)
-        val index = xml.indexOf("<KeePassFile>")
-        if (index < 0) failure(KeePassFailureCode.INVALID_FORMAT)
-        return xml.substring(0, index) + xml.substring(index).replace("\r", "&#13;")
+        // Kotpass requires a String, but its node tree can be released after each entry.
+        // Share one Encode context and visit subgroups first, in protected-stream order.
+        val output = StringBuilder("<?xml version=\"1.0\" encoding=\"utf-8\"?><KeePassFile>")
+        val options = PrintOptions(pretty = false, singleLineTextElements = true)
+        fun render(owner: String, value: Any) {
+            val node = invokeXml(owner, "marshal", value, context) as Node
+            node.render(output, "", options)
+            if (output.length > MAX_NATIVE_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        }
+        fun group(value: Group) {
+            render("GroupKt", value.copy(groups = emptyList(), entries = emptyList()))
+            check(output.endsWith("</Group>"))
+            output.setLength(output.length - "</Group>".length)
+            value.groups.forEach(::group)
+            value.entries.forEach { render("EntryKt", it) }
+            output.append("</Group>")
+        }
+        render("MetaKt", content.meta)
+        output.append("<Root>")
+        group(content.group)
+        output.append("<DeletedObjects>")
+        content.deletedObjects.forEach { render("DeletedObjectKt", it) }
+        output.append("</DeletedObjects></Root></KeePassFile>")
+        return output.toString().replace("\r", "&#13;")
     }
-    private val readers = mutableMapOf<String, java.lang.reflect.Method>()
-    private fun invokeReader(owner: String, name: String, vararg args: Any): Any? {
-        val method = readers.getOrPut(owner) {
+
+    private val xmlMethods = mutableMapOf<String, java.lang.reflect.Method>()
+    private fun invokeXml(owner: String, name: String, vararg args: Any): Any? {
+        val method = xmlMethods.getOrPut("$owner.$name") {
             Class.forName("app.keemobile.kotpass.xml.$owner").methods.single { it.name == name }
         }
         return try { method.invoke(null, *args) } catch (e: java.lang.reflect.InvocationTargetException) { throw e.targetException }
@@ -408,7 +429,7 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
             if (qName == "Meta" && stack.size == 1 && meta == null) {
                 audit(node, "KeePassFile")
                 auditedMeta = node
-                val decoded = invokeReader("MetaKt", "unmarshalMeta", node) as Meta
+                val decoded = invokeXml("MetaKt", "unmarshalMeta", node) as Meta
                 meta = decoded
                 context = contextBlock(decoded)
             }
@@ -417,7 +438,7 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
                 auditReferences(node, decode.binaries.size)
                 audit(node, "Group")
                 if (!decode.version.isAtLeast(4, 1)) auditOldVersion(node)
-                val entry = invokeReader("EntryKt", "unmarshalEntry", decode, node) as Entry
+                val entry = invokeXml("EntryKt", "unmarshalEntry", decode, node) as Entry
                 entriesByGroup.getOrPut(stack.last().node) { mutableListOf() }.add(restoreTags(entry, node))
                 residentNodes = frame.detachedAt
             }
