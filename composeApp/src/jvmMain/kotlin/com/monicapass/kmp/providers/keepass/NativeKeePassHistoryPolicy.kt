@@ -25,13 +25,37 @@ internal class NativeKeePassHistoryPolicy(private val nowProvider: () -> Instant
                 snapshot.times?.lastModificationTime?.let {
                     ChronoUnit.DAYS.between(it, now) < meta.maintenanceHistoryDays.toLong()
                 } != false
-            }.toMutableList()
-        if (meta.historyMaxItems >= 0) while (maintained.size > meta.historyMaxItems) removeOldest(maintained)
-        if (meta.historyMaxSize >= 0) {
-            val binarySizes = binaryPool.mapValues { (_, binary) -> binary.rawContent.size.toLong() }
-            while (maintained.isNotEmpty() && maintained.sumOf { estimateSize(it, binarySizes) } > meta.historyMaxSize) removeOldest(maintained)
+            }
+        return transformed.copy(times = updatedTimes, history = trimHistory(maintained, meta, binaryPool))
+    }
+
+    private fun trimHistory(history: List<Entry>, meta: Meta, binaryPool: Map<ByteString, BinaryData>): List<Entry> {
+        if (history.isEmpty() || meta.historyMaxItems == 0 || meta.historyMaxSize == 0) return emptyList()
+        val limit = meta.historyMaxItems.takeIf { it >= 0 } ?: history.size
+        if (history.size <= limit && meta.historyMaxSize < 0) return history
+
+        // Remove the oldest first (including undated entries), preserving native order for survivors.
+        val oldestFirst by lazy {
+            history.indices.sortedBy { history[it].times?.lastModificationTime ?: Instant.MIN }
         }
-        return transformed.copy(times = updatedTimes, history = maintained)
+        val removed = BooleanArray(history.size)
+        var count = (history.size - limit).coerceAtLeast(0)
+        repeat(count) { removed[oldestFirst[it]] = true }
+        if (meta.historyMaxSize >= 0) {
+            val binarySizes = mutableMapOf<ByteString, Long>()
+            val sizes = LongArray(history.size) { index ->
+                if (removed[index]) 0L else estimateSize(history[index]) { hash ->
+                    binarySizes.getOrPut(hash) { binaryPool[hash]?.rawContent?.size?.toLong() ?: 0L }
+                }
+            }
+            var total = sizes.sum()
+            while (total > meta.historyMaxSize) {
+                val index = oldestFirst[count++]
+                removed[index] = true
+                total -= sizes[index]
+            }
+        }
+        return if (count == 0) history else history.filterIndexed { index, _ -> !removed[index] }
     }
 
     fun accepts(history: List<Entry>, meta: Meta): Boolean {
@@ -40,21 +64,16 @@ internal class NativeKeePassHistoryPolicy(private val nowProvider: () -> Instant
         var total = 0L
         return history.all { version ->
             val time = version.times?.lastModificationTime ?: return@all false
-            total += estimateSize(version, emptyMap())
+            total += estimateSize(version) { 0L }
             ChronoUnit.DAYS.between(time, now) < meta.maintenanceHistoryDays.toLong() &&
                 (meta.historyMaxSize < 0 || total <= meta.historyMaxSize)
         }
     }
 
-    private fun removeOldest(history: MutableList<Entry>) {
-        val index = history.indices.minByOrNull { history[it].times?.lastModificationTime ?: Instant.MIN } ?: return
-        history.removeAt(index)
-    }
-
-    private fun estimateSize(entry: Entry, binarySizes: Map<ByteString, Long>): Long {
+    private fun estimateSize(entry: Entry, binarySize: (ByteString) -> Long): Long {
         var size = 128L
         entry.fields.forEach { (name, value) -> size += length(name) + length(value.content) }
-        entry.binaries.forEach { size += length(it.name) + (binarySizes[it.hash] ?: 0L) }
+        entry.binaries.forEach { size += length(it.name) + binarySize(it.hash) }
         entry.autoType?.let { autoType ->
             size += length(autoType.defaultSequence.orEmpty())
             autoType.items.forEach { size += length(it.window) + length(it.keystrokeSequence) }

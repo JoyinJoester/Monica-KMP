@@ -183,9 +183,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
     RegisterDesktopCommand(DesktopCommand.EDIT, entryPage && !editing && !state.busy && !state.writeFrozen && noDialog &&
         (state.keepassDetail?.entry?.let { it.writable && !it.recycled } == true || state.bitwardenDetail?.let { it.editable || it.protectedEditable } == true)) { editing = true }
     RegisterDesktopCommand(DesktopCommand.HISTORY, !editing && noDialog && !state.busy && state.keepassDetail?.entry?.historyCount?.let { it > 0 } == true) {
-        state.keepassDetail?.let { detail -> detail.historyVersions.newestFirst().firstOrNull()?.let { version ->
-            state.selectKeePassEntry(detail.entry.id, version.index) { historyIndex = version.index }
-        } }
+        state.showKeePassHistoryPage(0) { historyIndex = it }
     }
     LaunchedEffect(state.createLoginTarget) {
         val target = state.createLoginTarget ?: return@LaunchedEffect
@@ -1934,7 +1932,7 @@ internal fun ProviderEntryDetail(
                         }
                     }
 
-                    if (kp != null && kp.historyVersions.isNotEmpty()) key(state.activeKey) {
+                    if (kp != null && kp.entry.historyCount > 0) key(state.activeKey) {
                         KeePassHistorySection(
                             detail = kp,
                             selectedIndex = historyIndex,
@@ -1942,6 +1940,8 @@ internal fun ProviderEntryDetail(
                             writable = state.keepassWorkspace?.writable == true && !state.writeFrozen && !kp.entry.recycled,
                             onPreview = onHistory,
                             onReviewVisible = onHistoryReview,
+                            page = state.keepassHistoryPage,
+                            onPage = { state.showKeePassHistoryPage(it) },
                             onApply = { index, revision, delete, done ->
                                 state.applyKeePassHistory(kp.entry.id, index, revision, delete) { done(); onHistorySaved() }
                             },

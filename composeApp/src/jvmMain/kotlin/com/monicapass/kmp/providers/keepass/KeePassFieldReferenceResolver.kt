@@ -3,13 +3,23 @@ package com.monicapass.kmp.providers.keepass
 import app.keemobile.kotpass.models.Entry
 import app.keemobile.kotpass.models.EntryValue
 import java.util.Locale
+import java.util.UUID
 
-internal class KeePassEntryResolutionContext(val entries: List<Entry>) {
-    // Most databases never look up a REF by UUID. Preserve first-match order for duplicates.
-    val entriesByNormalizedUuid: Map<String, Entry> by lazy {
-        HashMap<String, Entry>().also { index ->
-            for (entry in entries) index.putIfAbsent(entry.uuid.toString().replace("-", ""), entry)
+internal class KeePassEntryResolutionContext(
+    val entries: List<Entry>,
+    private val indexedEntry: ((UUID) -> Entry?)? = null,
+) {
+    // Standalone imports have no session index. Preserve the first match for duplicate UUIDs.
+    private val byId by lazy {
+        HashMap<UUID, Entry>().also { index ->
+            for (entry in entries) index.putIfAbsent(entry.uuid, entry)
         }
+    }
+
+    fun entry(normalized: String): Entry? {
+        if (normalized.length != 32 || normalized.any { it !in '0'..'9' && it !in 'a'..'f' }) return null
+        val id = UUID(normalized.take(16).toULong(16).toLong(), normalized.drop(16).toULong(16).toLong())
+        return if (indexedEntry != null) indexedEntry(id) else byId[id]
     }
 }
 
@@ -151,7 +161,7 @@ internal object KeePassFieldReferenceResolver {
     ): Entry? {
         if (searchText.isBlank()) return null
         return when (searchCode) {
-            'I' -> context.entriesByNormalizedUuid[normalizeUuid(searchText)]
+            'I' -> context.entry(normalizeUuid(searchText))
             'T', 'U', 'P', 'A', 'N', 'O' -> context.entries.firstOrNull { entry ->
                 resolveSearchValues(entry, searchCode, context, visited, depth).any { candidateValue ->
                     candidateValue.contains(searchText, ignoreCase = true)

@@ -84,6 +84,51 @@ class ProviderWorkspaceInteractionTest {
         } finally { reopened.lock() }
     }
 
+    @Test fun longNativeHistoryExpandsAndDeletesOnlyTheReviewedSecondPageVersion() = fixture { fixture ->
+        fixture.native()
+        val state = fixture.app.providers
+        val initial = state.keepassWorkspace!!
+        val now = System.currentTimeMillis()
+        val versions = List(12) { index ->
+            com.monicapass.kmp.domain.VaultPasswordHistoryEntry("", "synthetic-$index", now - 1000L * index)
+        }
+        state.mutateKeePass({ session ->
+            val configured = session.updateDatabaseOptions(initial.databaseOptions.copy(historyMaxItems = -1), initial.revision)
+            session.createLogin(initial.rootGroupId, listOf(NativeKeePassField("Title", "Long history", false),
+                NativeKeePassField("Password", "current", true)), emptyList(), versions, configured.revision)
+        })
+        fixture.settle()
+        assertNull(state.problem)
+        val id = state.keepassWorkspace!!.entries.single().id
+        state.selectKeePassEntry(id); fixture.settle()
+        render(fixture, large = true) {
+            onNodeWithTag("kp-history-preview-11").assertDoesNotExist()
+            onNodeWithTag("kp-history-expand").performScrollTo().performClick()
+            waitUntil(timeoutMillis = 15_000) { !state.busy && state.keepassHistoryPage?.number == 0 }
+            onNodeWithTag("kp-history-previous").assertIsNotEnabled()
+            onNodeWithTag("kp-history-preview-11").assertExists()
+            onNodeWithTag("kp-history-preview-1").assertDoesNotExist()
+            onNodeWithTag("kp-history-next").performScrollTo().performClick()
+            waitUntil(timeoutMillis = 15_000) { !state.busy && state.keepassHistoryPage?.number == 1 }
+            onNodeWithTag("kp-history-next").assertIsNotEnabled()
+            onNodeWithTag("kp-history-preview-11").assertDoesNotExist()
+            onNodeWithTag("kp-history-preview-1").performScrollTo().performClick()
+            waitUntil(timeoutMillis = 15_000) { !state.busy && state.keepassDetail?.entry?.writable == false }
+            assertEquals("synthetic-10", state.keepassDetail!!.fields.single { it.name == "Password" }.value)
+            onNodeWithTag("kp-history-delete-1").performScrollTo().performClick()
+            onNodeWithTag("kp-history-confirm").performClick()
+            waitUntil(timeoutMillis = 15_000) { !state.busy && state.keepassDetail?.entry?.historyCount == 11 }
+            assertNull(state.keepassHistoryPage)
+            onNodeWithTag("kp-history-expand").assertExists()
+            runOnIdle { state.showKeePassHistoryPage(0) {} }
+            waitUntil(timeoutMillis = 15_000) { !state.busy && state.keepassDetail?.entry?.writable == false }
+            assertEquals("synthetic-0", state.keepassDetail!!.fields.single { it.name == "Password" }.value)
+            runOnIdle { state.lock() }
+            assertNull(state.keepassHistoryPage)
+            assertNull(state.keepassDetail)
+        }
+    }
+
     @Test fun nativeHistoryMousePreviewCancelRestoreAndDeleteUseRealEncryptedSource() = fixture { fixture ->
         fixture.native()
         val state = fixture.app.providers

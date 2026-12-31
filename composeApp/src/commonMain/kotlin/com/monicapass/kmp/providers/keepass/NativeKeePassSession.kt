@@ -79,9 +79,12 @@ data class NativeKeePassEntryDetail(
     val tags: List<String>,
     val expiresAtEpochMillis: Long?,
     val sourceRevision: String = "",
+    /** Short histories are inline. For longer histories use historyPage and entry.historyCount. */
     val historyVersions: List<NativeKeePassHistoryVersion> = emptyList(),
     val options: NativeKeePassEntryOptions = NativeKeePassEntryOptions(),
 )
+
+internal const val KEEPASS_HISTORY_PAGE_SIZE = 10
 
 /** Original native indices are retained even when display order differs. */
 data class NativeKeePassHistoryVersion(val index: Int, val title: String,
@@ -142,6 +145,9 @@ interface NativeKeePassSession {
     /** Revalidates the encrypted source before resolving a previously displayed search result. */
     suspend fun checkedEntry(id: String, expectedRevision: String): NativeKeePassEntryDetail
     suspend fun checkedHistoryEntry(id: String, historyIndex: Int?, expectedRevision: String): NativeKeePassEntryDetail =
+        throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
+    /** Zero-based, newest first. Returned indices refer to the original revision. */
+    suspend fun historyPage(id: String, page: Int, expectedRevision: String): List<NativeKeePassHistoryVersion> =
         throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
     suspend fun createGroup(parentId: String, name: String, notes: String = ""): NativeKeePassWorkspace
     suspend fun updateGroup(id: String, name: String, notes: String): NativeKeePassWorkspace

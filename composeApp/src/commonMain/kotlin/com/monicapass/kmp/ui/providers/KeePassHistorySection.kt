@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.presentation.ProviderWorkspaceState
 import com.monicapass.kmp.providers.keepass.*
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.isDesktopUi
@@ -33,18 +34,20 @@ internal fun KeePassHistorySection(
     writable: Boolean,
     onPreview: (Int?) -> Unit,
     onReviewVisible: (Boolean) -> Unit = {},
+    page: ProviderWorkspaceState.KeePassHistoryPage? = null,
+    onPage: (Int) -> Unit = {},
     onApply: (Int, String, Boolean, () -> Unit) -> Unit,
 ) {
     var action by remember(detail.entry.id, detail.sourceRevision) { mutableStateOf<HistoryAction?>(null) }
     DisposableEffect(action != null) { onReviewVisible(action != null); onDispose { onReviewVisible(false) } }
     val resumed = LocalAppResumed.current
     LaunchedEffect(resumed) { if (!resumed) action = null }
-    val versions = remember(detail.historyVersions) { detail.historyVersions.newestFirst() }
+    val versions = page?.versions ?: remember(detail.historyVersions) { detail.historyVersions.newestFirst() }
     fun timestamp(version: NativeKeePassHistoryVersion) = version.modifiedAtEpochMillis?.let { passwordTimestampLabel(it) }
     val colors = MaterialTheme.colorScheme
 
     NativeDetailSectionCard(
-        title = stringResource(Res.string.kp_history_saved_versions, versions.size),
+        title = stringResource(Res.string.kp_history_saved_versions, detail.entry.historyCount),
         icon = MonicaIcons.Action.history,
         headerTrailing = {
             NativeToolChip(
@@ -56,6 +59,26 @@ internal fun KeePassHistorySection(
             )
         },
     ) {
+        if (detail.entry.historyCount > KEEPASS_HISTORY_PAGE_SIZE) {
+            if (page == null) {
+                FilledTonalButton(onClick = { onPage(0) }, enabled = !busy,
+                    modifier = Modifier.testTag("kp-history-expand")) { Text(stringResource(Res.string.expand)) }
+            } else {
+                val pages = (detail.entry.historyCount - 1) / KEEPASS_HISTORY_PAGE_SIZE + 1
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    FilledTonalIconButton(onClick = { onPage(page.number - 1) }, enabled = !busy && page.number > 0,
+                        modifier = Modifier.testTag("kp-history-previous")) {
+                        Icon(MonicaIcons.Navigation.back, stringResource(Res.string.desktop_shortcut_previous_page))
+                    }
+                    Text("${page.number + 1} / $pages", style = MaterialTheme.typography.labelLarge)
+                    FilledTonalIconButton(onClick = { onPage(page.number + 1) }, enabled = !busy && page.number + 1 < pages,
+                        modifier = Modifier.testTag("kp-history-next")) {
+                        Icon(MonicaIcons.Navigation.forward, stringResource(Res.string.desktop_shortcut_next_page))
+                    }
+                }
+            }
+        }
         versions.forEach { version ->
             val previewing = selectedIndex == version.index
             Surface(

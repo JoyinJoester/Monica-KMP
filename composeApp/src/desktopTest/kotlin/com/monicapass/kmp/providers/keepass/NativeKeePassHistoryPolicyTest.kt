@@ -86,4 +86,12 @@ class NativeKeePassHistoryPolicyTest {
         assertEquals(listOf(3, 0, 2, 1), versions.newestFirst().map { it.index })
         assertEquals(listOf(0, 1, 2, 3), versions.map { it.index })
     }
+
+    @Test fun combinedLimitsRemoveUndatedAndOldestTiesWithoutReorderingSurvivors() {
+        val versions = listOf(entry(now, "A"), entry(null, "B"), entry(now.minusSeconds(1), "C"), entry(now, "D"))
+        val current = entry(now, "E").copy(history = versions)
+        val limited = unlimited.copy(historyMaxItems = 4, historyMaxSize = 2 * (128 + 5 + 1))
+        val edited = policy.edit(current, limited, emptyMap()) { it.copy(tags = listOf("edit")) }
+        assertEquals(listOf("D", "E"), edited.history.map { it.fields["Title"]?.content })
+    }
 }

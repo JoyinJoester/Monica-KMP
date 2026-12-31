@@ -245,8 +245,16 @@ class ProviderWorkspaceState(
         private set
     var keepassWorkspace by mutableStateOf<NativeKeePassWorkspace?>(null)
         private set
-    var keepassDetail by mutableStateOf<NativeKeePassEntryDetail?>(null)
+    internal var keepassHistoryPage by mutableStateOf<KeePassHistoryPage?>(null)
         private set
+    private var selectedKeePassDetail by mutableStateOf<NativeKeePassEntryDetail?>(null)
+    var keepassDetail: NativeKeePassEntryDetail?
+        get() = selectedKeePassDetail
+        private set(value) {
+            if (value == null || selectedKeePassDetail?.entry?.id != value.entry.id ||
+                selectedKeePassDetail?.sourceRevision != value.sourceRevision) keepassHistoryPage = null
+            selectedKeePassDetail = value
+        }
     var localSteamSources by mutableStateOf<List<com.monicapass.kmp.domain.VaultSecureItem>?>(null)
         private set
     var nativeSteamCopy by mutableStateOf<NativeKeePassEntryDetail?>(null)
@@ -1798,10 +1806,33 @@ class ProviderWorkspaceState(
         }
     }
 
+    internal data class KeePassHistoryPage(val number: Int, val versions: List<NativeKeePassHistoryVersion>)
+
+    internal fun showKeePassHistoryPage(page: Int, previewNewest: ((Int) -> Unit)? = null) {
+        val candidate = keepass ?: return
+        val original = keepassDetail ?: return
+        val id = original.entry.id
+        val revision = original.sourceRevision
+        if (busy || keepassWorkspace?.revision != revision) return
+        run { token ->
+            val versions = if (original.historyVersions.isNotEmpty()) original.historyVersions.newestFirst()
+                else candidate.historyPage(id, page, revision)
+            val newest = versions.firstOrNull() ?: return@run
+            val preview = if (previewNewest != null) candidate.checkedHistoryEntry(id, newest.index, revision) else null
+            check(token)
+            if (candidate !== keepass || keepassDetail !== original || keepassWorkspace?.revision != revision) return@run
+            keepassHistoryPage = KeePassHistoryPage(page, versions)
+            if (preview != null) {
+                keepassDetail = preview
+                previewNewest?.invoke(newest.index)
+            }
+        }
+    }
+
     fun applyKeePassHistory(id: String, index: Int, revision: String, delete: Boolean, onSaved: () -> Unit = {}) {
         val detail = keepassDetail ?: return
         if (detail.entry.recycled || detail.entry.id != id || detail.sourceRevision != revision || keepassWorkspace?.revision != revision ||
-            detail.historyVersions.none { it.index == index } || writeFrozen || busy) return
+            (keepassHistoryPage?.versions ?: detail.historyVersions).none { it.index == index } || writeFrozen || busy) return
         mutateKeePass({ candidate ->
             if (delete) candidate.deleteHistory(id, index, revision) else candidate.restoreHistory(id, index, revision)
         }, onSaved = onSaved)
@@ -2249,8 +2280,11 @@ class ProviderWorkspaceState(
         run { token ->
             val result = action(candidate); check(token)
             keepassWorkspace = result
-            keepassDetail = if (clearDetail) null else id?.let { candidate.entry(it) }
-            check(token); message = true; onSaved()
+            val refreshed = if (clearDetail) null else id?.let { candidate.entry(it) }
+            check(token)
+            if (candidate !== keepass) return@run
+            keepassDetail = refreshed
+            message = true; onSaved()
         }
     }
     fun saveKeePass(id: String?, groupId: String, patch: NativeKeePassEntryPatch, onSaved: () -> Unit = {}) {
