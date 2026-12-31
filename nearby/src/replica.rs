@@ -1093,6 +1093,63 @@ pub(super) fn request(value: &Value) -> Result<Value> {
             });
             Ok(json!({}))
         }
+        // A desktop delta contains only explicitly selected changes. Abort the whole
+        // in-flight scan on a bad batch instead of cloning the full journal per page.
+        "replica_scan_delta" => {
+            let mut scan = replica.scan.take().ok_or("scan_not_started")?;
+            let entries = value["entries"].as_array().ok_or("invalid_request")?;
+            if entries.len() > MAX_BATCH_RECORDS {
+                return Err("replica_limit");
+            }
+            for item in entries {
+                let mut local: Local =
+                    serde_json::from_str(&item.to_string()).map_err(|_| "invalid_record")?;
+                if !scan.scopes.contains(&local.scope)
+                    || !scan.seen.insert(local.local_id.clone())
+                    || (local.deleted && local.data["trashed"] != true)
+                {
+                    return Err("invalid_record");
+                }
+                let state = &mut scan.state;
+                // Desktop keeps incoming rows in a separate replica. Only explicit
+                // bindings can match, so avoid a full records scan on every insert.
+                if local.global_id.is_empty() && !state.bindings.contains_key(&local.local_id) {
+                    local.global_id = uuid(peering::random_id().as_bytes());
+                }
+                reconcile(state, local.clone())?;
+                if let Some(raw) = item.get("observed_clock") {
+                    // An edit after a reviewed remote version must descend from that
+                    // version, otherwise Android would create a second conflict copy.
+                    let observed: Clock =
+                        serde_json::from_value(raw.clone()).map_err(|_| "invalid_record")?;
+                    let binding = state
+                        .bindings
+                        .get_mut(&local.local_id)
+                        .ok_or("invalid_record")?;
+                    let record = state
+                        .records
+                        .get_mut(&binding.record_id)
+                        .ok_or("invalid_record")?;
+                    if !dominates(&record.clock, &observed) {
+                        state.counter = state
+                            .counter
+                            .max(*observed.get(&state.node).unwrap_or(&0))
+                            .checked_add(1)
+                            .ok_or("replica_limit")?;
+                        record.clock = union(&record.clock, &observed);
+                        record.clock.insert(state.node.clone(), state.counter);
+                        validate_record(record)?;
+                        binding.clock = record.clock.clone();
+                        state
+                            .applied
+                            .insert(record.id.clone(), record.clock.clone());
+                    }
+                }
+                scan.locals.insert(local.local_id.clone(), local);
+            }
+            replica.scan = Some(scan);
+            Ok(json!({}))
+        }
         "replica_scan_batch" => {
             let entries: Vec<Local> =
                 serde_json::from_str(&value.get("entries").ok_or("invalid_request")?.to_string())
@@ -1123,8 +1180,15 @@ pub(super) fn request(value: &Value) -> Result<Value> {
                 Some(rows) => rows.as_array().ok_or("invalid_request")?.as_slice(),
             };
             protect_rows(&mut scan, rows)?;
-            let locals = scan.locals.clone();
-            commit(replica, finish_scan(scan)?)?;
+            let locals = std::mem::take(&mut scan.locals);
+            let next = if value["delta_only"] == true {
+                // Absence from a partial scan carries no information about deletion.
+                scan.state.active_scopes = Some(scan.scopes);
+                scan.state
+            } else {
+                finish_scan(scan)?
+            };
+            commit(replica, next)?;
             replica.locals = locals;
             replica.physical_scan = true;
             Ok(json!({"revision":replica.content_revision}))
@@ -1223,17 +1287,52 @@ pub(super) fn request(value: &Value) -> Result<Value> {
             Ok(json!({}))
         }
         "replica_export" => {
-            let mut wire = export_wire(
-                &replica.state,
-                value["skip_nonzero_passkeys"].as_bool().unwrap_or(false),
-            );
+            let mut wire = if value["empty_only"] == true {
+                Wire {
+                    version: 1,
+                    records: BTreeMap::new(),
+                    aliases: BTreeMap::new(),
+                }
+            } else if value["scanned_only"] == true {
+                if !replica.physical_scan {
+                    return Err("scan_required");
+                }
+                // Resolve just this delta before copying any record payloads.
+                let records: BTreeMap<_, _> = replica
+                    .locals
+                    .keys()
+                    .filter_map(|key| replica.state.bindings.get(key))
+                    .map(|binding| resolve(&replica.state, &binding.record_id))
+                    .filter_map(|id| replica.state.records.get(&id))
+                    .filter(|row| {
+                        row.data["entry_type"] == "login"
+                            && (!row.deleted || row.data["trashed"] == true)
+                    })
+                    .map(|row| (row.id.clone(), row.clone()))
+                    .collect();
+                let aliases = replica
+                    .state
+                    .aliases
+                    .iter()
+                    .filter(|(_, id)| records.contains_key(*id))
+                    .map(|(key, id)| (key.clone(), id.clone()))
+                    .collect();
+                Wire {
+                    version: 1,
+                    records,
+                    aliases,
+                }
+            } else {
+                export_wire(
+                    &replica.state,
+                    value["skip_nonzero_passkeys"].as_bool().unwrap_or(false),
+                )
+            };
             // Android must not relay an unapplied remote record (in particular
             // one referencing missing assets) as a verified local snapshot.
             if value["applied_only"].as_bool() == Some(true) {
                 filter_android_export(&replica.state, &mut wire);
             }
-            // Desktop publishes live password rows only. Never export a tombstone
-            // when a local record leaves the eligible set or is moved to another vault.
             if value["live_only"].as_bool() == Some(true) {
                 wire.records.retain(|_, record| !record.deleted);
                 wire.aliases.retain(|_, id| wire.records.contains_key(id));

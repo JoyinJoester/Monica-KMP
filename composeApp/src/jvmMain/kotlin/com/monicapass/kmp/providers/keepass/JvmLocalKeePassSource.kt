@@ -33,7 +33,17 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
         translateIO {
             checkPath(target)
             val before = attributes(target)
-            val bytes = Files.newInputStream(target, NOFOLLOW_LINKS).use { it.readLimited(MAX_NATIVE_BYTES) }
+            if (before.size() > MAX_NATIVE_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
+            val bytes = ByteArray(before.size().toInt())
+            Files.newInputStream(target, NOFOLLOW_LINKS).use { input ->
+                var offset = 0
+                while (offset < bytes.size) {
+                    val count = input.read(bytes, offset, bytes.size - offset)
+                    if (count <= 0) failure(KeePassFailureCode.CONFLICT)
+                    offset += count
+                }
+                if (input.read() != -1) failure(KeePassFailureCode.CONFLICT)
+            }
             val after = attributes(target)
             if (before.fileKey() != after.fileKey() || before.size() != after.size() || before.lastModifiedTime() != after.lastModifiedTime()) failure(KeePassFailureCode.CONFLICT)
             KeePassSourceSnapshot(bytes, revision(after, bytes))
@@ -72,9 +82,8 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
                     replaced = true
                     temp = null
                     checkPath(target)
-                    val verified = Files.newInputStream(target, NOFOLLOW_LINKS).use { stream -> stream.readLimited(MAX_NATIVE_BYTES) }
-                    if (attributes(parent).fileKey() != parentKey || !verified.contentEquals(newBytes)) failure(KeePassFailureCode.WRITE_UNCERTAIN)
-                    revision(attributes(target), verified)
+                    if (attributes(parent).fileKey() != parentKey || !matches(target, newBytes)) failure(KeePassFailureCode.WRITE_UNCERTAIN)
+                    revision(attributes(target), newBytes)
                 }
             }
         } catch (e: KeePassProviderException) { if (replaced) failure(KeePassFailureCode.WRITE_UNCERTAIN); throw e }
@@ -97,9 +106,8 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
                 while (buffer.hasRemaining()) channel.write(buffer)
                 channel.force(true)
             }
-            val bytes = Files.newInputStream(target, NOFOLLOW_LINKS).use { it.readLimited(MAX_NATIVE_BYTES) }
-            if (!bytes.contentEquals(newBytes)) failure(KeePassFailureCode.WRITE_UNCERTAIN)
-            revision(attributes(target), bytes)
+            if (!matches(target, newBytes)) failure(KeePassFailureCode.WRITE_UNCERTAIN)
+            revision(attributes(target), newBytes)
         } catch (e: KeePassProviderException) { throw e }
         catch (_: java.nio.file.FileAlreadyExistsException) { failure(KeePassFailureCode.CONFLICT) }
         catch (e: kotlinx.coroutines.CancellationException) { if (created) failure(KeePassFailureCode.WRITE_UNCERTAIN); throw e }
@@ -116,8 +124,7 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
                 while (buffer.hasRemaining()) channel.write(buffer)
                 channel.force(true)
             }
-            val read = Files.newInputStream(backup, NOFOLLOW_LINKS).use { it.readLimited(MAX_NATIVE_BYTES) }
-            if (!read.contentEquals(bytes)) failure(KeePassFailureCode.RECOVERY_FAILED)
+            if (!matches(backup, bytes)) failure(KeePassFailureCode.RECOVERY_FAILED)
         } catch (_: Exception) { failure(KeePassFailureCode.RECOVERY_FAILED) }
     }
     private fun writeForced(path: Path, bytes: ByteArray) {
@@ -127,13 +134,32 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
             channel.force(true)
         }
     }
+    internal fun validate(expectedRevision: String, previousBytes: ByteArray) = translateIO {
+        verifyOriginal(expectedRevision, previousBytes, attributes(parent).fileKey())
+        Unit
+    }
+
+    private fun matches(path: Path, expected: ByteArray): Boolean {
+        val buffer = ByteArray(minOf(64 * 1024, expected.size))
+        Files.newInputStream(path, NOFOLLOW_LINKS).use { input ->
+            var offset = 0
+            while (offset < expected.size) {
+                val count = input.read(buffer, 0, minOf(buffer.size, expected.size - offset))
+                if (count <= 0 || ByteBuffer.wrap(buffer, 0, count) != ByteBuffer.wrap(expected, offset, count)) return false
+                offset += count
+            }
+            return input.read() == -1
+        }
+    }
+
     private fun verifyOriginal(expectedRevision: String, previousBytes: ByteArray, parentKey: Any?): BasicFileAttributes {
         checkPath(target)
         val before = attributes(target)
-        val current = Files.newInputStream(target, NOFOLLOW_LINKS).use { it.readLimited(MAX_NATIVE_BYTES) }
+        if (before.size() != previousBytes.size.toLong() || !matches(target, previousBytes)) failure(KeePassFailureCode.CONFLICT)
         val after = attributes(target)
         if (attributes(parent).fileKey() != parentKey || before.fileKey() != after.fileKey() ||
-            revision(before, current) != expectedRevision || revision(after, current) != expectedRevision || !current.contentEquals(previousBytes)) failure(KeePassFailureCode.CONFLICT)
+            before.size() != after.size() || before.lastModifiedTime() != after.lastModifiedTime() ||
+            revision(after, previousBytes) != expectedRevision) failure(KeePassFailureCode.CONFLICT)
         return after
     }
     private fun requireSize(bytes: ByteArray) { if (bytes.size !in 12..MAX_NATIVE_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT) }
@@ -149,7 +175,7 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
     private fun revision(attributes: BasicFileAttributes, bytes: ByteArray): String {
         return "${attributes.fileKey()}:${attributes.size()}:${attributes.lastModifiedTime().toMillis()}:${hash(bytes)}"
     }
-    private fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
     private inline fun <T> translateIO(block: () -> T): T = try { block() } catch (e: KeePassProviderException) { throw e }
         catch (_: java.nio.file.NoSuchFileException) { failure(KeePassFailureCode.NOT_FOUND) }
         catch (_: Exception) { failure(KeePassFailureCode.IO_ERROR) }

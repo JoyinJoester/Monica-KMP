@@ -1,18 +1,31 @@
 package com.monicapass.kmp.nearby
 
 import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.VaultPasswordHistoryEntry
+import java.time.Instant
+import java.util.UUID
 import kotlinx.serialization.json.*
 
 private val unsupported = listOf("authenticator_key", "ssh_key_data", "wifi_metadata", "credit_card_number_plain",
     "credit_card_holder", "credit_card_expiry", "credit_card_cvv_plain", "sso_provider")
 
-internal fun VaultEntry.wireRow() = buildJsonObject {
+internal fun VaultEntry.wireRow(clock: JsonObject? = null) = buildJsonObject {
+    if (clock != null) put("observed_clock", clock)
     put("local_id", id)
     if (id.startsWith("nearby-")) put("global_id", id.removePrefix("nearby-"))
     put("scope", "local")
     put("guard", updatedAtEpochMillis.toString())
-    put("deleted", false)
+    put("deleted", isDeleted)
     putJsonObject("data") {
+        put("trashed", isDeleted)
+        putJsonArray("password_history") {
+            passwordHistory.forEach { version ->
+                addJsonObject {
+                    put("password", version.password)
+                    put("lastUsedAt", Instant.ofEpochMilli(version.lastUsedAtEpochMillis).toString())
+                }
+            }
+        }
         put("title", title)
         put("folder", category.takeUnless { it == "未分类" }.orEmpty())
         put("entry_type", "login")
@@ -39,10 +52,10 @@ internal fun VaultEntry.wireRow() = buildJsonObject {
 }
 
 internal fun JsonObject.toLogin(): VaultEntry? {
-    if (get("deleted") != JsonPrimitive(false)) return null
+    val trashed = (get("deleted") as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull ?: return null
     val data = get("data") as? JsonObject ?: return null
     if (data["entry_type"] != JsonPrimitive("login") || data["login_type"] != JsonPrimitive("PASSWORD") ||
-        data["is_archived"] != JsonPrimitive(false) || data["trashed"] == JsonPrimitive(true) ||
+        data["is_archived"] != JsonPrimitive(false) || (data["trashed"] ?: JsonPrimitive(false)) != JsonPrimitive(trashed) ||
         data["custom_fields"] != JsonArray(emptyList()) || unsupported.any { data[it] != JsonPrimitive("") } ||
         data["assets"]?.let { it != JsonArray(emptyList()) } == true) return null
     val extras = data["extensions"] as? JsonObject ?: return null
@@ -50,8 +63,17 @@ internal fun JsonObject.toLogin(): VaultEntry? {
             extras[it] != null && extras[it] != JsonNull && extras[it] != JsonPrimitive("")
         }) return null
     fun field(key: String) = data.getValue(key).jsonPrimitive.also { require(it.isString) }.content
+    val history = (data["password_history"] ?: JsonArray(emptyList())) as? JsonArray ?: return null
+    val versions = history.map { item ->
+        val version = item as? JsonObject ?: return null
+        val secret = (version["password"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        val time = (version["lastUsedAt"] ?: version["last_used_at"]) as? JsonPrimitive ?: return null
+        val millis = if (time.isString) runCatching { Instant.parse(time.content).toEpochMilli() }.getOrNull() else time.longOrNull
+        VaultPasswordHistoryEntry(UUID.randomUUID().toString(), secret, millis ?: return null)
+    }
     val now = System.currentTimeMillis()
     return VaultEntry(id = "nearby-" + getValue("id").jsonPrimitive.content,
+        isDeleted = trashed, deletedAtEpochMillis = now.takeIf { trashed }, passwordHistory = versions,
         title = field("title"), username = field("username"), password = field("password_plain"),
         website = field("website"), notes = field("notes"), category = field("folder").ifBlank { "未分类" },
         isFavorite = extras["is_favorite"] == JsonPrimitive(true), appPackageName = field("app_package_name"),

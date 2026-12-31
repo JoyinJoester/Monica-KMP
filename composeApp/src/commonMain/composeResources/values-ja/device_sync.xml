@@ -6,7 +6,7 @@
     <string name="bw_login_requests_approve">承認</string>
     <string name="bw_login_requests_deny">拒否</string>
     <string name="bw_login_requests_expired">期限切れ</string>
-    <string name="nearby_menu_sync">手動 Wi-Fi 同期</string>
+    <string name="nearby_menu_sync">Wi-Fi · 双方向同期</string>
     <string name="nearby_pair_title">別のデバイスを接続する</string>
     <string name="nearby_manual_both_hint">両方の端末をロック解除し、両方で双方向同期を選ぶか、片方で送信、もう片方で受信を選びます。</string>
     <string name="nearby_status_failed">同期が完了しませんでした</string>
@@ -20,6 +20,9 @@
     <string name="nearby_share_hint">他のデバイスでこの QR コードをスキャンするか、ペアリング リンクをそのデバイスにコピーします。両方のデバイスのロックを解除したままにしてください。</string>
     <string name="nearby_cancel_sync">この同期をキャンセルします</string>
     <string name="nearby_generate_hint">QR コードを生成するか、ペアリング リンクをコピーしてください</string>
-    <string name="nearby_login_scope">送信可能なログインは %1$d 件です。既存の変更は確認後に適用し、削除は同期しません。</string>
+    <string name="nearby_login_scope">ログインの変更 %1$d 件。履歴、お気に入り、フォルダ、ゴミ箱への移動と復元を含みます。</string>
+    <string name="nearby_automatic">ロック解除中に前面で自動同期します。競合、削除、復元には確認が必要です。</string>
+    <string name="nearby_review">変更を確認</string>
+    <string name="nearby_keep_all">すべて端末側の内容を保持</string>
     <string name="nearby_both">双方向同期</string>
 </resources>

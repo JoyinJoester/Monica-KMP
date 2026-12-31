@@ -6,7 +6,7 @@
     <string name="bw_login_requests_approve">Approuver</string>
     <string name="bw_login_requests_deny">Refuser</string>
     <string name="bw_login_requests_expired">Expirée</string>
-    <string name="nearby_menu_sync">Synchronisation Wi-Fi manuelle</string>
+    <string name="nearby_menu_sync">Wi-Fi · Synchronisation bidirectionnelle</string>
     <string name="nearby_pair_title">Connecter un autre appareil</string>
     <string name="nearby_manual_both_hint">Gardez les deux appareils déverrouillés. Choisissez la synchronisation bidirectionnelle sur les deux ou envoyez depuis l’un et recevez sur l’autre.</string>
     <string name="nearby_status_failed">La synchronisation n\'a pas été terminée</string>
@@ -20,6 +20,9 @@
     <string name="nearby_share_hint">Scannez ce code QR sur votre autre appareil ou copiez-y le lien d\'appairage. Gardez les deux appareils déverrouillés.</string>
     <string name="nearby_cancel_sync">Annuler cette synchronisation</string>
     <string name="nearby_generate_hint">Générez un code QR ou copiez un lien d\'appairage</string>
-    <string name="nearby_login_scope">%1$d identifiants transférables. Vérifiez les modifications avant de remplacer les données locales. Les suppressions sont exclues.</string>
+    <string name="nearby_login_scope">%1$d identifiants modifiés, avec historique, favoris, dossiers, suppressions et restaurations.</string>
+    <string name="nearby_automatic">Synchronisation automatique au premier plan si déverrouillé. Confirmez les conflits, suppressions et restaurations.</string>
+    <string name="nearby_review">Examiner les modifications</string>
+    <string name="nearby_keep_all">Garder toutes les versions locales</string>
     <string name="nearby_both">Synchronisation bidirectionnelle</string>
 </resources>

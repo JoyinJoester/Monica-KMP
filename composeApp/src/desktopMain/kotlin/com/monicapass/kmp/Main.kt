@@ -127,11 +127,16 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
         height = restoredBounds?.height?.dp ?: 760.dp,
         placement = if (restoredBounds?.maximized == true) WindowPlacement.Maximized else WindowPlacement.Floating,
     )
-    if (!mainVisible || windowState.isMinimized) {
-        // Debounce brief switches. A later auto-lock releases the session and starts a new idle period.
-        LaunchedEffect(appState?.isUnlocked) {
+    val unlocked = appState?.isUnlocked == true
+    val hidden = !mainVisible || windowState.isMinimized
+    var openedSinceTrim by remember { mutableStateOf(false) }
+    LaunchedEffect(hidden, unlocked) {
+        if (unlocked) openedSinceTrim = true
+        // A visible lock also releases the vault. Debounce rapid unlocks and window switches.
+        if (hidden || (!unlocked && openedSinceTrim)) {
             delay(3_000)
             withContext(Dispatchers.Default) { System.gc() }
+            if (!unlocked) openedSinceTrim = false
         }
     }
     if (!mainVisible) {

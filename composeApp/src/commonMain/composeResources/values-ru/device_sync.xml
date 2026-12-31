@@ -6,7 +6,7 @@
     <string name="bw_login_requests_approve">Одобрить</string>
     <string name="bw_login_requests_deny">Отклонить</string>
     <string name="bw_login_requests_expired">Истёк</string>
-    <string name="nearby_menu_sync">Ручная синхронизация по Wi-Fi</string>
+    <string name="nearby_menu_sync">Wi-Fi · Двусторонняя синхронизация</string>
     <string name="nearby_pair_title">Подключите другое устройство</string>
     <string name="nearby_manual_both_hint">Разблокируйте оба устройства. Выберите двустороннюю синхронизацию на обоих или отправку на одном и приём на другом.</string>
     <string name="nearby_status_failed">Синхронизация не завершена</string>
@@ -20,6 +20,9 @@
     <string name="nearby_share_hint">Отсканируйте этот код QR на другом устройстве или скопируйте на него ссылку для сопряжения. Держите оба устройства разблокированными.</string>
     <string name="nearby_cancel_sync">Отменить эту синхронизацию</string>
     <string name="nearby_generate_hint">Создайте код QR или скопируйте ссылку для сопряжения.</string>
-    <string name="nearby_login_scope">Доступно для отправки: %1$d. Проверьте изменения перед заменой местных данных. Удаления не передаются.</string>
+    <string name="nearby_login_scope">Изменений учётных записей — %1$d. Включены история, избранное, папки, удаление и восстановление.</string>
+    <string name="nearby_automatic">Автосинхронизация при разблокировке на переднем плане. Подтверждайте конфликты, удаление и восстановление.</string>
+    <string name="nearby_review">Проверить изменения</string>
+    <string name="nearby_keep_all">Сохранить все локальные версии</string>
     <string name="nearby_both">Двусторонняя синхронизация</string>
 </resources>

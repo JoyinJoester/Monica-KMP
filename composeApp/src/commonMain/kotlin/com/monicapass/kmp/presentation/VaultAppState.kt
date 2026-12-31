@@ -136,6 +136,7 @@ import com.monicapass.kmp.platform.UnavailableSshKeyGenerator
 import com.monicapass.kmp.platform.BrowserBridgeCapability
 import com.monicapass.kmp.platform.renderQrCodePng
 import com.monicapass.kmp.platform.revokeSessionResource
+import com.monicapass.kmp.nearby.*
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
@@ -1202,7 +1203,58 @@ class VaultAppState(
     }
 
     internal val nearbyGeneration get() = vault.sessionGeneration
-    internal suspend fun nearbySnapshot(generation: Long) = vault.nearbySnapshot(generation)
+    internal var nearbyDialogOpen by mutableStateOf(false)
+    internal suspend fun nearbySnapshot(generation: Long, pairId: String? = null) = vault.nearbySnapshot(generation, pairId)
+
+    internal suspend fun transferNearby(generation: Long, sync: NearbySync, mode: NearbyMode,
+        current: NearbySnapshot, invitation: String, showCode: suspend (String) -> Unit): NearbyReview? {
+        var peer = current.peer
+        var review: NearbyReview? = null
+        if (mode != NearbyMode.PAIR) {
+            val fresh = nearbySnapshot(generation, checkNotNull(peer).pairId)
+            check(fresh.peer == peer && fresh.outgoing(mode) == current.outgoing(mode))
+        }
+        val delivered = sync.transfer(mode, current, invitation, showCode,
+            savePeer = { next ->
+                vault.saveNearbyPeer(generation, peer, next)
+                peer = next
+            },
+            receive = { incoming ->
+                val result = receiveNearby(generation, checkNotNull(peer), incoming)
+                peer = result.peer
+                review = result
+            })
+        if (delivered) {
+            val confirmed = vault.confirmNearby(generation, checkNotNull(peer), current.outgoing(mode))
+            review = review?.let { NearbyReview(confirmed, it.added, it.skipped, it.changes) }
+        }
+        return review
+    }
+
+    internal suspend fun automaticNearby(sync: NearbySync) {
+        val generation = nearbyGeneration
+        while (isUnlocked && generation == nearbyGeneration && !nearbyDialogOpen && steamForeground) {
+            val devices = vault.automaticDevices(generation)
+            if (devices.isEmpty()) return
+            for (id in devices) {
+                try {
+                    val current = nearbySnapshot(generation, id)
+                    if (current.peer?.automatic != true || nearbyDialogOpen || !steamForeground) return
+                    val review = kotlinx.coroutines.withTimeoutOrNull(45_000L) {
+                        transferNearby(generation, sync, NearbyMode.BOTH, current, "") { error("Unexpected pairing") }
+                    } ?: continue
+                    val updates = review.changes.filter {
+                        !it.conflict && it.local.isDeleted == it.remote.isDeleted && it.local.id !in current.peer.pending
+                    }
+                    if (updates.isNotEmpty()) {
+                        applyNearby(generation, NearbyReview(review.peer, 0, 0, updates), updates.mapTo(hashSetOf()) { it.local.id })
+                    }
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { /* A disconnected peer can be retried next cycle. */ }
+            }
+            kotlinx.coroutines.delay(60_000L)
+        }
+    }
     internal suspend fun saveNearbyPeer(generation: Long, expected: com.monicapass.kmp.nearby.NearbyPeer?,
         next: com.monicapass.kmp.nearby.NearbyPeer?) = vault.saveNearbyPeer(generation, expected, next)
 
@@ -1222,7 +1274,11 @@ class VaultAppState(
         kotlinx.coroutines.withContext(scope.coroutineContext.minusKey(Job)) {
             if (isUnlocked && generation == vault.sessionGeneration) {
                 val latest = vault.getAll()
-                if (isUnlocked && generation == vault.sessionGeneration) entries = latest
+                val categories = vault.getCategories()
+                if (isUnlocked && generation == vault.sessionGeneration) {
+                    entries = latest
+                    categoryRecords = categories
+                }
             }
         }
     }

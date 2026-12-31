@@ -49,9 +49,10 @@ class SecureVaultServiceTest {
         service.lock()
         service.unlock("test-vault")
         val current = service.sessionGeneration
-        assertEquals(initial.peer, service.nearbySnapshot(current).peer)
+        assertEquals(review.peer, service.nearbySnapshot(current).peer)
+        assertEquals(1, service.nearbySnapshot(current).changes.size)
         kotlin.test.assertFails { service.applyNearby(generation, review, setOf(row.id), 10) }
-        val fresh = service.receiveNearby(current, initial.peer, update)
+        val fresh = service.receiveNearby(current, review.peer, update)
         service.applyNearby(current, fresh, setOf(row.id), 20)
         val saved = service.getAll().single()
         assertEquals("changed", saved.password)
@@ -61,11 +62,12 @@ class SecureVaultServiceTest {
         val stale = service.receiveNearby(current, paired, NearbyReceived(listOf(row), 0))
         service.upsert(saved.copy(notes = "edited locally"))
         kotlin.test.assertFails { service.applyNearby(current, stale, setOf(row.id), 30) }
-        assertTrue(service.receiveNearby(current, paired, update).changes.isEmpty())
+        assertTrue(service.receiveNearby(current, stale.peer, update).changes.isEmpty())
         val outgoing = service.nearbySnapshot(current)
+        assertTrue(outgoing.changes.isEmpty())
         assertTrue(outgoing.outgoing(NearbyMode.SEND).isEmpty())
         assertEquals("edited locally", outgoing.outgoing(NearbyMode.BOTH).single().notes)
-        service.saveNearbyPeer(current, paired, null)
+        service.saveNearbyPeer(current, outgoing.peer, null)
         service.saveNearbyPeer(current, null, peer.copy(remoteId = "c"))
         assertTrue(service.nearbySnapshot(current).outgoing(NearbyMode.BOTH).isEmpty())
         val other = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
@@ -73,6 +75,79 @@ class SecureVaultServiceTest {
         other.unlock("test-vault")
         assertEquals(row.password, other.getAll().single().password)
         assertEquals(null, other.nearbySnapshot(other.sessionGeneration).peer)
+    }
+
+    @Test fun nearbyReplayCannotUndoAConfirmedEditOrDisplaceANewerReview() = runTest {
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        vault.create("test-vault")
+        val generation = vault.sessionGeneration
+        val peer = com.monicapass.kmp.nearby.NearbyPeer("a", "b", "Phone", "p", "synthetic", "127.0.0.1")
+        vault.saveNearbyPeer(generation, null, peer)
+        val row = VaultEntry("nearby-1", "Site", "user", "initial")
+        fun incoming(password: String, version: Int): NearbyReceived {
+            val clock = kotlinx.serialization.json.JsonObject(mapOf("b" to kotlinx.serialization.json.JsonPrimitive(version)))
+            return NearbyReceived(listOf(row.copy(password = password)), 0, clocks = mapOf(row.id to clock))
+        }
+        val added = vault.receiveNearby(generation, peer, incoming("initial", 1))
+        assertTrue(vault.nearbySnapshot(generation).returning.isEmpty())
+        val edited = row.copy(password = "edited")
+        vault.upsert(edited)
+        assertEquals(edited, vault.nearbySnapshot(generation).returning.single())
+        val confirmed = vault.confirmNearby(generation, added.peer, listOf(edited))
+        assertTrue(vault.receiveNearby(generation, confirmed, incoming("initial", 1)).changes.isEmpty())
+        val review = vault.receiveNearby(generation, confirmed, incoming("latest", 3))
+        assertTrue(vault.receiveNearby(generation, review.peer, incoming("old", 2)).changes.isEmpty())
+        assertEquals("latest", vault.nearbySnapshot(generation).changes.single().remote.password)
+        vault.applyNearby(generation, review, emptySet(), 50)
+        assertEquals(edited, vault.nearbySnapshot(generation).returning.single())
+        vault.close()
+    }
+
+    @Test fun nearbyDeltaTracksEachDeviceAndReviewsConflictTrashAndRestore() = runTest {
+        val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        service.create("test-vault")
+        val generation = service.sessionGeneration
+        val first = com.monicapass.kmp.nearby.NearbyPeer("a", "b", "One", "p1", "synthetic", "127.0.0.1", automatic = true)
+        val second = first.copy(remoteId = "c", pairId = "p2", automatic = false)
+        val local = VaultEntry("local", "Site", "user", "old")
+        service.upsert(local)
+        service.upsert(local.copy(id = "never-sent", isDeleted = true, deletedAtEpochMillis = 1))
+        service.saveNearbyPeer(generation, null, first)
+        service.saveNearbyPeer(generation, null, second)
+        assertEquals(listOf("p1"), service.automaticDevices(generation))
+        fun remote(row: VaultEntry) = NearbyReceived(listOf(row.copy(id = "nearby-1")), 0, mapOf("nearby-1" to local.id))
+        var peer = service.confirmNearby(generation, first, listOf(local))
+        assertTrue(service.nearbySnapshot(generation, "p1").entries.isEmpty())
+        assertEquals(listOf(local), service.nearbySnapshot(generation, "p2").entries)
+        service.upsert(local.copy(notes = "offline"))
+        val update = local.copy(password = "new", isFavorite = true, category = "Work",
+            passwordHistory = listOf(VaultPasswordHistoryEntry("remote", "old", 15)))
+        val conflict = service.receiveNearby(generation, peer, remote(update))
+        assertTrue(conflict.changes.single().conflict)
+        assertTrue(service.nearbySnapshot(generation, "p1").entries.isEmpty())
+        service.applyNearby(generation, conflict, setOf(local.id), 20)
+        val changed = service.getAll().single { it.id == local.id }
+        assertTrue(changed.isFavorite)
+        assertEquals(service.getCategories().single().id, changed.categoryId)
+        assertEquals(listOf("old"), changed.passwordHistory.map { it.password })
+        peer = checkNotNull(service.nearbySnapshot(generation, "p1").peer)
+        val trash = service.receiveNearby(generation, peer, remote(update.copy(isDeleted = true, deletedAtEpochMillis = 25)))
+        assertFalse(trash.changes.single().conflict)
+        assertFalse(service.getAll().single { it.id == local.id }.isDeleted)
+        service.applyNearby(generation, trash, setOf(local.id), 30)
+        peer = checkNotNull(service.nearbySnapshot(generation, "p1").peer)
+        val restore = service.receiveNearby(generation, peer, remote(update))
+        assertTrue(restore.changes.single().local.isDeleted)
+        service.applyNearby(generation, restore, setOf(local.id), 40)
+        assertFalse(service.getAll().single { it.id == local.id }.isDeleted)
+        service.saveNearbyPeer(generation, second, null)
+        assertEquals("p1", service.nearbySnapshot(generation).devices.single().pairId)
+        service.lock()
+        assertTrue(service.automaticDevices(generation).isEmpty())
+        service.unlock("test-vault")
+        assertTrue(service.automaticDevices(generation).isEmpty())
+        assertEquals(listOf("p1"), service.automaticDevices(service.sessionGeneration))
+        service.close()
     }
 
     @Test fun archivedCsvPasswordsRemainArchivedAcrossReplacementAndUnlock() = runTest {

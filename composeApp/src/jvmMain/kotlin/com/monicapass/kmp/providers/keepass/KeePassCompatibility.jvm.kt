@@ -12,8 +12,9 @@ import org.xml.sax.Attributes
 import org.xml.sax.InputSource
 import org.xml.sax.SAXException
 import org.xml.sax.ext.DefaultHandler2
-import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.io.DataInputStream
+import java.io.FilterInputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.IdentityHashMap
@@ -25,16 +26,25 @@ internal const val MAX_NATIVE_BYTES = 64 * 1024 * 1024
 internal const val MAX_NATIVE_XML_NODES = 2_000_000
 private const val MAX_RESIDENT_XML_NODES = 500_000
 internal fun failure(code: KeePassFailureCode): Nothing = throw KeePassProviderException(code)
-internal fun InputStream.readLimited(limit: Int): ByteArray {
-    val output = ByteArrayOutputStream()
-    val buffer = ByteArray(8192)
-    while (true) {
-        val count = read(buffer)
-        if (count < 0) break
-        if (output.size().toLong() + count > limit) failure(KeePassFailureCode.RESOURCE_LIMIT)
-        output.write(buffer, 0, count)
+private class LimitedInput(input: InputStream, private var remaining: Int) : FilterInputStream(input) {
+    private fun account(count: Int) {
+        if (count > remaining) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        if (count > 0) remaining -= count
     }
-    return output.toByteArray()
+    override fun read(): Int = super.read().also { if (it >= 0) account(1) }
+    override fun read(bytes: ByteArray, off: Int, len: Int): Int =
+        super.read(bytes, off, minOf(len, remaining + 1)).also(::account)
+    override fun skip(n: Long): Long = super.skip(minOf(n, remaining + 1L)).also { account(it.toInt()) }
+}
+
+internal fun InputStream.readLimited(limit: Int): ByteArray = LimitedInput(this, limit).readBytes()
+
+internal fun BinaryData.readBounded(limit: Int): ByteArray {
+    if (this is BinaryData.Uncompressed) {
+        if (rawContent.size > limit) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        return rawContent.copyOf()
+    }
+    return inputStream().use { it.readLimited(limit) }
 }
 
 /** Audit before invoking kotpass: its native header readers allocate declared binary lengths. */
@@ -74,7 +84,13 @@ internal class KeePassCompatibility(private val bytes: ByteArray) {
         }
         if (major == 4) {
             cursor.bytes(64)
-            auditBlocks(cursor, false)
+            while (true) {
+                cursor.skip(32)
+                val size = cursor.int()
+                if (size == 0) break
+                cursor.skip(size)
+            }
+            if (cursor.remaining != 0) reasons += KeePassReadOnlyReason.UNSUPPORTED_HEADER
         }
     }
 
@@ -110,14 +126,18 @@ internal class KeePassCompatibility(private val bytes: ByteArray) {
                 try {
                     val payload = if (major == 3) {
                         val c = Cursor(plain)
-                        c.bytes(startBytes)
-                        auditBlocks(c, true)
-                    } else plain
-                    val expanded = if (compressed) GZIPInputStream(payload.inputStream()).use { it.readLimited(MAX_NATIVE_BYTES) }
-                        else payload
-                    if (major == 4) auditInnerHeader(expanded)
-                    if (expanded !== payload) expanded.fill(0)
-                    if (payload !== plain) payload.fill(0)
+                        c.skip(startBytes)
+                        payloadBlocks(c)
+                    } else plain.inputStream()
+                    val expanded = if (compressed) GZIPInputStream(payload, 32 * 1024) else payload
+                    DataInputStream(LimitedInput(expanded, MAX_NATIVE_BYTES)).use { input ->
+                        val buffer = ByteArray(32 * 1024)
+                        try {
+                            if (major == 4) auditInnerHeader(input, buffer)
+                            // Consume the trailer too, checking both total expansion and gzip CRC.
+                            while (input.read(buffer) >= 0) Unit
+                        } finally { buffer.fill(0) }
+                    }
                     return plain
                 } catch (error: Throwable) {
                     plain.fill(0)
@@ -126,48 +146,82 @@ internal class KeePassCompatibility(private val bytes: ByteArray) {
             }
         }
     }
-    private fun auditInnerHeader(data: ByteArray) {
-        val c = Cursor(data)
+    private fun auditInnerHeader(input: DataInputStream, buffer: ByteArray) {
         val ids = mutableSetOf<Int>()
         val binaryHashes = mutableSetOf<String>()
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
         while (true) {
-            val id = c.byte()
-            val item = c.bytes(c.int())
+            val id = input.readUnsignedByte()
+            val size = Integer.reverseBytes(input.readInt())
+            if (size !in 0..MAX_NATIVE_BYTES) failure(KeePassFailureCode.INVALID_FORMAT)
             if (id != 3 && !ids.add(id)) failure(KeePassFailureCode.INVALID_FORMAT)
             when (id) {
-                0 -> { if (item.isNotEmpty()) reasons += KeePassReadOnlyReason.UNSUPPORTED_HEADER; return }
-                1 -> if (item.size != 4) failure(KeePassFailureCode.INVALID_FORMAT)
-                2 -> if (item.size !in 1..128) failure(KeePassFailureCode.RESOURCE_LIMIT)
+                0 -> { if (size != 0) reasons += KeePassReadOnlyReason.UNSUPPORTED_HEADER; return }
+                1 -> if (size != 4) failure(KeePassFailureCode.INVALID_FORMAT)
+                2 -> if (size !in 1..128) failure(KeePassFailureCode.RESOURCE_LIMIT)
                 3 -> {
-                    if (item.isEmpty()) failure(KeePassFailureCode.INVALID_FORMAT)
-                    if (item[0].toInt() !in 0..1) reasons += KeePassReadOnlyReason.UNSUPPORTED_HEADER
-                    val hash = java.security.MessageDigest.getInstance("SHA-256").digest(item.copyOfRange(1, item.size)).joinToString("") { "%02x".format(it) }
-                    if (!binaryHashes.add(hash)) reasons += KeePassReadOnlyReason.UNSUPPORTED_HEADER
+                    if (size == 0) failure(KeePassFailureCode.INVALID_FORMAT)
+                    if (input.readUnsignedByte() !in 0..1) reasons += KeePassReadOnlyReason.UNSUPPORTED_HEADER
+                    var remaining = size - 1
+                    while (remaining > 0) {
+                        val count = minOf(remaining, buffer.size)
+                        input.readFully(buffer, 0, count)
+                        digest.update(buffer, 0, count)
+                        remaining -= count
+                    }
+                    if (!binaryHashes.add(digest.digest().toHexString())) reasons += KeePassReadOnlyReason.UNSUPPORTED_HEADER
+                    continue
                 }
-                else -> failure(KeePassFailureCode.INVALID_FORMAT)
+                else -> reasons += KeePassReadOnlyReason.UNSUPPORTED_HEADER
+            }
+            var remaining = size
+            while (remaining > 0) {
+                val count = minOf(remaining, buffer.size)
+                input.readFully(buffer, 0, count)
+                remaining -= count
             }
         }
     }
-    private fun auditBlocks(c: Cursor, v3: Boolean): ByteArray {
-        val out = ByteArrayOutputStream()
+    // Validate the complete framing even if gzip stops at the end of its first member.
+    // Replay the bounded slices lazily so tiny KDBX3 blocks do not accumulate in memory.
+    private fun payloadBlocks(cursor: Cursor): InputStream {
+        val input = cursor.duplicate()
         while (true) {
-            if (v3) c.int()
-            c.bytes(32)
-            val size = c.int()
+            cursor.skip(36)
+            val size = cursor.int()
             if (size == 0) break
-            out.write(c.bytes(size))
+            cursor.skip(size)
         }
-        if (c.remaining != 0) reasons += KeePassReadOnlyReason.UNSUPPORTED_HEADER
-        return out.toByteArray()
+        if (cursor.remaining != 0) reasons += KeePassReadOnlyReason.UNSUPPORTED_HEADER
+        val blocks = sequence {
+            while (true) {
+                input.skip(36)
+                val size = input.int()
+                if (size == 0) break
+                yield(input.stream(size))
+            }
+        }.iterator()
+        return java.io.SequenceInputStream(object : java.util.Enumeration<InputStream> {
+            override fun hasMoreElements() = blocks.hasNext()
+            override fun nextElement() = blocks.next()
+        })
     }
 }
 
-private class Cursor(private val bytes: ByteArray) {
-    private var offset = 0
+private class Cursor(private val bytes: ByteArray, private var offset: Int = 0) {
+    fun duplicate() = Cursor(bytes, offset)
     val remaining get() = bytes.size - offset
-    fun bytes(size: Int): ByteArray {
+    fun skip(size: Int) {
         if (size < 0 || size > remaining || size > MAX_NATIVE_BYTES) failure(KeePassFailureCode.INVALID_FORMAT)
-        return bytes.copyOfRange(offset, offset + size).also { offset += size }
+        offset += size
+    }
+    fun stream(size: Int): InputStream {
+        skip(size)
+        return bytes.inputStream(offset - size, size)
+    }
+    fun bytes(size: Int): ByteArray {
+        skip(size)
+        return bytes.copyOfRange(offset - size, offset)
     }
     fun byte() = bytes(1)[0].toInt() and 0xff
     fun short() = ByteBuffer.wrap(bytes(2)).order(ByteOrder.LITTLE_ENDIAN).short.toInt() and 0xffff
@@ -178,12 +232,6 @@ private class Cursor(private val bytes: ByteArray) {
 /** Mirrors Android's whitespace/CR/tag fixes, with a strict native preservation write gate. */
 internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyReason>) : XmlContentParser {
     override fun unmarshalContent(source: InputStream, contextBlock: (Meta) -> XmlContext.Decode): DatabaseContent {
-        val bytes = source.readLimited(MAX_NATIVE_BYTES)
-        return try { unmarshalContent(bytes, contextBlock) } finally { bytes.fill(0) }
-    }
-
-    override fun unmarshalContent(xmlData: ByteArray, contextBlock: (Meta) -> XmlContext.Decode): DatabaseContent {
-        if (xmlData.size > MAX_NATIVE_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
         val handler = Handler(contextBlock)
         val reader = SAXParserFactory.newInstance().newSAXParser().xmlReader
         reader.contentHandler = handler
@@ -193,7 +241,7 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
         reader.setFeature("http://xml.org/sax/features/external-parameter-entities", false)
         reader.setProperty("http://xml.org/sax/properties/lexical-handler", handler)
         try {
-            reader.parse(InputSource(xmlData.inputStream()))
+            reader.parse(InputSource(LimitedInput(source, MAX_NATIVE_BYTES)))
             return handler.content()
         } catch (error: SAXException) {
             // Xerces may wrap a typed limit failure from a SAX callback.
@@ -203,6 +251,11 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
             attributes.clear()
             nativeIds.clear()
         }
+    }
+
+    override fun unmarshalContent(xmlData: ByteArray, contextBlock: (Meta) -> XmlContext.Decode): DatabaseContent {
+        if (xmlData.size > MAX_NATIVE_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        return unmarshalContent(xmlData.inputStream(), contextBlock)
     }
 
     private fun Handler.content(): DatabaseContent {
@@ -256,7 +309,11 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
         return try { method.invoke(null, *args) } catch (e: java.lang.reflect.InvocationTargetException) { throw e.targetException }
     }
     private fun Node.nodes() = children.filterIsInstance<Node>()
-    private fun Node.textValue() = children.filterIsInstance<TextElement>().joinToString("") { it.text }
+    private fun Node.textValue(): String {
+        val only = children.singleOrNull()
+        if (only is TextElement) return only.text
+        return children.filterIsInstance<TextElement>().joinToString("") { it.text }
+    }
     private fun Node.tags() = firstOrNull("Tags")?.textValue()?.split(',', ';')?.map(String::trim)?.filter(String::isNotEmpty)?.distinct().orEmpty()
     private fun Handler.restoreGroup(group: Group, node: Node): Group = group.copy(
         tags = node.tags(),
@@ -294,44 +351,45 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
         node.nodes().forEach { auditReferences(it, count) }
     }
     private val booleanNodes = setOf("Enabled", "Expires", "IsExpanded", "QualityCheck", "RecycleBinEnabled", "ProtectTitle", "ProtectUserName", "ProtectPassword", "ProtectURL", "ProtectNotes")
+    private val allowedChildren = mapOf(
+        "KeePassFile" to setOf("Meta", "Root"),
+        "Root" to setOf("Group", "DeletedObjects"),
+        "Meta" to setOf("Generator", "HeaderHash", "SettingsChanged", "DatabaseName", "DatabaseNameChanged", "DatabaseDescription", "DatabaseDescriptionChanged", "DefaultUserName", "DefaultUserNameChanged", "MaintenanceHistoryDays", "Color", "MasterKeyChanged", "MasterKeyChangeRec", "MasterKeyChangeForce", "RecycleBinEnabled", "RecycleBinUUID", "RecycleBinChanged", "EntryTemplatesGroup", "EntryTemplatesGroupChanged", "HistoryMaxItems", "HistoryMaxSize", "LastSelectedGroup", "LastTopVisibleGroup", "MemoryProtection", "Binaries", "CustomIcons", "CustomData"),
+        "Group" to setOf("UUID", "Name", "Notes", "IconID", "CustomIconUUID", "Times", "IsExpanded", "DefaultAutoTypeSequence", "EnableAutoType", "EnableSearching", "LastTopVisibleEntry", "PreviousParentGroup", "Tags", "Group", "Entry", "CustomData"),
+        "Entry" to setOf("UUID", "IconID", "CustomIconUUID", "ForegroundColor", "BackgroundColor", "OverrideURL", "Times", "AutoType", "String", "Tags", "Binary", "History", "CustomData", "PreviousParentGroup", "QualityCheck"),
+        "Times" to setOf("CreationTime", "LastModificationTime", "LastAccessTime", "ExpiryTime", "Expires", "UsageCount", "LocationChanged"),
+        "MemoryProtection" to setOf("ProtectTitle", "ProtectUserName", "ProtectPassword", "ProtectURL", "ProtectNotes"),
+        "AutoType" to setOf("Enabled", "DataTransferObfuscation", "DefaultSequence", "Association"),
+        "Association" to setOf("Window", "KeystrokeSequence"),
+        "History" to setOf("Entry"),
+        "String" to setOf("Key", "Value"),
+        "Binary" to setOf("Key", "Value"),
+        "Binaries" to setOf("Binary"),
+        "CustomIcons" to setOf("Icon"),
+        "Icon" to setOf("UUID", "Data", "Name", "LastModificationTime"),
+        "CustomData" to setOf("Item"),
+        "Item" to setOf("Key", "Value", "LastModificationTime"),
+        "DeletedObjects" to setOf("DeletedObject"),
+        "DeletedObject" to setOf("UUID", "DeletionTime"),
+    )
+    private val repeatedChildren = mapOf(
+        "Group" to setOf("Group", "Entry"),
+        "Entry" to setOf("String", "Binary"),
+        "History" to setOf("Entry"),
+        "AutoType" to setOf("Association"),
+        "CustomData" to setOf("Item"),
+        "CustomIcons" to setOf("Icon"),
+        "DeletedObjects" to setOf("DeletedObject"),
+        "Binaries" to setOf("Binary"),
+    )
     private var auditedMeta: Node? = null
     private fun audit(node: Node, parent: String?) {
         if (node === auditedMeta) return
         val children = node.nodes()
-        val allowed = when (node.nodeName) {
-            "KeePassFile" -> setOf("Meta", "Root")
-            "Root" -> setOf("Group", "DeletedObjects")
-            "Meta" -> setOf("Generator", "HeaderHash", "SettingsChanged", "DatabaseName", "DatabaseNameChanged", "DatabaseDescription", "DatabaseDescriptionChanged", "DefaultUserName", "DefaultUserNameChanged", "MaintenanceHistoryDays", "Color", "MasterKeyChanged", "MasterKeyChangeRec", "MasterKeyChangeForce", "RecycleBinEnabled", "RecycleBinUUID", "RecycleBinChanged", "EntryTemplatesGroup", "EntryTemplatesGroupChanged", "HistoryMaxItems", "HistoryMaxSize", "LastSelectedGroup", "LastTopVisibleGroup", "MemoryProtection", "Binaries", "CustomIcons", "CustomData")
-            "Group" -> setOf("UUID", "Name", "Notes", "IconID", "CustomIconUUID", "Times", "IsExpanded", "DefaultAutoTypeSequence", "EnableAutoType", "EnableSearching", "LastTopVisibleEntry", "PreviousParentGroup", "Tags", "Group", "Entry", "CustomData")
-            "Entry" -> setOf("UUID", "IconID", "CustomIconUUID", "ForegroundColor", "BackgroundColor", "OverrideURL", "Times", "AutoType", "String", "Tags", "Binary", "History", "CustomData", "PreviousParentGroup", "QualityCheck")
-            "Times" -> setOf("CreationTime", "LastModificationTime", "LastAccessTime", "ExpiryTime", "Expires", "UsageCount", "LocationChanged")
-            "MemoryProtection" -> setOf("ProtectTitle", "ProtectUserName", "ProtectPassword", "ProtectURL", "ProtectNotes")
-            "AutoType" -> setOf("Enabled", "DataTransferObfuscation", "DefaultSequence", "Association")
-            "Association" -> setOf("Window", "KeystrokeSequence")
-            "History" -> setOf("Entry")
-            "String" -> setOf("Key", "Value")
-            "Binary" -> if (parent == "Entry") setOf("Key", "Value") else emptySet()
-            "Binaries" -> setOf("Binary")
-            "CustomIcons" -> setOf("Icon")
-            "Icon" -> setOf("UUID", "Data", "Name", "LastModificationTime")
-            "CustomData" -> setOf("Item")
-            "Item" -> setOf("Key", "Value", "LastModificationTime")
-            "DeletedObjects" -> setOf("DeletedObject")
-            "DeletedObject" -> setOf("UUID", "DeletionTime")
-            else -> emptySet()
-        }
+        val allowed = if (node.nodeName == "Binary" && parent != "Entry") emptySet()
+            else allowedChildren[node.nodeName].orEmpty()
         if (children.any { it.nodeName !in allowed }) reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
-        val repeated = when (node.nodeName) {
-            "Group" -> setOf("Group", "Entry")
-            "Entry" -> setOf("String", "Binary")
-            "History" -> setOf("Entry")
-            "AutoType" -> setOf("Association")
-            "CustomData" -> setOf("Item")
-            "CustomIcons" -> setOf("Icon")
-            "DeletedObjects" -> setOf("DeletedObject")
-            "Binaries" -> setOf("Binary")
-            else -> emptySet()
-        }
+        val repeated = repeatedChildren[node.nodeName].orEmpty()
         if (children.size > 1) {
             val seen = HashSet<String>()
             if (children.any { it.nodeName !in repeated && !seen.add(it.nodeName) }) {

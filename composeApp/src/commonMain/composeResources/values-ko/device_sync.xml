@@ -6,7 +6,7 @@
     <string name="bw_login_requests_approve">승인</string>
     <string name="bw_login_requests_deny">거부</string>
     <string name="bw_login_requests_expired">만료됨</string>
-    <string name="nearby_menu_sync">수동 Wi-Fi 동기화</string>
+    <string name="nearby_menu_sync">Wi-Fi · 양방향 동기화</string>
     <string name="nearby_pair_title">다른 장치 연결</string>
     <string name="nearby_manual_both_hint">두 기기의 잠금을 해제하고 양쪽에서 양방향 동기화를 선택하거나 한쪽에서 전송하고 다른 쪽에서 수신하세요.</string>
     <string name="nearby_status_failed">동기화가 완료되지 않았습니다.</string>
@@ -20,6 +20,9 @@
     <string name="nearby_share_hint">다른 장치에서 이 QR 코드를 스캔하거나 페어링 링크를 복사하세요. 두 장치를 모두 잠금 해제된 상태로 유지하세요.</string>
     <string name="nearby_cancel_sync">이 동기화 취소</string>
     <string name="nearby_generate_hint">QR 코드 생성 또는 페어링 링크 복사</string>
-    <string name="nearby_login_scope">전송 가능한 로그인 %1$d개. 기존 항목 변경은 확인 후 적용되며 삭제는 동기화되지 않습니다.</string>
+    <string name="nearby_login_scope">로그인 변경 %1$d건에 기록, 즐겨찾기, 폴더, 휴지통 이동 및 복원이 포함됩니다.</string>
+    <string name="nearby_automatic">잠금 해제된 상태에서 화면에 표시될 때 자동 동기화합니다. 충돌, 삭제 및 복원은 확인이 필요합니다.</string>
+    <string name="nearby_review">변경 사항 검토</string>
+    <string name="nearby_keep_all">로컬 버전 모두 유지</string>
     <string name="nearby_both">양방향 동기화</string>
 </resources>

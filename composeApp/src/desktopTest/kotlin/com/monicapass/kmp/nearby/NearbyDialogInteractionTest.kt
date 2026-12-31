@@ -12,10 +12,53 @@ import com.monicapass.kmp.ui.MonicaTheme
 import com.monicapass.kmp.ui.password.NearbyDialog
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
 import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class NearbyDialogInteractionTest {
+    @Test fun automaticSyncAppliesOrdinaryChangesButLeavesTrashForReview() = runTest {
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        val state = VaultAppState(vault, backgroundScope, { 50L })
+        state.initialize()
+        testScheduler.runCurrent()
+        state.createVault("test-vault", "test-vault")
+        testScheduler.runCurrent()
+        assertTrue(state.isUnlocked)
+        val generation = vault.sessionGeneration
+        val peer = NearbyPeer("a", "b", "Desktop", "id", "synthetic", "127.0.0.1", automatic = true)
+        vault.saveNearbyPeer(generation, null, peer)
+        val site = VaultEntry("nearby-1", "First", "user", "old")
+        val other = site.copy(id = "nearby-2", title = "Second")
+        vault.receiveNearby(generation, peer, NearbyReceived(listOf(site, other), 0))
+        var calls = 0
+        val sync = object : NearbySync {
+            override suspend fun transfer(mode: NearbyMode, snapshot: NearbySnapshot, invitation: String,
+                showCode: suspend (String) -> Unit, savePeer: suspend (NearbyPeer) -> Unit,
+                receive: suspend (NearbyReceived) -> Unit): Boolean {
+                assertEquals(NearbyMode.BOTH, mode)
+                assertTrue(snapshot.outgoing(mode).isEmpty())
+                calls++
+                receive(NearbyReceived(listOf(site.copy(password = "new"),
+                    other.copy(isDeleted = true, deletedAtEpochMillis = 40)), 0))
+                return true
+            }
+        }
+        val job = backgroundScope.launch { state.automaticNearby(sync) }
+        testScheduler.runCurrent()
+        assertEquals(1, calls)
+        assertEquals("new", vault.getAll().single { it.id == site.id }.password)
+        val change = vault.nearbySnapshot(generation).changes.single()
+        assertFalse(change.local.isDeleted)
+        assertTrue(change.remote.isDeleted)
+        state.lock()
+        testScheduler.advanceTimeBy(61_000)
+        assertTrue(job.isCompleted)
+        assertEquals(1, calls)
+        vault.close()
+    }
+
     @Test fun twoWaySyncRequiresConfirmationAndOnlyAppliesSelectedChanges() {
         val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
         val peer = NearbyPeer("a", "b", "Test Desktop", "id", "synthetic", "127.0.0.1")
@@ -29,13 +72,14 @@ class NearbyDialogInteractionTest {
         val sync = object : NearbySync {
             override suspend fun transfer(mode: NearbyMode, snapshot: NearbySnapshot, invitation: String,
                 showCode: suspend (String) -> Unit, savePeer: suspend (NearbyPeer) -> Unit,
-                receive: suspend (NearbyReceived) -> Unit) {
+                receive: suspend (NearbyReceived) -> Unit): Boolean {
                 assertEquals(NearbyMode.BOTH, mode)
                 calls++
                 if (calls == 1) throw java.io.IOException("interrupted transfer")
                 savePeer(peer.copy(journal = "updated"))
                 val remote = local.map { it.copy(id = "nearby-" + it.id, password = "remote-secret") }
                 receive(NearbyReceived(remote, 0, local.associate { "nearby-" + it.id to it.id }))
+                return true
             }
         }
         try {

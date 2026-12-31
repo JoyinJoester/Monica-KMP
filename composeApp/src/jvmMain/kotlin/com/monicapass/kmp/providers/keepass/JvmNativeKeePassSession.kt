@@ -45,7 +45,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         val compatibility = KeePassCompatibility(snapshot.bytes)
         val db = decode(snapshot.bytes, translate { credentials.toNative() }, compatibility)
         if (!source.writable) compatibility.reasons += KeePassReadOnlyReason.SOURCE_READ_ONLY
-        State(db, snapshot.bytes.copyOf(), snapshot.revision, compatibility.reasons.toSet())
+        State(db, if (source is JvmLocalKeePassSource) snapshot.bytes else snapshot.bytes.copyOf(), snapshot.revision, compatibility.reasons.toSet())
     }
     internal suspend fun compare(revision: String, name: String, other: KeePassSource,
         otherName: String, credentials: KdbxCredentials): NativeKeePassComparison = withContext(Dispatchers.IO) {
@@ -137,12 +137,16 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                 val compatibility = KeePassCompatibility(bytes)
                 val verified = decode(bytes, next.credentials, compatibility)
                 guard()
-                if (compatibility.reasons.isNotEmpty() || !semanticHash(next).contentEquals(semanticHash(verified))) {
+                if (compatibility.reasons.isNotEmpty() || !sameNativeContent(next, verified)) {
                     synchronized(publication) { guard(); state = old.copy(reasons = old.reasons + KeePassReadOnlyReason.UNSUPPORTED_XML) }
                     failure(KeePassFailureCode.READ_ONLY)
                 }
                 guard()
-                val revision = try { source.write(old.revision, old.bytes.copyOf(), bytes.copyOf(), guard) }
+                val revision = try {
+                    // Only the final local adapter borrows these buffers synchronously.
+                    if (source is JvmLocalKeePassSource) source.write(old.revision, old.bytes, bytes, guard)
+                    else source.write(old.revision, old.bytes.copyOf(), bytes.copyOf(), guard)
+                }
                 catch (error: KeePassProviderException) {
                     if (error.code in setOf(KeePassFailureCode.CONFLICT, KeePassFailureCode.WRITE_UNCERTAIN)) synchronized(publication) {
                         if (generation.get() == token) { state = null; generation.incrementAndGet() }
@@ -169,6 +173,11 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
     }
     private suspend fun validateSource(current: State, expectedRevision: String, guard: () -> Unit) {
         if (current.revision != expectedRevision) failure(KeePassFailureCode.CONFLICT)
+        if (source is JvmLocalKeePassSource) {
+            source.validate(expectedRevision, current.bytes)
+            guard()
+            return
+        }
         val observed = source.read()
         try {
             guard()
@@ -182,18 +191,12 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
             mutex.withLock {
                 ensureActive(); checkGeneration(token)
                 val current = state ?: failure(KeePassFailureCode.LOCKED)
-                if (current.revision != expectedRevision) failure(KeePassFailureCode.CONFLICT)
-                val observed = source.read()
-                try {
-                    ensureActive(); checkGeneration(token)
-                    if (observed.revision != current.revision || !observed.bytes.contentEquals(current.bytes))
-                        failure(KeePassFailureCode.CONFLICT)
-                    val (group, entry) = current.projection.entry(uuid(id))
-                    if (current.projection.isRecycled(group)) failure(KeePassFailureCode.NOT_FOUND)
-                    val result = detail(current, group, entry)
-                    ensureActive(); checkGeneration(token)
-                    result
-                } finally { observed.bytes.fill(0) }
+                val context = currentCoroutineContext()
+                val guard = { context.ensureActive(); checkGeneration(token) }
+                validateSource(current, expectedRevision, guard)
+                val (group, entry) = current.projection.entry(uuid(id))
+                if (current.projection.isRecycled(group)) failure(KeePassFailureCode.NOT_FOUND)
+                detail(current, group, entry).also { guard() }
             }
         }
     }
@@ -338,7 +341,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
             if (current.projection.isRecycled(group)) failure(KeePassFailureCode.NOT_FOUND)
             val ref = entry.binaries.singleOrNull { it.name == name } ?: failure(KeePassFailureCode.NOT_FOUND)
             val binary = current.db.binaries[ref.hash] ?: failure(KeePassFailureCode.INVALID_FORMAT)
-            val bytes = binary.inputStream().use { it.readLimited(maxBytes) }
+            val bytes = binary.readBounded(maxBytes)
             try {
                 if (bytes.size !in 1..maxBytes) failure(KeePassFailureCode.RESOURCE_LIMIT)
                 guard()
@@ -452,7 +455,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         val (_, entry) = current.projection.entry(uuid(id))
         val ref = historical(entry, historyIndex).binaries.singleOrNull { it.name == name } ?: failure(KeePassFailureCode.NOT_FOUND)
         val binary = current.db.binaries[ref.hash] ?: failure(KeePassFailureCode.INVALID_FORMAT)
-        binary.inputStream().use { it.readLimited(MAX_ATTACHMENT_BYTES) }
+        binary.readBounded(MAX_ATTACHMENT_BYTES)
     }
     override suspend fun addAttachment(id: String, name: String, bytes: ByteArray): NativeKeePassWorkspace {
         validateName(name)
@@ -692,7 +695,37 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
             failure(if (e.javaClass.name.contains("CryptoError") || e.javaClass.name.contains("KeyfileError")) KeePassFailureCode.INVALID_CREDENTIALS else KeePassFailureCode.INVALID_FORMAT)
         }
 
-    private fun semanticHash(db: KeePassDatabase): ByteArray {
+    private fun sameNativeContent(expected: KeePassDatabase, actual: KeePassDatabase): Boolean {
+        fun normalized(times: TimeData?) = times?.copy(
+            creationTime = times.creationTime?.truncatedTo(ChronoUnit.SECONDS), lastModificationTime = times.lastModificationTime?.truncatedTo(ChronoUnit.SECONDS),
+            lastAccessTime = times.lastAccessTime?.truncatedTo(ChronoUnit.SECONDS), expiryTime = times.expiryTime?.truncatedTo(ChronoUnit.SECONDS), locationChanged = times.locationChanged?.truncatedTo(ChronoUnit.SECONDS),
+        )
+        // Compare protected values in order without materializing a textual copy of every
+        // entry and history version. KDBX timestamps have second precision.
+        val noFields = EntryFields(emptyMap())
+        fun entryHeader(value: Entry) = value.copy(fields = noFields, history = emptyList(), times = normalized(value.times))
+        fun sameEntry(left: Entry, right: Entry): Boolean {
+            if (left.fields.size != right.fields.size || left.history.size != right.history.size ||
+                entryHeader(left) != entryHeader(right)) return false
+            val other = right.fields.entries.iterator()
+            for ((name, field) in left.fields) {
+                val (key, value) = other.next()
+                if (name != key || (field is EntryValue.Encrypted) != (value is EntryValue.Encrypted) ||
+                    field.content != value.content) return false
+            }
+            return left.history.indices.all { sameEntry(left.history[it], right.history[it]) }
+        }
+        fun groupHeader(value: Group) = value.copy(groups = emptyList(), entries = emptyList(), times = normalized(value.times))
+        fun sameGroup(left: Group, right: Group): Boolean =
+            left.entries.size == right.entries.size && left.groups.size == right.groups.size &&
+                groupHeader(left) == groupHeader(right) &&
+                left.entries.indices.all { sameEntry(left.entries[it], right.entries[it]) } &&
+                left.groups.indices.all { sameGroup(left.groups[it], right.groups[it]) }
+        return sameGroup(expected.content.group, actual.content.group) &&
+            metadataAndBinaryHash(expected).contentEquals(metadataAndBinaryHash(actual))
+    }
+
+    private fun metadataAndBinaryHash(db: KeePassDatabase): ByteArray {
         val digest = MessageDigest.getInstance("SHA-256")
         val length = java.nio.ByteBuffer.allocate(4)
         fun text(value: Any?) {
@@ -702,23 +735,9 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
             digest.update(bytes)
             bytes.fill(0)
         }
-        fun normalized(times: TimeData?) = times?.copy(
-            creationTime = times.creationTime?.truncatedTo(ChronoUnit.SECONDS), lastModificationTime = times.lastModificationTime?.truncatedTo(ChronoUnit.SECONDS),
-            lastAccessTime = times.lastAccessTime?.truncatedTo(ChronoUnit.SECONDS), expiryTime = times.expiryTime?.truncatedTo(ChronoUnit.SECONDS), locationChanged = times.locationChanged?.truncatedTo(ChronoUnit.SECONDS),
-        )
-        fun walkEntry(entry: Entry) {
-            text(entry.copy(fields = EntryFields(emptyMap()), history = emptyList(), times = normalized(entry.times)))
-            for ((key, value) in entry.fields) { text(key); text(value is EntryValue.Encrypted); text(value.content) }
-            entry.history.forEach { walkEntry(it) }
-        }
-        fun walkGroup(group: Group) {
-            text(group.copy(entries = emptyList(), groups = emptyList(), times = normalized(group.times)))
-            group.entries.forEach { walkEntry(it) }; group.groups.forEach { walkGroup(it) }
-        }
         val meta = db.content.meta
         text(listOf(meta.generator, meta.settingsChanged?.truncatedTo(ChronoUnit.SECONDS), meta.name, meta.nameChanged?.truncatedTo(ChronoUnit.SECONDS), meta.description, meta.descriptionChanged?.truncatedTo(ChronoUnit.SECONDS), meta.defaultUser, meta.defaultUserChanged?.truncatedTo(ChronoUnit.SECONDS), meta.maintenanceHistoryDays, meta.color, meta.masterKeyChanged?.truncatedTo(ChronoUnit.SECONDS), meta.masterKeyChangeRec, meta.masterKeyChangeForce, meta.recycleBinEnabled, meta.recycleBinUuid, meta.recycleBinChanged?.truncatedTo(ChronoUnit.SECONDS), meta.entryTemplatesGroup, meta.entryTemplatesGroupChanged?.truncatedTo(ChronoUnit.SECONDS), meta.historyMaxItems, meta.historyMaxSize, meta.lastSelectedGroup, meta.lastTopVisibleGroup, meta.memoryProtection, meta.customData))
         for ((id, icon) in meta.customIcons) { text(id); digest.update(icon.data); text(icon.name); text(icon.lastModified?.truncatedTo(ChronoUnit.SECONDS)) }
-        walkGroup(db.content.group)
         db.content.deletedObjects.forEach { text(it.copy(deletionTime = it.deletionTime.truncatedTo(ChronoUnit.SECONDS))) }
         // Compare decompressed bytes, since KDBX4 stores native binary data uncompressed.
         if (db.binaries.isNotEmpty()) {

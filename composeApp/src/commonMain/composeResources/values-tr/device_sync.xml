@@ -6,7 +6,7 @@
     <string name="bw_login_requests_approve">Onayla</string>
     <string name="bw_login_requests_deny">Reddet</string>
     <string name="bw_login_requests_expired">Süresi doldu</string>
-    <string name="nearby_menu_sync">Manuel Wi-Fi senkronizasyonu</string>
+    <string name="nearby_menu_sync">Wi-Fi · Çift yönlü eşitleme</string>
     <string name="nearby_pair_title">Başka bir cihazı bağlayın</string>
     <string name="nearby_manual_both_hint">İki cihazın da kilidini açık tutun. İkisinde de çift yönlü eşitlemeyi seçin veya birinden gönderip diğerinden alın.</string>
     <string name="nearby_status_failed">Senkronizasyon tamamlanmadı</string>
@@ -20,6 +20,9 @@
     <string name="nearby_share_hint">Bu QR kodunu diğer cihazınıza tarayın veya eşleştirme bağlantısını ona kopyalayın. Her iki cihazın kilidini açık tutun.</string>
     <string name="nearby_cancel_sync">Bu senkronizasyonu iptal et</string>
     <string name="nearby_generate_hint">Bir QR kodu oluşturun veya bir eşleştirme bağlantısını kopyalayın</string>
-    <string name="nearby_login_scope">%1$d giriş gönderilebilir. Yerel verileri değiştirmeden önce değişiklikleri inceleyin. Silme işlemleri eşitlenmez.</string>
+    <string name="nearby_login_scope">Geçmiş, favoriler, klasörler, silme ve geri yükleme dahil %1$d giriş değişikliği.</string>
+    <string name="nearby_automatic">Ön planda kilit açıkken otomatik eşitle. Çakışmalar, silme ve geri yükleme için onay gerekir.</string>
+    <string name="nearby_review">Değişiklikleri incele</string>
+    <string name="nearby_keep_all">Tüm yerel sürümleri koru</string>
     <string name="nearby_both">Çift yönlü eşitleme</string>
 </resources>

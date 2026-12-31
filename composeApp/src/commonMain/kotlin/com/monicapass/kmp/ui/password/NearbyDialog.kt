@@ -41,6 +41,10 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
     var sending by remember { mutableStateOf<NearbyMode?>(null) }
     var review by remember { mutableStateOf<NearbyReview?>(null) }
     var selected by remember { mutableStateOf(emptySet<String>()) }
+    DisposableEffect(state) {
+        state.nearbyDialogOpen = true
+        onDispose { state.nearbyDialogOpen = false }
+    }
     LaunchedEffect(generation) {
         try { snapshot = state.nearbySnapshot(generation) }
         catch (cancelled: CancellationException) { throw cancelled }
@@ -73,22 +77,13 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
                     state.saveNearbyPeer(generation, current.peer, null)
                     status = null
                 } else {
-                    val fresh = state.nearbySnapshot(generation)
-                    check(fresh.peer == current.peer && fresh.outgoing(mode) == current.outgoing(mode))
-                    var activePeer = current.peer
-                    sync.transfer(mode, current, link,
-                        showCode = { value -> withContext(uiContext) { code = value } },
-                        savePeer = { next ->
-                            state.saveNearbyPeer(generation, activePeer, next)
-                            activePeer = next
-                        },
-                        receive = { incoming ->
-                            val result = state.receiveNearby(generation, checkNotNull(activePeer), incoming)
-                            withContext(uiContext) {
-                                counts = result.added to result.skipped
-                                review = result.takeIf { it.changes.isNotEmpty() }
-                            }
-                        })
+                    val result = state.transferNearby(generation, sync, mode, current, link) { value ->
+                        withContext(uiContext) { code = value }
+                    }
+                    if (result != null) {
+                        counts = result.added to result.skipped
+                        review = result.takeIf { it.changes.isNotEmpty() }
+                    }
                     status = if (review == null) Res.string.nearby_status_completed else null
                 }
             } catch (_: TimeoutCancellationException) { status = Res.string.nearby_status_failed }
@@ -96,9 +91,25 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
             catch (_: Exception) { status = Res.string.nearby_status_failed }
             finally {
                 code = ""
-                snapshot = if (isActive) runCatching { state.nearbySnapshot(generation) }.getOrNull() else null
+                snapshot = if (isActive) runCatching { state.nearbySnapshot(generation, if (mode == null && pending == null) null else current.peer?.pairId) }.getOrNull() else null
                 job = null
             }
+        }
+        job?.start()
+    }
+    fun selectDevice(device: NearbyPeer, automatic: Boolean = device.automatic) {
+        if (job != null) return
+        status = null
+        counts = null
+        retryMode = null
+        invitation = ""
+        job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                if (automatic != device.automatic) state.saveNearbyPeer(generation, device, device.copy(automatic = automatic))
+                snapshot = state.nearbySnapshot(generation, device.pairId)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { status = Res.string.nearby_status_failed }
+            finally { job = null }
         }
         job?.start()
     }
@@ -147,8 +158,14 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
                         Button({ start(null, pending) }, Modifier.fillMaxWidth(), enabled = selected.isNotEmpty()) {
                             Text(stringResource(Res.string.kmp_sync_apply) + " · " + selected.size)
                         }
+                        TextButton({ start(null, pending) }, enabled = selected.isEmpty()) {
+                            Text(stringResource(Res.string.nearby_keep_all))
+                        }
                     }
                     peer == null -> {
+                        current.devices.firstOrNull()?.let { device ->
+                            TextButton({ selectDevice(device) }) { Text(stringResource(Res.string.cancel)) }
+                        }
                         Text(stringResource(Res.string.nearby_intro))
                         OutlinedTextField(invitation, { if (it.length <= 512) invitation = it }, Modifier.fillMaxWidth(),
                             singleLine = true, label = { Text(stringResource(Res.string.nearby_paste_hint)) })
@@ -158,6 +175,13 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
                     }
                     else -> {
                         Text(peer.name, style = MaterialTheme.typography.titleMedium)
+                        if (current.devices.size > 1 && !forget && mode == null) {
+                            current.devices.forEach { device ->
+                                FilterChip(selected = device == peer, onClick = { selectDevice(device) }, label = {
+                                    Text(device.name + " · " + device.remoteId.takeLast(6) + if (device.pending.isEmpty()) "" else " (" + device.pending.size + ")")
+                                })
+                            }
+                        }
                         if (forget) {
                             Text(stringResource(Res.string.nearby_forget_body))
                             TextButton({ start(null) }) { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) }
@@ -178,6 +202,23 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
                                         Text(stringResource(Res.string.export_data_button))
                                     }
                                     FilledTonalButton({ start(NearbyMode.RECEIVE) }, Modifier.weight(1f)) { Text(stringResource(Res.string.import_data_button)) }
+                                }
+                                if (current.changes.isNotEmpty()) {
+                                    FilledTonalButton({ review = NearbyReview(peer, 0, 0, current.changes) }, Modifier.fillMaxWidth()) {
+                                        Text(stringResource(Res.string.nearby_review) + " · " + current.changes.size)
+                                    }
+                                }
+                                Row(Modifier.fillMaxWidth().toggleable(peer.automatic) { selectDevice(peer, it) },
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    Text(stringResource(Res.string.nearby_automatic), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                    Switch(peer.automatic, onCheckedChange = null)
+                                }
+                                if (current.devices.size < MAX_NEARBY_DEVICES) {
+                                    TextButton({
+                                        snapshot = NearbySnapshot(null, emptyList(), devices = current.devices)
+                                        counts = null
+                                        status = null
+                                    }) { Text(stringResource(Res.string.nearby_add_device)) }
                                 }
                                 TextButton({ forget = true }) { Text(stringResource(Res.string.nearby_cancel_pairing)) }
                             }
@@ -215,6 +256,10 @@ private fun changeDescription(change: NearbyChange): String {
     val local = change.local.nearbyContent()
     val remote = change.remote.nearbyContent()
     val fields = mutableListOf<String>()
+    if (change.conflict) fields += stringResource(Res.string.sync_conflict)
+    if (local.isDeleted != remote.isDeleted) fields += stringResource(
+        if (remote.isDeleted) Res.string.timeline_trash_title else Res.string.note_draft_restore_action)
+    if (local.passwordHistory != remote.passwordHistory) fields += stringResource(Res.string.password_history_title)
     if (local.username != remote.username || local.password != remote.password) {
         fields += stringResource(Res.string.kmp_sync_field_account)
     }
@@ -223,7 +268,8 @@ private fun changeDescription(change: NearbyChange): String {
     }
     if (local.notes != remote.notes) fields += stringResource(Res.string.kmp_sync_field_notes)
     if (local.copy(username = remote.username, password = remote.password, website = remote.website,
-            appName = remote.appName, appPackageName = remote.appPackageName, notes = remote.notes) != remote) {
+            appName = remote.appName, appPackageName = remote.appPackageName, notes = remote.notes,
+            isDeleted = remote.isDeleted, passwordHistory = remote.passwordHistory) != remote) {
         fields += stringResource(Res.string.kmp_sync_field_other)
     }
     return fields.joinToString(" · ")

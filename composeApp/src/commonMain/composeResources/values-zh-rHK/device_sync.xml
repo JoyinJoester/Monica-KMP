@@ -6,7 +6,7 @@
     <string name="bw_login_requests_approve">核准</string>
     <string name="bw_login_requests_deny">拒絕</string>
     <string name="bw_login_requests_expired">已過期</string>
-    <string name="nearby_menu_sync">手動 Wi-Fi 同步</string>
+    <string name="nearby_menu_sync">Wi-Fi · 雙向同步</string>
     <string name="nearby_pair_title">連接另一台設備</string>
     <string name="nearby_manual_both_hint">請保持兩部裝置解鎖。兩端同選雙向同步，或在一端傳送、另一端接收。</string>
     <string name="nearby_status_failed">同步未完成</string>
@@ -20,6 +20,9 @@
     <string name="nearby_share_hint">讓另一台設備掃描二維碼，或將配對鏈接複製給它。配對時請保持兩台設備解鎖。</string>
     <string name="nearby_cancel_sync">取消本次同步</string>
     <string name="nearby_generate_hint">生成二維碼，也可複製配對鏈接</string>
-    <string name="nearby_login_scope">可傳送 %1$d 筆一般密碼。已有記錄的更改須確認，不會同步刪除操作。</string>
+    <string name="nearby_login_scope">可傳送 %1$d 項登入變更，包括密碼記錄、收藏、分類及移入和移出垃圾桶的操作。</string>
+    <string name="nearby_automatic">在前景解鎖時自動雙向同步。衝突、刪除和還原需確認。</string>
+    <string name="nearby_review">查看待確認的變更</string>
+    <string name="nearby_keep_all">全部保留本機版本</string>
     <string name="nearby_both">雙向同步</string>
 </resources>

@@ -4,6 +4,9 @@ import com.monicapass.kmp.domain.VaultEntry
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
 import java.nio.file.Files
 import java.util.Base64
 import java.util.UUID
@@ -35,6 +38,9 @@ internal class DesktopNearbySync(private val binary: File, private val loopback:
                     val guard = launch(start = CoroutineStart.UNDISPATCHED) {
                         try { awaitCancellation() } finally { process.destroyForcibly() }
                     }
+                    val presence = snapshot.peer?.takeUnless { loopback }?.let { peer ->
+                        launch { announcePresence(peer) }
+                    }
                     try {
                         Transfer(process, root, loopback).run(mode, snapshot, invitation, showCode, savePeer, receive)
                     } catch (error: java.io.IOException) {
@@ -42,6 +48,7 @@ internal class DesktopNearbySync(private val binary: File, private val loopback:
                         currentCoroutineContext().ensureActive()
                         throw error
                     } finally {
+                        presence?.cancel()
                         guard.cancel()
                     }
                 }
@@ -53,6 +60,28 @@ internal class DesktopNearbySync(private val binary: File, private val loopback:
         } finally {
             Files.walk(root.toPath()).use { files -> files.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
         }
+    }
+}
+
+// Android starts an automatic exchange only while a paired device is online.
+// Send a hint to its last local address. Trust is checked by the transfer protocol.
+private suspend fun announcePresence(peer: NearbyPeer) {
+    val parts = peer.address.split('.')
+    if (parts.size != 4) return
+    val octets = parts.map { it.toIntOrNull()?.takeIf { value -> value in 0..255 }?.toByte() ?: return }
+    val address = InetAddress.getByAddress(octets.toByteArray())
+    if (!address.isSiteLocalAddress && !address.isLinkLocalAddress) return
+    val bytes = "monica-presence/1 hello ${peer.localId}".toByteArray(Charsets.US_ASCII)
+    val packet = DatagramPacket(bytes, bytes.size, address, 53319)
+    try {
+        DatagramSocket().use { socket ->
+            while (currentCoroutineContext().isActive) {
+                socket.send(packet)
+                delay(15_000L)
+            }
+        }
+    } catch (_: java.io.IOException) {
+        // Manual discovery still works on networks that block presence hints.
     }
 }
 
@@ -105,7 +134,7 @@ private class Transfer(process: Process, private val root: File, private val loo
 
     suspend fun run(mode: NearbyMode, snapshot: NearbySnapshot, invitation: String,
         showCode: suspend (String) -> Unit, savePeer: suspend (NearbyPeer) -> Unit,
-        receive: suspend (NearbyReceived) -> Unit) {
+        receive: suspend (NearbyReceived) -> Unit): Boolean {
         val peer = snapshot.peer
         val pairing = mode == NearbyMode.PAIR
         require(pairing == (peer == null))
@@ -119,22 +148,19 @@ private class Transfer(process: Process, private val root: File, private val loo
             put("key", peer?.journalKey?.ifEmpty { key } ?: key)
             put("device_id", local)
         }.getValue("handle")
-        if (sending) {
-            require(mode == NearbyMode.BOTH || snapshot.entries.isNotEmpty())
+        require(mode != NearbyMode.SEND || snapshot.entries.isNotEmpty())
+        val rows = snapshot.outgoing(mode)
+        if (sending && rows.isNotEmpty()) {
             require(snapshot.entries.all { it.nearbyEligible() })
             require(snapshot.returning.all { it.simpleNearbyLogin() && it.id in peer!!.received && it.id.startsWith("nearby-") })
+            check(rows.none { it.isDeleted && it.id !in peer!!.received })
             call("replica_scan_begin") { putJsonArray("scopes") { add("local") } }
-            snapshot.outgoing(mode).chunked(32).forEach { batch ->
-                call("replica_scan_batch") { putJsonArray("entries") { batch.forEach { add(it.wireRow()) } } }
-            }
-            val returningIds = if (mode == NearbyMode.BOTH) snapshot.returning.mapTo(hashSetOf()) { it.id } else emptySet()
-            call("replica_scan_end") {
-                putJsonArray("protected_rows") {
-                    peer!!.received.keys.filterNot { it in returningIds }.forEach { id ->
-                        addJsonObject { put("local_id", id) }
-                    }
+            rows.chunked(32).forEach { batch ->
+                call("replica_scan_delta") {
+                    putJsonArray("entries") { batch.forEach { add(it.wireRow(peer!!.clocks[it.id])) } }
                 }
             }
+            call("replica_scan_end") { put("delta_only", true) }
             check(journal.length() in 1..16L * 1024 * 1024)
             savePeer(peer!!.copy(journal = Base64.getEncoder().encodeToString(journal.readBytes()),
                 journalKey = peer.journalKey.ifEmpty { key }))
@@ -142,7 +168,7 @@ private class Transfer(process: Process, private val root: File, private val loo
         val bundle = if (mode == NearbyMode.RECEIVE) null else call("replica_export") {
             check(outgoing.mkdir())
             put("path", File(outgoing, "changes.mdbxsync").absolutePath)
-            put("live_only", true)
+            if (sending) put(if (rows.isEmpty()) "empty_only" else "scanned_only", true)
             put("applied_only", true)
         }
         val revision = if (pairing) PAIRING else bundle?.text("revision") ?: "receive"
@@ -184,6 +210,7 @@ private class Transfer(process: Process, private val root: File, private val loo
         val handle = start.getValue("handle")
         if (pairing && link.isBlank()) showCode(start.getValue("invitations").jsonArray.first().jsonPrimitive.content)
         var applied = false
+        var delivered = false
         while (true) {
             delay(100)
             val progress = call("progress") { put("handle", handle) }
@@ -200,6 +227,7 @@ private class Transfer(process: Process, private val root: File, private val loo
                             secrets.text("trusted_key"), progress.text("remote_address")))
                     } else {
                         check(remoteId == peer!!.remoteId)
+                        delivered = sending && remote["send_content"] == JsonPrimitive(true)
                         if (remote["receive_content"] == JsonPrimitive(true)) {
                             check(mode != NearbyMode.SEND)
                             receive(readBundle(secrets.text("content_key"), local, key))
@@ -208,7 +236,7 @@ private class Transfer(process: Process, private val root: File, private val loo
                     call("acknowledge") { put("handle", handle); put("success", true) }
                     applied = true
                 }
-                "completed" -> { check(applied); return }
+                "completed" -> { check(applied); return delivered }
                 "failed", "cancelled" -> error("Transfer incomplete")
             }
         }
@@ -227,9 +255,10 @@ private class Transfer(process: Process, private val root: File, private val loo
         call("replica_merge") {
             put("path", File(incoming, "changes.mdbxsync").absolutePath)
             put("content_key", key)
-            put("deletion_policy", "omit")
+            put("deletion_policy", "include")
         }
         val entries = mutableListOf<VaultEntry>()
+        val clocks = mutableMapOf<String, JsonObject>()
         var skipped = 0
         var cursor = ""
         do {
@@ -237,7 +266,10 @@ private class Transfer(process: Process, private val root: File, private val loo
             for (item in page.getValue("items").jsonArray) {
                 val record = item.jsonObject.getValue("record").jsonObject
                 val entry = record.toLogin()
-                if (entry == null) skipped++ else entries.add(entry)
+                if (entry == null) skipped++ else {
+                    entries.add(entry)
+                    clocks[entry.id] = record.getValue("clock").jsonObject
+                }
             }
             cursor = page["next_cursor"]?.jsonPrimitive?.contentOrNull.orEmpty()
         } while (cursor.isNotEmpty())
@@ -255,6 +287,6 @@ private class Transfer(process: Process, private val root: File, private val loo
                 bindings["nearby-" + row.text("id")] = id
             }
         }
-        return NearbyReceived(entries, skipped, bindings)
+        return NearbyReceived(entries, skipped, bindings, clocks)
     }
 }

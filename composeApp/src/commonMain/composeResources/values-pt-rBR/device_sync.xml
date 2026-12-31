@@ -6,7 +6,7 @@
     <string name="bw_login_requests_approve">Aprovar</string>
     <string name="bw_login_requests_deny">Recusar</string>
     <string name="bw_login_requests_expired">Expirado</string>
-    <string name="nearby_menu_sync">"Sincronização Wi-Fi manual"</string>
+    <string name="nearby_menu_sync">Wi-Fi · Sincronização bidirecional</string>
     <string name="nearby_pair_title">"Conectar outro dispositivo"</string>
     <string name="nearby_manual_both_hint">Mantenha os dois dispositivos desbloqueados. Escolha a sincronização bidirecional nos dois ou envie de um e receba no outro.</string>
     <string name="nearby_status_failed">"A sincronização não foi concluída"</string>
@@ -20,6 +20,9 @@
     <string name="nearby_share_hint">"Escaneie este código QR no outro dispositivo ou copie para ele o link de pareamento. Mantenha ambos os dispositivos desbloqueados."</string>
     <string name="nearby_cancel_sync">"Cancelar esta sincronização"</string>
     <string name="nearby_generate_hint">"Gere um código QR ou copie um link de pareamento"</string>
-    <string name="nearby_login_scope">%1$d logins disponíveis. Revise as alterações antes de substituir dados locais. As exclusões não são sincronizadas.</string>
+    <string name="nearby_login_scope">%1$d alterações de login com histórico, favoritos, pastas, exclusões e restaurações.</string>
+    <string name="nearby_automatic">Sincronizar em primeiro plano quando desbloqueado. Confirme conflitos, exclusões e restaurações.</string>
+    <string name="nearby_review">Revisar alterações</string>
+    <string name="nearby_keep_all">Manter todas as versões locais</string>
     <string name="nearby_both">Sincronização bidirecional</string>
 </resources>

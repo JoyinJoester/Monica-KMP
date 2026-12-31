@@ -6,7 +6,7 @@
     <string name="bw_login_requests_approve">Zatwierdź</string>
     <string name="bw_login_requests_deny">Odrzuć</string>
     <string name="bw_login_requests_expired">Wygasła</string>
-    <string name="nearby_menu_sync">Ręczna synchronizacja Wi-Fi</string>
+    <string name="nearby_menu_sync">Wi-Fi · Synchronizacja dwukierunkowa</string>
     <string name="nearby_pair_title">Podłącz kolejne urządzenie</string>
     <string name="nearby_manual_both_hint">Pozostaw oba urządzenia odblokowane. Na obu wybierz synchronizację dwukierunkową lub na jednym wysyłanie, a na drugim odbieranie.</string>
     <string name="nearby_status_failed">Synchronizacja nie została ukończona</string>
@@ -20,6 +20,9 @@
     <string name="nearby_share_hint">Zeskanuj ten kod QR na swoim innym urządzeniu lub skopiuj do niego link parujący. Pozostaw oba urządzenia odblokowane.</string>
     <string name="nearby_cancel_sync">Anuluj tę synchronizację</string>
     <string name="nearby_generate_hint">Wygeneruj kod QR lub skopiuj link parujący</string>
-    <string name="nearby_login_scope">Liczba dostępnych loginów: %1$d. Sprawdź zmiany przed zastąpieniem danych lokalnych. Usunięcia są pomijane.</string>
+    <string name="nearby_login_scope">Zmiany logowania (%1$d) obejmują historię, ulubione, foldery, usuwanie i przywracanie.</string>
+    <string name="nearby_automatic">Synchronizuj automatycznie na pierwszym planie po odblokowaniu. Potwierdź konflikty, usuwanie i przywracanie.</string>
+    <string name="nearby_review">Przejrzyj zmiany</string>
+    <string name="nearby_keep_all">Zachowaj wszystkie lokalne wersje</string>
     <string name="nearby_both">Synchronizacja dwukierunkowa</string>
 </resources>
