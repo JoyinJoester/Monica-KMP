@@ -17,4 +17,7 @@
     <string name="api_import_model">Model ID (optional)</string>
     <string name="api_import_url_error">Use an HTTPS base URL without credentials, query parameters or fragments. HTTP works on localhost.</string>
     <string name="api_import_unavailable">Could not open %1$s. Check the installation and link association.</string>
+    <string name="mdbx_pc_token_item_id">Item ID</string>
+    <string name="mdbx_pc_token_collection_id">Collection ID</string>
+    <string name="mdbx_pc_token_raw">Raw JSON</string>
 </resources>

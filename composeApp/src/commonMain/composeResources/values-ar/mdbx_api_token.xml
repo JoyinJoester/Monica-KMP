@@ -16,4 +16,7 @@
     <string name="api_import_model">معرّف النموذج (اختياري)</string>
     <string name="api_import_url_error">استخدم عنوان HTTPS أساسيًا بلا بيانات اعتماد أو استعلام أو جزء مرجعي. يمكن استخدام HTTP محليًا.</string>
     <string name="api_import_unavailable">تعذر فتح %1$s. تحقّق من التثبيت وارتباط التطبيق بالروابط.</string>
+    <string name="mdbx_pc_token_item_id">معرّف العنصر</string>
+    <string name="mdbx_pc_token_collection_id">معرّف المجموعة</string>
+    <string name="mdbx_pc_token_raw">بيانات JSON الأصلية</string>
 </resources>

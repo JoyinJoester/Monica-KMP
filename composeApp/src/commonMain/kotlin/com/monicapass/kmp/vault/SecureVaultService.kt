@@ -2430,6 +2430,25 @@ class SecureVaultService(
             item.copy(isFavorite = favorite, updatedAtEpochMillis = changedAtEpochMillis)
         }
 
+    suspend fun setSecureItemsFavorite(ids: Set<String>, favorite: Boolean, now: Long) = withVaultLock {
+        requireUnlocked()
+        val selected = snapshot.secureItems.filter { it.id in ids && !it.isDeleted }
+        require(ids.isNotEmpty() && selected.size == ids.size)
+        val updated = snapshot.secureItems.map { item ->
+            if (item.id in ids && item.isFavorite != favorite) item.copy(isFavorite = favorite, updatedAtEpochMillis = now) else item
+        }
+        persist(snapshot.copy(revision = snapshot.revision + 1, secureItems = updated))
+    }
+
+    suspend fun setPasskeysFavorite(ids: Set<String>, favorite: Boolean) = withVaultLock {
+        requireUnlocked()
+        require(ids.isNotEmpty() && snapshot.passkeys.count { it.id in ids } == ids.size)
+        val updated = snapshot.passkeys.map { passkey ->
+            if (passkey.id in ids) passkey.copy(isFavorite = favorite) else passkey
+        }
+        persist(snapshot.copy(revision = snapshot.revision + 1, passkeys = updated))
+    }
+
     suspend fun setSecureItemsCategory(ids: Set<String>, categoryId: String?, changedAtEpochMillis: Long) = withVaultLock withLock@{
         requireUnlocked()
         if (ids.isEmpty()) return@withLock

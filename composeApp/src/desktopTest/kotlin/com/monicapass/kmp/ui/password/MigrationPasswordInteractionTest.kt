@@ -179,15 +179,19 @@ class MigrationPasswordInteractionTest {
             assertTrue(public.endsWith(" synthetic@example.invalid"))
             assertTrue(private.startsWith("-----BEGIN OPENSSH PRIVATE KEY-----"))
             assertTrue(key.getValue("fingerprintSha256").jsonPrimitive.content.startsWith("SHA256:"))
-            onNodeWithTag("password_detail_list").performScrollToNode(hasTestTag("ssh_fingerprint_art"))
-            onNodeWithTag("ssh_fingerprint_art").assertExists()
+            onNodeWithTag("password_detail_list").performScrollToIndex(0)
+            onNodeWithTag("ssh_fingerprint_panel").assertIsDisplayed()
+            val grid = onNodeWithTag("ssh_fingerprint_art").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val digest = onNodeWithTag("password_detail_field_Fingerprint").fetchSemanticsNode().boundsInRoot
+            assertTrue(digest.right <= grid.left, "The desktop detail should show the fingerprint alongside its diagram")
+            capture(fixture, "ssh-detail")
             assertDetailField(fixture, "Private key", private, hidden = true)
             onAllNodesWithText("Export to file").assertCountEquals(2)
             onAllNodesWithText("Export to file")[1].performScrollTo().performClick()
             waitUntil(timeoutMillis = 10_000) { exports.size == 1 }
             assertEquals("private-key.txt" to private, exports.single())
             assertEquals(saved, fixture.coldEntries().single())
-            capture(fixture, "ssh-detail")
+            assertDetailField(fixture, "Fingerprint", key.getValue("fingerprintSha256").jsonPrimitive.content)
         }
     }
 

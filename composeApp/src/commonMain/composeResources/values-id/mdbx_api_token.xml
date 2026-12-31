@@ -16,4 +16,7 @@
     <string name="api_import_model">ID model (opsional)</string>
     <string name="api_import_url_error">Gunakan URL dasar HTTPS tanpa kredensial, kueri, atau fragmen. HTTP didukung di localhost.</string>
     <string name="api_import_unavailable">Tidak dapat membuka %1$s. Periksa instalasi dan asosiasi tautan.</string>
+    <string name="mdbx_pc_token_item_id">ID item</string>
+    <string name="mdbx_pc_token_collection_id">ID koleksi</string>
+    <string name="mdbx_pc_token_raw">JSON mentah</string>
 </resources>

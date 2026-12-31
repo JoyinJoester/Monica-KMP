@@ -1,6 +1,19 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.SensitiveSelectionContainer
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalWindowInfo
+import com.monicapass.kmp.ui.components.CredentialTile
+import com.monicapass.kmp.ui.components.CredentialHeading
+import com.monicapass.kmp.ui.components.monicaContentSizeMotion
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.platform.LocalAppResumed
+import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,54 +40,28 @@ internal fun MdbxApiTokenDetail(detail: MdbxDetail, state: MdbxWorkspaceState, a
     val tokenValue = MdbxApiTokenPayload.text(fields, "token")
     val notesValue = MdbxApiTokenMetadata.notes(metadata, MdbxApiTokenPayload.text(fields, "note"))
     val canImportKey = { state.unlocked && !detail.item.deleted && !state.trash && state.detail === detail }
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f)
-
-    NativeDetailSectionCard(
-        title = stringResource(Res.string.migration_content_block_api_token),
-        icon = MonicaIcons.Action.code,
-        headerTrailing = if (detail.tokenMetadata?.favorite == true) {
-            {
-                Icon(
-                    MonicaIcons.Action.favorite,
-                    contentDescription = stringResource(Res.string.favorite),
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
+    val desktop = isDesktopUi
+    key(detail) {
+        NativeDetailSectionCard {
+            val title = stringResource(Res.string.migration_content_block_api_token)
+            val favorite: @Composable () -> Unit = {
+                if (detail.tokenMetadata?.favorite == true) Icon(MonicaIcons.Action.favorite,
+                    stringResource(Res.string.favorite), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
             }
-        } else null,
-    ) {
-        if (provider.isNotBlank()) {
-            NativeDetailFieldRow(
-                label = stringResource(Res.string.migration_content_block_provider),
-                value = provider,
-                masked = false,
-            )
-            HorizontalDivider(thickness = 1.dp, color = dividerColor)
-        }
-        if (apiBase.isNotBlank()) {
-            NativeDetailFieldRow(
-                label = stringResource(Res.string.mdbx_pc_token_endpoint),
-                value = apiBase,
-                masked = false,
-            )
-            HorizontalDivider(thickness = 1.dp, color = dividerColor)
-        }
-        TokenDetailValue(
-            label = stringResource(Res.string.migration_content_block_token),
-            value = tokenValue,
-            protected = true,
-            tag = "mdbx-token-detail-secret",
-        )
-        key(detail) {
+            if (desktop) CredentialHeading(title, MonicaIcons.Action.code, favorite)
+            else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text(title); favorite() }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (provider.isNotBlank()) TokenDetailValue(stringResource(Res.string.migration_content_block_provider),
+                    provider, "mdbx-token-detail-provider", MonicaIcons.Settings.storage, first = true)
+                if (apiBase.isNotBlank()) TokenDetailValue(stringResource(Res.string.mdbx_pc_token_endpoint),
+                    apiBase, "mdbx-token-detail-endpoint", MonicaIcons.Action.link, first = provider.isBlank())
+                TokenDetailValue(stringResource(Res.string.migration_content_block_token), tokenValue,
+                    "mdbx-token-detail-secret", MonicaIcons.Field.key, protected = true,
+                    first = provider.isBlank() && apiBase.isBlank(), last = notesValue.isBlank())
+                if (notesValue.isNotBlank()) TokenDetailValue(stringResource(Res.string.providers_notes),
+                    notesValue, "mdbx-token-detail-notes", MonicaIcons.Field.notes, last = true)
+            }
             ApiKeyImportActions(provider.ifBlank { detail.item.title }, apiBase, tokenValue, canImportKey)
-        }
-        if (notesValue.isNotBlank()) {
-            HorizontalDivider(thickness = 1.dp, color = dividerColor)
-            NativeDetailFieldRow(
-                label = stringResource(Res.string.providers_notes),
-                value = notesValue,
-                masked = false,
-            )
         }
     }
 
@@ -88,19 +75,22 @@ internal fun MdbxApiTokenDetail(detail: MdbxDetail, state: MdbxWorkspaceState, a
             title = stringResource(Res.string.mdbx_pc_token_fields),
             icon = MonicaIcons.Action.list,
         ) {
-            customEntries.forEachIndexed { pos, (index, field) ->
-                if (pos > 0) HorizontalDivider(thickness = 1.dp, color = dividerColor)
-                key((field["id"] as? JsonPrimitive)?.longOrNull ?: -(index + 1L)) {
-                    TokenDetailValue(
-                        label = field["title"]!!.jsonPrimitive.content,
-                        value = field["value"]!!.jsonPrimitive.content,
-                        protected = field["protected"]?.jsonPrimitive?.booleanOrNull == true,
-                        tag = "mdbx-token-detail-field-$index",
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                customEntries.forEachIndexed { pos, (index, field) ->
+                    key(detail.item.id, index) {
+                        TokenDetailValue(
+                            label = field.getValue("title").jsonPrimitive.content,
+                            value = field.getValue("value").jsonPrimitive.content,
+                            protected = field["protected"]?.jsonPrimitive?.booleanOrNull == true,
+                            tag = "mdbx-token-detail-field-$index", icon = MonicaIcons.Field.document,
+                            first = pos == 0, last = pos == customEntries.lastIndex,
+                        )
+                    }
                 }
             }
         }
     }
+    if (desktop && state.unlocked && state.detail === detail) TokenAdvancedDetails(detail)
 
     val contentFields = remember(metadata) { MdbxTokenContent.fields(metadata) }
     val display = remember(detail) { VaultEntry(detail.item.id, detail.item.title, "", "", customFields = contentFields) }
@@ -149,25 +139,55 @@ internal fun MdbxApiTokenDetail(detail: MdbxDetail, state: MdbxWorkspaceState, a
 }
 
 @Composable
-private fun TokenDetailValue(label: String, value: String, protected: Boolean, tag: String) {
-    var visible by remember(value) { mutableStateOf(!protected) }
-    val tagModifier = Modifier.testTag(tag)
-    val revealAction = if (protected) {
-        NativeFieldAction(
+private fun TokenAdvancedDetails(detail: MdbxDetail) {
+    var expanded by remember(detail) { mutableStateOf(false) }
+    NativeDetailSectionCard(modifier = Modifier.monicaContentSizeMotion()) {
+        FilledTonalButton(onClick = { expanded = !expanded },
+            modifier = Modifier.fillMaxWidth().testTag("mdbx-token-advanced")) {
+            Icon(MonicaIcons.Settings.tune, null, Modifier.size(18.dp))
+            Text(stringResource(Res.string.advanced_options), Modifier.weight(1f).padding(horizontal = 10.dp))
+            Icon(if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null)
+        }
+        if (expanded) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            TokenDetailValue(stringResource(Res.string.mdbx_pc_token_item_id), detail.item.id,
+                "mdbx-token-item-id", MonicaIcons.Field.identityDocument, first = true)
+            if (detail.item.folderId.isNotBlank()) TokenDetailValue(stringResource(Res.string.mdbx_pc_token_collection_id),
+                detail.item.folderId, "mdbx-token-collection-id", MonicaIcons.Action.folder)
+            TokenDetailValue(stringResource(Res.string.mdbx_pc_token_raw), detail.payload,
+                "mdbx-token-raw", MonicaIcons.Action.code, protected = true, last = true)
+        }
+    }
+}
+
+@Composable
+private fun TokenDetailValue(label: String, value: String, tag: String, icon: ImageVector,
+    protected: Boolean = false, first: Boolean = false, last: Boolean = false) {
+    val active = LocalAppResumed.current && LocalWindowInfo.current.isWindowFocused
+    var revealed by remember(value, protected, active) { mutableStateOf(false) }
+    val visible = !protected || revealed && active
+    val clipboard = LocalSensitiveClipboard.current
+    val scope = rememberCoroutineScope()
+    val actions = buildList {
+        if (protected) add(NativeFieldAction(
             icon = if (visible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility,
             contentDescription = stringResource(if (visible) Res.string.hide_password else Res.string.show_password),
-            onClick = { visible = !visible },
-            active = visible,
+            onClick = { revealed = !revealed }, active = visible,
             modifier = Modifier.testTag("$tag-toggle"),
-        )
-    } else null
-    NativeDetailFieldRow(
-        label = label,
-        value = value,
-        masked = !visible,
-        maskText = "••••••••",
-        valueModifier = tagModifier,
-        maskedModifier = tagModifier,
-        actions = listOfNotNull(revealAction),
-    )
+        ))
+        if (value.isNotEmpty()) add(NativeFieldAction(MonicaIcons.Action.copy, stringResource(Res.string.copy),
+            onClick = { scope.launch { clipboard.copySensitive(value) } }, modifier = Modifier.testTag("$tag-copy")))
+    }
+    if (isDesktopUi) CredentialTile(first, last) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            NativeFieldActionGroup(actions)
+        }
+        if (visible) SensitiveSelectionContainer {
+            Text(value.ifEmpty { "—" },
+                Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState()).testTag(tag),
+                style = MaterialTheme.typography.titleMedium)
+        } else Text("••••••••", Modifier.testTag(tag), style = MaterialTheme.typography.titleMedium)
+    } else NativeDetailFieldRow(label, value, masked = !visible, actions = actions,
+        valueModifier = Modifier.testTag(tag), maskedModifier = Modifier.testTag(tag))
 }

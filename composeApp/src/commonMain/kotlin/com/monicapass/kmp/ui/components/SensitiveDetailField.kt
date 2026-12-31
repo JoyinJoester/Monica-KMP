@@ -46,7 +46,11 @@ import kotlinx.coroutines.withContext
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-internal data class SensitiveFieldTile(val icon: ImageVector, val prominent: Boolean = false)
+internal data class SensitiveFieldTile(
+    val icon: ImageVector,
+    val prominent: Boolean = false,
+    val compactValue: Boolean = false,
+)
 
 /** The group reads from start to end in either layout direction. A revealed value stays accented. */
 @Composable
@@ -91,7 +95,7 @@ private fun FieldAction(
 internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean = false, copyValue: String = value,
     modifier: Modifier = Modifier, copyable: Boolean = true, showLabel: Boolean = true, maskedValue: String = "••••••••",
     trailingAction: ActionStripItem? = null, tile: SensitiveFieldTile? = null,
-    maxValueLines: Int = 4, valueAtCopy: (() -> String)? = null) {
+    maxValueLines: Int = if (tile == null) 4 else Int.MAX_VALUE, valueAtCopy: (() -> String)? = null) {
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
     val desktop = isDesktopUi
@@ -154,12 +158,13 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
                 style = when {
                     tile == null -> MaterialTheme.typography.bodyLarge
                     tile.prominent -> MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, letterSpacing = .6.sp, textDirection = TextDirection.Ltr)
+                    tile.compactValue -> MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, letterSpacing = 0.sp, textDirection = TextDirection.Ltr)
                     else -> MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, textDirection = TextDirection.Ltr)
                 },
                 fontWeight = if (tile != null) FontWeight.SemiBold else FontWeight.Medium,
                 color = colors.onSurface,
                 fontFamily = if (hidden || tile != null) FontFamily.Monospace else null,
-                maxLines = when { hidden && !reveal -> 1; desktop && tile == null -> maxValueLines; else -> Int.MAX_VALUE },
+                maxLines = when { hidden && !reveal -> 1; desktop -> maxValueLines; else -> Int.MAX_VALUE },
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         if (tile != null) {

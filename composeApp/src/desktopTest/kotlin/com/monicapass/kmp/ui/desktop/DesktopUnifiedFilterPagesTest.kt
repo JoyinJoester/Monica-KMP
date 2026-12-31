@@ -2,6 +2,8 @@
 
 package com.monicapass.kmp.ui.desktop
 
+import com.monicapass.kmp.ui.capturePageDesign
+import androidx.compose.ui.input.key.Key
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
@@ -164,6 +166,46 @@ class DesktopUnifiedFilterPagesTest {
         onNodeWithTag("steam_filter_menu").assertDoesNotExist()
     }
 
+    @Test fun passkeyRangeFollowsSortAndDropsHiddenRowsBeforeFavorite() = withUi { app ->
+        runOnIdle { app.selectDestination(VaultDestination.PASSKEY) }
+        val work = onNodeWithTag("passkey-row-pk-work")
+        val personal = onNodeWithTag("passkey-row-pk-personal")
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("passkey-row-pk-work").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(personal.fetchSemanticsNode().boundsInRoot.top < work.fetchSemanticsNode().boundsInRoot.top)
+        onNodeWithTag("passkey_filter_open").performClick()
+        onNodeWithTag("passkey_filter_section_quick").performClick()
+        onNodeWithTag("passkey_sort_recent").performClick().assertIsSelected()
+        onNodeWithTag("passkey_filter_clear-done").performClick()
+        assertTrue(work.fetchSemanticsNode().boundsInRoot.top < personal.fetchSemanticsNode().boundsInRoot.top)
+        work.performMultiModalInput { key { keyDown(Key.CtrlLeft) }; mouse { click() }; key { keyUp(Key.CtrlLeft) } }
+        personal.performMultiModalInput { key { keyDown(Key.ShiftLeft) }; mouse { click() }; key { keyUp(Key.ShiftLeft) } }
+        onNodeWithTag("passkey_selection_count").assertTextEquals("2")
+        assertNull(app.passkeyDetailItemId)
+        onRoot().capturePageDesign("passkey-range")
+        personal.performMouseInput { click(button = MouseButton.Secondary) }
+        onNodeWithTag("desktop_menu_scope").assertTextEquals("2 items selected")
+        onNode(hasText("Open details") and hasAnyAncestor(isPopup())).assertIsNotEnabled()
+        onNode(hasText("Select item") and hasAnyAncestor(isPopup())).performKeyInput { pressKey(Key.Escape) }
+        onNodeWithTag("passkey_filter_open").performClick()
+        onNodeWithTag("passkey_filter_category_work").performClick()
+        onNodeWithTag("passkey_filter_clear-done").performClick()
+        personal.assertDoesNotExist()
+        onNodeWithTag("passkey_selection_count").assertTextEquals("1")
+        onNodeWithTag("passkey_selection_favorite").performClick()
+        waitUntil(timeoutMillis = 15_000) { app.passkeys.any { it.isFavorite } }
+        assertEquals(listOf("pk-work"), app.passkeys.filter { it.isFavorite }.map { it.id })
+        onNodeWithTag("passkey_selection_bar").assertDoesNotExist()
+        onNodeWithTag("passkey_filter_open").performClick()
+        onNodeWithTag("passkey_filter_clear").performClick()
+        onNodeWithTag("passkey_filter_section_quick").performClick()
+        onNodeWithTag("passkey_filter_favorites").performClick().assertIsSelected()
+        onNodeWithTag("passkey_filter_clear-done").performClick()
+        personal.assertDoesNotExist()
+        work.performClick()
+        onNodeWithTag("passkey_detail_favorite").performClick()
+        waitUntil(timeoutMillis = 15_000) { app.passkeys.none { it.isFavorite } }
+    }
+
     private fun withUi(block: ComposeUiTest.(VaultAppState) -> Unit) {
         val locale = java.util.Locale.getDefault()
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
@@ -226,7 +268,7 @@ class DesktopUnifiedFilterPagesTest {
                 7L,
             )
             service.savePasskey(
-                VaultPasskey("pk-work", "cred-1", "work.invalid", "Work key", "u1", "alice", "Work key", publicKey = "pub", privateKeyReference = "ref", categoryId = "work"),
+                VaultPasskey("pk-work", "cred-1", "work.invalid", "Work key", "u1", "alice", "Work key", publicKey = "pub", privateKeyReference = "ref", categoryId = "work", lastUsedAtEpochMillis = 42L),
                 8L,
             )
             service.savePasskey(

@@ -4255,7 +4255,7 @@ class VaultAppState(
         val shouldFavorite = selected.any { !it.isFavorite }
         launchInSession {
             persistOperation {
-                ids.forEach { id -> vault.setSecureItemFavorite(id, shouldFavorite, now) }
+                vault.setSecureItemsFavorite(ids, shouldFavorite, now)
                 refreshAll()
             }
         }
@@ -4334,16 +4334,19 @@ class VaultAppState(
         }
     }
 
-    fun togglePasskeyFavorite(id: String) {
-        val current = passkeys.firstOrNull { it.id == id } ?: return
-        savePasskey(current.copy(isFavorite = !current.isFavorite))
-    }
+    fun togglePasskeyFavorite(id: String) = togglePasskeysFavorite(setOf(id))
 
     fun togglePasskeysFavorite(ids: Set<String>) {
         if (ids.isEmpty()) return
         val selected = passkeys.filter { it.id in ids }
         val shouldFavorite = selected.any { !it.isFavorite }
-        selected.forEach { savePasskey(it.copy(isFavorite = shouldFavorite)) }
+        if (selected.size != ids.size) return
+        launchInSession {
+            persistOperation {
+                vault.setPasskeysFavorite(ids, shouldFavorite)
+                refreshAll()
+            }
+        }
     }
 
     fun deletePasskey(id: String) {

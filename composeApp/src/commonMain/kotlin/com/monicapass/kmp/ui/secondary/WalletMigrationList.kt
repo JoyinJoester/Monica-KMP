@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.ActionStripItem
+import com.monicapass.kmp.ui.components.VaultSelectionBar
 import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import com.monicapass.kmp.ui.components.DesktopToolbarAdd
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
@@ -196,6 +198,8 @@ internal fun MigratedWalletList(
                 icon = MonicaIcons.Field.document) { openItem("stack:${stack.id}") })
             add(DesktopMenuAction(selectLabel, group = DesktopMenuGroup.SELECTION, shortcut = DesktopMenuShortcut.SELECT,
                 icon = MonicaIcons.Action.checklist) { modifySelection("stack:${stack.id}", true, false) })
+            add(DesktopMenuAction(favoriteLabel, group = DesktopMenuGroup.ORGANIZE,
+                icon = MonicaIcons.Action.favorite) { mutateFromList { state.toggleSecureItemsFavorite(ids) } })
             add(DesktopMenuAction(moveLabel, group = DesktopMenuGroup.ORGANIZE,
                 icon = MonicaIcons.Action.folder) { mutateFromList { selected = ids; moveOpen = true } })
             add(DesktopMenuAction(deleteLabel, destructive = true,
@@ -648,16 +652,21 @@ internal fun MigratedWalletList(
                     }
                 }
                 DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
-                if (selected.isNotEmpty()) Surface(Modifier.align(Alignment.BottomCenter).padding(12.dp), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, tonalElevation = 3.dp, shadowElevation = 8.dp) {
-                    Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(selected.size.toString(), Modifier.padding(8.dp))
-                        IconButton(onClick = { selected = visibleIds }) { Icon(MonicaIcons.Action.checklist, stringResource(Res.string.migration_wallet_select_all)) }
-                        IconButton(onClick = { addToStack = true }, enabled = selected.size >= 2 || stacks.isNotEmpty()) { Icon(MonicaIcons.Action.grid, stringResource(Res.string.migration_wallet_wallet_stack_create)) }
-                        IconButton(onClick = { mutateFromList { moveOpen = true } }) { Icon(MonicaIcons.Action.folder, stringResource(Res.string.migration_wallet_move_to_category)) }
-                        IconButton(onClick = { mutateFromList { deleteIds = selected } }) { Icon(MonicaIcons.Action.delete, stringResource(Res.string.migration_wallet_delete)) }
-                        IconButton(onClick = { selected = emptySet() }) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.migration_wallet_close)) }
-                    }
-                }
+                if (selected.isNotEmpty()) VaultSelectionBar(
+                    tag = "wallet", count = selected.size, allSelected = selected == visibleIds,
+                    allFavorite = visible.none { it.id in selected && !it.isFavorite },
+                    onAll = { selected = if (selected == visibleIds) emptySet() else visibleIds },
+                    onFavorite = {
+                        val ids = selected.intersect(visibleIds)
+                        mutateFromList { state.toggleSecureItemsFavorite(ids); selected = emptySet() }
+                    },
+                    extra = ActionStripItem(MonicaIcons.Action.grid, stringResource(Res.string.migration_wallet_wallet_stack_create),
+                        onClick = { addToStack = true }, enabled = selected.size >= 2 || stacks.isNotEmpty()),
+                    onMove = { mutateFromList { moveOpen = true } },
+                    onDelete = { mutateFromList { deleteIds = selected } },
+                    onClose = { selected = emptySet() },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
+                )
             }
             }
         }

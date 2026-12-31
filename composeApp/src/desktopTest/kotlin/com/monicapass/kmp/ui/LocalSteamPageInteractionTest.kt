@@ -92,7 +92,7 @@ class LocalSteamPageInteractionTest {
             assertContentEquals(before, f.file.readBytes())
             onNodeWithTag("steam_remark_input").performTextReplacement("Retained local remark")
             f.storage.failBefore = true
-            onNodeWithTag("steam_remark_save").performClick()
+            onNodeWithTag("steam_remark_confirm").performClick()
             await("steam_remark_error")
             onNodeWithTag("steam_remark_dialog").assertExists()
             assertEquals("Retained local remark", onNodeWithTag("steam_remark_input").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
@@ -100,7 +100,7 @@ class LocalSteamPageInteractionTest {
             assertEquals(listOf(f.initial), f.coldItems())
             capture("steam_remark_dialog", "remark-failure-retains-draft")
             f.storage.failBefore = false
-            onNodeWithTag("steam_remark_save").performClick()
+            onNodeWithTag("steam_remark_confirm").performClick()
             awaitGone("steam_remark_dialog")
             onNodeWithTag("steam_detail_page").assertExists()
             onNodeWithTag("steam_edit_remark").performClick()

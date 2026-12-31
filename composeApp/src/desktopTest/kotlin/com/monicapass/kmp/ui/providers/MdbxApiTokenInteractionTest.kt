@@ -36,6 +36,10 @@ class MdbxApiTokenInteractionTest {
         val connection = SavedMdbxConnection(root.resolve("token.mdbx").toString(), "Development")
         var state: MdbxWorkspaceState? = null
         val imports = mutableListOf<URI>()
+        val copies = mutableListOf<String>()
+        val clipboard = object : com.monicapass.kmp.platform.SensitiveClipboard by com.monicapass.kmp.platform.NoOpSensitiveClipboard {
+            override suspend fun copySensitive(text: String, expiresAfterMillis: Long) { copies.add(text) }
+        }
         var focused by mutableStateOf(true)
         val raw = """{"schema":"monica.gateway.credential.v1","provider":"gitlab","api_base":"https://gitlab.com/api/v4/","token":"synthetic-token-123456","vendor":{"integer":9007199254740993}}"""
         try { runDesktopComposeUiTest(width = 1120, height = 1050) {
@@ -45,6 +49,7 @@ class MdbxApiTokenInteractionTest {
                 LaunchedEffect(Unit) { current.connect(connection, "native-master", null, true, false) {} }
                 CompositionLocalProvider(
                     com.monicapass.kmp.ui.platform.LocalAppResumed provides focused,
+                    com.monicapass.kmp.ui.platform.LocalSensitiveClipboard provides clipboard,
                     LocalApiKeyLauncher provides { imports.add(it) },
                 ) {
                     MonicaResourceProvider(VaultLanguage.CHINESE) { MonicaTheme(themeMode = VaultThemeMode.LIGHT) { MdbxWorkspaceScreen(current) } }
@@ -84,7 +89,24 @@ class MdbxApiTokenInteractionTest {
             assertEquals("Retain project scope", MdbxApiTokenMetadata.notes(detail.tokenMetadata!!.payload))
             assertEquals(1, detail.attachments.size)
             onNodeWithTag("mdbx-token-detail-secret").assertTextEquals("••••••••")
-            onNodeWithTag("api_import_MAGPIE").performClick()
+            onNodeWithTag("mdbx-token-raw").assertDoesNotExist()
+            onNodeWithTag("mdbx-token-detail-secret-copy").performClick()
+            onNodeWithTag("mdbx-token-detail-secret").assertTextEquals("••••••••")
+            onNodeWithTag("mdbx-token-detail-endpoint-copy").performClick()
+            onNodeWithTag("mdbx-token-detail-field-0-copy").performScrollTo().performClick()
+            onNodeWithTag("mdbx-token-detail-field-0").assertTextEquals("••••••••")
+            assertEquals(listOf("synthetic-token-123456", "https://gitlab.com/api/v4/", "synthetic protected value"), copies)
+            onNodeWithTag("mdbx-token-advanced").performScrollTo().performClick()
+            onNodeWithTag("mdbx-token-item-id").assertTextEquals(item.id)
+            onNodeWithTag("mdbx-token-collection-id").assertTextEquals(item.folderId)
+            onNodeWithTag("mdbx-token-raw").assertTextEquals("••••••••")
+            onNodeWithTag("mdbx-token-raw-toggle").performScrollTo().performClick()
+            onNodeWithTag("mdbx-token-raw").assertTextEquals(detail.payload)
+            onNodeWithTag("mdbx-token-advanced").performScrollTo().performClick()
+            onNodeWithTag("mdbx-token-raw").assertDoesNotExist()
+            onNodeWithTag("mdbx-token-detail-provider-copy").performScrollTo()
+            capture("mdbx-token-detail")
+            onNodeWithTag("api_import_MAGPIE").performScrollTo().performClick()
             assertTrue(imports.isEmpty())
             onNodeWithTag("api_import_confirm").performClick()
             assertEquals("name=gitlab&responses=https://gitlab.com/api/v4&key=synthetic-token-123456", imports.single().query)

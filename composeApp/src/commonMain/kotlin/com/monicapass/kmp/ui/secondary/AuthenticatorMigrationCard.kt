@@ -87,6 +87,8 @@ internal fun AuthenticatorItemsPane(
     steamListState: LazyListState? = null,
     onOpenSteam: ((VaultSecureItem) -> Unit)? = null,
     onSetSelection: ((Set<String>) -> Unit)? = null,
+    onMoveSelection: ((Set<String>) -> Unit)? = null,
+    onDeleteSelection: (() -> Unit)? = null,
     onCopyCode: ((String) -> Unit)? = null,
 ) {
     val prefs = state.uiCustomizationPreferences
@@ -212,8 +214,11 @@ internal fun AuthenticatorItemsPane(
         onToggleSelection = { modifySelection(it, true, false) },
         onRangeSelection = { anchor, id -> if (selectionAnchor == null) selectionAnchor = anchor; modifySelection(id, false, true) })
     val isDragging = if (tile) gridReorder.isAnyItemDragging else listReorder.isAnyItemDragging
+    val visibleSelection = selectedIds.intersect(orderedIds.toSet())
+    val allFavorite = items.none { it.id in visibleSelection && !it.isFavorite }
     val card: @Composable (VaultSecureItem, Modifier) -> Unit = { item, itemModifier ->
         val interactive = !saving && resumed && state.isUnlocked
+        val ids = if (item.id in visibleSelection) visibleSelection else setOf(item.id)
         AuthenticatorMigratedCodeCard(
             item = item, nowMillis = seconds.value + state.totpTimeOffsetSeconds * 1_000L,
             progressMillis = progress, preferences = prefs, timeOffsetSeconds = state.totpTimeOffsetSeconds, compact = tile,
@@ -223,10 +228,14 @@ internal fun AuthenticatorItemsPane(
             onCopy = onCopyCode ?: { code -> if (code.isNotEmpty()) scope.launch { clipboard.copySensitive(code) }; Unit },
             onEdit = if (steam) null else ({ state.openSecondaryEditor(item.id) }),
             onDetail = { if (steam) onOpenSteam?.invoke(item) ?: state.openSecondaryDetail(item.id) else state.openSecondaryDetail(item.id) },
-            onFavorite = if (steam) null else ({ state.toggleSecureItemFavorite(item.id) }),
+            onFavorite = if (steam && !isDesktopUi) null else ({ state.toggleSecureItemsFavorite(ids) }),
+            contextCount = ids.size,
+            contextFavorite = if (ids.size > 1) allFavorite else item.isFavorite,
+            onMove = onMoveSelection?.let { move -> { move(ids) } },
             onNext = { state.incrementHotpCounter(item.id) },
             onQr = if (steam) null else ({ qrItemId = item.id }),
             onDelete = if (steam) null else ({ onDelete(item) }),
+            onContextDelete = if (ids.size > 1) onDeleteSelection else ({ onDelete(item) }),
             modifier = itemModifier.testTag("authenticator_card_${item.id}"),
             enabled = interactive,
             onModifiedClick = if (onSetSelection != null) ({ control, shift -> if (interactive) modifySelection(item.id, control, shift) }) else null,
@@ -309,6 +318,10 @@ internal fun AuthenticatorMigratedCodeCard(
     onModifiedClick: ((Boolean, Boolean) -> Unit)? = null,
     onActivated: () -> Unit = {},
     focused: Boolean = false,
+    contextCount: Int = 1,
+    contextFavorite: Boolean = item.isFavorite,
+    onMove: (() -> Unit)? = null,
+    onContextDelete: (() -> Unit)? = onDelete,
 ) {
     val data = item.authenticator ?: return
     val desktopTile = compact && isDesktopUi
@@ -325,14 +338,16 @@ internal fun AuthenticatorMigratedCodeCard(
         if (fresh.isNotEmpty()) onCopy(fresh)
     }
     val contextActions = if (!enabled) emptyList() else buildList {
-        add(DesktopMenuAction(stringResource(Res.string.copy), shortcut = DesktopMenuShortcut.COPY, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.copy) { copy() })
-        if (onDetail != null) add(DesktopMenuAction(stringResource(Res.string.migration_auth_content_details), action = onDetail, shortcut = DesktopMenuShortcut.OPEN, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Field.document))
-        if (onEdit != null) add(DesktopMenuAction(stringResource(Res.string.edit), action = onEdit, shortcut = DesktopMenuShortcut.EDIT, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.edit))
-        if (onQr != null && supportsOtpAuthExport(data)) add(DesktopMenuAction(stringResource(Res.string.show_qr_code), action = onQr, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.scan))
+        add(DesktopMenuAction(stringResource(Res.string.copy), singleItemOnly = true, shortcut = DesktopMenuShortcut.COPY, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.copy) { copy() })
+        if (onDetail != null) add(DesktopMenuAction(stringResource(Res.string.migration_auth_content_details), singleItemOnly = true, action = onDetail, shortcut = DesktopMenuShortcut.OPEN, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Field.document))
+        if (onEdit != null) add(DesktopMenuAction(stringResource(Res.string.edit), singleItemOnly = true, action = onEdit, shortcut = DesktopMenuShortcut.EDIT, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.edit))
+        if (onQr != null && supportsOtpAuthExport(data)) add(DesktopMenuAction(stringResource(Res.string.show_qr_code), singleItemOnly = true, action = onQr, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.scan))
         add(DesktopMenuAction(stringResource(Res.string.desktop_select_item), action = onSelect, shortcut = DesktopMenuShortcut.SELECT, group = DesktopMenuGroup.SELECTION, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.checklist))
-        if (onFavorite != null) add(DesktopMenuAction(stringResource(if (item.isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites), action = onFavorite, group = DesktopMenuGroup.ORGANIZE, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.favorite))
-        if (onDelete != null) add(DesktopMenuAction(stringResource(Res.string.delete), action = onDelete, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.delete, destructive = true))
-    }.withDesktopSelectionScope(1)
+        if (onFavorite != null) add(DesktopMenuAction(stringResource(if (contextFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites), action = onFavorite, group = DesktopMenuGroup.ORGANIZE, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.favorite))
+        if (onMove != null) add(DesktopMenuAction(stringResource(Res.string.move_to_category), MonicaIcons.Action.folder,
+            group = DesktopMenuGroup.ORGANIZE, action = onMove))
+        if (onContextDelete != null) add(DesktopMenuAction(stringResource(Res.string.delete), action = onContextDelete, icon = com.monicapass.kmp.ui.icons.MonicaIcons.Action.delete, destructive = true))
+    }.withDesktopSelectionScope(contextCount)
     val colors = MaterialTheme.colorScheme
     val cardInteractions = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val cardHovered by cardInteractions.collectIsHoveredAsState()

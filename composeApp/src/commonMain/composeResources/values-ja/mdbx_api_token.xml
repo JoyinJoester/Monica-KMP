@@ -17,4 +17,7 @@
     <string name="api_import_model">モデル ID（任意）</string>
     <string name="api_import_url_error">認証情報、クエリ、フラグメントのない HTTPS ベース URL を入力してください。ローカルでは HTTP も使用できます。</string>
     <string name="api_import_unavailable">%1$s を開けません。インストールとリンクの関連付けを確認してください。</string>
+    <string name="mdbx_pc_token_item_id">項目 ID</string>
+    <string name="mdbx_pc_token_collection_id">コレクション ID</string>
+    <string name="mdbx_pc_token_raw">元の JSON</string>
 </resources>

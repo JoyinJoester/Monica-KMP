@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.VaultSelectionBar
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -133,10 +134,16 @@ fun LocalSteamGuardScreen(state: VaultAppState, modifier: Modifier = Modifier, o
                 onSelect = { selectedIds = if (it in selectedIds) selectedIds - it else selectedIds + it },
                 onDelete = { deleteItem = it }, modifier = Modifier.weight(1f), steam = true,
                 interactionKey = selectedCategory to searchExpanded, reorderAllowed = !searchExpanded,
-                steamListState = listState, onOpenSteam = ::openDetail)
+                steamListState = listState, onOpenSteam = ::openDetail,
+                onSetSelection = { selectedIds = it },
+                onMoveSelection = { selectedIds = it; showMove = true },
+                onDeleteSelection = { showDelete = true })
         }
-        if (selectedIds.isNotEmpty()) LocalSteamSelectionBar(selectedIds.size,
-            onExit = { selectedIds = emptySet() },
+        if (selectedIds.isNotEmpty()) VaultSelectionBar(
+            tag = "steam", count = selectedIds.size, allSelected = selectedIds.size == steamItems.size,
+            allFavorite = steamItems.none { it.id in selectedIds && !it.isFavorite },
+            onFavorite = { state.toggleSecureItemsFavorite(selectedIds); selectedIds = emptySet() },
+            onClose = { selectedIds = emptySet() },
             onAll = { val visible = steamItems.mapTo(linkedSetOf()) { it.id }; selectedIds = if (selectedIds.containsAll(visible)) emptySet() else visible },
             onMove = { showMove = true }, onDelete = { showDelete = true }, modifier = Modifier.align(Alignment.BottomStart).padding(16.dp))
         }

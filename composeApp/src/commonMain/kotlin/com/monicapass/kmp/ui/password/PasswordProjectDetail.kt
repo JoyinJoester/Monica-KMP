@@ -3,6 +3,7 @@ package com.monicapass.kmp.ui.password
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.monicapass.kmp.ui.AdaptiveModalPanel
+import com.monicapass.kmp.ui.components.CredentialHeading
 import com.monicapass.kmp.ui.components.ActionStripItem
 import com.monicapass.kmp.ui.components.rowAction
 import androidx.compose.foundation.Image
@@ -338,14 +339,11 @@ private fun PasswordContentBlockDetailBody(stored: PasswordContentBlocks.Stored,
         }
         return
     }
-    PasswordDetailSurface(block.title.ifBlank { passwordContentKindLabel(block.kind) }) {
-        PasswordContentBlocks.editableKeys(block.kind).forEach { key ->
-            block.value(key).takeIf(String::isNotEmpty)?.let { value ->
-                PasswordDetailField(passwordContentFieldLabel(key), value, protected = key in secretContentKeys)
-                if (key == "fingerprintSha256") SshFingerprintArt(block.value("publicKeyOpenSsh"), value)
-                if (key.contains("Key") || key == "envText") PasswordContentExportAction(key, value)
-            }
-        }
+    val title = block.title.ifBlank { passwordContentKindLabel(block.kind) }
+    PasswordDetailSurface(if (isDesktopUi) null else title) {
+        if (isDesktopUi) CredentialHeading(title, block.kind.detailIcon)
+        val keys = PasswordContentBlocks.editableKeys(block.kind).filter { block.value(it).isNotEmpty() }
+        CredentialFields(keys) { block.value(it) }
         if (block.kind == PasswordContentBlocks.Kind.API_KEY) {
             ApiKeyImportActions(block.title.ifBlank { entry.title }, block.value("url"), block.value("key"), canImportKey)
         }
@@ -401,7 +399,7 @@ internal fun PasswordContentBlockDetail(stored: PasswordContentBlocks.Stored, en
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            if (block?.kind == PasswordContentBlocks.Kind.QR_CODE) MonicaIcons.Action.scan else MonicaIcons.Field.key,
+                            block?.kind?.detailIcon ?: MonicaIcons.Field.key,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                         )

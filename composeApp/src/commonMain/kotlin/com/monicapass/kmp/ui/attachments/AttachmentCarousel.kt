@@ -1,5 +1,10 @@
 package com.monicapass.kmp.ui.attachments
 
+import com.monicapass.kmp.ui.desktop.DesktopMenuAction
+import com.monicapass.kmp.ui.desktop.DesktopItemContextMenu
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -89,23 +94,37 @@ internal fun AttachmentCarousel(
                     }
                     // Provider downloads are not implemented by this local saved-item capability.
                     val canOpen = file.source == VaultAttachment.SOURCE_LOCAL && !file.isDeleted && !downloading
-                    Box(Modifier.fillMaxSize().maskClip(RoundedCornerShape(28.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .testTag("attachment_tile_${file.id}")
-                        .semantics { contentDescription = if (status == null) name else "$name · $status" }
-                        .clickable(enabled = canOpen, role = Role.Button) { if (unlocked && isCurrent()) onOpen(file) },
-                        contentAlignment = Alignment.Center) {
-                        thumbnail?.let { Image(it, null, Modifier.fillMaxSize().testTag("attachment_thumbnail_${file.id}"), contentScale = ContentScale.Crop) }
-                        if (thumbnail == null) Icon(when {
-                            file.mimeType.startsWith("image/") -> Icons.Default.Image
-                            file.mimeType == "application/pdf" -> Icons.Default.PictureAsPdf
-                            else -> Icons.Default.Description
-                        }, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-                        if (downloading || failed || pending) Surface(Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                            shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-                            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                                if (downloading) com.monicapass.kmp.ui.components.MonicaLoadingIndicator(Modifier.size(26.dp))
-                                else Icon(if (failed) Icons.Default.Refresh else Icons.Default.CloudDownload, null)
+                    val clipboard = LocalSensitiveClipboard.current
+                    val scope = rememberCoroutineScope()
+                    fun open() {
+                        if (canOpen && unlocked && isCurrent()) onOpen(file)
+                    }
+                    val actions = if (!isDesktopUi) emptyList() else listOf(
+                        DesktopMenuAction(stringResource(Res.string.attachment_open), MonicaIcons.Field.document,
+                            enabled = canOpen, action = ::open),
+                        DesktopMenuAction(stringResource(Res.string.copy) + " · " + name, MonicaIcons.Action.copy) {
+                            scope.launch { clipboard.copySensitiveIfCurrent(name) { unlocked && isCurrent() } }
+                        },
+                    )
+                    DesktopItemContextMenu(actions) {
+                        Box(Modifier.fillMaxSize().maskClip(RoundedCornerShape(28.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .testTag("attachment_tile_${file.id}")
+                            .semantics { contentDescription = if (status == null) name else "$name · $status" }
+                            .clickable(enabled = canOpen, role = Role.Button, onClick = ::open),
+                            contentAlignment = Alignment.Center) {
+                            thumbnail?.let { Image(it, null, Modifier.fillMaxSize().testTag("attachment_thumbnail_${file.id}"), contentScale = ContentScale.Crop) }
+                            if (thumbnail == null) Icon(when {
+                                file.mimeType.startsWith("image/") -> Icons.Default.Image
+                                file.mimeType == "application/pdf" -> Icons.Default.PictureAsPdf
+                                else -> Icons.Default.Description
+                            }, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                            if (downloading || failed || pending) Surface(Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                                shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                                    if (downloading) com.monicapass.kmp.ui.components.MonicaLoadingIndicator(Modifier.size(26.dp))
+                                    else Icon(if (failed) Icons.Default.Refresh else Icons.Default.CloudDownload, null)
+                                }
                             }
                         }
                     }

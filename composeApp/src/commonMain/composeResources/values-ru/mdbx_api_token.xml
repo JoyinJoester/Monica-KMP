@@ -17,4 +17,7 @@
     <string name="api_import_model">ID модели (необязательно)</string>
     <string name="api_import_url_error">Укажите базовый адрес HTTPS без учётных данных, запроса и фрагмента. Локально доступен HTTP.</string>
     <string name="api_import_unavailable">Не удалось открыть %1$s. Проверьте установку и привязку ссылок.</string>
+    <string name="mdbx_pc_token_item_id">ID записи</string>
+    <string name="mdbx_pc_token_collection_id">ID коллекции</string>
+    <string name="mdbx_pc_token_raw">Исходный JSON</string>
 </resources>

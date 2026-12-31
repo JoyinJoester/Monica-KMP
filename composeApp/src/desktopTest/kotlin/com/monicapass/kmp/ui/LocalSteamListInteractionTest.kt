@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui
 
+import androidx.compose.ui.input.key.Key
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.InternalComposeUiApi
@@ -83,6 +84,27 @@ class LocalSteamListInteractionTest {
             onNodeWithTag("authenticator_card_a").assertDoesNotExist(); onNodeWithTag("authenticator_card_hidden").assertExists()
             assertContentEquals(before, f.file.readBytes())
         }
+    }
+
+    @Test fun steamRangeContextMenuFavoritesOnlyVisibleAccounts() = Fixture().use { f ->
+        runDesktopComposeUiTest(width = 440, height = 800) {
+            val state = content(f)
+            await("steam_category_filter")
+            category("red")
+            onNodeWithTag("authenticator_card_a").performMultiModalInput {
+                key { keyDown(Key.CtrlLeft) }; mouse { click() }; key { keyUp(Key.CtrlLeft) }
+            }
+            onNodeWithTag("authenticator_card_b").performMultiModalInput {
+                key { keyDown(Key.ShiftLeft) }; mouse { click() }; key { keyUp(Key.ShiftLeft) }
+            }
+            onNodeWithTag("steam_selection_count").assertTextEquals("2")
+            onNodeWithTag("authenticator_card_b").performMouseInput { click(button = MouseButton.Secondary) }
+            onNodeWithTag("desktop_menu_scope").assertTextEquals("2 items selected")
+            onNode(hasText("Copy") and hasAnyAncestor(isPopup())).assertIsNotEnabled()
+            onNode(hasText("Add to Favorites") and hasAnyAncestor(isPopup())).performClick()
+            waitUntil(timeoutMillis = 15_000) { state.value?.secureItems?.count { it.isFavorite } == 2 }
+        }
+        assertEquals(setOf("a", "b"), f.cold().filter { it.isFavorite }.map { it.id }.toSet())
     }
 
     @Test fun moveCancelAndFailurePreserveSelectionAndCiphertextThenRetryPersistsOnlyCategory() = Fixture().use { f ->
@@ -224,7 +246,8 @@ class LocalSteamListInteractionTest {
         return published
     }
     private fun ComposeUiTest.capture(name: String) {
-        val root = onRoot(useUnmergedTree = true); val bitmap = root.captureToImage()
+        val root = onNode(isRoot() and hasAnyDescendant(hasTestTag("steam_list_page")), useUnmergedTree = true)
+        val bitmap = root.captureToImage()
         val pixels = IntArray(bitmap.width * bitmap.height); bitmap.readPixels(pixels)
         val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
         image.setRGB(0, 0, bitmap.width, bitmap.height, pixels, 0, bitmap.width)

@@ -17,4 +17,7 @@
     <string name="api_import_model">ID mô hình (không bắt buộc)</string>
     <string name="api_import_url_error">Dùng URL gốc HTTPS không chứa thông tin đăng nhập, truy vấn hoặc đoạn neo. Có thể dùng HTTP trên localhost.</string>
     <string name="api_import_unavailable">Không thể mở %1$s. Hãy kiểm tra cài đặt và liên kết ứng dụng.</string>
+    <string name="mdbx_pc_token_item_id">ID mục</string>
+    <string name="mdbx_pc_token_collection_id">ID bộ sưu tập</string>
+    <string name="mdbx_pc_token_raw">JSON gốc</string>
 </resources>

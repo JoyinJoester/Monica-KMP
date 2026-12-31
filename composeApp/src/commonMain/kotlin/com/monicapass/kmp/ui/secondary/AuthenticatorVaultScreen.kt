@@ -1,5 +1,18 @@
 package com.monicapass.kmp.ui.secondary
 
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import com.monicapass.kmp.ui.desktop.DesktopItemContextMenu
+import com.monicapass.kmp.ui.desktop.DesktopMenuAction
+import com.monicapass.kmp.ui.desktop.DesktopMenuGroup
+import com.monicapass.kmp.ui.desktop.DesktopMenuShortcut
+import com.monicapass.kmp.ui.desktop.desktopRangeSelection
+import com.monicapass.kmp.ui.desktop.desktopItemClickable
+import com.monicapass.kmp.ui.desktop.desktopListKeyboardNavigation
+import com.monicapass.kmp.ui.desktop.keyboardPageSize
+import com.monicapass.kmp.ui.desktop.revealKeyboardItem
+import com.monicapass.kmp.ui.desktop.withDesktopSelectionScope
+import com.monicapass.kmp.ui.components.VaultSelectionBar
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.unit.sp
 import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
@@ -24,7 +37,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -1127,6 +1139,7 @@ private fun AuthenticatorListScaffold(
     com.monicapass.kmp.ui.platform.PlatformBackHandler(selectionMode) { exitSelection() }
     LaunchedEffect(filteredItems.map { it.id }) {
         selectedIds = selectedIds.intersect(filteredItems.mapTo(mutableSetOf()) { it.id })
+        if (selectedIds.isEmpty()) selectionMode = false
     }
     val selectedTile = sourceTiles.firstOrNull { it.key == effectiveSource }
     val topBarTitle = if (!hasDatabaseSidebar && selectedCategoryId == null && selectedFilter == AuthenticatorListFilter.ALL && selectedTile != null) {
@@ -1168,7 +1181,7 @@ private fun AuthenticatorListScaffold(
                     actions = {
                         IconButton(onClick = {
                             val visibleIds = filteredItems.mapTo(linkedSetOf(), VaultSecureItem::id)
-                            selectedIds = if (selectedIds.containsAll(visibleIds)) emptySet() else visibleIds
+                            if (selectedIds.containsAll(visibleIds)) exitSelection() else selectedIds = visibleIds
                         }, modifier = Modifier.testTag("authenticator_selection_all")) { Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.multi_del_select_all)) }
                         IconButton(onClick = {
                             state.toggleSecureItemsFavorite(selectedIds)
@@ -1361,7 +1374,12 @@ private fun AuthenticatorListScaffold(
                         state = state,
                         items = filteredItems,
                         selectedIds = selectedIds,
-                        onSelect = { id -> selectionMode = true; selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id },
+                        onSelect = { id ->
+                            selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
+                            selectionMode = selectedIds.isNotEmpty()
+                        },
+                        onMoveSelection = { selectedIds = it; selectionMode = true; showCategoryPicker = true },
+                        onDeleteSelection = { showBatchDelete = true },
                         onSetSelection = { ids -> selectedIds = ids; selectionMode = ids.isNotEmpty() },
                         onDelete = { itemToDelete = it },
                         onCopyCode = if (com.monicapass.kmp.ui.desktop.isDesktopUi) ::copyCode else null,
@@ -1886,6 +1904,8 @@ fun PasskeyVaultScreen(
     modifier: Modifier = Modifier,
     sectionHeader: @Composable () -> Unit = {},
 ) {
+    var favoritesOnly by remember { mutableStateOf(false) }
+    var recentFirst by remember { mutableStateOf(false) }
     var showPhysicalKey by remember { mutableStateOf(false) }
     var showPasskeyActionsMenu by remember { mutableStateOf(false) }
     var showPasskeyDiagnostics by remember { mutableStateOf(false) }
@@ -1908,6 +1928,8 @@ fun PasskeyVaultScreen(
     LaunchedEffect(effectiveSource) {
         if (showLocal) return@LaunchedEffect
         selectedCategoryId = null
+        favoritesOnly = false
+        recentFirst = false
     }
     var nativeRowCount by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val selectedTile = sourceTiles.firstOrNull { it.key == effectiveSource }
@@ -1974,12 +1996,13 @@ fun PasskeyVaultScreen(
                     if (isDesktopUi) {
                         var passkeyFilterOpen by remember { mutableStateOf(false) }
                         val sidebar = hasDatabaseSidebar
-                        val passkeyActiveFilters = listOf(selectedCategoryId != null, !sidebar && effectiveSource != null).count { it }
+                        val passkeyActiveFilters = listOf(favoritesOnly, recentFirst, selectedCategoryId != null, !sidebar && effectiveSource != null).count { it }
                         val hasDatabases = !sidebar && (sourceTiles.isNotEmpty() || effectiveSource != null)
-                        val sections = if (hasDatabases) listOf("databases", "folders") else listOf("folders")
+                        val sections = listOfNotNull(if (showLocal) "quick" else null, if (hasDatabases) "databases" else null, "folders")
                         val activeSections = buildSet {
                             if (!sidebar && effectiveSource != null) add("databases")
                             if (selectedCategoryId != null) add("folders")
+                            if (favoritesOnly || recentFirst) add("quick")
                         }
                         if (!sidebar || effectiveSource == null || effectiveSource == "local") Box {
                             FilterMenuButton(passkeyActiveFilters, "passkey_filter_open") { passkeyFilterOpen = true }
@@ -2000,6 +2023,8 @@ fun PasskeyVaultScreen(
                                         clear = {
                                             requestSecondaryFilterSourceChange(state, { passkeyFilterOpen = false }) {
                                                 selectedCategoryId = null
+                                                favoritesOnly = false
+                                                recentFirst = false
                                                 if (!sidebar) state.selectSecondarySource(VaultDestination.PASSKEY, null)
                                             }
                                         },
@@ -2009,6 +2034,19 @@ fun PasskeyVaultScreen(
                             ) { tab, query ->
                                 FilterMenuList {
                                     when (tab) {
+                                        "quick" -> {
+                                            SecondaryFilterOption(state, favoritesOnly,
+                                                stringResource(Res.string.password_list_quick_filter_favorite), "passkey_filter_favorites",
+                                                icon = MonicaIcons.Action.favorite, role = Role.Checkbox) { favoritesOnly = !favoritesOnly }
+                                            FilterGroupCard(title = stringResource(Res.string.migration_sort)) {
+                                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    SecondaryFilterOption(state, !recentFirst, stringResource(Res.string.ime_sort_alphabetical),
+                                                        "passkey_sort_name") { recentFirst = false }
+                                                    SecondaryFilterOption(state, recentFirst, stringResource(Res.string.passkey_last_used),
+                                                        "passkey_sort_recent") { recentFirst = true }
+                                                }
+                                            }
+                                        }
                                         "databases" -> SecondaryFilterDatabasesContent(
                                             state = state,
                                             destination = VaultDestination.PASSKEY,
@@ -2096,7 +2134,7 @@ fun PasskeyVaultScreen(
                     onSelectExternalSource = { selectedCategoryId = null },
                 )
             }
-            if (isDesktopUi && effectiveSource != "local") {
+            if (isDesktopUi && effectiveSource != "local" && !favoritesOnly && selectedCategoryId == null) {
                 NativeCatalogItemsSection(
                     state = state,
                     page = NativeItemPage.PASSKEY,
@@ -2109,6 +2147,8 @@ fun PasskeyVaultScreen(
                 state = state,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 selectedCategoryId = selectedCategoryId,
+                favoritesOnly = favoritesOnly,
+                recentFirst = recentFirst,
                 showLocal = showLocal,
                 hasNativeRows = isDesktopUi && nativeRowCount > 0,
             )
@@ -2121,21 +2161,80 @@ private fun PasskeyListContent(
     state: VaultAppState,
     modifier: Modifier = Modifier,
     selectedCategoryId: String? = null,
+    favoritesOnly: Boolean,
+    recentFirst: Boolean,
     showLocal: Boolean = true,
     hasNativeRows: Boolean = false,
 ) {
-    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val other = stringResource(Res.string.payment_account_type_other)
+    val passkeys = if (!showLocal) emptyList() else state.visiblePasskeys.filter {
+        (selectedCategoryId == null || it.categoryId == selectedCategoryId) && (!favoritesOnly || it.isFavorite)
+    }
+    val groups = remember(passkeys, recentFirst, other) {
+        val sorted = if (recentFirst) passkeys.sortedByDescending { it.lastUsedAtEpochMillis } else passkeys
+        val grouped = sorted.groupBy { it.rpId.ifBlank { it.rpName.ifBlank { other } } }.entries.toList()
+        if (recentFirst) grouped else grouped.sortedBy { it.key.lowercase() }
+    }
+    // Each relying party contributes one header before its rows in the lazy list.
+    val rowIndices = remember(groups) {
+        buildMap {
+            groups.forEachIndexed { groupIndex, group ->
+                group.value.forEach { put(it.id, size + groupIndex + 1) }
+            }
+        }
+    }
+    val orderedIds = remember(rowIndices) { rowIndices.keys.toList() }
+    var selection by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val selectedIds = selection.intersect(rowIndices.keys)
+    var anchor by remember { mutableStateOf<String?>(null) }
+    var activeRow by remember { mutableStateOf<String?>(null) }
     var showBatchDelete by remember { mutableStateOf(false) }
     var showCategoryPicker by remember { mutableStateOf(false) }
-    com.monicapass.kmp.ui.platform.PlatformBackHandler(selectedIds.isNotEmpty()) { selectedIds = emptySet() }
-    val passkeys = if (!showLocal) emptyList() else state.visiblePasskeys.filter { selectedCategoryId == null || it.categoryId == selectedCategoryId }
-    val passkeyGroups = passkeys
-        .groupBy { it.rpId.ifBlank { it.rpName.ifBlank { stringResource(Res.string.payment_account_type_other) } } }
-        .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+    val focus = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
     val passkeyListState = rememberLazyListState()
     val desktop = isDesktopUi
     val colors = MaterialTheme.colorScheme
-    Box(modifier = modifier) {
+    LaunchedEffect(orderedIds) {
+        if (selectedIds != selection) {
+            showBatchDelete = false
+            showCategoryPicker = false
+            selection = selectedIds
+        }
+        anchor = anchor?.takeIf { it in rowIndices }
+        activeRow = activeRow?.takeIf { it in rowIndices }
+    }
+    fun modify(id: String, control: Boolean, shift: Boolean) {
+        val next = desktopRangeSelection(orderedIds, selectedIds, anchor, id, control, shift)
+        selection = next.ids
+        anchor = next.anchor
+        activeRow = id
+        if (desktop) focus.requestFocus()
+    }
+    fun open(id: String) {
+        selection = emptySet()
+        anchor = id
+        activeRow = id
+        state.openPasskeyDetail(id)
+    }
+    com.monicapass.kmp.ui.platform.PlatformBackHandler(selectedIds.isNotEmpty()) { selection = emptySet() }
+    val keyboard = if (!desktop) Modifier else Modifier.focusRequester(focus).desktopListKeyboardNavigation(
+        orderedIds, activeRow ?: state.passkeyDetailItemId,
+        onActiveChange = { id ->
+            activeRow = id
+            scope.launch { passkeyListState.revealKeyboardItem(rowIndices.getValue(id), state.reduceAnimations) }
+        },
+        onOpen = ::open,
+        onSelectAll = { selection = rowIndices.keys },
+        onToggleSelection = { modify(it, true, false) },
+        onRangeSelection = { start, id ->
+            if (anchor == null) anchor = start
+            modify(id, false, true)
+        },
+        pageSize = { passkeyListState.keyboardPageSize() },
+    )
+    val allFavorite = passkeys.none { it.id in selectedIds && !it.isFavorite }
+    Box(modifier = modifier.then(keyboard)) {
         LazyColumn(
             state = passkeyListState,
             modifier = Modifier.fillMaxSize(),
@@ -2145,7 +2244,7 @@ private fun PasskeyListContent(
             if (passkeys.isEmpty() && !hasNativeRows) {
                 item("empty") { SecondaryEmptyState(stringResource(Res.string.kmp_ui_no_passkey_yet)) }
             }
-            passkeyGroups.forEach { (rpId, groupItems) ->
+            groups.forEach { (rpId, groupItems) ->
                 item("group:$rpId") {
                     PasskeyGroupHeader(
                         rpId = rpId,
@@ -2154,123 +2253,100 @@ private fun PasskeyListContent(
                     )
                 }
                 items(groupItems, key = { it.id }) { passkey ->
-                val interactions = remember { MutableInteractionSource() }
-                val hovered by interactions.collectIsHoveredAsState()
-                val selected = passkey.id in selectedIds
-                val highlighted = selected || (desktop && selectedIds.isEmpty() && state.passkeyDetailItemId == passkey.id)
-                Surface(
-                    modifier = Modifier.fillMaxWidth().then(if (desktop) Modifier.hoverable(interactions) else Modifier),
-                    shape = if (desktop) vaultRowShape(highlighted) else MaterialTheme.shapes.large,
-                    color = if (desktop) vaultRowColor(highlighted, hovered) else if (selected) colors.primaryContainer else colors.surfaceContainerLow,
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .then(if (desktop) Modifier.vaultSelectionMark(highlighted) else Modifier)
-                            .testTag("passkey-row-${passkey.id}")
-                            .rowMarker(interactions)
-                            .combinedClickable(interactionSource = interactions, indication = null,
-                            onClick = {
-                                if (selectedIds.isNotEmpty()) {
-                                    selectedIds = if (selected) selectedIds - passkey.id else selectedIds + passkey.id
-                                } else {
-                                    state.openPasskeyDetail(passkey.id)
+                    val interactions = remember { MutableInteractionSource() }
+                    val hovered by interactions.collectIsHoveredAsState()
+                    val selected = passkey.id in selectedIds
+                    val highlighted = selected || (desktop && selectedIds.isEmpty() && (activeRow ?: state.passkeyDetailItemId) == passkey.id)
+                    val ids = if (selected) selectedIds else setOf(passkey.id)
+                    val favorite = if (selected) allFavorite else passkey.isFavorite
+                    val actions = if (!desktop) emptyList() else listOf(
+                        DesktopMenuAction(stringResource(Res.string.desktop_open_details), MonicaIcons.Field.document,
+                            shortcut = DesktopMenuShortcut.OPEN, singleItemOnly = true) { open(passkey.id) },
+                        DesktopMenuAction(stringResource(Res.string.desktop_select_item), MonicaIcons.Action.checklist,
+                            group = DesktopMenuGroup.SELECTION, shortcut = DesktopMenuShortcut.SELECT) { modify(passkey.id, true, false) },
+                        DesktopMenuAction(stringResource(if (favorite) Res.string.remove_from_favorites else Res.string.add_to_favorites),
+                            MonicaIcons.Action.favorite, group = DesktopMenuGroup.ORGANIZE) { state.togglePasskeysFavorite(ids) },
+                        DesktopMenuAction(stringResource(Res.string.move_to_category), MonicaIcons.Action.folder,
+                            group = DesktopMenuGroup.ORGANIZE) { selection = ids; showCategoryPicker = true },
+                        DesktopMenuAction(stringResource(Res.string.delete), MonicaIcons.Action.delete, destructive = true) {
+                            selection = ids
+                            showBatchDelete = true
+                        },
+                    ).withDesktopSelectionScope(ids.size)
+                    DesktopItemContextMenu(actions) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().then(if (desktop) Modifier.hoverable(interactions) else Modifier),
+                            shape = if (desktop) vaultRowShape(highlighted) else MaterialTheme.shapes.large,
+                            color = if (desktop) vaultRowColor(highlighted, hovered) else if (selected) colors.primaryContainer else colors.surfaceContainerLow,
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                                    .then(if (desktop) Modifier.vaultSelectionMark(highlighted) else Modifier)
+                                    .testTag("passkey-row-${passkey.id}")
+                                    .rowMarker(interactions)
+                                    .desktopItemClickable(
+                                        desktopInteractionSource = interactions,
+                                        onClick = {
+                                            if (selectedIds.isNotEmpty()) modify(passkey.id, true, false) else open(passkey.id)
+                                        },
+                                        onLongClick = { modify(passkey.id, true, false) },
+                                        onModifiedClick = { control, shift -> modify(passkey.id, control, shift) },
+                                    ).padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                PasskeyLeadingIcon(passkey, highlighted || hovered, state.uiCustomizationPreferences)
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        passkey.displayTitle(),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = if (highlighted) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = if (desktop && highlighted) colors.onSecondaryContainer else colors.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    val subtitle = if (desktop) listOf(passkey.userName, passkey.userDisplayName)
+                                        .firstOrNull { it.isNotBlank() && it != passkey.displayTitle() }
+                                    else passkey.rpName.ifBlank { passkey.rpId }
+                                    if (subtitle != null) Text(
+                                        subtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (desktop && highlighted) colors.onSecondaryContainer.copy(alpha = 0.8f) else colors.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
-                            },
-                            onLongClick = { selectedIds = selectedIds + passkey.id },
-                        ).padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PasskeyLeadingIcon(passkey, highlighted || hovered, state.uiCustomizationPreferences)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                passkey.displayTitle(),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = if (highlighted) FontWeight.SemiBold else FontWeight.Medium,
-                                color = if (desktop && highlighted) colors.onSecondaryContainer else colors.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val subtitle = if (desktop) listOf(passkey.userName, passkey.userDisplayName)
-                                .firstOrNull { it.isNotBlank() && it != passkey.displayTitle() }
-                            else passkey.rpName.ifBlank { passkey.rpId }
-                            if (subtitle != null) Text(
-                                subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (desktop && highlighted) colors.onSecondaryContainer.copy(alpha = 0.8f) else colors.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (selectedIds.isNotEmpty()) {
-                            Checkbox(
-                                checked = selected,
-                                onCheckedChange = { checked ->
-                                    selectedIds = if (checked) selectedIds + passkey.id else selectedIds - passkey.id
-                                },
-                            )
-                        } else {
-                            Icon(MonicaIcons.Navigation.forward, contentDescription = stringResource(Res.string.attachment_move_dialog_details), tint = colors.onSurfaceVariant)
+                                if (passkey.isFavorite) Icon(MonicaIcons.Action.favorite, stringResource(Res.string.favorite),
+                                    Modifier.padding(horizontal = 8.dp).size(18.dp), tint = colors.primary)
+                                if (selectedIds.isNotEmpty()) {
+                                    Checkbox(
+                                        checked = selected,
+                                        onCheckedChange = { modify(passkey.id, true, false) },
+                                    )
+                                } else {
+                                    Icon(MonicaIcons.Navigation.forward, contentDescription = stringResource(Res.string.attachment_move_dialog_details), tint = colors.onSurfaceVariant)
+                                }
+                            }
                         }
                     }
-                }
                 }
             }
         }
         if (desktop) {
             DesktopListScrollbar(passkeyListState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
-        if (selectedIds.isNotEmpty()) {
-            Surface(
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 20.dp),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 6.dp,
-                shadowElevation = 6.dp,
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ) {
-                        Text(
-                            selectedIds.size.toString(),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    Spacer(Modifier.width(4.dp))
-                    IconButton(
-                        onClick = {
-                            selectedIds = if (selectedIds.size == passkeys.size) emptySet() else passkeys.map { it.id }.toSet()
-                        },
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Icon(MonicaIcons.Action.check, contentDescription = stringResource(Res.string.multi_del_select_all))
-                    }
-                    IconButton(onClick = { showCategoryPicker = true }, modifier = Modifier.size(40.dp)) {
-                        Icon(MonicaIcons.Action.folder, contentDescription = stringResource(Res.string.move_to_category))
-                    }
-                    IconButton(onClick = { showBatchDelete = true }, modifier = Modifier.size(40.dp)) {
-                        Icon(MonicaIcons.Action.delete, contentDescription = stringResource(Res.string.kmp_ui_delete_selected))
-                    }
-                    Spacer(Modifier.width(4.dp))
-                    IconButton(onClick = { selectedIds = emptySet() }, modifier = Modifier.size(40.dp)) {
-                        Icon(MonicaIcons.Action.clear, contentDescription = stringResource(Res.string.kmp_ui_cancel_selection))
-                    }
-                }
-            }
-        }
+        if (selectedIds.isNotEmpty()) VaultSelectionBar(
+            tag = "passkey", count = selectedIds.size, allSelected = selectedIds.size == orderedIds.size,
+            allFavorite = allFavorite,
+            onAll = { selection = if (selectedIds.size == orderedIds.size) emptySet() else rowIndices.keys },
+            onFavorite = { state.togglePasskeysFavorite(selectedIds); selection = emptySet() },
+            onMove = { showCategoryPicker = true }, onDelete = { showBatchDelete = true },
+            onClose = { selection = emptySet() }, modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
+        )
     }
 
-    if (showBatchDelete) AuthenticatorPasskeyDeleteDialog(state, selectedIds,
-        onDismiss = { showBatchDelete = false }, onDeleted = { selectedIds = emptySet() })
-    if (showCategoryPicker) {
+    if (showBatchDelete && selectedIds == selection && selectedIds.isNotEmpty()) AuthenticatorPasskeyDeleteDialog(state, selectedIds,
+        onDismiss = { showBatchDelete = false }, onDeleted = { selection = emptySet() })
+    if (showCategoryPicker && selectedIds == selection && selectedIds.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { showCategoryPicker = false },
             shape = DesktopExpressive.dialog,
@@ -2279,13 +2355,13 @@ private fun PasskeyListContent(
                 Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = {
                         state.movePasskeysToCategory(selectedIds, null)
-                        selectedIds = emptySet()
+                        selection = emptySet()
                         showCategoryPicker = false
                     }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.password_list_quick_filter_uncategorized), Modifier.fillMaxWidth()) }
                     state.categoryRecords.forEach { category ->
                         TextButton(onClick = {
                             state.movePasskeysToCategory(selectedIds, category.id)
-                            selectedIds = emptySet()
+                            selection = emptySet()
                             showCategoryPicker = false
                         }, modifier = Modifier.fillMaxWidth()) { Text(category.name, Modifier.fillMaxWidth()) }
                     }
@@ -2350,6 +2426,9 @@ private fun PasskeyDetailPage(
         showRemarkDialog = true
     })
     val passkeyActions = buildList {
+        add(ActionStripItem(if (passkey.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
+            stringResource(if (passkey.isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites),
+            onClick = { state.togglePasskeyFavorite(passkey.id) }, modifier = Modifier.testTag("passkey_detail_favorite")))
         if (desktop) add(editRemark)
         else if (boundPassword == null) {
             add(ActionStripItem(MonicaIcons.Action.link, stringResource(Res.string.bind_password), onClick = { showPasswordPicker = true }))

@@ -150,24 +150,6 @@ internal fun LocalSteamListTopBar(state: VaultAppState, selectedCategory: String
         })
 }
 
-@Composable
-internal fun LocalSteamSelectionBar(count: Int, onExit: () -> Unit, onAll: () -> Unit,
-    onMove: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(modifier.testTag("steam_selection_bar"), shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest, tonalElevation = 3.dp, shadowElevation = 8.dp) {
-        Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-                Text(count.toString(), Modifier.padding(horizontal = 10.dp, vertical = 4.dp).testTag("steam_selection_count"), style = MaterialTheme.typography.labelLarge)
-            }
-            IconButton(onClick = onAll, modifier = Modifier.size(40.dp).testTag("steam_selection_all")) { Icon(MonicaIcons.Action.checklist, stringResource(Res.string.select_all)) }
-            IconButton(onClick = onMove, modifier = Modifier.size(40.dp).testTag("steam_selection_move")) { Icon(MonicaIcons.Action.folder, stringResource(Res.string.move_to_category)) }
-            IconButton(onClick = onDelete, modifier = Modifier.size(40.dp).testTag("steam_selection_delete")) { Icon(MonicaIcons.Action.delete, stringResource(Res.string.delete)) }
-            IconButton(onClick = onExit, modifier = Modifier.size(40.dp).testTag("steam_selection_exit")) { Icon(Icons.Default.Close, stringResource(Res.string.close)) }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LocalSteamMoveSheet(state: VaultAppState, selectedIds: Set<String>, onDismiss: () -> Unit, onSaved: () -> Unit) {

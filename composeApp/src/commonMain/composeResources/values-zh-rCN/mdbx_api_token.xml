@@ -17,4 +17,7 @@
     <string name="api_import_model">模型 ID（可选）</string>
     <string name="api_import_url_error">请填写不含账号、查询参数或片段的 HTTPS 基础地址。本机可使用 HTTP。</string>
     <string name="api_import_unavailable">无法打开 %1$s，请检查应用安装和链接关联。</string>
+    <string name="mdbx_pc_token_item_id">条目 ID</string>
+    <string name="mdbx_pc_token_collection_id">集合 ID</string>
+    <string name="mdbx_pc_token_raw">原始 JSON</string>
 </resources>

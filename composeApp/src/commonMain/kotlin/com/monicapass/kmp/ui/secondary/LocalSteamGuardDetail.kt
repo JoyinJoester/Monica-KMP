@@ -16,6 +16,8 @@ import com.monicapass.kmp.domain.localSteamRemark
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.components.ActionStripItem
+import com.monicapass.kmp.ui.components.MonicaVerificationDialogShell
+import com.monicapass.kmp.ui.components.SensitiveDetailField
 import com.monicapass.kmp.ui.components.DesktopDetailActionBar
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
@@ -43,7 +45,10 @@ internal fun LocalSteamGuardDetail(state: VaultAppState, item: VaultSecureItem, 
     val onMessage: (String) -> Unit = { message -> scope.launch { snackbar.showSnackbar(message) }; Unit }
     val bound = state.entries.firstOrNull { it.id == data.boundPasswordId && !it.isDeleted && !it.isArchived }
     val edit = ActionStripItem(MonicaIcons.Action.edit, stringResource(Res.string.edit), { state.openSecondaryEditor(item.id) })
-    val actions = listOf(edit,
+    val favorite = ActionStripItem(if (item.isFavorite) MonicaIcons.Action.favorite else MonicaIcons.Action.favoriteBorder,
+        stringResource(if (item.isFavorite) Res.string.remove_from_favorites else Res.string.add_to_favorites),
+        { state.toggleSecureItemFavorite(item.id) }, modifier = Modifier.testTag("steam_detail_favorite"))
+    val actions = listOf(edit, favorite,
         ActionStripItem(MonicaIcons.Action.exportFile, stringResource(Res.string.migration_auth_export_mafile), { showExport = true },
             enabled = !state.exchangeBusy, modifier = Modifier.testTag("steam_detail_export")),
         ActionStripItem(MonicaIcons.Action.delete, stringResource(Res.string.delete), { showDelete = true }, MaterialTheme.colorScheme.error))
@@ -98,7 +103,10 @@ internal fun LocalSteamGuardDetail(state: VaultAppState, item: VaultSecureItem, 
                     key(item.id, generation) {
                         LocalSteamIdentityCard(data.steamId, onMessage)
                     }
-                    if (item.notes.isNotBlank()) SecondaryEditorSection(stringResource(Res.string.notes)) { Text(item.notes) }
+                    if (item.notes.isNotBlank()) SecondaryEditorSection(stringResource(Res.string.notes)) {
+                        if (desktop) SensitiveDetailField(stringResource(Res.string.notes), item.notes, showLabel = false)
+                        else Text(item.notes)
+                    }
                 }
             }
             if (desktop) DesktopContentScrollbar(detailScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
@@ -107,7 +115,16 @@ internal fun LocalSteamGuardDetail(state: VaultAppState, item: VaultSecureItem, 
     if (showRemark) LocalSteamRemarkDialog(state, item) { showRemark = false }
     if (showBinding) LocalSteamBindingDialog(state, item) { showBinding = false }
     if (showDelete) AuthenticatorDeleteDialog(state, listOf(item), { showDelete = false }, onBack)
-    if (showExport) AlertDialog(
+    if (showExport && desktop) MonicaVerificationDialogShell(
+        title = stringResource(Res.string.migration_auth_export_mafile), icon = MonicaIcons.Settings.shield,
+        confirmLabel = stringResource(Res.string.migration_auth_export_mafile), cancelLabel = stringResource(Res.string.cancel),
+        confirmIcon = MonicaIcons.Action.exportFile, destructive = false, hasError = false, busy = state.exchangeBusy,
+        canConfirm = !state.exchangeBusy, dialogTestTag = "steam_export_warning", actionTagPrefix = "steam_export",
+        reduceAnimations = state.reduceAnimations, onDismiss = { showExport = false },
+        onConfirm = { state.exportLocalSteamMaFile(item.id); showExport = false },
+    ) { _, _, _ ->
+        Text(stringResource(Res.string.migration_auth_export_warning), Modifier.padding(top = 16.dp))
+    } else if (showExport) AlertDialog(
         onDismissRequest = { showExport = false },
         shape = DesktopExpressive.dialog,
         modifier = Modifier.testTag("steam_export_warning"),

@@ -1,7 +1,13 @@
 package com.monicapass.kmp.ui.password
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,12 +54,53 @@ internal fun sshFingerprintArt(publicKey: String, fingerprint: String): String? 
 }
 
 @Composable
-internal fun SshFingerprintArt(publicKey: String, fingerprint: String) {
-    val art = remember(publicKey, fingerprint) { sshFingerprintArt(publicKey, fingerprint) } ?: return
-    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-        Box(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
-            Text(art, fontFamily = FontFamily.Monospace, softWrap = false,
-                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ssh_fingerprint_art"))
+internal fun SshFingerprintPanel(publicKey: String, fingerprint: String, field: @Composable () -> Unit) {
+    val art = remember(publicKey, fingerprint) { sshFingerprintArt(publicKey, fingerprint) }
+    if (art == null) {
+        field()
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("ssh_fingerprint_panel")) {
+        val diagramWidth = 176.dp
+        val gap = 14.dp
+        val minTextWidth = 212.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        if (maxWidth >= diagramWidth + gap + minTextWidth) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                Box(Modifier.weight(1f)) { field() }
+                FingerprintGrid(art, Modifier.width(diagramWidth))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                field()
+                FingerprintGrid(art, Modifier.widthIn(max = 212.dp).fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun FingerprintGrid(art: String, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    // Keep every OpenSSH cell in its original column, including the start and end markers.
+    val grid = remember(art, colors) {
+        buildAnnotatedString {
+            for (cell in art) {
+                when (cell) {
+                    ' ' -> withStyle(SpanStyle(color = colors.onSurfaceVariant.copy(alpha = .22f))) { append('·') }
+                    'S', 'E' -> withStyle(SpanStyle(color = colors.onPrimary, background = colors.primary, fontWeight = FontWeight.Bold)) { append(cell) }
+                    else -> append(cell)
+                }
+            }
+        }
+    }
+    Surface(modifier, shape = RoundedCornerShape(18.dp), color = colors.surfaceContainerHighest) {
+        BoxWithConstraints(Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
+            // A fixed-aspect diagram. The adjacent copyable fingerprint follows text scaling.
+            val cell = with(LocalDensity.current) { (maxWidth / 17).coerceAtMost(11.dp).toSp() }
+            Text(grid, color = colors.onSurface, softWrap = false, modifier = Modifier.testTag("ssh_fingerprint_art"),
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace,
+                    fontSize = cell * 1.36f, lineHeight = cell * 1.45f, letterSpacing = cell * .12f,
+                    textDirection = TextDirection.Ltr, fontWeight = FontWeight.SemiBold))
         }
     }
 }

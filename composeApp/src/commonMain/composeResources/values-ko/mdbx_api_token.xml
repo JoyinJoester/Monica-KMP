@@ -16,4 +16,7 @@
     <string name="api_import_model">모델 ID(선택 사항)</string>
     <string name="api_import_url_error">인증 정보, 쿼리, 프래그먼트가 없는 HTTPS 기본 URL을 입력하세요. 로컬에서는 HTTP도 가능합니다.</string>
     <string name="api_import_unavailable">%1$s을(를) 열 수 없습니다. 설치 및 링크 연결을 확인하세요.</string>
+    <string name="mdbx_pc_token_item_id">항목 ID</string>
+    <string name="mdbx_pc_token_collection_id">컬렉션 ID</string>
+    <string name="mdbx_pc_token_raw">원본 JSON</string>
 </resources>

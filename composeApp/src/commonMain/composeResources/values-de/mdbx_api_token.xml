@@ -16,4 +16,7 @@
     <string name="api_import_model">Modell-ID (optional)</string>
     <string name="api_import_url_error">HTTPS-Basis-URL ohne Anmeldedaten, Abfrage oder Fragment eingeben. Lokal ist HTTP möglich.</string>
     <string name="api_import_unavailable">%1$s konnte nicht geöffnet werden. Prüfe Installation und Linkzuordnung.</string>
+    <string name="mdbx_pc_token_item_id">Eintrags-ID</string>
+    <string name="mdbx_pc_token_collection_id">Sammlungs-ID</string>
+    <string name="mdbx_pc_token_raw">JSON-Rohdaten</string>
 </resources>

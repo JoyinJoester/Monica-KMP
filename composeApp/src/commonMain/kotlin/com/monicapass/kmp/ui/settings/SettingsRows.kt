@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.desktop.DesktopMenuAction
+import com.monicapass.kmp.ui.desktop.DesktopItemContextMenu
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.hoverable
@@ -249,12 +251,29 @@ internal fun TrashSettingsRow(
         shape = shape,
         color = containerColor,
     ) {
-        TrashRowLayout(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            identity = { TrashIdentity(title, detail, secondaryDetail, icon, iconContainerColor, iconContentColor) },
-            actions = { TrashActions(stringResource(Res.string.webdav_restore_action), enabled, onRestore, onDelete) },
-        )
+        TrashMenu(stringResource(Res.string.webdav_restore_action), enabled, onRestore, onDelete) {
+            TrashRowLayout(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                identity = { TrashIdentity(title, detail, secondaryDetail, icon, iconContainerColor, iconContentColor) },
+                actions = { TrashActions(stringResource(Res.string.webdav_restore_action), enabled, onRestore, onDelete) },
+            )
+        }
     }
+}
+
+@Composable
+private fun TrashMenu(restoreLabel: String, enabled: Boolean, onRestore: () -> Unit,
+    onDelete: (() -> Unit)?, content: @Composable () -> Unit) {
+    if (!isDesktopUi || !enabled) {
+        content()
+        return
+    }
+    val actions = buildList {
+        add(DesktopMenuAction(restoreLabel, MonicaIcons.Action.unarchive, action = onRestore))
+        if (onDelete != null) add(DesktopMenuAction(stringResource(Res.string.timeline_permanent_delete_title),
+            MonicaIcons.Action.delete, destructive = true, action = onDelete))
+    }
+    DesktopItemContextMenu(actions, content = content)
 }
 
 @Composable
@@ -360,24 +379,26 @@ internal fun TrashProjectRow(
     val clock = rememberMonicaExpansionClock(expanded, reduceAnimations = !desktopMotionEnabled())
     Surface(modifier = Modifier.fillMaxWidth(), shape = shape, color = colors.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth()) {
-            TrashRowLayout(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                identity = {
-                    TrashIdentity(first.title, detail, null, MonicaIcons.Field.key, colors.primaryContainer, colors.onPrimaryContainer)
-                },
-                actions = {
-                    TrashActions(stringResource(Res.string.ux_restore_project, members.size), enabled, onRestoreProject) {
-                        TextButton(onClick = { expanded = !expanded }, shapes = ButtonDefaults.shapes()) {
-                            Text(stringResource(if (expanded) Res.string.collapse else Res.string.expand))
-                            Spacer(Modifier.width(4.dp))
-                            Icon(
-                                if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore,
-                                contentDescription = null, modifier = Modifier.size(18.dp),
-                            )
+            TrashMenu(stringResource(Res.string.ux_restore_project, members.size), enabled, onRestoreProject, null) {
+                TrashRowLayout(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    identity = {
+                        TrashIdentity(first.title, detail, null, MonicaIcons.Field.key, colors.primaryContainer, colors.onPrimaryContainer)
+                    },
+                    actions = {
+                        TrashActions(stringResource(Res.string.ux_restore_project, members.size), enabled, onRestoreProject) {
+                            TextButton(onClick = { expanded = !expanded }, shapes = ButtonDefaults.shapes()) {
+                                Text(stringResource(if (expanded) Res.string.collapse else Res.string.expand))
+                                Spacer(Modifier.width(4.dp))
+                                Icon(
+                                    if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore,
+                                    contentDescription = null, modifier = Modifier.size(18.dp),
+                                )
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
             MonicaExpandableBody(clock) {
                 Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     members.forEachIndexed { index, entry ->
@@ -386,27 +407,29 @@ internal fun TrashProjectRow(
                                 shape = connectedRowShape(first = index == 0, last = index == members.lastIndex, outer = 16.dp),
                                 color = colors.surfaceContainerHigh,
                             ) {
-                                TrashRowLayout(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                    identity = {
-                                        Text(
-                                            entry.username.ifBlank { entry.website.ifBlank { entry.title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) } } },
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium,
-                                            color = colors.onSurface,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    },
-                                    actions = {
-                                        TrashActions(
-                                            restoreLabel = stringResource(Res.string.migration_password_restore),
-                                            enabled = enabled && expanded,
-                                            onRestore = { onRestoreMember(entry) },
-                                            onDelete = { onDeleteMember(entry) },
-                                        )
-                                    },
-                                )
+                                TrashMenu(stringResource(Res.string.migration_password_restore), enabled && expanded, { onRestoreMember(entry) }, { onDeleteMember(entry) }) {
+                                    TrashRowLayout(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                        identity = {
+                                            Text(
+                                                entry.username.ifBlank { entry.website.ifBlank { entry.title.ifBlank { stringResource(Res.string.kmp_ui_unnamed) } } },
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Medium,
+                                                color = colors.onSurface,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        },
+                                        actions = {
+                                            TrashActions(
+                                                restoreLabel = stringResource(Res.string.migration_password_restore),
+                                                enabled = enabled && expanded,
+                                                onRestore = { onRestoreMember(entry) },
+                                                onDelete = { onDeleteMember(entry) },
+                                            )
+                                        },
+                                    )
+                                }
                             }
                         }
                     }

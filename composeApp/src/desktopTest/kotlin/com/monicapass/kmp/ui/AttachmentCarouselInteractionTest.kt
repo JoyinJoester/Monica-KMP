@@ -61,6 +61,14 @@ class AttachmentCarouselInteractionTest {
         }
     }
 
+    @Test fun desktopContextOpensOnlyTheChosenLocalAttachment() {
+        withCarousel(listOf(file("document", "application/pdf", 18))) { f ->
+            onNodeWithTag("attachment_tile_document").performMouseInput { click(button = MouseButton.Secondary) }
+            onNode(hasText("Open") and hasAnyAncestor(isPopup())).performClick()
+            assertEquals(listOf("document"), f.opened)
+        }
+    }
+
     @Test fun sameIdWithAReplacedFullOwnerRejectsDelayedOldBytesAndPublishesOnlyNewPixels() {
         val bytes = PhotoImportProcessorTest.fixture()
         withCarousel(listOf(file("same-image", "image/png", bytes.size)), source = bytes, delayed = true) { f ->

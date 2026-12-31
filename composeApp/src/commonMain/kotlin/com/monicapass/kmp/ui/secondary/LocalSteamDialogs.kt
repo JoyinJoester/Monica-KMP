@@ -15,6 +15,9 @@ import com.monicapass.kmp.domain.decodeSteamSharedSecret
 import com.monicapass.kmp.domain.localSteamAccountLabel
 import com.monicapass.kmp.domain.localSteamRemark
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.MonicaVerificationDialogShell
+import com.monicapass.kmp.ui.icons.MonicaIcons
 import kotlinx.coroutines.launch
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -45,40 +48,33 @@ internal fun LocalSteamRemarkDialog(state: VaultAppState, item: VaultSecureItem,
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
-        modifier = Modifier.testTag("steam_remark_dialog"),
-        title = { Text(stringResource(Res.string.steam_edit_remark_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(remark, { remark = it; failed = false }, enabled = !busy, singleLine = true,
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                    label = { Text(stringResource(Res.string.steam_remark_optional_label)) },
-                    modifier = Modifier.fillMaxWidth().testTag("steam_remark_input"))
-                Text(localSteamAccountLabel(item), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (failed) Text(stringResource(Res.string.save_failed), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("steam_remark_error"))
+    MonicaVerificationDialogShell(
+        title = stringResource(Res.string.steam_edit_remark_title), icon = MonicaIcons.Action.edit,
+        confirmLabel = stringResource(Res.string.save), cancelLabel = stringResource(Res.string.cancel),
+        confirmIcon = MonicaIcons.Action.save, destructive = false, hasError = failed, busy = busy,
+        canConfirm = !busy, dialogTestTag = "steam_remark_dialog", actionTagPrefix = "steam_remark",
+        reduceAnimations = state.reduceAnimations, onDismiss = { if (!busy) onDismiss() },
+        onConfirm = {
+            if (!busy) {
+                busy = true
+                failed = false
+                scope.launch {
+                    try { if (state.saveLocalSteamRemark(expectedItem, remark, generation)) onDismiss() else failed = true }
+                    finally { busy = false }
+                }
             }
         },
-        confirmButton = {
-            Button(
-                enabled = !busy,
-                shape = androidx.compose.foundation.shape.CircleShape,
-                modifier = Modifier.testTag("steam_remark_save"),
-                onClick = {
-                    busy = true; failed = false
-                    scope.launch {
-                        try { if (state.saveLocalSteamRemark(expectedItem, remark, generation)) onDismiss() else failed = true }
-                        finally { busy = false }
-                    }
-                },
-            ) { Text(stringResource(Res.string.save)) }
-        },
-        dismissButton = {
-            TextButton(enabled = !busy, onClick = onDismiss, modifier = Modifier.testTag("steam_remark_cancel")) { Text(stringResource(Res.string.cancel)) }
-        },
-    )
+    ) { _, _, _ ->
+        Text(localSteamAccountLabel(item), Modifier.padding(vertical = 12.dp),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
+        ExpressiveFormField(remark, { remark = it; failed = false }, enabled = !busy, singleLine = true,
+            leadingIcon = { Icon(MonicaIcons.Field.notes, null) },
+            label = { Text(stringResource(Res.string.steam_remark_optional_label)) },
+            modifier = Modifier.fillMaxWidth().testTag("steam_remark_input"))
+        if (failed) Text(stringResource(Res.string.save_failed), color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = 8.dp).testTag("steam_remark_error"))
+    }
 }
 
 @Composable

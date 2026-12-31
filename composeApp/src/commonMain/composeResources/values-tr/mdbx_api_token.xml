@@ -16,4 +16,7 @@
     <string name="api_import_model">Model kimliği (isteğe bağlı)</string>
     <string name="api_import_url_error">Kimlik bilgisi, sorgu veya parça içermeyen bir HTTPS temel adresi girin. Yerelde HTTP kullanılabilir.</string>
     <string name="api_import_unavailable">%1$s açılamadı. Kurulumu ve bağlantı ilişkilendirmesini kontrol edin.</string>
+    <string name="mdbx_pc_token_item_id">Öğe kimliği</string>
+    <string name="mdbx_pc_token_collection_id">Koleksiyon kimliği</string>
+    <string name="mdbx_pc_token_raw">Ham JSON</string>
 </resources>

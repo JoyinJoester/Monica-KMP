@@ -42,6 +42,7 @@ class LocalSteamDetailInteractionTest {
             onNodeWithTag("steam_recovery_value").assertTextEquals("••••••••")
             onNodeWithText(SECRET_PASSWORD, useUnmergedTree = true).assertDoesNotExist()
             onNodeWithText(RECOVERY, useUnmergedTree = true).assertDoesNotExist()
+            onNodeWithTag("steam_credentials").capturePageDesign("steam-credentials")
             onNodeWithTag("steam_password_copy").performClick(); waitUntil(timeoutMillis = 30_000) { f.clipboard.values.size == 1 }
             assertEquals(SECRET_PASSWORD, f.clipboard.values.last())
             onNodeWithTag("steam_recovery_copy").performClick(); waitUntil(timeoutMillis = 30_000) { f.clipboard.values.size == 2 }
@@ -125,7 +126,7 @@ class LocalSteamDetailInteractionTest {
             onNodeWithTag("steam_remark_input").performTextInput("Temporary")
             onNodeWithTag("steam_remark_cancel").performClick(); onNodeWithTag("steam_edit_remark").performClick()
             assertEquals("", onNodeWithTag("steam_remark_input").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
-            onNodeWithTag("steam_remark_save").performClick(); awaitGone("steam_remark_dialog")
+            onNodeWithTag("steam_remark_confirm").performClick(); awaitGone("steam_remark_dialog")
             assertContentEquals(bytes, f.file.readBytes())
         }
         assertEquals(listOf(f.initial), f.coldItems())

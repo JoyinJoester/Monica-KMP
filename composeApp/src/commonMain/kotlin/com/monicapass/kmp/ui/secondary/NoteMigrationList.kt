@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.VaultSelectionBar
 import com.monicapass.kmp.ui.components.selectionBadgeShape
 import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import com.monicapass.kmp.ui.components.DesktopToolbarAdd
@@ -450,8 +451,10 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
                             onEdit = state::openSecondaryEditor, onModifiedClick = ::modifySelection,
                             contextActions = ::contextActions, activeId = activeRow, keyboardScrollRequest = keyboardScrollRequest)
                     }
-                    if (selected.isNotEmpty()) NoteSelectionBar(
-                        selected.size,
+                    if (selected.isNotEmpty()) VaultSelectionBar(
+                        tag = "note", count = selected.size, allSelected = selected.size == visible.size,
+                        allFavorite = visible.none { it.id in selected && !it.isFavorite },
+                        onFavorite = { state.toggleSecureItemsFavorite(selected); selected = emptySet() },
                         onAll = { selected = if (selected.size == visible.size) emptySet() else visible.map { it.id }.toSet() },
                         onMove = { moveOpen = true }, onDelete = { confirmDelete = true }, onClose = { selected = emptySet() },
                         modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
@@ -671,23 +674,5 @@ private fun MigratedNoteCard(item: VaultSecureItem, selected: Boolean, tile: Boo
             }
         }
     }
-    }
-}
-
-@Composable
-private fun NoteSelectionBar(count: Int, onAll: () -> Unit, onMove: () -> Unit, onDelete: () -> Unit, onClose: () -> Unit, modifier: Modifier) {
-    Surface(modifier, shape = RoundedCornerShape(28.dp), tonalElevation = 3.dp, shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-        Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-                Text(count.toString(), Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.size(4.dp))
-            listOf(Triple(MonicaIcons.Action.checklist, Res.string.migration_notes_select_all, onAll),
-                Triple(MonicaIcons.Action.folder, Res.string.migration_notes_move_to_category, onMove),
-                Triple(MonicaIcons.Action.delete, Res.string.migration_notes_delete, onDelete),
-                Triple(MonicaIcons.Action.clear, Res.string.migration_notes_close, onClose)).forEach { (icon, label, action) ->
-                IconButton(onClick = action, modifier = Modifier.size(40.dp)) { Icon(icon, stringResource(label), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-            }
-        }
     }
 }

@@ -16,4 +16,7 @@
     <string name="api_import_model">Identyfikator modelu (opcjonalny)</string>
     <string name="api_import_url_error">Użyj bazowego adresu HTTPS bez danych logowania, zapytania ani fragmentu. Lokalnie można użyć HTTP.</string>
     <string name="api_import_unavailable">Nie można otworzyć %1$s. Sprawdź instalację i skojarzenia łączy.</string>
+    <string name="mdbx_pc_token_item_id">Identyfikator elementu</string>
+    <string name="mdbx_pc_token_collection_id">Identyfikator kolekcji</string>
+    <string name="mdbx_pc_token_raw">Surowy JSON</string>
 </resources>

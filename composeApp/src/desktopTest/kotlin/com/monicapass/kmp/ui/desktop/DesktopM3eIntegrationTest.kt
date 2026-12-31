@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.desktop
 
+import com.monicapass.kmp.ui.settings.TrashSettingsRow
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.foundation.layout.*
@@ -33,6 +34,27 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class DesktopM3eIntegrationTest {
+    @Test fun trashContextActionsDispatchOnlyTheRequestedRow() = runDesktopComposeUiTest(width = 380, height = 450) {
+        val actions = mutableListOf<String>()
+        setContent {
+            MonicaResourceProvider(VaultLanguage.ENGLISH) {
+                MonicaTheme(VaultThemeMode.LIGHT) {
+                    Column {
+                        for (title in listOf("Alpha", "Beta")) {
+                            TrashSettingsRow(title, "Note", onRestore = { actions += "restore $title" },
+                                onDelete = { actions += "confirm $title" })
+                        }
+                    }
+                }
+            }
+        }
+        onNodeWithText("Beta").performMouseInput { click(button = MouseButton.Secondary) }
+        onNode(hasText("Permanent delete") and hasAnyAncestor(isPopup())).performClick()
+        onNodeWithText("Alpha").performMouseInput { click(button = MouseButton.Secondary) }
+        onNode(hasText("Restore") and hasAnyAncestor(isPopup())).performClick()
+        assertEquals(listOf("confirm Beta", "restore Alpha"), actions)
+    }
+
     @Test fun narrowFooterKeepsEveryActionReachable() = footer(280, 1f)
     @Test fun largeTextFooterKeepsEveryActionReachable() = footer(360, 1.6f)
     @Test fun longPrimaryLabelKeepsEveryActionReachable() = footer(360, 1f)
