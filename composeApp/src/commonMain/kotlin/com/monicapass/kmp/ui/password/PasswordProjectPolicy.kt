@@ -86,6 +86,22 @@ internal fun VaultCustomField.isPasswordContentMetadata(): Boolean =
     title == ProjectCredentialGroup.FIELD || title == EntryContentFields.ORDER ||
         title.startsWith("monica.content.") || PasswordTemplateCodec.owns(title)
 
+// Android compatibility metadata is hidden only at display time. Keep the original fields on save.
+internal fun VaultCustomField.isLegacyPasswordMetadata(): Boolean = when (title) {
+    "MonicaId", "MonicaLocalId" -> value.toLongOrNull()?.let { it >= 0 } == true
+    "LoginType", "MonicaLoginType" -> value == VaultEntry.LOGIN_TYPE_PASSWORD || value == VaultEntry.LOGIN_TYPE_SSO
+    else -> false
+}
+
+internal fun passwordContactValues(raw: String): List<String> =
+    raw.split('|').map(String::trim).filter(String::isNotEmpty)
+
+internal fun formatPasswordPhone(value: String): String {
+    val digits = value.replace(" ", "").replace("-", "")
+    if (digits.length != 11 || !digits.startsWith('1') || !digits.all(Char::isDigit)) return value
+    return digits.take(3) + " " + digits.substring(3, 7) + " " + digits.takeLast(4)
+}
+
 internal fun editablePasswordCustomFields(fields: List<VaultCustomField>): List<VaultCustomField> =
     fields.filterNot { it.isInternalMonicaField() || it.isPasswordContentMetadata() }
 

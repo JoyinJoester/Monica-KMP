@@ -72,6 +72,7 @@ import com.monicapass.kmp.domain.VaultCustomField
 import com.monicapass.kmp.domain.VaultPasswordOwnership
 import com.monicapass.kmp.domain.PasswordSecurityIssue
 import com.monicapass.kmp.domain.analyzePasswordSecurity
+import com.monicapass.kmp.presentation.activeAuthenticatorPasswordId
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.components.ActionStrip
 import com.monicapass.kmp.ui.components.ActionStripItem
@@ -160,6 +161,7 @@ internal fun PasswordDetailPane(
         it.title == VaultCustomField.USERNAME_ALIAS_FIELD_TITLE || (hasAliasMeta && it.title == "用户名")
     }?.value.orEmpty()
     val displayCustomFields = editablePasswordCustomFields(contentOwner.customFields)
+        .filterNot { it.isLegacyPasswordMetadata() }
         .filterNot {
             it.title == VaultCustomField.USERNAME_ALIAS_META_FIELD_TITLE ||
                 it.title == VaultCustomField.MANUAL_STACK_GROUP_FIELD_TITLE ||
@@ -184,6 +186,19 @@ internal fun PasswordDetailPane(
 
     androidx.compose.runtime.key(contentScope, detailGeneration) {
     CompositionLocalProvider(LocalPasswordContentFiles provides PasswordContentFiles(exportText = onExportContentText)) {
+    val timeOffsetSeconds = embeddedWalletState?.totpTimeOffsetSeconds ?: 0
+    val copyNextWhenExpiring = embeddedWalletState?.uiCustomizationPreferences?.copyNextCodeWhenExpiring == true
+    val linkedRows = if (contentScope.ownerResolved) contentScope.projectEntries else listOf(entry)
+    val secureItems = embeddedWalletState?.secureItems.orEmpty()
+    val linkedAuthenticators = remember(linkedRows, secureItems) {
+        val ids = linkedRows.mapTo(hashSetOf()) { it.id }
+        secureItems.filter { it.activeAuthenticatorPasswordId() in ids }
+    }
+    val passkeys = embeddedWalletState?.passkeys.orEmpty()
+    val bindings = remember(linkedRows, passkeys) { passwordPasskeyRows(linkedRows, passkeys) }
+    val showPasskeyStatus = embeddedWalletState?.uiCustomizationPreferences?.passwordDetailSecurityAnalysisEnabled == true &&
+        !barcodeDetail && !templateDetail && (contentOwner.allWebsites.isNotEmpty() ||
+            contentOwner.customFields.any { it.title == com.monicapass.kmp.domain.PasswordUrlRules.FIELD && !it.isProtected })
     val editAction = if (contentScope.ownerResolved) ActionStripItem(
         icon = MonicaIcons.Action.edit,
         contentDescription = stringResource(Res.string.edit),
@@ -267,6 +282,7 @@ internal fun PasswordDetailPane(
                 Box(railModifier) {
                     HeaderSection(
                         entry = contentOwner,
+                        hasAuthenticator = linkedAuthenticators.isNotEmpty() || linkedRows.any { it.hasAuthenticator || it.authenticatorKey.isNotBlank() },
                         categoryLabel = categoryLabel,
                         showTitle = !desktop || onBack == null,
                         customization = embeddedWalletState?.uiCustomizationPreferences ?: com.monicapass.kmp.domain.UiCustomizationPreferences(),
@@ -280,7 +296,14 @@ internal fun PasswordDetailPane(
                     else if (contentPlan.unreadableCredentialRows.isNotEmpty()) {
                         PasswordUnreadableProjectCredentials(contentPlan.unreadableCredentialRows)
                     } else contentPlan.primaryGroup?.let { group ->
-                        PasswordProjectCredentialDetail(group, separateUsernameAccountEnabled, separatedUsername)
+                        PasswordProjectCredentialDetail(group, separateUsernameAccountEnabled, separatedUsername, timeOffsetSeconds, copyNextWhenExpiring)
+                    }
+                }
+            }
+            if (bindings.isNotEmpty() || showPasskeyStatus) {
+                item("passkey-bindings") {
+                    Box(railModifier) {
+                        PasswordPasskeySection(bindings, contentOwner, embeddedWalletState)
                     }
                 }
             }
@@ -325,7 +348,7 @@ internal fun PasswordDetailPane(
                 when {
                     group != null -> item(token) {
                         Box(railModifier.testTag("password_detail_section_$token")) {
-                            PasswordProjectCredentialDetail(group, separateUsernameAccountEnabled, separatedUsername)
+                            PasswordProjectCredentialDetail(group, separateUsernameAccountEnabled, separatedUsername, timeOffsetSeconds, copyNextWhenExpiring)
                         }
                     }
                     stored != null -> item(token) {
@@ -338,9 +361,25 @@ internal fun PasswordDetailPane(
                             PasswordEmbeddedWalletDetails(contentOwner, embeddedWalletState, contentScope)
                         }
                     }
-                    token == "AUTHENTICATOR" && contentOwner.authenticatorKey.isNotBlank() -> item("authenticator") {
+                    token == "AUTHENTICATOR" && (contentOwner.authenticatorKey.isNotBlank() || linkedAuthenticators.isNotEmpty()) -> item("authenticator") {
                         Box(railModifier.testTag("password_detail_section_$token")) {
-                            PasswordDetailSurface { PasswordDetailField(stringResource(Res.string.authenticator_key_optional), contentOwner.authenticatorKey, protected = true) }
+                            PasswordDetailSurface {
+                                linkedAuthenticators.forEach { linked ->
+                                    FilledTonalButton(
+                                        onClick = { embeddedWalletState?.openLinkedAuthenticator(linked.id) },
+                                        modifier = Modifier.testTag("password_authenticator_${linked.id}"),
+                                        shapes = ButtonDefaults.shapes(),
+                                    ) {
+                                        Icon(MonicaIcons.Navigation.authenticator, stringResource(Res.string.authenticator))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(listOf(linked.title, linked.authenticator?.accountName.orEmpty())
+                                            .filter(String::isNotBlank).distinct().joinToString(" · "))
+                                    }
+                                }
+                                if (contentOwner.authenticatorKey.isNotBlank()) {
+                                    PasswordDetailField(stringResource(Res.string.authenticator_key_optional), contentOwner.authenticatorKey, protected = true)
+                                }
+                            }
                         }
                     }
                     token == "CUSTOM_FIELDS" && displayCustomFields.isNotEmpty() -> item("custom-fields") {
@@ -380,53 +419,46 @@ internal fun PasswordDetailPane(
                     }
                 }
             }
-            if (contentOwner.loginType != VaultEntry.LOGIN_TYPE_PASSWORD ||
+            if (contentOwner.loginType != VaultEntry.LOGIN_TYPE_PASSWORD || contentOwner.ssoProvider.isNotBlank() ||
                 contentOwner.appPackageName.isNotBlank() || contentOwner.appName.isNotBlank()
             ) {
                 item("login-metadata") {
-                    Box(railModifier) {
-                        DetailCard(
-                            icon = MonicaIcons.Field.security,
-                            title = stringResource(Res.string.login_type_label),
-                            value = listOf(
-                                contentOwner.loginType,
-                                contentOwner.ssoProvider,
-                                contentOwner.appName,
-                                contentOwner.appPackageName,
-                            ).filter(String::isNotBlank).joinToString(" · "),
-                        )
+                    PasswordDetailSurface(modifier = railModifier) {
+                        val type = when {
+                            contentOwner.isSsoLogin() -> stringResource(Res.string.login_type_sso)
+                            contentOwner.isWifiEntry() -> stringResource(Res.string.entry_type_wifi)
+                            contentOwner.isSshKeyEntry() -> stringResource(Res.string.entry_type_ssh_key)
+                            contentOwner.isBarcodeEntry() -> stringResource(Res.string.entry_type_barcode)
+                            contentOwner.loginType == VaultEntry.LOGIN_TYPE_PASSWORD -> stringResource(Res.string.login_type_password)
+                            else -> contentOwner.loginType
+                        }
+                        PasswordDetailField(stringResource(Res.string.login_type_label), type, copyable = false)
+                        if (contentOwner.ssoProvider.isNotBlank()) PasswordDetailField(stringResource(Res.string.sso_provider_label), contentOwner.ssoProvider)
+                        if (contentOwner.appName.isNotBlank()) PasswordDetailField(stringResource(Res.string.associated_app), contentOwner.appName)
+                        if (contentOwner.appPackageName.isNotBlank()) PasswordDetailField(stringResource(Res.string.app_package_name), contentOwner.appPackageName)
                     }
                 }
             }
-            if (contentOwner.email.isNotBlank() || contentOwner.phone.isNotBlank()) {
+            val emails = passwordContactValues(contentOwner.email)
+            val phones = passwordContactValues(contentOwner.phone)
+            if (emails.isNotEmpty() || phones.isNotEmpty()) {
                 item("personal") {
-                    Box(railModifier) {
-                        DetailCard(
-                            icon = MonicaIcons.Field.account,
-                            title = stringResource(Res.string.personal_info),
-                            value = listOf(contentOwner.email, contentOwner.phone)
-                                .filter(String::isNotBlank)
-                                .joinToString("\n"),
-                        )
+                    PasswordDetailSurface(stringResource(Res.string.personal_info), railModifier) {
+                        emails.forEach { PasswordDetailField(stringResource(Res.string.field_email), it) }
+                        phones.forEach { PasswordDetailField(stringResource(Res.string.field_phone), formatPasswordPhone(it)) }
                     }
                 }
             }
-            if (!(embeddedWalletState != null && hasPasswordWalletSection(contentOwner, EmbeddedWalletContent.Kind.ADDRESS)) && listOf(contentOwner.addressLine, contentOwner.city, contentOwner.state, contentOwner.zipCode, contentOwner.country)
-                    .any(String::isNotBlank)
+            if (!(embeddedWalletState != null && hasPasswordWalletSection(contentOwner, EmbeddedWalletContent.Kind.ADDRESS)) &&
+                listOf(contentOwner.addressLine, contentOwner.city, contentOwner.state, contentOwner.zipCode, contentOwner.country).any(String::isNotBlank)
             ) {
                 item("address") {
-                    Box(railModifier) {
-                        DetailCard(
-                            icon = MonicaIcons.Field.notes,
-                            title = stringResource(Res.string.field_address),
-                            value = listOf(
-                                contentOwner.addressLine,
-                                contentOwner.city,
-                                contentOwner.state,
-                                contentOwner.zipCode,
-                                contentOwner.country,
-                            ).filter(String::isNotBlank).joinToString(" · "),
-                        )
+                    PasswordDetailSurface(modifier = railModifier) {
+                        if (contentOwner.addressLine.isNotBlank()) PasswordDetailField(stringResource(Res.string.address_line), contentOwner.addressLine)
+                        if (contentOwner.city.isNotBlank()) PasswordDetailField(stringResource(Res.string.field_city), contentOwner.city)
+                        if (contentOwner.state.isNotBlank()) PasswordDetailField(stringResource(Res.string.field_state), contentOwner.state)
+                        if (contentOwner.zipCode.isNotBlank()) PasswordDetailField(stringResource(Res.string.field_postal_code), contentOwner.zipCode)
+                        if (contentOwner.country.isNotBlank()) PasswordDetailField(stringResource(Res.string.field_country), contentOwner.country)
                     }
                 }
             }
@@ -544,6 +576,7 @@ private fun PasswordDetailToolbar(actions: List<ActionStripItem>, edit: ActionSt
 @Composable
 private fun HeaderSection(
     entry: VaultEntry,
+    hasAuthenticator: Boolean,
     categoryLabel: String,
     showTitle: Boolean,
     customization: com.monicapass.kmp.domain.UiCustomizationPreferences = com.monicapass.kmp.domain.UiCustomizationPreferences(),
@@ -598,7 +631,7 @@ private fun HeaderSection(
                 if (isDesktopUi) {
                     Text(categoryLabel, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 } else HeaderBadge(categoryLabel, colors.surfaceContainerHigh, colors.onSurfaceVariant)
-                if (entry.hasAuthenticator) HeaderBadge("2FA", colors.secondaryContainer, colors.onSecondaryContainer)
+                if (hasAuthenticator) HeaderBadge(stringResource(Res.string.password_list_quick_filter_2fa), colors.secondaryContainer, colors.onSecondaryContainer)
                 if (entry.isArchived) HeaderBadge(stringResource(Res.string.kmp_ui_archived).trim(' ', '·'), colors.tertiaryContainer, colors.onTertiaryContainer)
             }
         }

@@ -98,7 +98,7 @@ internal fun notePlainPreview(content: String): String = content
     .replace(Regex("\\n{2,}"), "\n")
     .trim()
 
-internal fun resolveNoteTitle(title: String, content: String): String {
+internal fun resolveNoteTitle(title: String, content: String, untitled: String = "无标题"): String {
     val explicit = title.lineSequence().map(String::trim).firstOrNull(String::isNotBlank)
     if (explicit != null) return explicit
     return notePlainPreview(content)
@@ -107,7 +107,7 @@ internal fun resolveNoteTitle(title: String, content: String): String {
         .firstOrNull(String::isNotBlank)
         ?.take(100)
         .orEmpty()
-        .ifBlank { "无标题" }
+        .ifBlank { untitled }
 }
 
 internal fun toggleNoteTaskLine(content: String, lineIndex: Int, checked: Boolean): String? {

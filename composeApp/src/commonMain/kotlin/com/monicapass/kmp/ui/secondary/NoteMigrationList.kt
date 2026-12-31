@@ -643,7 +643,7 @@ private fun MigratedNoteCard(item: VaultSecureItem, selected: Boolean, tile: Boo
                     Icon(MonicaIcons.Navigation.notes, null, modifier = Modifier.size(if (tile) 19.dp else 20.dp), tint = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.width(if (tile) 9.dp else 12.dp))
-                Text(resolveNoteTitle(item.title, note.content), Modifier.weight(1f), style = if (tile) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                Text(resolveNoteTitle(item.title, note.content, stringResource(Res.string.untitled)), Modifier.weight(1f), style = if (tile) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold, maxLines = if (tile) 2 else 1, overflow = TextOverflow.Ellipsis)
                 if (hasImage) { Spacer(Modifier.width(6.dp)); Icon(MonicaIcons.Action.image, stringResource(Res.string.migration_notes_note_has_image), Modifier.size(17.dp), tint = secondary) }
             }

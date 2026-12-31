@@ -242,6 +242,7 @@ private fun DesktopNoteDocumentPane(document: DesktopNoteDocument, tools: Deskto
                     LaunchedEffect(document.closeRequested) { if (document.closeRequested) onClosed() }
                     NoteDetailContent(item, state.isUnlocked, access::read, { id -> state.exportSecureItemImage(item.id, id) }, onClosed,
                         onEdit = { document.editing = true; document.view = DesktopNoteView.SOURCE },
+                        onSend = if (state.canStartNoteSend && !state.editorSaveBusy) ({ state.startNoteSend(item) }) else null,
                         onTaskToggle = { index, checked -> toggleNoteTaskLine(item.note!!.content, index, checked)?.let { updated ->
                             state.saveSecureItem(item.copy(note = item.note!!.copy(content = updated)), false, false)
                         } },

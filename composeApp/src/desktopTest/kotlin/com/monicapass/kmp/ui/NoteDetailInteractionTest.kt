@@ -30,6 +30,7 @@ import kotlin.test.*
 class NoteDetailInteractionTest {
     @Test fun readonlyDetailShowsMarkdownTagsAndProtectedFieldsWithoutWritingTheSyntheticId() = withDetail { f ->
         onNodeWithTag("note_detail_title").assertTextEquals("Embedded complete note")
+        onNodeWithTag("note_create_send").assertDoesNotExist()
         onNodeWithText("Heading").assertExists()
         onNodeWithText("Task").assertExists()
         onNode(isToggleable()).assertIsNotEnabled()

@@ -91,7 +91,7 @@ private fun FieldAction(
 internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean = false, copyValue: String = value,
     modifier: Modifier = Modifier, copyable: Boolean = true, showLabel: Boolean = true, maskedValue: String = "••••••••",
     trailingAction: ActionStripItem? = null, tile: SensitiveFieldTile? = null,
-    maxValueLines: Int = 4) {
+    maxValueLines: Int = 4, valueAtCopy: (() -> String)? = null) {
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
     val desktop = isDesktopUi
@@ -104,7 +104,10 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
     val hoverSource = remember { MutableInteractionSource() }
     val hovered by hoverSource.collectIsHoveredAsState()
     val displayed = if (hidden && !reveal) maskedValue else value
-    val copy = { scope.launch { clipboard.copySensitive(copyValue) }; Unit }
+    val copy: () -> Unit = {
+        val text = valueAtCopy?.invoke() ?: copyValue
+        if (text.isNotEmpty()) scope.launch { clipboard.copySensitive(text) }
+    }
     val rowBg = if (desktop && hovered) colors.surfaceContainerHigh.copy(alpha = 0.55f) else Color.Transparent
     BoxWithConstraints(
         modifier

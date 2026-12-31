@@ -54,8 +54,14 @@ data class PasswordFilterFacts(
     val type: String = VaultEntry.LOGIN_TYPE_PASSWORD,
 )
 
-internal fun VaultEntry.filterFacts(passkeyIds: Set<String>, unstackedIds: Set<String>) = PasswordFilterFacts(
-    favorite = isFavorite, twoFa = hasAuthenticator || authenticatorKey.isNotBlank(), notes = notes.isNotBlank(),
+internal fun VaultSecureItem.activeAuthenticatorPasswordId(): String? =
+    if (isDeleted || isArchived || itemType != VaultSecureItemType.AUTHENTICATOR) null
+    else authenticator?.boundPasswordId?.takeIf(String::isNotBlank)
+
+internal fun VaultEntry.filterFacts(
+    passkeyIds: Set<String>, unstackedIds: Set<String>, authenticatorIds: Set<String> = emptySet(),
+) = PasswordFilterFacts(
+    favorite = isFavorite, twoFa = hasAuthenticator || authenticatorKey.isNotBlank() || id in authenticatorIds, notes = notes.isNotBlank(),
     uncategorized = categoryId == null && category in setOf("", "未分类"),
     local = resolveOwnership() is VaultPasswordOwnership.MonicaLocal,
     manualStack = customFields.any { it.title == VaultCustomField.MANUAL_STACK_GROUP_FIELD_TITLE && it.value.isNotBlank() },

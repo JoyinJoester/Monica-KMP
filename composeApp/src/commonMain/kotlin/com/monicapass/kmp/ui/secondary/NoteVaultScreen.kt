@@ -65,6 +65,7 @@ private fun NoteDetailPage(item: VaultSecureItem, state: VaultAppState, onBack: 
         readAttachment = access::read,
         onExportAttachment = { id -> state.exportSecureItemImage(item.id, id) },
         onBack = onBack, onEdit = onEdit, modifier = modifier, searchQuery = state.searchQuery,
+        onSend = if (state.canStartNoteSend && !state.editorSaveBusy) ({ state.startNoteSend(item) }) else null,
         attachmentIsCurrent = { access.isCurrent }, onSaveAttachment = access::export, attachmentOwnerKey = access,
         onTaskToggle = { lineIndex, checked ->
             val updated = toggleNoteTaskLine(note.content, lineIndex, checked)

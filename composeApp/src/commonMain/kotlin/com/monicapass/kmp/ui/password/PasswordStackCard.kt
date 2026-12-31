@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.UiCustomizationPreferences
 import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.domain.VaultAuthenticatorData
 import com.monicapass.kmp.ui.components.MonicaExpandableBody
 import com.monicapass.kmp.ui.components.monicaLerp
 import com.monicapass.kmp.ui.components.rememberMonicaExpansionClock
@@ -76,6 +77,7 @@ internal fun PasswordStackCard(
     contextActions: (VaultEntry) -> List<DesktopMenuAction> = { emptyList() },
     rowIndex: Int = 0,
     rowCount: Int = 1,
+    boundAuthenticators: Map<String, VaultAuthenticatorData> = emptyMap(),
 ) {
     if (entries.isEmpty()) return
     var swipeOffset by remember { mutableFloatStateOf(0f) }
@@ -94,6 +96,10 @@ internal fun PasswordStackCard(
         onToggleBadge: (() -> Unit)?,
     ) -> Unit = { entry, showAll, itemIndex, itemCount, expandProgress, onToggleBadge ->
         DesktopItemContextMenu(contextActions(entry)) {
+            val bound = boundAuthenticators[entry.id]
+            val otp = if (customization.passwordCardShowAuthenticator) {
+                remember(entry.authenticatorKey, bound) { entry.cardAuthenticator(bound) }
+            } else null
             PasswordEntryCard(
                 entry = entry,
                 selected = if (selectionMode && !showAll && onSelectGroup != null) {
@@ -116,7 +122,8 @@ internal fun PasswordStackCard(
                 onToggleFavorite = { onFavorite(entry.id) },
                 onToggleGroupCover = if (showAll && entries.size > 1) ({ onCover(entry.id) }) else null,
                 customization = customization,
-                authenticatorCode = if (customization.passwordCardShowAuthenticator) entry.authenticatorCardCode(nowSeconds) else null,
+                authenticatorCode = otp?.cardCode(nowSeconds),
+                authenticatorData = otp,
                 stackCount = if (!showAll || onToggleBadge != null) entries.size else 1,
                 nowSeconds = nowSeconds,
                 expandedGroup = showAll && entries.size > 1,

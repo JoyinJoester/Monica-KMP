@@ -33,6 +33,27 @@ import kotlin.test.*
 /** Real selection gestures and code pixels; only an isolated AWT clipboard, never the system clipboard. */
 @OptIn(ExperimentalTestApi::class)
 class SensitiveDetailInteractionTest {
+    @Test fun copyButtonResolvesTheCurrentCodeAtClickTime() {
+        val clipboard = Clipboard("monica-current-code-test")
+        val sensitive = DesktopSensitiveClipboard(clipboard)
+        try {
+            runDesktopComposeUiTest(width = 480, height = 400) {
+                var current = "111111"
+                setContent {
+                    CompositionLocalProvider(LocalSensitiveClipboard provides sensitive, LocalClipboard provides ForbiddenSystemClipboard) {
+                        MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
+                            SensitiveDetailField("Code", "111111", valueAtCopy = { current })
+                        } }
+                    }
+                }
+                runOnIdle { current = "222222" }
+                onNodeWithContentDescription("Copy").performClick()
+                waitUntil(timeoutMillis = 5_000) { clipboard.getContents(null) != null }
+                assertEquals("222222", clipboard.getData(DataFlavor.stringFlavor))
+            }
+        } finally { sensitive.close() }
+    }
+
     @Test fun narrowScreenRejectsEightyCharacterLinearCodeAndKeepsQrScannable() =
         runDesktopComposeUiTest(width = 320, height = 900) {
             val value = "ABCDEFGH".repeat(10)

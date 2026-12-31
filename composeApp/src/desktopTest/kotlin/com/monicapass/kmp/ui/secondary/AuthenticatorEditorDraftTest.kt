@@ -54,8 +54,8 @@ class AuthenticatorEditorDraftTest {
             algorithm = "sha256",
             isFavorite = true,
             categoryId = "work",
-            link = "https://github.com",
-            associatedApp = "com.github.android",
+            link = " https://github.com ",
+            associatedApp = " com.github.android ",
             boundPasswordId = "password-new",
             customIconType = VaultEntry.ICON_TYPE_SIMPLE,
             customIconValue = "key",
@@ -106,6 +106,7 @@ class AuthenticatorEditorDraftTest {
         for (digits in listOf(4, 6, 9, 10)) {
             val draft = valid.copy(digits = digits.toString(), period = "301")
             val stored = draft.toItem(null, { "synthetic" }).authenticator!!
+            assertEquals(stored, draft.previewData(VaultAuthenticatorData("")))
             assertEquals(digits, stored.digits)
             assertEquals(301, stored.period)
         }

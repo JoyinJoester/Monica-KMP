@@ -24,7 +24,7 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DesktopNoteReadingContent(item: VaultSecureItem, source: String, images: Map<String, ImageBitmap>,
-    onImage: (String) -> Unit, onEdit: (() -> Unit)?, onTaskToggle: ((Int, Boolean) -> Unit)?,
+    onImage: (String) -> Unit, onEdit: (() -> Unit)?, onSend: (() -> Unit)?, onTaskToggle: ((Int, Boolean) -> Unit)?,
     files: List<VaultAttachment>, onFile: (VaultAttachment) -> Unit, onExport: ((String) -> Unit)?, modifier: Modifier) {
     val pane = LocalDesktopNotePane.current
     var search by remember(item.id) { mutableStateOf("") }
@@ -93,6 +93,11 @@ internal fun DesktopNoteReadingContent(item: VaultSecureItem, source: String, im
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.desktop_note_characters, source.length), Modifier.weight(1f),
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            onSend?.let { send ->
+                IconButton(onClick = send, modifier = Modifier.testTag("note_create_send")) {
+                    Icon(MonicaIcons.Navigation.send, stringResource(Res.string.send_create_title))
+                }
+            }
             onEdit?.let { edit ->
                 FilledTonalButton(onClick = edit, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("note_start_editing")) {
                     Icon(MonicaIcons.Action.edit, null, Modifier.size(16.dp))
@@ -110,7 +115,7 @@ private fun NoteReadingHeader(item: VaultSecureItem) {
     val updated = formatEpochDate(item.updatedAtEpochMillis)
     val tags = item.note?.tags.orEmpty()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(resolveNoteTitle(item.title, item.note?.content.orEmpty()),
+        Text(resolveNoteTitle(item.title, item.note?.content.orEmpty(), stringResource(Res.string.untitled)),
             Modifier.testTag("note_detail_title").semantics { heading() },
             style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         if (updated.isNotBlank() || tags.isNotEmpty()) {

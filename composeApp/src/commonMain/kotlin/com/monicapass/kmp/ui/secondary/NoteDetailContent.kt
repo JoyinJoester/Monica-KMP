@@ -23,7 +23,7 @@ import kotlinx.coroutines.delay
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-/** Shared detail UI. Only the host can supply writes; embedded hosts leave both callbacks null. */
+/** Shared detail UI. Only the host can supply writes; embedded hosts leave action callbacks null. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun NoteDetailContent(
@@ -42,6 +42,7 @@ internal fun NoteDetailContent(
     attachmentIsCurrent: () -> Boolean = { unlocked },
     onSaveAttachment: (suspend (String) -> Unit)? = null,
     attachmentOwnerKey: Any = item,
+    onSend: (() -> Unit)? = null,
 ) {
     if (!unlocked) return
     val note = item.note ?: return
@@ -69,7 +70,7 @@ internal fun NoteDetailContent(
         PlatformBackHandler(enabled = selectedBitmap == null && shownFile == null && LocalDesktopNotePane.current?.active != false) { onBack() }
 
         if (com.monicapass.kmp.ui.desktop.isDesktopUi && LocalDesktopNotePane.current != null) {
-            DesktopNoteReadingContent(item, markdownSource, imageBitmaps, onImage = { selectedImageId = it }, onEdit = onEdit,
+            DesktopNoteReadingContent(item, markdownSource, imageBitmaps, onImage = { selectedImageId = it }, onEdit = onEdit, onSend = onSend,
                 onTaskToggle = onTaskToggle, files = files, onFile = { selectedFile = it }, onExport = onExportAttachment, modifier = modifier)
         } else {
         Scaffold(
@@ -78,6 +79,12 @@ internal fun NoteDetailContent(
                 TopAppBar(title = {}, navigationIcon = {
                     IconButton(onClick = { onBack() }) {
                         Icon(MonicaIcons.Navigation.back, contentDescription = stringResource(Res.string.migration_notes_back))
+                    }
+                }, actions = {
+                    onSend?.let { send ->
+                        IconButton(onClick = send, modifier = Modifier.testTag("note_create_send")) {
+                            Icon(MonicaIcons.Navigation.send, stringResource(Res.string.send_create_title))
+                        }
                     }
                 })
             },
@@ -114,7 +121,7 @@ internal fun NoteDetailContent(
             ) {
                 Text(
                     highlightSearchText(
-                        text = resolveNoteTitle(item.title, note.content),
+                        text = resolveNoteTitle(item.title, note.content, stringResource(Res.string.untitled)),
                         query = highlightQuery,
                         active = showSearchHighlight,
                         highlightBackground = MaterialTheme.colorScheme.tertiaryContainer,

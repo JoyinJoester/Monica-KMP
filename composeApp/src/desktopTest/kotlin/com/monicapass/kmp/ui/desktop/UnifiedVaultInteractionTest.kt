@@ -19,6 +19,7 @@ import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
+import com.monicapass.kmp.send.*
 import com.monicapass.kmp.vault.*
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -575,8 +576,79 @@ class UnifiedVaultInteractionTest {
         onNode(hasText("Title *") and hasSetTextAction()).assertExists()
     }
 
+    @Test fun compactBindingLinksOpenExactDetailsInBothDirections() = withUi(width = 420, linked = true) { app, _ ->
+        runOnIdle {
+            app.authenticatorOnly = true
+            assertEquals(listOf("login"), app.visibleEntries.map { it.id })
+            app.authenticatorOnly = false
+            app.openLinkedPassword("login")
+        }
+        onNodeWithTag("password_detail_list").performScrollToNode(hasTestTag("password_passkey_key"))
+        capture("linked-password")
+        onNodeWithTag("password_passkey_key").assertIsDisplayed().performClick()
+        assertEquals("key", app.passkeyDetailItemId)
+        onNodeWithTag("passkey-binding").performScrollTo().performClick()
+        assertEquals("login", app.selectedEntryId)
+        onNodeWithTag("password_detail_list").performScrollToNode(hasTestTag("password_authenticator_otp"))
+        onNodeWithTag("password_authenticator_otp").performClick()
+        assertEquals("otp", app.secondaryDetailItemId)
+        onNodeWithText("https://example.invalid").performScrollTo().assertIsDisplayed()
+        onNodeWithText("example.synthetic").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("authenticator_open_password").performScrollTo()
+        capture("linked-authenticator")
+        onNodeWithTag("authenticator_open_password").performClick()
+        onNodeWithTag("password_detail_list").assertIsDisplayed()
+        assertEquals("login", app.selectedEntryId)
+        runOnIdle { app.openLinkedPassword("backup") }
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("password_passkey_status").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Available Passkeys · accounts.google.com").assertExists()
+        onNodeWithTag("password_bound_passkeys").assertDoesNotExist()
+        capture("linked-password-status")
+    }
+
+    @Test fun noteCreatesEditableSendWithoutSubmittingOrKeepingTheDraftAfterLock() = withUi(linked = true) { app, _ ->
+        runOnIdle {
+            app.selectDestination(VaultDestination.NOTES)
+            app.openSecondaryDetail("note")
+        }
+        onNodeWithTag("note_create_send").performClick()
+        onNodeWithTag("send-create-title").assertTextContains("Bravo note")
+        onNodeWithTag("send-create-body").assertTextContains("Synthetic note body").performTextReplacement("Edited draft")
+        capture("send-from-note")
+        assertNull(app.requestedSendNoteId)
+        assertTrue(app.bitwardenSends.isEmpty())
+        assertNull(app.bitwardenSendPreferences.pendingOperation)
+        assertEquals("Synthetic note body", app.secureItems.single { it.id == "note" }.note?.content)
+        runOnIdle { app.lock() }
+        onNodeWithText("Edited draft").assertDoesNotExist()
+        assertFalse(app.desktopWorkspace.hasUnsavedChanges)
+        assertNull(app.requestedSendNoteId)
+    }
+
+    @Test fun cancellingSendLoginDropsPendingNoteAndLeavesNoDraft() = withUi(linked = true, connected = false) { app, _ ->
+        runOnIdle {
+            app.selectDestination(VaultDestination.NOTES)
+            app.openSecondaryDetail("note")
+        }
+        onNodeWithTag("note_create_send").performClick()
+        onNode(isDialog()).assertExists()
+        assertEquals("note", app.requestedSendNoteId)
+        onNodeWithText("Cancel").performClick()
+        onNode(isDialog()).assertDoesNotExist()
+        assertNull(app.requestedSendNoteId)
+        assertFalse(app.desktopWorkspace.hasUnsavedChanges)
+        onNodeWithTag("send-create-body").assertDoesNotExist()
+        runOnIdle {
+            app.selectDestination(VaultDestination.NOTES)
+            app.startNoteSend(app.secureItems.single { it.id == "note" })
+            assertEquals("note", app.requestedSendNoteId)
+            app.selectDestination(VaultDestination.PASSWORDS)
+            assertNull(app.requestedSendNoteId)
+        }
+    }
+
     private fun withUi(width: Int = 1180, fontScale: Float = 1f, withSourceTile: Boolean = false, wheelFolders: Boolean = false,
-        chineseTitles: Boolean = false, reduceAnimations: Boolean = true,
+        chineseTitles: Boolean = false, reduceAnimations: Boolean = true, linked: Boolean = false, connected: Boolean = linked,
         block: ComposeUiTest.(VaultAppState, MutableState<Int>) -> Unit) {
         val locale = java.util.Locale.getDefault()
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
@@ -596,13 +668,19 @@ class UnifiedVaultInteractionTest {
                 service.upsert(VaultEntry("wheel-$it", "Wheel entry $it", "synthetic", "secret", categoryId = "wheel-$it"))
             }
             service.upsert(VaultEntry("login", "Alpha login", "alice", "synthetic-secret", categoryId = "work", isFavorite = true))
-            service.upsert(VaultEntry("backup", "Alpha backup", "alice", "synthetic-backup"))
+            service.upsert(VaultEntry("backup", "Alpha backup", "alice", "synthetic-backup",
+                website = if (linked) "https://accounts.google.com/login" else ""))
             service.upsert(VaultEntry("wifi", "Foxtrot WiFi", "network", "synthetic-wifi", loginType = VaultEntry.LOGIN_TYPE_WIFI))
             service.upsert(VaultEntry("trash", "Deleted login", "user", "secret", isDeleted = true))
             service.saveSecureItem(VaultSecureItem("note", VaultSecureItemType.NOTE, "Bravo note", categoryId = "work", note = VaultNoteData("Synthetic note body")), 1L)
-            service.saveSecureItem(VaultSecureItem("otp", VaultSecureItemType.AUTHENTICATOR, "Charlie code", authenticator = VaultAuthenticatorData("JBSWY3DPEHPK3PXP", "Example", "alice")), 1L)
+            service.saveSecureItem(VaultSecureItem("otp", VaultSecureItemType.AUTHENTICATOR, "Charlie code", authenticator = VaultAuthenticatorData("JBSWY3DPEHPK3PXP", "Example", "alice",
+                boundPasswordId = if (linked) "login" else null, link = if (linked) "https://example.invalid" else "",
+                associatedApp = if (linked) "example.synthetic" else "")), 1L)
             service.saveSecureItem(VaultSecureItem("card", VaultSecureItemType.BANK_CARD, "Delta card", bankCard = VaultBankCardData(cardNumber = "4111111111111111", cardholderName = "SYNTHETIC", expiryMonth = "12", expiryYear = "2030")), 1L)
-            service.savePasskey(VaultPasskey("key", "credential", "example.invalid", "Echo passkey", "uid", "alice", "Echo passkey", publicKey = "public", privateKeyReference = "reference"), 1L)
+            service.savePasskey(VaultPasskey("key", "credential", "example.invalid", "Echo passkey", "uid", "alice", "Echo passkey", publicKey = "public", privateKeyReference = "reference", boundPasswordId = if (linked) "login" else null), 1L)
+            if (connected) service.saveSendPreferences(BitwardenSendPreferences(connection = BitwardenSendConnection(
+                "https://vault.invalid", "https://identity.invalid", "https://api.invalid", "alice@example.invalid",
+                "device", "synthetic-token", vaultKeyBase64 = "synthetic-key")), service.sessionGeneration)
             service.lock()
         }
         try {
@@ -618,6 +696,7 @@ class UnifiedVaultInteractionTest {
                                     override suspend fun choose(create: Boolean): LocalKeePassSelection? = null
                                     override fun source(location: String): com.monicapass.kmp.providers.keepass.KeePassSource = error("Fixture must not open a file")
                                 },
+                                bitwardenSendService = if (linked) object : BitwardenSendService by UnavailableBitwardenSendService {} else UnavailableBitwardenSendService,
                                 desktopWorkspaceEnabled = true, onStateReady = { app = it })
                         }
                     }

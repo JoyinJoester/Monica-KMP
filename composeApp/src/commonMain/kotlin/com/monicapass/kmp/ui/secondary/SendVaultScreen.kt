@@ -228,6 +228,12 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     fun createSend() {
         if (!showCreateScreen) navigateSend { state.clearBitwardenSendResult(); showCreateScreen = true }
     }
+    val noteId = state.requestedSendNoteId
+    LaunchedEffect(noteId, connection, canCreate) {
+        if (noteId == null) return@LaunchedEffect
+        if (connection == null) showConnectionDialog = true
+        else if (canCreate) createSend()
+    }
     val standalone = isDesktopUi && (connection == null || !state.bitwardenSendAvailable)
     val toolbar: @Composable () -> Unit = {
         SecondaryExpressiveTopBar(
@@ -583,6 +589,7 @@ fun SendVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
             state = state,
             onDismiss = {
                 state.cancelBitwardenSendLogin()
+                state.clearNoteSendRequest()
                 showConnectionDialog = false
             },
         )
@@ -964,8 +971,17 @@ private fun SendCreateScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var title by rememberDesktopEditorValue("send.create.title", state.desktopSessionVersion, state.bitwardenSendConnection?.email, state.bitwardenSendConnection?.vaultUrl) { mutableStateOf("") }
-    var text by rememberDesktopEditorValue("send.create.text", state.desktopSessionVersion, state.bitwardenSendConnection?.email, state.bitwardenSendConnection?.vaultUrl) { mutableStateOf("") }
+    val source = state.requestedSendNoteId?.let { id ->
+        state.secureItems.singleOrNull { it.id == id && !it.isDeleted && it.note != null }
+    }
+    val untitled = stringResource(Res.string.untitled)
+    var title by rememberDesktopEditorValue("send.create.title", state.desktopSessionVersion, state.bitwardenSendConnection?.email, state.bitwardenSendConnection?.vaultUrl) {
+        mutableStateOf(source?.let { resolveNoteTitle(it.title, it.note!!.content, untitled) }.orEmpty())
+    }
+    var text by rememberDesktopEditorValue("send.create.text", state.desktopSessionVersion, state.bitwardenSendConnection?.email, state.bitwardenSendConnection?.vaultUrl) {
+        mutableStateOf(source?.note?.content.orEmpty().trim())
+    }
+    if (state.requestedSendNoteId != null) androidx.compose.runtime.SideEffect { state.clearNoteSendRequest() }
     var notes by rememberDesktopEditorValue("send.create.notes", state.desktopSessionVersion, state.bitwardenSendConnection?.email, state.bitwardenSendConnection?.vaultUrl) { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var maxAccessCount by rememberDesktopEditorValue("send.create.maxAccessCount", state.desktopSessionVersion, state.bitwardenSendConnection?.email, state.bitwardenSendConnection?.vaultUrl) { mutableStateOf("") }
@@ -1206,7 +1222,7 @@ private fun SendCreateScreen(
                             ExpressiveFormField(
                                 value = title,
                                 onValueChange = { title = it },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().testTag("send-create-title"),
                                 label = { Text(stringResource(Res.string.title)) },
                                 singleLine = true,
                                 shape = fieldShape,

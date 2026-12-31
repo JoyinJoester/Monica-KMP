@@ -29,7 +29,6 @@ import com.monicapass.kmp.ui.desktop.DesktopTooltip
 import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
-import kotlinx.coroutines.delay
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -37,6 +36,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PasswordProjectCredentialDetail(
     group: ProjectCredentialGroup.Group, separateUsernameAccountEnabled: Boolean,
     separatedUsername: String,
+    timeOffsetSeconds: Int = 0,
+    copyNextWhenExpiring: Boolean = false,
 ) {
     val title = group.label.ifBlank { stringResource(Res.string.migration_project_credential) }
     val fields: @Composable () -> Unit = {
@@ -59,7 +60,9 @@ internal fun PasswordProjectCredentialDetail(
                 )
             }
         }
-        if (group.otp.isNotBlank()) CredentialRow(MonicaIcons.Navigation.authenticator) { PasswordOtpDetail(group.otp) }
+        if (group.otp.isNotBlank()) CredentialRow(MonicaIcons.Navigation.authenticator) {
+            PasswordOtpDetail(group.otp, timeOffsetSeconds, copyNextWhenExpiring)
+        }
         if (group.note.isNotBlank()) CredentialRow(MonicaIcons.Field.notes) { PasswordDetailField(stringResource(Res.string.notes), group.note) }
     }
     if (isDesktopUi) {
@@ -110,25 +113,18 @@ internal fun PasswordUnreadableProjectCredentials(rows: List<VaultEntry>) {
 }
 
 @Composable
-internal fun PasswordOtpDetail(secret: String) {
-    var seconds by remember(secret) { mutableLongStateOf(System.currentTimeMillis() / 1_000) }
-    val data = remember(secret) {
-        runCatching {
-            if (secret.startsWith("otpauth://", ignoreCase = true)) {
-                (parseQrImport(secret, { "detail-otp" }, 0) as QrImportPreview.Authenticator).item.authenticator
-            } else VaultAuthenticatorData(secret = secret)
-        }.getOrNull()
-    }
-    LaunchedEffect(secret) {
-        while (true) { seconds = System.currentTimeMillis() / 1_000; delay(1_000) }
-    }
+internal fun PasswordOtpDetail(secret: String, timeOffsetSeconds: Int = 0, copyNextWhenExpiring: Boolean = false) {
+    val seconds = com.monicapass.kmp.ui.secondary.rememberAuthenticatorClock().value / 1_000L + timeOffsetSeconds
+    val data = remember(secret) { parsePasswordCardAuthenticator(secret.trim()) }
     val result = data?.let { runCatching { generateVaultOtp(it, seconds) }.getOrNull() }.orEmpty()
-    if (result.isBlank()) Text(stringResource(Res.string.migration_password_invalid_otp), color = MaterialTheme.colorScheme.error)
+    if (data == null || result.isBlank()) Text(stringResource(Res.string.migration_password_invalid_otp), color = MaterialTheme.colorScheme.error)
     else {
-        PasswordDetailField(stringResource(Res.string.authenticator), result)
-        if (data != null && data.otpType != VaultOtpType.HOTP) {
+        PasswordDetailField(stringResource(Res.string.authenticator), result, valueAtCopy = {
+            vaultOtpCodeForCopy(data, System.currentTimeMillis() / 1_000L + timeOffsetSeconds, copyNextWhenExpiring)
+        })
+        if (data.otpType != VaultOtpType.HOTP) {
             val remaining = vaultOtpRemainingSeconds(data, seconds)
-            val progress = remaining.toFloat() / data.period.coerceAtLeast(1)
+            val progress = remaining.toFloat() / vaultOtpPeriodSeconds(data)
             if (isDesktopUi) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -152,14 +148,15 @@ internal fun PasswordOtpDetail(secret: String) {
     }
 }
 
+// Keep protected URL rules out of visible links and passkey availability hints alike.
+internal fun passwordDetailUrls(entry: VaultEntry): PasswordUrlEditor =
+    if (entry.customFields.any { it.title == PasswordUrlRules.FIELD && it.isProtected }) {
+        PasswordUrlEditor(entry.allWebsites.map { UrlEditorRow(it) })
+    } else PasswordUrlEditor.load(entry)
+
 @Composable
 internal fun PasswordWebsiteSection(entry: VaultEntry) {
-    val editor = remember(entry) {
-        // As on Android, never expand protected metadata into visible links on the detail page.
-        if (entry.customFields.any { it.title == PasswordUrlRules.FIELD && it.isProtected }) {
-            PasswordUrlEditor(entry.allWebsites.map { UrlEditorRow(it) })
-        } else PasswordUrlEditor.load(entry)
-    }
+    val editor = remember(entry) { passwordDetailUrls(entry) }
     val websites = editor.rows.filter { it.url.isNotBlank() }
     if (websites.isEmpty() && editor.readable) return
     val uriHandler = LocalUriHandler.current

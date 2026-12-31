@@ -42,7 +42,6 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,6 +65,7 @@ import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureItemType
 import com.monicapass.kmp.domain.generateVaultOtp
 import com.monicapass.kmp.presentation.PasswordSourceFilter
+import com.monicapass.kmp.presentation.activeAuthenticatorPasswordId
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
 import com.monicapass.kmp.ui.components.DatabaseQuickFilterChip
@@ -76,12 +76,12 @@ import com.monicapass.kmp.ui.components.requestOpenProviderSource
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.monicapass.kmp.ui.desktop.*
+import com.monicapass.kmp.ui.secondary.rememberAuthenticatorClock
 
 internal class PasswordListActions {
     val typeFilter = mutableStateOf<String?>(null)
@@ -201,15 +201,11 @@ internal fun PasswordListPane(
     val clickSequence = remember { DesktopImmediateClickSequence() }
     val activeSelectedIds = selectedIds.intersect(visibleProjectIds)
     LaunchedEffect(visibleProjectIds) { selectedIds = selectedIds.intersect(visibleProjectIds) }
-    var nowSeconds by remember { mutableLongStateOf(System.currentTimeMillis() / 1_000) }
     val customization = state.uiCustomizationPreferences
+    val nowSeconds = if (customization.passwordCardShowAuthenticator) rememberAuthenticatorClock().value / 1_000L else 0L
 
-    LaunchedEffect(customization.passwordCardShowAuthenticator) {
-        if (!customization.passwordCardShowAuthenticator) return@LaunchedEffect
-        while (true) {
-            nowSeconds = System.currentTimeMillis() / 1_000
-            delay(1_000)
-        }
+    val boundAuthenticators = remember(state.secureItems, customization.passwordCardShowAuthenticator) {
+        if (customization.passwordCardShowAuthenticator) passwordCardAuthenticators(state.secureItems) else emptyMap()
     }
     LaunchedEffect(
         customization.passwordPageAggregateEnabled,
@@ -515,7 +511,8 @@ internal fun PasswordListPane(
                                 onLongClick = { id -> selectedIds = togglePasswordProjectSelection(activeSelectedIds, id, state.entries) },
                                 onFavorite = { id -> state.toggleEntriesFavorite(expandPasswordProjectSelection(setOf(id), state.entries)) },
                                 onCover = state::setEntryGroupCover, customization = customization,
-                                nowSeconds = nowSeconds, reduceAnimations = state.reduceAnimations,
+                                nowSeconds = nowSeconds + state.totpTimeOffsetSeconds, reduceAnimations = state.reduceAnimations,
+                                boundAuthenticators = boundAuthenticators,
                                 modifier = if (state.reduceAnimations) Modifier else Modifier.animateItem(),
                                 onEdit = onEditEntry,
                                 onModifiedSelect = modifySelection,
@@ -533,7 +530,7 @@ internal fun PasswordListPane(
                         rowCount = supplementalItems.size,
                         reduceAnimations = state.reduceAnimations,
                         customization = customization,
-                        nowSeconds = nowSeconds,
+                        nowSeconds = nowSeconds + state.totpTimeOffsetSeconds,
                     )
                 }
             }
@@ -980,11 +977,27 @@ internal fun passwordGroupKey(entry: VaultEntry, groupMode: String, websiteMatch
 internal fun passwordGroupWebsite(value: String, matchMode: String) =
     com.monicapass.kmp.presentation.passwordGroupWebsite(value, matchMode)
 
-internal fun VaultEntry.authenticatorCardCode(nowSeconds: Long): String? {
-    if (!hasAuthenticator) return null
-    val data = parsePasswordCardAuthenticator(authenticatorKey.trim()) ?: return null
-    return runCatching { generateVaultOtp(data, nowSeconds).takeIf(String::isNotEmpty) }.getOrNull()
+// Never guess which code to display when more than one authenticator points to the same account.
+internal fun passwordCardAuthenticators(items: List<VaultSecureItem>): Map<String, VaultAuthenticatorData> {
+    val byPassword = mutableMapOf<String, VaultAuthenticatorData>()
+    val ambiguous = mutableSetOf<String>()
+    for (item in items) {
+        val id = item.activeAuthenticatorPasswordId() ?: continue
+        if (id in ambiguous) continue
+        if (byPassword.remove(id) != null) ambiguous.add(id)
+        else byPassword[id] = checkNotNull(item.authenticator)
+    }
+    return byPassword
 }
+
+internal fun VaultEntry.cardAuthenticator(bound: VaultAuthenticatorData?): VaultAuthenticatorData? =
+    if (authenticatorKey.isNotBlank()) parsePasswordCardAuthenticator(authenticatorKey.trim()) else bound
+
+internal fun VaultEntry.authenticatorCardCode(nowSeconds: Long, bound: VaultAuthenticatorData? = null): String? =
+    cardAuthenticator(bound)?.cardCode(nowSeconds)
+
+internal fun VaultAuthenticatorData.cardCode(nowSeconds: Long): String? =
+    runCatching { generateVaultOtp(this, nowSeconds).takeIf(String::isNotEmpty) }.getOrNull()
 
 internal fun retainedAggregateTypeFilter(
     current: String?,

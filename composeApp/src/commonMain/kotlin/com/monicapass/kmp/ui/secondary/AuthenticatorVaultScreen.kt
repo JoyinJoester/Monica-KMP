@@ -163,6 +163,8 @@ import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
 import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.components.SensitiveDetailField
+import com.monicapass.kmp.ui.password.PasswordDetailSurface
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.icons.EntryIconContent
 import com.monicapass.kmp.ui.icons.EntryIconPicker
@@ -926,8 +928,8 @@ internal data class AuthenticatorEditorDraft(
         algorithm = algorithm,
         counter = counter.toLongOrNull() ?: 0,
         pin = pin,
-        link = link,
-        associatedApp = associatedApp,
+        link = link.trim(),
+        associatedApp = associatedApp.trim(),
         customIconType = customIconType,
         customIconValue = customIconValue,
         customIconUpdatedAt = customIconUpdatedAt,
@@ -1590,6 +1592,9 @@ internal fun AuthenticatorDetailPage(
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
     val code = remember(data, nowSeconds) { generateVaultOtp(data, nowSeconds) }
+    val linkedPassword = remember(state.entries, data.boundPasswordId) {
+        state.entries.firstOrNull { it.id == data.boundPasswordId && !it.isDeleted && !it.isArchived }
+    }
     val otpAuthUri = if (supportsOtpAuthExport(data)) buildOtpAuthUri(data) else null
     val remaining = remember(data, nowSeconds) { vaultOtpRemainingSeconds(data, nowSeconds) }
     val desktop = isDesktopUi
@@ -1606,7 +1611,7 @@ internal fun AuthenticatorDetailPage(
     val copyCode: () -> Unit = {
         val copiedCode = vaultOtpCodeForCopy(
             data = data,
-            currentSeconds = nowSeconds,
+            currentSeconds = System.currentTimeMillis() / 1_000L + state.totpTimeOffsetSeconds,
             copyNextCodeWhenExpiring = state.uiCustomizationPreferences.copyNextCodeWhenExpiring,
         )
         if (copiedCode.isNotEmpty()) scope.launch { clipboard.copySensitive(copiedCode) }
@@ -1689,8 +1694,8 @@ internal fun AuthenticatorDetailPage(
                         colors = CardDefaults.cardColors(containerColor = if (desktop) colors.surfaceContainerLow else colors.surfaceContainerHigh),
                     ) {
                         Column(Modifier.fillMaxWidth().padding(if (desktop) 20.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            DetailField(stringResource(Res.string.issuer), data.issuer)
-                            DetailField(stringResource(Res.string.field_account), data.accountName)
+                            if (data.issuer.isNotBlank()) SensitiveDetailField(stringResource(Res.string.issuer), data.issuer)
+                            if (data.accountName.isNotBlank()) SensitiveDetailField(stringResource(Res.string.field_account), data.accountName)
                             DetailField(stringResource(Res.string.common_account_template_type), data.otpType.name)
                             DetailField(stringResource(Res.string.migration_content_block_algorithm), if (data.otpType == VaultOtpType.MOTP) "MD5" else if (data.otpType == VaultOtpType.STEAM) "SHA1" else data.algorithm)
                             DetailField(stringResource(Res.string.kmp_ui_number_of_digits), data.digits.toString())
@@ -1729,6 +1734,20 @@ internal fun AuthenticatorDetailPage(
                                     IconButton(onClick = { secretVisible = !secretVisible }) {
                                         Icon(if (secretVisible) MonicaIcons.Action.visibilityOff else MonicaIcons.Action.visibility, contentDescription = stringResource(Res.string.migration_api_key_show))
                                     }
+                                }
+                            }
+                        }
+                    }
+                    if (data.link.isNotBlank() || data.associatedApp.isNotBlank() || linkedPassword != null) {
+                        PasswordDetailSurface(stringResource(Res.string.association_options)) {
+                            if (data.link.isNotBlank()) SensitiveDetailField(stringResource(Res.string.associated_link), data.link)
+                            if (data.associatedApp.isNotBlank()) SensitiveDetailField(stringResource(Res.string.associated_app), data.associatedApp)
+                            if (linkedPassword != null) {
+                                FilledTonalButton(onClick = { state.openLinkedPassword(linkedPassword.id) },
+                                    modifier = Modifier.testTag("authenticator_open_password"), shapes = ButtonDefaults.shapes()) {
+                                    Icon(MonicaIcons.Action.link, stringResource(Res.string.kmp_ui_view_linked_password))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(listOf(linkedPassword.title, linkedPassword.username).filter(String::isNotBlank).joinToString(" · "))
                                 }
                             }
                         }
@@ -2323,7 +2342,7 @@ private fun PasskeyDetailPage(
     var showDeleteConfirm by remember(passkey.id) { mutableStateOf(false) }
     var showRemarkDialog by remember(passkey.id) { mutableStateOf(false) }
     var remarkInput by remember(passkey.id) { mutableStateOf(passkey.notes) }
-    val boundPassword = state.entries.firstOrNull { it.id == passkey.boundPasswordId }
+    val boundPassword = state.entries.firstOrNull { it.id == passkey.boundPasswordId && !it.isDeleted && !it.isArchived }
     val desktop = isDesktopUi
     val colors = MaterialTheme.colorScheme
     val editRemark = ActionStripItem(MonicaIcons.Action.edit, stringResource(Res.string.passkey_edit_remark), {
@@ -2339,10 +2358,7 @@ private fun PasskeyDetailPage(
                 ActionStripItem(
                     MonicaIcons.Navigation.forward,
                     stringResource(Res.string.kmp_ui_view_linked_password),
-                    onClick = {
-                        state.select(boundPassword.id)
-                        state.selectDestination(VaultDestination.PASSWORDS)
-                    },
+                    onClick = { state.openLinkedPassword(boundPassword.id) },
                 ),
             )
             add(ActionStripItem(MonicaIcons.Action.link, stringResource(Res.string.kmp_ui_change_linked_password), onClick = { showPasswordPicker = true }))
@@ -2415,12 +2431,7 @@ private fun PasskeyDetailPage(
                         account = boundPassword?.username.orEmpty(),
                         hasBoundPassword = boundPassword != null,
                         onBind = { showPasswordPicker = true },
-                        onOpen = {
-                            boundPassword?.let {
-                                state.select(it.id)
-                                state.selectDestination(VaultDestination.PASSWORDS)
-                            }
-                        },
+                        onOpen = { boundPassword?.let { state.openLinkedPassword(it.id) } },
                         onUnbind = { state.savePasskey(passkey.copy(boundPasswordId = null)) },
                     )
                     val activityCard: @Composable (Modifier) -> Unit = { cardMod ->

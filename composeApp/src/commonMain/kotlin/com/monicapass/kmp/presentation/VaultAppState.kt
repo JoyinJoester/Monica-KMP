@@ -559,6 +559,9 @@ class VaultAppState(
         val boundPasskeys = if (UiCustomizationPreferences.QUICK_FILTER_PASSKEY in options.quick) {
             passkeys.mapNotNullTo(hashSetOf()) { it.boundPasswordId }
         } else emptySet()
+        val boundAuthenticators = if (UiCustomizationPreferences.QUICK_FILTER_TWO_FA in options.quick) {
+            secureItems.mapNotNullTo(hashSetOf()) { it.activeAuthenticatorPasswordId() }
+        } else emptySet()
         val folderIds = folder?.let { selected ->
             categoryRecords.filter { it.id == selected.id || it.name.startsWith(selected.name + "/") }
                 .mapTo(hashSetOf()) { it.id }
@@ -569,7 +572,7 @@ class VaultAppState(
                     (entry.categoryId in folderIds || entry.categoryId == null &&
                         (entry.category == folder.name || entry.category.startsWith(folder.name + "/")))) &&
                 (tags.isEmpty() || PasswordTags.read(entry.customFields).containsAll(tags)) &&
-                (!checkFacts || options.matches(entry.filterFacts(boundPasskeys, unstacked)))
+                (!checkFacts || options.matches(entry.filterFacts(boundPasskeys, unstacked, boundAuthenticators)))
         }
     }
 
@@ -1900,6 +1903,30 @@ class VaultAppState(
     private fun isCurrentSteamAuthentication(requestToken: Long): Boolean =
         requestToken == steamAuthRequestToken && isUnlocked && steamForeground
 
+    // Retain only the local ID while the user connects a Send account. Resolve the note again on entry.
+    internal var requestedSendNoteId by mutableStateOf<String?>(null)
+        private set
+
+    internal val canStartNoteSend: Boolean
+        get() = isUnlocked && bitwardenSendAvailable && !bitwardenSendWriteFrozen && !bitwardenSendBusy &&
+            VaultDestination.SEND in navigationPolicy.destinationOptions
+
+    internal fun startNoteSend(item: VaultSecureItem) {
+        if (!canStartNoteSend || editorSaveBusy || item.isDeleted || item.note == null || item !in secureItems) return
+        val session = desktopSessionVersion
+        desktopWorkspace.requestLeave {
+            if (session == desktopSessionVersion && canStartNoteSend && item in secureItems) {
+                desktopWorkspace.resetEditors()
+                selectDestination(VaultDestination.SEND)
+                if (currentDestination != VaultDestination.SEND) return@requestLeave
+                searchQuery = ""
+                requestedSendNoteId = item.id
+            }
+        }
+    }
+
+    internal fun clearNoteSendRequest() { requestedSendNoteId = null }
+
     fun beginBitwardenSendLogin(
         vaultUrl: String,
         email: String,
@@ -2922,6 +2949,7 @@ class VaultAppState(
         returnToUnifiedVault = false
         newLocalLoginRequested = false
         requestedPasswordDetailId = null
+        requestedSendNoteId = null
         providers.lock()
         biometricRequestVersion++
         biometricAccessJob = null
@@ -3101,6 +3129,7 @@ class VaultAppState(
         if (currentDestination != destination) passwordViewGeneration += 1
         closeSecondaryEditor()
         closeSecondaryDetail()
+        if (route != VaultDestination.SEND) requestedSendNoteId = null
         currentDestination = route
     }
 
@@ -3262,6 +3291,27 @@ class VaultAppState(
         closeSecondaryEditor()
         passkeyDetailItemId = null
         secondaryDetailItemId = itemId
+    }
+
+    internal fun openLinkedAuthenticator(id: String) {
+        if (!isUnlocked || secureItems.none { it.id == id && it.authenticator != null && !it.isDeleted && !it.isArchived }) return
+        selectDestination(VaultDestination.AUTHENTICATOR)
+        selectSecondarySource(VaultDestination.AUTHENTICATOR, "local")
+        openSecondaryDetail(id)
+    }
+
+    internal fun openLinkedPasskey(id: String) {
+        if (!isUnlocked || passkeys.none { it.id == id } || VaultDestination.PASSKEY !in navigationPolicy.destinationOptions) return
+        selectDestination(VaultDestination.PASSKEY)
+        selectSecondarySource(VaultDestination.PASSKEY, "local")
+        openPasskeyDetail(id)
+    }
+
+    internal fun openLinkedPassword(id: String) {
+        if (!isUnlocked || entries.none { it.id == id && !it.isDeleted && !it.isArchived }) return
+        selectDestination(VaultDestination.PASSWORDS)
+        select(id)
+        requestedPasswordDetailId = id
     }
 
     fun openPasskeyDetail(itemId: String) {

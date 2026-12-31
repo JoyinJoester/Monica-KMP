@@ -103,6 +103,7 @@ fun PasswordEntryCard(
     reduceAnimations: Boolean = false,
     stackProgress: Float = 0f,
     onToggleStackBadge: (() -> Unit)? = null,
+    authenticatorData: VaultAuthenticatorData? = if (authenticatorCode != null) entry.cardAuthenticator(null) else null,
 ) {
     val showAuthenticator = customization.passwordCardShowAuthenticator && !authenticatorCode.isNullOrBlank()
     val visibleFields = visiblePasswordCardFields(customization, showAuthenticator)
@@ -171,8 +172,7 @@ fun PasswordEntryCard(
             PasswordCardField(icon, value, prominent = index == 0)
         }
         if (showAuthenticator) {
-            val otp = remember(entry.authenticatorKey) { parsePasswordCardAuthenticator(entry.authenticatorKey.trim()) }
-            PasswordOtpPill(checkNotNull(authenticatorCode), otp, nowSeconds)
+            PasswordOtpPill(checkNotNull(authenticatorCode), authenticatorData, nowSeconds)
         }
     }
 }

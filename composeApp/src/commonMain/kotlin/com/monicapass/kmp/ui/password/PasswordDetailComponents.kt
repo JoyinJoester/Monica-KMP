@@ -58,6 +58,7 @@ internal fun PasswordDetailField(
     copyable: Boolean = true,
     showLabel: Boolean = true,
     trailingAction: ActionStripItem? = null,
+    valueAtCopy: (() -> String)? = null,
 ) {
     com.monicapass.kmp.ui.components.SensitiveDetailField(
         label = label,
@@ -67,6 +68,7 @@ internal fun PasswordDetailField(
         copyable = copyable && value.isNotEmpty(),
         showLabel = showLabel,
         trailingAction = trailingAction,
+        valueAtCopy = valueAtCopy,
     )
 }
 
