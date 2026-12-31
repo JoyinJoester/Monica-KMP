@@ -35,6 +35,16 @@ class DesktopNearbySyncTest {
             assertEquals(0, result.skipped)
             result.entries.single()
         }
+        // A cancelled wait must release the helper and leave the pairing usable for retry.
+        val journalSaved = CompletableDeferred<Unit>()
+        withTimeout(10000) {
+            val interrupted = launch {
+                host.transfer(NearbyMode.BOTH, NearbySnapshot(left, listOf(entry)), "", { fail() },
+                    { left = it; journalSaved.complete(Unit) }, { fail() })
+            }
+            journalSaved.await()
+            interrupted.cancelAndJoin()
+        }
         val first = transfer(entry)
         assertEquals(entry.password, first.password)
         assertEquals(entry.notes, first.notes)
@@ -43,5 +53,31 @@ class DesktopNearbySyncTest {
         assertEquals(first.id, second.id)
         assertEquals("revised", second.password)
         assertFalse(left.journal.contains("synthetic"))
+
+        val other = entry.copy(id = "id2", title = "Another site")
+        right = right.copy(received = mapOf(second.id to "previous"))
+        suspend fun exchange(mode: NearbyMode) = withTimeout(25000) {
+            lateinit var fromGuest: NearbyReceived
+            val server = async {
+                host.transfer(NearbyMode.BOTH, NearbySnapshot(left, listOf(entry)), "", { fail() },
+                    { left = it }, { fromGuest = it })
+            }
+            val reply = second.copy(password = "return edit")
+            var received: NearbyReceived? = null
+            guest.transfer(mode, NearbySnapshot(right, listOf(other), listOf(reply)), "", { fail() },
+                { right = it }, { received = it })
+            server.await()
+            if (mode == NearbyMode.BOTH) {
+                assertEquals(entry.password, received!!.entries.single().password)
+                assertEquals(entry.id, fromGuest.bindings[second.id])
+                assertEquals("return edit", fromGuest.entries.single { it.id == second.id }.password)
+            } else {
+                assertNull(received)
+                assertEquals(other.title, fromGuest.entries.single().title)
+            }
+        }
+        exchange(NearbyMode.BOTH)
+        exchange(NearbyMode.SEND)
+        exchange(NearbyMode.BOTH)
     }
 }

@@ -8,6 +8,7 @@ private val unsupported = listOf("authenticator_key", "ssh_key_data", "wifi_meta
 
 internal fun VaultEntry.wireRow() = buildJsonObject {
     put("local_id", id)
+    if (id.startsWith("nearby-")) put("global_id", id.removePrefix("nearby-"))
     put("scope", "local")
     put("guard", updatedAtEpochMillis.toString())
     put("deleted", false)

@@ -16,6 +16,8 @@ import com.monicapass.kmp.domain.VaultPasskey
 import com.monicapass.kmp.domain.VaultPaymentAccountData
 import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureItemType
+import com.monicapass.kmp.nearby.NearbyReceived
+import com.monicapass.kmp.nearby.NearbyMode
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.nio.file.Files
@@ -35,14 +37,37 @@ class SecureVaultServiceTest {
         val peer = com.monicapass.kmp.nearby.NearbyPeer("a", "b", "device", "id", "synthetic", "127.0.0.1")
         service.saveNearbyPeer(generation, null, peer)
         val row = VaultEntry("nearby-1", "Test", "alice", "synthetic")
-        assertEquals(1, service.receiveNearby(generation, peer, listOf(row, row)))
-        assertEquals(0, service.receiveNearby(generation, peer, listOf(row.copy(password = "changed"))))
+        val initial = service.receiveNearby(generation, peer, NearbyReceived(listOf(row, row), 0))
+        assertEquals(1, initial.added)
+        assertEquals(1, initial.skipped)
+        val update = NearbyReceived(listOf(row.copy(password = "changed")), 0)
+        val review = service.receiveNearby(generation, initial.peer, update)
+        assertEquals(0, review.added)
+        assertEquals(row, review.changes.single().local)
         assertEquals(row.password, service.getAll().single().password)
         val backup = service.exportEncryptedBackup()
         service.lock()
         service.unlock("test-vault")
-        assertEquals(peer, service.nearbySnapshot(service.sessionGeneration).peer)
-        kotlin.test.assertFails { service.receiveNearby(generation, peer, listOf(row)) }
+        val current = service.sessionGeneration
+        assertEquals(initial.peer, service.nearbySnapshot(current).peer)
+        kotlin.test.assertFails { service.applyNearby(generation, review, setOf(row.id), 10) }
+        val fresh = service.receiveNearby(current, initial.peer, update)
+        service.applyNearby(current, fresh, setOf(row.id), 20)
+        val saved = service.getAll().single()
+        assertEquals("changed", saved.password)
+        assertEquals(row.password, saved.passwordHistory.single().password)
+        assertTrue(service.nearbySnapshot(current).outgoing(NearbyMode.BOTH).isEmpty())
+        val paired = checkNotNull(service.nearbySnapshot(current).peer)
+        val stale = service.receiveNearby(current, paired, NearbyReceived(listOf(row), 0))
+        service.upsert(saved.copy(notes = "edited locally"))
+        kotlin.test.assertFails { service.applyNearby(current, stale, setOf(row.id), 30) }
+        assertTrue(service.receiveNearby(current, paired, update).changes.isEmpty())
+        val outgoing = service.nearbySnapshot(current)
+        assertTrue(outgoing.outgoing(NearbyMode.SEND).isEmpty())
+        assertEquals("edited locally", outgoing.outgoing(NearbyMode.BOTH).single().notes)
+        service.saveNearbyPeer(current, paired, null)
+        service.saveNearbyPeer(current, null, peer.copy(remoteId = "c"))
+        assertTrue(service.nearbySnapshot(current).outgoing(NearbyMode.BOTH).isEmpty())
         val other = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
         other.restoreEncryptedBackup(backup, "test-vault")
         other.unlock("test-vault")

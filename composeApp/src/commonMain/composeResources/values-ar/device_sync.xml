@@ -8,7 +8,7 @@
     <string name="bw_login_requests_expired">منتهي الصلاحية</string>
     <string name="nearby_menu_sync">مزامنة Wi-Fi يدويًا</string>
     <string name="nearby_pair_title">قم بتوصيل جهاز آخر</string>
-    <string name="nearby_manual_both_hint">أبقِ الجهازين مفتوحين. أرسل من جهاز واستقبل على الآخر.</string>
+    <string name="nearby_manual_both_hint">أبقِ الجهازين مفتوحين واختر المزامنة الثنائية على كليهما، أو الإرسال على أحدهما والاستقبال على الآخر.</string>
     <string name="nearby_status_failed">لم تكتمل المزامنة</string>
     <string name="nearby_status_completed">اكتملت المزامنة</string>
     <string name="nearby_add_device">إضافة جهاز</string>
@@ -20,5 +20,6 @@
     <string name="nearby_share_hint">قم بمسح رمز QR ضوئيًا على جهازك الآخر، أو انسخ رابط الاقتران إليه. أبقِ كلا الجهازين مفتوحين.</string>
     <string name="nearby_cancel_sync">قم بإلغاء هذه المزامنة</string>
     <string name="nearby_generate_hint">قم بإنشاء رمز QR أو انسخ رابط الاقتران</string>
-    <string name="nearby_login_scope">إرسال كل بيانات الدخول المحلية المؤهلة وعددها %1$d. عند الاستلام تُضاف البيانات الجديدة فقط وتُتخطى السجلات الحالية والمعقدة.</string>
+    <string name="nearby_login_scope">يمكن إرسال %1$d من بيانات الدخول. راجع التغييرات قبل الاستبدال. لا تتم مزامنة الحذف.</string>
+    <string name="nearby_both">مزامنة ثنائية الاتجاه</string>
 </resources>

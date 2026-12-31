@@ -3,6 +3,9 @@ package com.monicapass.kmp.ui.password
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -26,14 +29,18 @@ import org.jetbrains.compose.resources.stringResource
 internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () -> Unit) {
     val generation = remember { state.nearbyGeneration }
     val scope = rememberCoroutineScope()
+    val uiContext = scope.coroutineContext.minusKey(Job)
     var snapshot by remember { mutableStateOf<NearbySnapshot?>(null) }
     var invitation by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var job by remember { mutableStateOf<Job?>(null) }
     var status by remember { mutableStateOf<org.jetbrains.compose.resources.StringResource?>(null) }
     var counts by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var retryMode by remember { mutableStateOf<NearbyMode?>(null) }
     var forget by remember { mutableStateOf(false) }
-    var sending by remember { mutableStateOf(false) }
+    var sending by remember { mutableStateOf<NearbyMode?>(null) }
+    var review by remember { mutableStateOf<NearbyReview?>(null) }
+    var selected by remember { mutableStateOf(emptySet<String>()) }
     LaunchedEffect(generation) {
         try { snapshot = state.nearbySnapshot(generation) }
         catch (cancelled: CancellationException) { throw cancelled }
@@ -43,41 +50,57 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
         job?.cancel()
         dismiss()
     }
-    fun start(mode: NearbyMode?) {
+    fun start(mode: NearbyMode?, pending: NearbyReview? = null) {
         val current = snapshot ?: return
-        if (job != null) return
-        sending = false
+        if (job != null || pending !== review || (mode == null && pending == null && !forget)) return
+        retryMode = mode
+        sending = null
         forget = false
         counts = null
         val link = invitation
         invitation = ""
         status = Res.string.nearby_status_connecting
-        job = scope.launch {
+        val accepted = selected
+        review = null
+        selected = emptySet()
+        job = scope.launch(start = CoroutineStart.LAZY) {
             try {
-                if (mode == null) {
+                if (pending != null) {
+                    state.applyNearby(generation, pending, accepted)
+                    counts = (pending.added + accepted.size) to (pending.skipped + pending.changes.size - accepted.size)
+                    status = Res.string.nearby_status_completed
+                } else if (mode == null) {
                     state.saveNearbyPeer(generation, current.peer, null)
                     status = null
                 } else {
-                    if (mode == NearbyMode.SEND) check(state.nearbySnapshot(generation).entries == current.entries)
+                    val fresh = state.nearbySnapshot(generation)
+                    check(fresh.peer == current.peer && fresh.outgoing(mode) == current.outgoing(mode))
+                    var activePeer = current.peer
                     sync.transfer(mode, current, link,
-                        showCode = { value -> withContext(Dispatchers.Main) { code = value } },
-                        savePeer = { next -> state.saveNearbyPeer(generation, current.peer, next) },
+                        showCode = { value -> withContext(uiContext) { code = value } },
+                        savePeer = { next ->
+                            state.saveNearbyPeer(generation, activePeer, next)
+                            activePeer = next
+                        },
                         receive = { incoming ->
-                            val added = state.receiveNearby(generation, checkNotNull(current.peer), incoming.entries)
-                            withContext(Dispatchers.Main) { counts = added to (incoming.skipped + incoming.entries.size - added) }
+                            val result = state.receiveNearby(generation, checkNotNull(activePeer), incoming)
+                            withContext(uiContext) {
+                                counts = result.added to result.skipped
+                                review = result.takeIf { it.changes.isNotEmpty() }
+                            }
                         })
-                    status = Res.string.nearby_status_completed
+                    status = if (review == null) Res.string.nearby_status_completed else null
                 }
             } catch (_: TimeoutCancellationException) { status = Res.string.nearby_status_failed }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { status = Res.string.nearby_status_failed }
             finally {
                 code = ""
+                snapshot = if (isActive) runCatching { state.nearbySnapshot(generation) }.getOrNull() else null
                 job = null
-                snapshot = null
-                if (isActive) snapshot = runCatching { state.nearbySnapshot(generation) }.getOrNull()
             }
         }
+        job?.start()
     }
     AlertDialog(onDismissRequest = ::close, shape = DesktopExpressive.dialog,
         icon = { Icon(MonicaIcons.Action.sync, null) },
@@ -87,6 +110,8 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val current = snapshot
                 val peer = current?.peer
+                val pending = review
+                val mode = sending
                 when {
                     code.isNotEmpty() -> {
                         Text(stringResource(Res.string.nearby_share_hint))
@@ -102,6 +127,27 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
                     }
                     job != null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                     current == null -> Unit
+                    pending != null -> {
+                        Text(stringResource(Res.string.kmp_sync_conflict), style = MaterialTheme.typography.titleSmall)
+                        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 240.dp)) {
+                            items(pending.changes, key = { it.local.id }) { change ->
+                                val id = change.local.id
+                                val checked = id in selected
+                                Row(Modifier.fillMaxWidth().toggleable(checked) { value ->
+                                    selected = if (value) selected + id else selected - id
+                                }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(checked, onCheckedChange = null)
+                                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                        Text(change.local.title, maxLines = 2)
+                                        Text(changeDescription(change), style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
+                        }
+                        Button({ start(null, pending) }, Modifier.fillMaxWidth(), enabled = selected.isNotEmpty()) {
+                            Text(stringResource(Res.string.kmp_sync_apply) + " · " + selected.size)
+                        }
+                    }
                     peer == null -> {
                         Text(stringResource(Res.string.nearby_intro))
                         OutlinedTextField(invitation, { if (it.length <= 512) invitation = it }, Modifier.fillMaxWidth(),
@@ -116,18 +162,22 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
                             Text(stringResource(Res.string.nearby_forget_body))
                             TextButton({ start(null) }) { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) }
                         } else {
-                            Text(stringResource(Res.string.nearby_login_scope, current.entries.size))
-                            Text(stringResource(Res.string.nearby_manual_both_hint), style = MaterialTheme.typography.bodySmall)
-                            if (sending) {
-                                Button({ start(NearbyMode.SEND) }, Modifier.fillMaxWidth()) {
-                                    Text(stringResource(Res.string.sync_now) + " · " + current.entries.size)
+                            val count = current.entries.size + if (mode == NearbyMode.SEND) 0 else current.returning.size
+                            Text(stringResource(Res.string.nearby_login_scope, count))
+                            if (mode != null) {
+                                Button({ start(mode) }, Modifier.fillMaxWidth()) {
+                                    Text(stringResource(if (mode == NearbyMode.BOTH) Res.string.nearby_both else Res.string.export_data_button) + " · " + count)
                                 }
                             } else {
+                                Text(stringResource(Res.string.nearby_manual_both_hint), style = MaterialTheme.typography.bodySmall)
+                                Button({ sending = NearbyMode.BOTH }, Modifier.fillMaxWidth()) {
+                                    Text(stringResource(Res.string.nearby_both))
+                                }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilledTonalButton({ sending = true }, Modifier.weight(1f), enabled = current.entries.isNotEmpty()) {
+                                    FilledTonalButton({ sending = NearbyMode.SEND }, Modifier.weight(1f), enabled = current.entries.isNotEmpty()) {
                                         Text(stringResource(Res.string.export_data_button))
                                     }
-                                    Button({ start(NearbyMode.RECEIVE) }, Modifier.weight(1f)) { Text(stringResource(Res.string.import_data_button)) }
+                                    FilledTonalButton({ start(NearbyMode.RECEIVE) }, Modifier.weight(1f)) { Text(stringResource(Res.string.import_data_button)) }
                                 }
                                 TextButton({ forget = true }) { Text(stringResource(Res.string.nearby_cancel_pairing)) }
                             }
@@ -136,17 +186,45 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
                 }
                 if (code.isEmpty()) status?.let { Text(stringResource(it), color = if (it == Res.string.nearby_status_failed)
                     MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+                val retry = retryMode
+                if (status == Res.string.nearby_status_failed && job == null && pending == null && peer != null &&
+                    retry != null && retry != NearbyMode.PAIR && mode == null && !forget &&
+                    (retry != NearbyMode.SEND || current.entries.isNotEmpty())) {
+                    OutlinedButton({
+                        status = null
+                        if (retry == NearbyMode.RECEIVE) start(retry) else sending = retry
+                    }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.local_retry)) }
+                }
                 counts?.let { (added, skipped) ->
                     Text(stringResource(Res.string.import_data_success_normal, added) + " · " + stringResource(Res.string.migration_skipped) + " $skipped")
                 }
             }
         }, confirmButton = {
-            TextButton({ if (sending || forget) { sending = false; forget = false } else close() }) {
+            TextButton({ if (sending != null || forget) { sending = null; forget = false } else close() }) {
                 Text(stringResource(when {
                     job != null -> Res.string.nearby_cancel_sync
-                    sending || forget -> Res.string.cancel
+                    sending != null || forget -> Res.string.cancel
                     else -> Res.string.close
                 }))
             }
         })
+}
+
+@Composable
+private fun changeDescription(change: NearbyChange): String {
+    val local = change.local.nearbyContent()
+    val remote = change.remote.nearbyContent()
+    val fields = mutableListOf<String>()
+    if (local.username != remote.username || local.password != remote.password) {
+        fields += stringResource(Res.string.kmp_sync_field_account)
+    }
+    if (local.website != remote.website || local.appName != remote.appName || local.appPackageName != remote.appPackageName) {
+        fields += stringResource(Res.string.kmp_sync_field_website)
+    }
+    if (local.notes != remote.notes) fields += stringResource(Res.string.kmp_sync_field_notes)
+    if (local.copy(username = remote.username, password = remote.password, website = remote.website,
+            appName = remote.appName, appPackageName = remote.appPackageName, notes = remote.notes) != remote) {
+        fields += stringResource(Res.string.kmp_sync_field_other)
+    }
+    return fields.joinToString(" · ")
 }

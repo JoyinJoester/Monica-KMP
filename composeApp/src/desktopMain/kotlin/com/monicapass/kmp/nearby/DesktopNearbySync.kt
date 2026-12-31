@@ -37,6 +37,10 @@ internal class DesktopNearbySync(private val binary: File, private val loopback:
                     }
                     try {
                         Transfer(process, root, loopback).run(mode, snapshot, invitation, showCode, savePeer, receive)
+                    } catch (error: java.io.IOException) {
+                        // Cancellation terminates the helper and can interrupt a blocking pipe read.
+                        currentCoroutineContext().ensureActive()
+                        throw error
                     } finally {
                         guard.cancel()
                     }
@@ -106,22 +110,31 @@ private class Transfer(process: Process, private val root: File, private val loo
         val pairing = mode == NearbyMode.PAIR
         require(pairing == (peer == null))
         val local = peer?.localId ?: UUID.randomUUID().toString()
-        val sending = mode == NearbyMode.SEND
-        if (sending && peer!!.journal.isNotEmpty()) journal.writeBytes(Base64.getDecoder().decode(peer.journal))
+        val sending = mode == NearbyMode.SEND || mode == NearbyMode.BOTH
+        if (peer != null && peer.journal.isNotEmpty()) journal.writeBytes(Base64.getDecoder().decode(peer.journal))
         val key = Base64.getUrlEncoder().withoutPadding().encodeToString(
             java.security.SecureRandom().generateSeed(32))
         replica = call("replica_open") {
             put("path", journal.absolutePath)
-            put("key", if (sending && peer!!.journalKey.isNotEmpty()) peer.journalKey else key)
+            put("key", peer?.journalKey?.ifEmpty { key } ?: key)
             put("device_id", local)
         }.getValue("handle")
         if (sending) {
-            require(snapshot.entries.isNotEmpty() && snapshot.entries.all { it.nearbyEligible() })
+            require(mode == NearbyMode.BOTH || snapshot.entries.isNotEmpty())
+            require(snapshot.entries.all { it.nearbyEligible() })
+            require(snapshot.returning.all { it.simpleNearbyLogin() && it.id in peer!!.received && it.id.startsWith("nearby-") })
             call("replica_scan_begin") { putJsonArray("scopes") { add("local") } }
-            snapshot.entries.chunked(32).forEach { batch ->
+            snapshot.outgoing(mode).chunked(32).forEach { batch ->
                 call("replica_scan_batch") { putJsonArray("entries") { batch.forEach { add(it.wireRow()) } } }
             }
-            call("replica_scan_end")
+            val returningIds = if (mode == NearbyMode.BOTH) snapshot.returning.mapTo(hashSetOf()) { it.id } else emptySet()
+            call("replica_scan_end") {
+                putJsonArray("protected_rows") {
+                    peer!!.received.keys.filterNot { it in returningIds }.forEach { id ->
+                        addJsonObject { put("local_id", id) }
+                    }
+                }
+            }
             check(journal.length() in 1..16L * 1024 * 1024)
             savePeer(peer!!.copy(journal = Base64.getEncoder().encodeToString(journal.readBytes()),
                 journalKey = peer.journalKey.ifEmpty { key }))
@@ -130,6 +143,7 @@ private class Transfer(process: Process, private val root: File, private val loo
             check(outgoing.mkdir())
             put("path", File(outgoing, "changes.mdbxsync").absolutePath)
             put("live_only", true)
+            put("applied_only", true)
         }
         val revision = if (pairing) PAIRING else bundle?.text("revision") ?: "receive"
         val link = when {
@@ -161,7 +175,7 @@ private class Transfer(process: Process, private val root: File, private val loo
                 put("content_type", "vault")
                 put("vault_content_version", 2)
                 put("sync_mode", when (mode) {
-                    NearbyMode.PAIR -> "bidirectional"
+                    NearbyMode.PAIR, NearbyMode.BOTH -> "bidirectional"
                     NearbyMode.SEND -> "send_only"
                     NearbyMode.RECEIVE -> "receive_only"
                 })
@@ -186,7 +200,10 @@ private class Transfer(process: Process, private val root: File, private val loo
                             secrets.text("trusted_key"), progress.text("remote_address")))
                     } else {
                         check(remoteId == peer!!.remoteId)
-                        if (!sending) receive(readBundle(secrets.text("content_key")))
+                        if (remote["receive_content"] == JsonPrimitive(true)) {
+                            check(mode != NearbyMode.SEND)
+                            receive(readBundle(secrets.text("content_key"), local, key))
+                        } else check(sending)
                     }
                     call("acknowledge") { put("handle", handle); put("success", true) }
                     applied = true
@@ -197,8 +214,14 @@ private class Transfer(process: Process, private val root: File, private val loo
         }
     }
 
-    private suspend fun readBundle(key: String): NearbyReceived {
-        // The receive-only replica starts empty. Scan it before merging without tombstones.
+    private suspend fun readBundle(key: String, local: String, journalKey: String): NearbyReceived {
+        // Imported records must never implicitly join the next outgoing snapshot.
+        val outgoingReplica = replica
+        replica = call("replica_open") {
+            put("path", File(root, "received-journal").absolutePath)
+            put("key", journalKey)
+            put("device_id", local)
+        }.getValue("handle")
         call("replica_scan_begin") { putJsonArray("scopes") { add("local") } }
         call("replica_scan_end")
         call("replica_merge") {
@@ -218,6 +241,20 @@ private class Transfer(process: Process, private val root: File, private val loo
             }
             cursor = page["next_cursor"]?.jsonPrimitive?.contentOrNull.orEmpty()
         } while (cursor.isNotEmpty())
-        return NearbyReceived(entries, skipped)
+        call("replica_close")
+        replica = outgoingReplica
+        val bindings = mutableMapOf<String, String>()
+        for (batch in entries.chunked(256)) {
+            val resolved = call("replica_resolve") {
+                putJsonArray("ids") { batch.forEach { add(it.id.removePrefix("nearby-")) } }
+                put("scope", "local")
+            }
+            for (item in resolved.getValue("items").jsonArray) {
+                val row = item.jsonObject
+                val id = row["local_id"]?.jsonPrimitive?.contentOrNull ?: continue
+                bindings["nearby-" + row.text("id")] = id
+            }
+        }
+        return NearbyReceived(entries, skipped, bindings)
     }
 }

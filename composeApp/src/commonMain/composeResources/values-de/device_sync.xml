@@ -8,7 +8,7 @@
     <string name="bw_login_requests_expired">Abgelaufen</string>
     <string name="nearby_menu_sync">Manuelle WLAN-Synchronisierung</string>
     <string name="nearby_pair_title">Schließen Sie ein anderes Gerät an</string>
-    <string name="nearby_manual_both_hint">Beide Geräte entsperrt lassen. Auf einem Gerät senden und auf dem anderen empfangen.</string>
+    <string name="nearby_manual_both_hint">Beide Geräte entsperrt lassen. Auf beiden beidseitig synchronisieren oder auf einem senden und auf dem anderen empfangen.</string>
     <string name="nearby_status_failed">Die Synchronisierung wurde nicht abgeschlossen</string>
     <string name="nearby_status_completed">Synchronisierung abgeschlossen</string>
     <string name="nearby_add_device">Fügen Sie ein Gerät hinzu</string>
@@ -20,5 +20,6 @@
     <string name="nearby_share_hint">Scannen Sie diesen QR-Code auf Ihrem anderen Gerät oder kopieren Sie den Kopplungslink darauf. Lassen Sie beide Geräte entsperrt.</string>
     <string name="nearby_cancel_sync">Brechen Sie diese Synchronisierung ab</string>
     <string name="nearby_generate_hint">Generieren Sie einen QR-Code oder kopieren Sie einen Pairing-Link</string>
-    <string name="nearby_login_scope">Alle %1$d geeigneten lokalen Logins senden. Beim Empfang werden vorhandene und komplexe Einträge übersprungen.</string>
+    <string name="nearby_login_scope">%1$d übertragbare Logins. Änderungen vor dem Ersetzen prüfen. Löschungen werden nicht übertragen.</string>
+    <string name="nearby_both">Beidseitig synchronisieren</string>
 </resources>

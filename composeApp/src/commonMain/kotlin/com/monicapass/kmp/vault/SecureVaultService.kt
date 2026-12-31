@@ -1722,33 +1722,95 @@ class SecureVaultService(
         }
     }
 
-    internal suspend fun nearbySnapshot(generation: Long) = withVaultLock {
-        requireUnlocked()
-        check(generation == sessionGeneration)
+    private fun nearbyDigest(entry: VaultEntry): String {
+        val bytes = json.encodeToString(entry.nearbyContent()).encodeToByteArray()
+        return try { maintenanceHash(bytes) } finally { crypto.clear(bytes) }
+    }
+
+    private fun eligibleNearbyRows(): List<VaultEntry> {
         val bound = snapshot.passkeys.mapNotNull { it.boundPasswordId }.toSet() +
             snapshot.secureItems.mapNotNull { it.authenticator?.boundPasswordId }
         val legacy = snapshot.passkeys.mapNotNull { it.legacyBoundPasswordId }.toSet() +
             snapshot.secureItems.mapNotNull { it.authenticator?.legacyBoundPasswordId }
-        NearbySnapshot(snapshot.nearbyPeer, snapshot.entries.filter {
-            it.nearbyEligible() && it.id !in bound && it.legacyAndroidId !in legacy
-        })
+        return snapshot.entries.filter { it.simpleNearbyLogin() && it.id !in bound && it.legacyAndroidId !in legacy }
+    }
+
+    internal suspend fun nearbySnapshot(generation: Long) = withVaultLock {
+        requireUnlocked()
+        check(generation == sessionGeneration)
+        val peer = snapshot.nearbyPeer
+        val (received, local) = eligibleNearbyRows().partition { it.id.startsWith("nearby-") }
+        val returning = received.filter { row -> peer?.received?.get(row.id)?.let { it != nearbyDigest(row) } == true }
+        NearbySnapshot(peer, local, returning)
     }
 
     internal suspend fun saveNearbyPeer(generation: Long, expected: NearbyPeer?, next: NearbyPeer?) = withVaultLock {
         requireUnlocked()
         check(generation == sessionGeneration && snapshot.nearbyPeer == expected)
-        persist(snapshot.copy(nearbyPeer = next, revision = snapshot.revision + 1))
+        if (next != expected) persist(snapshot.copy(nearbyPeer = next, revision = snapshot.revision + 1))
     }
 
-    internal suspend fun receiveNearby(generation: Long, peer: NearbyPeer, incoming: List<VaultEntry>) = withVaultLock {
+    internal suspend fun receiveNearby(generation: Long, peer: NearbyPeer, incoming: NearbyReceived) = withVaultLock {
         requireUnlocked()
         check(generation == sessionGeneration && snapshot.nearbyPeer == peer)
+        val eligible = eligibleNearbyRows().associateBy { it.id }
         val ids = snapshot.entries.mapTo(hashSetOf()) { it.id }
         fun identity(entry: VaultEntry) = Triple(entry.title.trim().lowercase(), entry.username, entry.website.trim())
         val known = snapshot.entries.mapTo(hashSetOf(), ::identity)
-        val added = incoming.filter { it.id.startsWith("nearby-") && ids.add(it.id) && known.add(identity(it)) }
-        if (added.isNotEmpty()) persist(snapshot.copy(entries = snapshot.entries + added, revision = snapshot.revision + 1))
-        added.size
+        val seen = hashSetOf<String>()
+        val added = mutableListOf<VaultEntry>()
+        val changes = mutableListOf<NearbyChange>()
+        val received = peer.received.toMutableMap()
+        for (row in incoming.entries) {
+            if (!row.id.startsWith("nearby-") || !row.simpleNearbyLogin()) continue
+            val id = incoming.bindings[row.id] ?: row.id
+            if (!seen.add(id)) continue
+            val local = eligible[id]
+            if (local != null) {
+                val remote = if (local.categoryId != null || local.legacyCategoryId != null) row.copy(category = local.category) else row
+                if (local.nearbyContent() != remote.nearbyContent()) {
+                    // A peer still advertising the last imported version has no edit to review.
+                    if (id !in received || received[id] != nearbyDigest(remote)) changes += NearbyChange(local, remote)
+                } else if (id in received) {
+                    received[id] = nearbyDigest(local)
+                }
+            } else if (id == row.id && id !in received && ids.add(id) && known.add(identity(row))) {
+                added += row
+                received[id] = nearbyDigest(row)
+            }
+        }
+        val next = peer.copy(received = received)
+        if (added.isNotEmpty() || next != peer) {
+            persist(snapshot.copy(entries = snapshot.entries + added, nearbyPeer = next, revision = snapshot.revision + 1))
+        }
+        NearbyReview(next, added.size, incoming.skipped + incoming.entries.size - added.size - changes.size, changes)
+    }
+
+    internal suspend fun applyNearby(generation: Long, review: NearbyReview, selected: Set<String>, now: Long) = withVaultLock {
+        requireUnlocked()
+        check(generation == sessionGeneration && snapshot.nearbyPeer == review.peer)
+        val eligible = eligibleNearbyRows().associateBy { it.id }
+        val replacements = mutableMapOf<String, VaultEntry>()
+        val received = review.peer.received.toMutableMap()
+        for (change in review.changes) {
+            val local = change.local
+            val remote = change.remote
+            if (local.id !in selected) continue
+            check(eligible[local.id] == local)
+            val changed = local.copy(
+                title = remote.title, username = remote.username, password = remote.password,
+                website = remote.website, websites = if (local.website == remote.website) local.websites else emptyList(),
+                notes = remote.notes, category = remote.category, isFavorite = remote.isFavorite,
+                appPackageName = remote.appPackageName, appName = remote.appName, email = remote.email,
+                phone = remote.phone, addressLine = remote.addressLine, city = remote.city, state = remote.state,
+                zipCode = remote.zipCode, country = remote.country,
+            )
+            replacements[local.id] = savedPasswordEntry(changed, local, now, DEFAULT_HISTORY_LIMIT, ::createEntryId)
+            if (local.id in received) received[local.id] = nearbyDigest(remote)
+        }
+        check(replacements.keys == selected && selected.isNotEmpty())
+        persist(snapshot.copy(entries = snapshot.entries.map { replacements[it.id] ?: it },
+            nearbyPeer = review.peer.copy(received = received), revision = snapshot.revision + 1))
     }
 
     suspend fun upsert(entry: VaultEntry) = withVaultLock withLock@{

@@ -14,13 +14,24 @@ internal data class NearbyPeer(
     val address: String,
     val journal: String = "",
     val journalKey: String = "",
+    // Only edits to logins received from this pairing can travel back to it.
+    val received: Map<String, String> = emptyMap(),
 ) {
     override fun toString() = "NearbyPeer(redacted)"
 }
 
-internal class NearbySnapshot(val peer: NearbyPeer?, val entries: List<VaultEntry>)
-internal class NearbyReceived(val entries: List<VaultEntry>, val skipped: Int)
-internal enum class NearbyMode { PAIR, SEND, RECEIVE }
+internal class NearbySnapshot(
+    val peer: NearbyPeer?,
+    val entries: List<VaultEntry>,
+    val returning: List<VaultEntry> = emptyList(),
+) {
+    fun outgoing(mode: NearbyMode) = if (mode == NearbyMode.BOTH && returning.isNotEmpty()) entries + returning else entries
+}
+
+internal class NearbyReceived(val entries: List<VaultEntry>, val skipped: Int, val bindings: Map<String, String> = emptyMap())
+internal class NearbyChange(val local: VaultEntry, val remote: VaultEntry)
+internal class NearbyReview(val peer: NearbyPeer, val added: Int, val skipped: Int, val changes: List<NearbyChange>)
+internal enum class NearbyMode { PAIR, SEND, RECEIVE, BOTH }
 
 internal interface NearbySync {
     suspend fun transfer(
@@ -35,7 +46,9 @@ internal interface NearbySync {
 
 internal expect fun nearbySync(): NearbySync?
 
-internal fun VaultEntry.nearbyEligible() = !isDeleted && !isArchived && loginType == VaultEntry.LOGIN_TYPE_PASSWORD &&
+internal fun VaultEntry.nearbyEligible() = !id.startsWith("nearby-") && simpleNearbyLogin()
+
+internal fun VaultEntry.simpleNearbyLogin() = !isDeleted && !isArchived && loginType == VaultEntry.LOGIN_TYPE_PASSWORD &&
     title.isNotBlank() && password.isNotEmpty() && keepassDatabaseId == null && keepassEntryUuid == null &&
     mdbxDatabaseId == null && bitwardenVaultId == null && bitwardenCipherId == null && sourceLabel == "Monica" &&
     !hasAuthenticator && authenticatorKey.isBlank() && passkeyBindings.isBlank() && sshKeyData.isBlank() &&
@@ -43,5 +56,13 @@ internal fun VaultEntry.nearbyEligible() = !isDeleted && !isArchived && loginTyp
     ssoRefEntryId == null && legacySsoRefEntryId == null && customFields.isEmpty() && attachments.isEmpty() &&
     linkedApps.isEmpty() && allWebsites.size <= 1 && creditCardNumber.isBlank() && creditCardCVV.isBlank() &&
     creditCardHolder.isBlank() && creditCardExpiry.isBlank() && ssoProvider.isBlank() &&
-    wifiMetadata.isBlank() && barcodePayload.isBlank() && bitwardenItemExtras == null && bitwardenLoginExtras == null && bitwardenUriExtras.isEmpty() &&
-    !id.startsWith("nearby-")
+    wifiMetadata.isBlank() && barcodePayload.isBlank() && bitwardenItemExtras == null && bitwardenLoginExtras == null && bitwardenUriExtras.isEmpty()
+
+// Compare only fields present on the wire. The original owns all local metadata and history.
+internal fun VaultEntry.nearbyContent() = VaultEntry(
+    id = "", title = title, username = username, password = password,
+    website = allWebsites.firstOrNull().orEmpty(), notes = notes, category = category,
+    isFavorite = isFavorite, appPackageName = appPackageName, appName = appName,
+    email = email, phone = phone, addressLine = addressLine, city = city, state = state,
+    zipCode = zipCode, country = country,
+)

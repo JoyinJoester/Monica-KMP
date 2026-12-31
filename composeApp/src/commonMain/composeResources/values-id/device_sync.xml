@@ -8,7 +8,7 @@
     <string name="bw_login_requests_expired">Kedaluwarsa</string>
     <string name="nearby_menu_sync">Sinkronisasi Wi-Fi manual</string>
     <string name="nearby_pair_title">Hubungkan perangkat lain</string>
-    <string name="nearby_manual_both_hint">Biarkan kedua perangkat terbuka. Kirim dari satu perangkat dan terima di perangkat lainnya.</string>
+    <string name="nearby_manual_both_hint">Biarkan kedua perangkat terbuka. Pilih sinkronisasi dua arah di keduanya atau kirim dari satu perangkat dan terima di perangkat lain.</string>
     <string name="nearby_status_failed">Sinkronisasi tidak selesai</string>
     <string name="nearby_status_completed">Sinkronisasi selesai</string>
     <string name="nearby_add_device">Tambahkan perangkat</string>
@@ -20,5 +20,6 @@
     <string name="nearby_share_hint">Pindai kode QR ini di perangkat Anda yang lain, atau salin tautan penyandingan ke perangkat tersebut. Jaga agar kedua perangkat tidak terkunci.</string>
     <string name="nearby_cancel_sync">Batalkan sinkronisasi ini</string>
     <string name="nearby_generate_hint">Buat kode QR atau salin tautan penyandingan</string>
-    <string name="nearby_login_scope">Kirim semua %1$d login lokal yang sesuai. Hanya login baru yang ditambahkan saat menerima. Entri lama atau kompleks dilewati.</string>
+    <string name="nearby_login_scope">%1$d login dapat dikirim. Tinjau perubahan sebelum mengganti data lokal. Penghapusan tidak disinkronkan.</string>
+    <string name="nearby_both">Sinkronisasi dua arah</string>
 </resources>

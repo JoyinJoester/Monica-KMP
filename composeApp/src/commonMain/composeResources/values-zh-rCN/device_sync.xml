@@ -8,7 +8,7 @@
     <string name="bw_login_requests_expired">已过期</string>
     <string name="nearby_menu_sync">手动 Wi-Fi 同步</string>
     <string name="nearby_pair_title">连接另一台设备</string>
-    <string name="nearby_manual_both_hint">两台设备都保持解锁，在一端发送，另一端接收。</string>
+    <string name="nearby_manual_both_hint">保持两台设备解锁。两端都选双向同步，或在一端发送、另一端接收。</string>
     <string name="nearby_status_failed">同步未完成</string>
     <string name="nearby_status_completed">同步已完成</string>
     <string name="nearby_add_device">添加设备</string>
@@ -20,5 +20,6 @@
     <string name="nearby_share_hint">让另一台设备扫描二维码，或将配对链接复制给它。配对时请保持两台设备解锁。</string>
     <string name="nearby_cancel_sync">取消本次同步</string>
     <string name="nearby_generate_hint">生成二维码，也可复制配对链接</string>
-    <string name="nearby_login_scope">发送全部 %1$d 条符合条件的本地普通密码。接收时仅新增，跳过已有记录和复杂条目。</string>
+    <string name="nearby_login_scope">可发送 %1$d 条普通密码。已有记录的改动由你确认，删除操作不会同步。</string>
+    <string name="nearby_both">双向同步</string>
 </resources>

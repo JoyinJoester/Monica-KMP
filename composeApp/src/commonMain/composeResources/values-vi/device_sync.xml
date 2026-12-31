@@ -8,7 +8,7 @@
     <string name="bw_login_requests_expired">Đã hết hạn</string>
     <string name="nearby_menu_sync">Đồng bộ hóa Wi-Fi thủ công</string>
     <string name="nearby_pair_title">Kết nối thiết bị khác</string>
-    <string name="nearby_manual_both_hint">Giữ cả hai thiết bị ở trạng thái mở khóa. Gửi từ một thiết bị và nhận trên thiết bị còn lại.</string>
+    <string name="nearby_manual_both_hint">Giữ cả hai thiết bị mở khóa. Chọn đồng bộ hai chiều trên cả hai hoặc gửi từ thiết bị này và nhận trên thiết bị kia.</string>
     <string name="nearby_status_failed">Đồng bộ hóa không hoàn tất</string>
     <string name="nearby_status_completed">Đồng bộ hóa đã hoàn tất</string>
     <string name="nearby_add_device">Thêm thiết bị</string>
@@ -20,5 +20,6 @@
     <string name="nearby_share_hint">Quét mã QR này trên thiết bị khác của bạn hoặc sao chép liên kết ghép nối vào đó. Giữ cả hai thiết bị được mở khóa.</string>
     <string name="nearby_cancel_sync">Hủy đồng bộ hóa này</string>
     <string name="nearby_generate_hint">Tạo mã QR hoặc sao chép liên kết ghép nối</string>
-    <string name="nearby_login_scope">Gửi toàn bộ %1$d thông tin đăng nhập cục bộ phù hợp. Khi nhận, chỉ thêm mục mới và bỏ qua mục hiện có hoặc phức tạp.</string>
+    <string name="nearby_login_scope">Có thể gửi %1$d thông tin đăng nhập. Xem lại thay đổi trước khi thay thế dữ liệu cục bộ. Thao tác xóa không được đồng bộ.</string>
+    <string name="nearby_both">Đồng bộ hai chiều</string>
 </resources>

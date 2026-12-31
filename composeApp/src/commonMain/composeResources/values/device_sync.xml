@@ -8,7 +8,7 @@
     <string name="bw_login_requests_expired">Expired</string>
     <string name="nearby_menu_sync">Manual Wi-Fi sync</string>
     <string name="nearby_pair_title">Connect another device</string>
-    <string name="nearby_manual_both_hint">Keep both devices unlocked. Send from one device and receive on the other.</string>
+    <string name="nearby_manual_both_hint">Keep both devices unlocked. Choose two-way sync on both, or send on one and receive on the other.</string>
     <string name="nearby_status_failed">Sync did not complete</string>
     <string name="nearby_status_completed">Sync completed</string>
     <string name="nearby_add_device">Add a device</string>
@@ -20,5 +20,6 @@
     <string name="nearby_share_hint">Scan this QR code on your other device, or copy the pairing link to it. Keep both devices unlocked.</string>
     <string name="nearby_cancel_sync">Cancel this sync</string>
     <string name="nearby_generate_hint">Generate a QR code or copy a pairing link</string>
-    <string name="nearby_login_scope">Send all %1$d eligible local logins. Receiving adds new logins only and skips existing or complex entries.</string>
+    <string name="nearby_login_scope">%1$d eligible logins. Review changes before replacing local data. Deletions are excluded.</string>
+    <string name="nearby_both">Two-way sync</string>
 </resources>

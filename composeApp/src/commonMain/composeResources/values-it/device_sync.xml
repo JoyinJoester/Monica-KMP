@@ -8,7 +8,7 @@
     <string name="bw_login_requests_expired">Scaduta</string>
     <string name="nearby_menu_sync">Sincronizzazione Wi-Fi manuale</string>
     <string name="nearby_pair_title">Collegare un altro dispositivo</string>
-    <string name="nearby_manual_both_hint">Mantieni entrambi i dispositivi sbloccati. Invia da uno e ricevi sull’altro.</string>
+    <string name="nearby_manual_both_hint">Mantieni entrambi i dispositivi sbloccati. Scegli la sincronizzazione bidirezionale su entrambi oppure invia da uno e ricevi sull’altro.</string>
     <string name="nearby_status_failed">La sincronizzazione non è stata completata</string>
     <string name="nearby_status_completed">Sincronizzazione completata</string>
     <string name="nearby_add_device">Aggiungi un dispositivo</string>
@@ -20,5 +20,6 @@
     <string name="nearby_share_hint">Scansiona questo codice QR sull\'altro dispositivo o copia il collegamento di accoppiamento su di esso. Mantieni entrambi i dispositivi sbloccati.</string>
     <string name="nearby_cancel_sync">Annulla questa sincronizzazione</string>
     <string name="nearby_generate_hint">Genera un codice QR o copia un collegamento di accoppiamento</string>
-    <string name="nearby_login_scope">Invia tutti i %1$d accessi locali compatibili. In ricezione vengono aggiunti solo gli accessi nuovi e semplici.</string>
+    <string name="nearby_login_scope">%1$d accessi disponibili. Verifica le modifiche prima di sostituire i dati locali. Le eliminazioni sono escluse.</string>
+    <string name="nearby_both">Sincronizzazione bidirezionale</string>
 </resources>
