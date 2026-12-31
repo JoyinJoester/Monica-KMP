@@ -8,37 +8,70 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.VaultSecureItem
+import java.time.DateTimeException
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.delay
 import monica_kmp.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+
+private val numericDate = Regex("""([0-9]{4})([-/.])([0-9]{1,2})\2([0-9]{1,2})""")
+private val chineseDate = Regex("""([0-9]{4})年([0-9]{1,2})月([0-9]{1,2})日""")
+private val compactDate = Regex("""([0-9]{4})([0-9]{2})([0-9]{2})""")
+private const val warningDays = 30L
 
 internal fun walletExpiryDate(item: VaultSecureItem): LocalDate? {
     if (item.isDeleted || item.isArchived) return null
     item.bankCard?.let { card ->
-        val month = card.expiryMonth.trim().toIntOrNull() ?: return null
+        val month = card.expiryMonth.trim()
         val year = card.expiryYear.trim()
-        if (year.length !in setOf(2, 4) || year.any { !it.isDigit() } || month !in 1..12) return null
+        if (month.length !in 1..2 || (year.length != 2 && year.length != 4) ||
+            month.any { it !in '0'..'9' } || year.any { it !in '0'..'9' }) return null
         val fullYear = year.toInt() + if (year.length == 2) 2000 else 0
-        return YearMonth.of(fullYear, month).atEndOfMonth()
+        if (fullYear == 0 || month.toInt() !in 1..12) return null
+        return YearMonth.of(fullYear, month.toInt()).atEndOfMonth()
     }
-    val date = item.document?.expiryDate?.trim()?.replace('/', '-') ?: return null
-    return runCatching { LocalDate.parse(date, if (date.length == 8 && '-' !in date)
-        DateTimeFormatter.BASIC_ISO_DATE else DateTimeFormatter.ISO_LOCAL_DATE) }.getOrNull()
+    val raw = item.document?.expiryDate?.trim() ?: return null
+    // Older desktop imports also use an undelimited yyyyMMdd date.
+    val parts = numericDate.matchEntire(raw)?.groupValues?.let { listOf(it[1], it[3], it[4]) }
+        ?: chineseDate.matchEntire(raw)?.destructured?.toList()
+        ?: compactDate.matchEntire(raw)?.destructured?.toList() ?: return null
+    val (year, month, day) = parts.map(String::toInt)
+    if (year == 0) return null
+    return try { LocalDate.of(year, month, day) } catch (_: DateTimeException) { null }
 }
 
+internal enum class WalletExpiryStatus(val label: StringResource) {
+    EXPIRED(Res.string.wallet_expired), TODAY(Res.string.wallet_expiry_today),
+    SOON(Res.string.wallet_expiry_soon), VALID(Res.string.wallet_expiry_valid),
+}
+
+internal fun walletExpiryStatus(expiry: LocalDate, today: LocalDate): WalletExpiryStatus =
+    when (ChronoUnit.DAYS.between(today, expiry)) {
+        in Long.MIN_VALUE until 0L -> WalletExpiryStatus.EXPIRED
+        0L -> WalletExpiryStatus.TODAY
+        in 1L..warningDays -> WalletExpiryStatus.SOON
+        else -> WalletExpiryStatus.VALID
+    }
+
 @Composable
-internal fun WalletExpiryNotice(items: List<VaultSecureItem>, open: (String) -> Unit) {
+internal fun rememberWalletToday(): LocalDate {
     val today by produceState(LocalDate.now()) {
         while (true) {
             delay(60_000)
             value = LocalDate.now()
         }
     }
+    return today
+}
+
+@Composable
+internal fun WalletExpiryNotice(items: List<VaultSecureItem>, open: (String) -> Unit) {
+    val today = rememberWalletToday()
     val due = remember(items, today) {
-        val limit = today.plusDays(30)
+        val limit = today.plusDays(warningDays)
         items.mapNotNull { item -> walletExpiryDate(item)?.takeIf { it <= limit }?.let { item to it } }
             .sortedBy { it.second }
     }
@@ -58,7 +91,7 @@ internal fun WalletExpiryNotice(items: List<VaultSecureItem>, open: (String) -> 
                     TextButton(onClick = { expanded = false; open(item.id) }) {
                         Column(Modifier.fillMaxWidth()) {
                             Text(item.title)
-                            Text((if (date < today) past else soon) + " · " + date,
+                            Text(stringResource(walletExpiryStatus(date, today).label) + " · " + date,
                                 color = if (date < today) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }

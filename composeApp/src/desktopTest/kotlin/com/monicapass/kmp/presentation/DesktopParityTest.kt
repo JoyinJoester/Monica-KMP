@@ -5,7 +5,9 @@ import com.monicapass.kmp.exchange.*
 import com.monicapass.kmp.platform.*
 import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.ui.password.*
+import com.monicapass.kmp.ui.secondary.WalletExpiryStatus
 import com.monicapass.kmp.ui.secondary.walletExpiryDate
+import com.monicapass.kmp.ui.secondary.walletExpiryStatus
 import com.monicapass.kmp.vault.*
 import java.awt.datatransfer.*
 import java.time.LocalDate
@@ -36,11 +38,27 @@ class DesktopParityTest {
         val card = VaultSecureItem("a", VaultSecureItemType.BANK_CARD, "Card", bankCard = VaultBankCardData("", "", "2", "24"))
         assertEquals(LocalDate.of(2024, 2, 29), walletExpiryDate(card))
         assertNull(walletExpiryDate(card.copy(isArchived = true)))
-        assertNull(walletExpiryDate(card.copy(bankCard = card.bankCard!!.copy(expiryMonth = "13"))))
+        val bank = requireNotNull(card.bankCard)
+        assertNull(walletExpiryDate(card.copy(bankCard = bank.copy(expiryMonth = "13"))))
         val doc = VaultSecureItem("b", VaultSecureItemType.DOCUMENT, "ID",
             document = VaultDocumentData(VaultDocumentType.ID_CARD, "", "", expiryDate = "2026/12/31"))
         assertEquals(LocalDate.of(2026, 12, 31), walletExpiryDate(doc))
         assertNull(walletExpiryDate(doc.copy(isDeleted = true)))
+        val document = requireNotNull(doc.document)
+        val leapDay = LocalDate.of(2024, 2, 29)
+        for (date in listOf("2024.2.29", "2024-02-29", "2024年2月29日", "20240229")) {
+            assertEquals(leapDay, walletExpiryDate(doc.copy(document = document.copy(expiryDate = date))))
+        }
+        for (date in listOf("2023-02-29", "2024/2.29", "0000-01-01", "")) {
+            assertNull(walletExpiryDate(doc.copy(document = document.copy(expiryDate = date,
+                walletTemplate = "REWARDS", walletFields = mapOf("pointsExpiry" to "2024-02-29")))))
+        }
+        assertNull(walletExpiryDate(card.copy(bankCard = bank.copy(expiryMonth = "+2"))))
+        assertNull(walletExpiryDate(card.copy(bankCard = bank.copy(expiryYear = "0000"))))
+        assertEquals(WalletExpiryStatus.EXPIRED, walletExpiryStatus(leapDay.minusDays(1), leapDay))
+        assertEquals(WalletExpiryStatus.TODAY, walletExpiryStatus(leapDay, leapDay))
+        assertEquals(WalletExpiryStatus.SOON, walletExpiryStatus(leapDay.plusDays(30), leapDay))
+        assertEquals(WalletExpiryStatus.VALID, walletExpiryStatus(leapDay.plusDays(31), leapDay))
     }
 
     @Test fun screenshotAndFileUseAnIsolatedImageClipboard() {

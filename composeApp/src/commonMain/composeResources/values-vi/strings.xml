@@ -4013,6 +4013,9 @@ Làm mới hoặc đồng bộ hóa cơ sở dữ liệu KeePass này, sau đó 
     <string name="credential_request_shortcuts">Phím mũi tên chọn · Tiếp tục nhập · Hủy Esc</string>
     <string name="scan_paste_image">Dán ảnh chụp màn hình hoặc hình ảnh</string>
     <string name="wallet_expired">Đã hết hạn</string>
+    <string name="wallet_expiry_valid">Còn hiệu lực</string>
+    <string name="wallet_expiry_soon">Sắp hết hạn</string>
+    <string name="wallet_expiry_today">Hết hạn hôm nay</string>
     <string name="wallet_due_soon">Hết hạn trong 30 ngày tới</string>
     <string name="history_current_version">Phiên bản hiện tại</string>
     <string name="import_skipped_rows">Đã bỏ qua</string>

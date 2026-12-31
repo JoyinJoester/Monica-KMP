@@ -4000,6 +4000,9 @@
     <string name="credential_request_shortcuts">矢印キーで選択・Enterで続行・Escでキャンセル</string>
     <string name="scan_paste_image">スクリーンショットまたは画像を貼り付け</string>
     <string name="wallet_expired">期限切れ</string>
+    <string name="wallet_expiry_valid">有効</string>
+    <string name="wallet_expiry_soon">まもなく期限切れ</string>
+    <string name="wallet_expiry_today">本日まで有効</string>
     <string name="wallet_due_soon">30 日以内に期限切れ</string>
     <string name="history_current_version">現在のバージョン</string>
     <string name="import_skipped_rows">スキップ</string>

@@ -1,8 +1,8 @@
 package com.monicapass.kmp.domain
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 private val walletJson = Json { ignoreUnknownKeys = true }
@@ -111,26 +111,60 @@ fun maskBankCardNumberForPreview(number: String): String {
     return "**** **** **** ${digits.takeLast(4)}"
 }
 
+internal object WalletBillingCodec {
+    private val aliases = mapOf(
+        "fullName" to listOf("name"),
+        "company" to listOf("organization"),
+        "streetAddress" to listOf("address1", "addressLine1"),
+        "apartment" to listOf("address2", "addressLine2"),
+        "addressLine3" to listOf("address3"),
+        "stateProvince" to listOf("state", "province", "region"),
+        "postalCode" to listOf("zip", "zipCode"),
+    )
+
+    fun fields(raw: String): JsonObject = runCatching { walletJson.parseToJsonElement(raw) as? JsonObject }.getOrNull()
+        ?: JsonObject(if (raw.isBlank()) emptyMap() else mapOf("streetAddress" to JsonPrimitive(raw)))
+
+    fun value(fields: JsonObject, name: String): String {
+        fun text(key: String) = (fields[key] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
+        return text(name) ?: aliases[name]?.firstNotNullOfOrNull(::text).orEmpty()
+    }
+
+    fun edit(raw: String, name: String, value: String) = update(raw, mapOf(name to value))
+
+    fun useCommon(raw: String, address: VaultBillingAddressData) = update(raw, mapOf(
+        "streetAddress" to address.streetAddress, "apartment" to address.apartment,
+        "addressLine3" to address.addressLine3, "district" to address.district,
+        "city" to address.city, "stateProvince" to address.stateProvince,
+        "postalCode" to address.postalCode, "country" to address.country,
+    ))
+
+    private fun update(raw: String, changes: Map<String, String>): String {
+        val result = fields(raw).toMutableMap()
+        for ((name, value) in changes) {
+            val replacement = JsonPrimitive(value)
+            result[name] = replacement
+            // Keep existing legacy keys in sync, including explicit clears.
+            for (alias in aliases[name].orEmpty()) {
+                if (result[alias] is JsonPrimitive) result[alias] = replacement
+            }
+        }
+        return JsonObject(result).toString()
+    }
+}
+
 /** Formats the JSON billing-address payload used by the Android card model. */
 fun formatWalletBillingAddress(raw: String): String {
-    val trimmed = raw.trim()
-    if (trimmed.isBlank()) return ""
-    val objectValue = runCatching { walletJson.parseToJsonElement(trimmed).jsonObject }.getOrNull()
-        ?: return trimmed
-    fun value(vararg names: String): String = names.firstNotNullOfOrNull { name ->
-        objectValue[name]?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)
-    }.orEmpty()
-    val lines = listOf(
-        value("fullName", "name"),
-        value("company", "organization"),
-        value("streetAddress", "address1", "addressLine1"),
-        value("apartment", "address2", "addressLine2"),
-        listOf(value("city"), value("stateProvince", "state", "province", "region"))
+    if (raw.isBlank()) return ""
+    val fields = WalletBillingCodec.fields(raw.trim())
+    fun value(name: String) = WalletBillingCodec.value(fields, name)
+    return listOf(
+        value("fullName"), value("company"), value("streetAddress"), value("apartment"), value("addressLine3"),
+        listOf(value("district"), value("city"), value("stateProvince"))
             .filter(String::isNotBlank).joinToString(", "),
-        listOf(value("postalCode", "zip", "zipCode"), value("country"))
+        listOf(value("postalCode"), value("country"))
             .filter(String::isNotBlank).joinToString(" "),
-    ).filter(String::isNotBlank)
-    return lines.joinToString("\n").ifBlank { trimmed }
+    ).filter(String::isNotBlank).joinToString("\n")
 }
 
 /**

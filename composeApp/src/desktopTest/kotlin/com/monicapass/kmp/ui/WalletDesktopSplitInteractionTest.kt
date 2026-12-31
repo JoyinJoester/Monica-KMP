@@ -13,8 +13,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.*
+import com.monicapass.kmp.platform.NoOpSensitiveClipboard
+import com.monicapass.kmp.platform.SensitiveClipboard
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.ui.platform.LocalDesktopWorkspace
+import com.monicapass.kmp.ui.platform.LocalSensitiveClipboard
 import com.monicapass.kmp.ui.platform.DesktopLeaveConfirmation
 import com.monicapass.kmp.ui.secondary.WalletVaultScreen
 import com.monicapass.kmp.ui.secondary.WalletDetailFaceCustomizer
@@ -107,6 +110,101 @@ class WalletDesktopSplitInteractionTest {
             onNode(hasText("Travel rewards") and inList).assertIsSelected()
             onNode(hasText("Coastal Express") and inList).assertIsNotSelected()
             saveScreenshot("wallet-mixed-selection")
+        }
+    }
+
+    @Test fun detailPromotesCompletePassFieldsAndKeepsTheOtherValuesOnce() {
+        val trip = VaultDocumentData(VaultDocumentType.OTHER, "REF-203", "Alex Morgan",
+            expiryDate = "2001.2.3", walletTemplate = "TRAVEL",
+            walletFields = mapOf("origin" to "Seattle", "destination" to "Portland", "gate" to "B12", "seat" to "16C"))
+        val documents = mapOf(
+            "train" to trip,
+            "flight" to trip.copy(walletFields = trip.walletFields - "destination"),
+            "rewards" to trip.copy(walletTemplate = "REWARDS", walletFields = mapOf("tier" to "Gold", "points" to "1800")),
+            "member" to trip.copy(walletTemplate = "MEMBERSHIP", walletFields = mapOf("tier" to "Silver")),
+            "future" to trip.copy(walletTemplate = "FUTURE", walletFields = mapOf("zone" to "North")),
+            "id" to trip.copy(walletTemplate = "", issuedDate = "1999-12-01", expiryDate = "", walletFields = emptyMap()),
+        )
+        withWallet(viewport = 1560, cards = documents.map { (id, doc) ->
+            VaultSecureItem(id, VaultSecureItemType.DOCUMENT, id.replaceFirstChar(Char::uppercase), document = doc)
+        }) { state, _, _ ->
+            val detail = hasAnyAncestor(hasTestTag("desktop_master_detail"))
+            val value = hasTestTag("sensitive_field_value") and detail
+            fun checkFields(id: String, vararg expected: String) {
+                runOnIdle { state.openSecondaryDetail(id) }
+                waitForIdle()
+                expected.forEachIndexed { index, text ->
+                    onAllNodes(value)[index + 1].assertTextEquals(text)
+                    onAllNodes(value and hasText(text)).assertCountEquals(1)
+                }
+            }
+            checkFields("train", "Seattle", "Portland", "Alex Morgan", "B12", "16C", "2001.2.3")
+            onNode(detail and hasText("Expired")).assertExists()
+            saveScreenshot("wallet-trip-fields")
+            checkFields("flight", "B12", "16C", "Alex Morgan", "Seattle", "2001.2.3")
+            checkFields("rewards", "1800", "2001.2.3", "Alex Morgan", "Gold")
+            checkFields("member", "Silver", "2001.2.3", "Alex Morgan")
+            checkFields("future", "2001.2.3", "Alex Morgan", "North")
+            onNode(detail and hasText("zone")).assertExists()
+            onAllNodes(value and hasText("REF-203")).assertCountEquals(0)
+            checkFields("id", "Alex Morgan", "1999-12-01")
+        }
+    }
+
+    @Test fun bankDetailsUseSavedOrderAndCombineValidFrom() {
+        val card = VaultSecureItem("bank", VaultSecureItemType.BANK_CARD, "Travel rewards", notes = "Travel only",
+            bankCard = VaultBankCardData("4111111111111234", "Alex Morgan", "09", "2032", cvv = "742",
+                validFromMonth = "10", validFromYear = "2023", billingAddress = "Harbor Lane",
+                editorSectionOrder = listOf("notes", "future", "notes", "extended", "billing")))
+        withWallet(cards = listOf(card)) { state, _, _ ->
+            runOnIdle { state.openSecondaryDetail(card.id) }
+            waitForIdle()
+            val fields = onAllNodes(hasTestTag("sensitive_field_value") and hasAnyAncestor(hasTestTag("desktop_master_detail")))
+            fields.assertCountEquals(7)
+            fields[1].assertTextEquals("09/2032")
+            fields[3].assertTextEquals("Alex Morgan")
+            fields[4].assertTextEquals("Travel only")
+            fields[5].assertTextEquals("10/2023")
+            fields[6].assertTextEquals("Harbor Lane")
+            saveScreenshot("wallet-bank-fields")
+            fields[6].performScrollTo().assertIsDisplayed()
+        }
+    }
+
+    @Test fun detailCopiesOriginalNumbersAndFormattedAddressesWithoutRevealingProtectedFields() {
+        val copied = mutableListOf<String>()
+        val clipboard = object : SensitiveClipboard {
+            override suspend fun copySensitive(text: String, expiresAfterMillis: Long) { copied.add(text) }
+            override fun clearOwned() = Unit
+            override fun close() = Unit
+        }
+        val raw = """{"streetAddress":"Harbor Lane","district":"West","city":"Town","extra":"opaque"}"""
+        val bank = VaultSecureItem("bank", VaultSecureItemType.BANK_CARD, "Bank", notes = "Line one\nLine two",
+            bankCard = VaultBankCardData("4111111111111234", "", "", "", billingAddress = raw,
+                customFields = listOf(VaultSecureField("Code", "First"), VaultSecureField("Code", "Second", VaultSecureFieldType.HIDDEN))))
+        val account = VaultSecureItem("payment", VaultSecureItemType.PAYMENT_ACCOUNT, "Account",
+            paymentAccount = VaultPaymentAccountData(provider = "Example", accountId = "Synthetic", billingAddress = raw))
+        withWallet(cards = listOf(bank, account), clipboard = clipboard) { state, _, _ ->
+            val detail = hasAnyAncestor(hasTestTag("desktop_master_detail"))
+            runOnIdle { state.openSecondaryDetail(bank.id) }
+            waitForIdle()
+            val actions = onAllNodes(detail and hasContentDescription("Copy"))
+            actions.assertCountEquals(5)
+            actions[4].performScrollTo().assertIsDisplayed()
+            saveScreenshot("wallet-custom-fields")
+            for (index in 0..4) {
+                actions[index].performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            }
+            onNode(detail and hasText("Second")).assertDoesNotExist()
+            onNode(detail and hasText("4111 1111 1111 1234")).assertDoesNotExist()
+            runOnIdle { state.openSecondaryDetail(account.id) }
+            waitForIdle()
+            onNode(detail and hasContentDescription("Copy Billing Address"))
+                .performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            runOnIdle {
+                val address = "Harbor Lane\nWest, Town"
+                assertEquals(listOf("4111111111111234", address, "First", "Second", bank.notes, address), copied)
+            }
         }
     }
 
@@ -352,7 +450,12 @@ class WalletDesktopSplitInteractionTest {
         ImageIO.write(image, "png", File(directory, "$name.png"))
     }
 
-    private fun withWallet(viewport: Int = 1100, cards: List<VaultSecureItem>? = null, body: ComposeUiTest.(VaultAppState, MigrationInteractionFixture, MutableState<androidx.compose.ui.unit.Dp>) -> Unit) {
+    private fun withWallet(
+        viewport: Int = 1100,
+        cards: List<VaultSecureItem>? = null,
+        clipboard: SensitiveClipboard = NoOpSensitiveClipboard,
+        body: ComposeUiTest.(VaultAppState, MigrationInteractionFixture, MutableState<androidx.compose.ui.unit.Dp>) -> Unit,
+    ) {
         MigrationInteractionFixture().use { fixture ->
             runBlocking {
                 assertIs<VaultCreateResult.Success>(fixture.service.create(MASTER))
@@ -373,7 +476,7 @@ class WalletDesktopSplitInteractionTest {
                     state = fixture.rememberState()
                     state.desktopWorkspace.enabled = true
                     LaunchedEffect(state.isInitialized) { if (state.isInitialized) { state.unlock(MASTER); state.selectDestination(VaultDestination.WALLET) } }
-                    CompositionLocalProvider(LocalDesktopWorkspace provides state.desktopWorkspace) {
+                    CompositionLocalProvider(LocalDesktopWorkspace provides state.desktopWorkspace, LocalSensitiveClipboard provides clipboard) {
                         MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
                             Box(Modifier.width(width.value).fillMaxHeight()) { if (state.isUnlocked) WalletVaultScreen(state) }
                             if (state.desktopWorkspace.leaveConfirmationVisible) DesktopLeaveConfirmation(state.desktopWorkspace)

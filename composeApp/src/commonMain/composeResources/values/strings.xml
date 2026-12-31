@@ -4265,6 +4265,9 @@
     <string name="mdbx_token_move_scope">Move within this MDBX database. Fields, favorites and verified attachments stay with the item. Unknown labels, links or different security policies prevent the move; the source is retained.</string>
     <string name="scan_paste_image">Paste screenshot or image</string>
     <string name="wallet_expired">Expired</string>
+    <string name="wallet_expiry_valid">Valid</string>
+    <string name="wallet_expiry_soon">Expiring soon</string>
+    <string name="wallet_expiry_today">Expires today</string>
     <string name="wallet_due_soon">Expires within 30 days</string>
     <string name="history_current_version">Current version</string>
     <string name="import_skipped_rows">Skipped</string>

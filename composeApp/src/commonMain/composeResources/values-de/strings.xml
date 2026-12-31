@@ -3940,6 +3940,9 @@
     <string name="mdbx_token_move_scope">Innerhalb dieser MDBX-Datenbank verschieben. Felder, Favoriten und verifizierte Anhänge bleiben beim Artikel erhalten. Unbekannte Labels, Links oder unterschiedliche Sicherheitsrichtlinien verhindern den Umzug; Die Quelle bleibt erhalten.</string>
     <string name="scan_paste_image">Screenshot oder Bild einfügen</string>
     <string name="wallet_expired">Abgelaufen</string>
+    <string name="wallet_expiry_valid">Gültig</string>
+    <string name="wallet_expiry_soon">Läuft bald ab</string>
+    <string name="wallet_expiry_today">Läuft heute ab</string>
     <string name="wallet_due_soon">Läuft innerhalb von 30 Tagen ab</string>
     <string name="history_current_version">Aktuelle Version</string>
     <string name="import_skipped_rows">Übersprungen</string>

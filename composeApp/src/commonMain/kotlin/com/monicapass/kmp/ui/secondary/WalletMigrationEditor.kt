@@ -117,14 +117,7 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
     val documentFields = walletDocumentFields(doc) { doc = it }
     val addressFields = walletAddressFields(address) { address = it }
     val fields = when(kind.type) { VaultSecureItemType.BANK_CARD -> bankFields; VaultSecureItemType.BILLING_ADDRESS -> addressFields; else -> documentFields }
-    val sectionTitles = mapOf(
-        "name_parts" to Res.string.migration_wallet_wallet_name_parts, "billing" to Res.string.migration_wallet_billing_address,
-        "extended" to Res.string.migration_wallet_extended_fields_title, "identity" to Res.string.migration_wallet_document_identity_extended_title,
-        "address" to Res.string.migration_wallet_document_address_extra_title, "address_extra" to Res.string.migration_wallet_wallet_address_extra,
-        "home_contact" to Res.string.migration_wallet_wallet_home_contact, "work_contact" to Res.string.migration_wallet_wallet_work_contact,
-        "contact" to Res.string.migration_wallet_billing_address_contact_title,
-    )
-    val sections = fields.filterKeys { it != "primary" }.map { (key, values) -> WalletMigrationSection(key, sectionTitles.getValue(key), values) } + listOf(
+    val sections = fields.filterKeys { it != "primary" }.map { (key, values) -> WalletMigrationSection(key, walletSectionTitles.getValue(key), values) } + listOf(
         WalletMigrationSection("custom", Res.string.migration_wallet_custom_field_title),
         WalletMigrationSection("photos", Res.string.migration_wallet_section_photos),
         WalletMigrationSection("attachments", Res.string.migration_wallet_attachments),
@@ -133,7 +126,7 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
     val available = sections.filter { section -> section.key in added || section.fields.any { it.value.isNotBlank() } || when(section.key) {
         "custom" -> custom.isNotEmpty(); "notes" -> notes.isNotBlank(); "photos" -> attachments.any { it.mimeType.startsWith("image/") }; "attachments" -> !allowTypeChange || attachments.any { !it.mimeType.startsWith("image/") }; else -> false
     } }.map { it.key }
-    val keys = (order.filter { it in available } + available).distinct()
+    val keys = walletSectionOrder(kind.type, order, available)
     fun move(from: String, to: String) {
         if (busy || attachmentBusy) return
         val reordered = keys.toMutableList(); val a = reordered.indexOf(from); val b = reordered.indexOf(to)

@@ -90,7 +90,8 @@ private fun FieldAction(
 @Composable
 internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean = false, copyValue: String = value,
     modifier: Modifier = Modifier, copyable: Boolean = true, showLabel: Boolean = true, maskedValue: String = "••••••••",
-    trailingAction: ActionStripItem? = null, tile: SensitiveFieldTile? = null) {
+    trailingAction: ActionStripItem? = null, tile: SensitiveFieldTile? = null,
+    maxValueLines: Int = 4) {
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
     val desktop = isDesktopUi
@@ -155,7 +156,7 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
                 fontWeight = if (tile != null) FontWeight.SemiBold else FontWeight.Medium,
                 color = colors.onSurface,
                 fontFamily = if (hidden || tile != null) FontFamily.Monospace else null,
-                maxLines = when { hidden && !reveal -> 1; desktop && tile == null -> 4; else -> Int.MAX_VALUE },
+                maxLines = when { hidden && !reveal -> 1; desktop && tile == null -> maxValueLines; else -> Int.MAX_VALUE },
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         if (tile != null) {

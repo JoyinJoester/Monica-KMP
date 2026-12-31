@@ -3,6 +3,28 @@ package com.monicapass.kmp.ui.secondary
 import com.monicapass.kmp.domain.*
 import monica_kmp.composeapp.generated.resources.*
 
+internal fun walletSectionOrder(type: VaultSecureItemType?, saved: List<String>, available: List<String>): List<String> {
+    val defaults = when (type) {
+        VaultSecureItemType.BANK_CARD -> listOf("billing", "extended", "name_parts", "custom", "notes", "photos", "attachments")
+        VaultSecureItemType.DOCUMENT -> listOf("identity", "address", "home_contact", "work_contact", "custom", "photos", "notes", "attachments")
+        VaultSecureItemType.BILLING_ADDRESS -> listOf("name_parts", "address_extra", "home_contact", "work_contact", "contact", "custom", "notes")
+        else -> emptyList()
+    }
+    return ((saved + defaults).filter { it in available } + available).distinct()
+}
+
+internal val walletSectionTitles = mapOf(
+    "name_parts" to Res.string.migration_wallet_wallet_name_parts,
+    "billing" to Res.string.migration_wallet_billing_address,
+    "extended" to Res.string.migration_wallet_extended_fields_title,
+    "identity" to Res.string.migration_wallet_document_identity_extended_title,
+    "address" to Res.string.migration_wallet_document_address_extra_title,
+    "address_extra" to Res.string.migration_wallet_wallet_address_extra,
+    "home_contact" to Res.string.migration_wallet_wallet_home_contact,
+    "work_contact" to Res.string.migration_wallet_wallet_work_contact,
+    "contact" to Res.string.migration_wallet_billing_address_contact_title,
+)
+
 internal fun walletBankFields(value: VaultBankCardData, update: (VaultBankCardData) -> Unit): Map<String, List<WalletMigrationField>> = linkedMapOf(
     "primary" to listOf(
         WalletMigrationField(Res.string.migration_wallet_card_number, value.cardNumber, { update(value.copy(cardNumber = it)) }),
@@ -22,18 +44,18 @@ internal fun walletBankFields(value: VaultBankCardData, update: (VaultBankCardDa
         WalletMigrationField(Res.string.migration_wallet_billing_address, value.billingAddress, { update(value.copy(billingAddress = it)) }),
     ),
     "extended" to listOf(
-        WalletMigrationField(Res.string.migration_wallet_bank_card_brand_label, value.brand, { update(value.copy(brand = it)) }),
         WalletMigrationField(Res.string.migration_wallet_bank_card_nickname_label, value.nickname, { update(value.copy(nickname = it)) }),
+        WalletMigrationField(Res.string.migration_wallet_bank_card_brand_label, value.brand, { update(value.copy(brand = it)) }),
         WalletMigrationField(Res.string.migration_wallet_bank_card_valid_from_month, value.validFromMonth, { update(value.copy(validFromMonth = it)) }),
         WalletMigrationField(Res.string.migration_wallet_bank_card_valid_from_year, value.validFromYear, { update(value.copy(validFromYear = it)) }),
-        WalletMigrationField(Res.string.migration_wallet_bank_card_pin_label, value.pin, { update(value.copy(pin = it)) }, hidden = true),
         WalletMigrationField(Res.string.migration_wallet_payment_account_iban, value.iban, { update(value.copy(iban = it)) }),
         WalletMigrationField(Res.string.migration_wallet_payment_account_swift_bic, value.swiftBic, { update(value.copy(swiftBic = it)) }),
-        WalletMigrationField(Res.string.migration_wallet_bank_card_routing_number_label, value.routingNumber, { update(value.copy(routingNumber = it)) }, hidden = true),
         WalletMigrationField(Res.string.migration_wallet_bank_card_account_number_label, value.accountNumber, { update(value.copy(accountNumber = it)) }, hidden = true),
+        WalletMigrationField(Res.string.migration_wallet_bank_card_routing_number_label, value.routingNumber, { update(value.copy(routingNumber = it)) }, hidden = true),
         WalletMigrationField(Res.string.migration_wallet_bank_card_branch_code_label, value.branchCode, { update(value.copy(branchCode = it)) }),
         WalletMigrationField(Res.string.migration_wallet_bank_card_currency_label, value.currency, { update(value.copy(currency = it)) }),
         WalletMigrationField(Res.string.migration_wallet_bank_card_customer_service_phone_label, value.customerServicePhone, { update(value.copy(customerServicePhone = it)) }),
+        WalletMigrationField(Res.string.migration_wallet_bank_card_pin_label, value.pin, { update(value.copy(pin = it)) }, hidden = true),
     ),
 )
 
@@ -86,10 +108,10 @@ internal fun walletAddressFields(value: VaultBillingAddressData, update: (VaultB
     "primary" to listOf(
         WalletMigrationField(Res.string.migration_wallet_full_name, value.fullName, { update(value.copy(fullName = it)) }),
         WalletMigrationField(Res.string.migration_wallet_document_company_label, value.company, { update(value.copy(company = it)) }),
-        WalletMigrationField(Res.string.migration_wallet_document_address_line_1, value.streetAddress, { update(value.copy(streetAddress = it)) }),
-        WalletMigrationField(Res.string.migration_wallet_document_address_line_2, value.apartment, { update(value.copy(apartment = it)) }),
+        WalletMigrationField(Res.string.migration_wallet_street_address, value.streetAddress, { update(value.copy(streetAddress = it)) }),
+        WalletMigrationField(Res.string.migration_wallet_apartment, value.apartment, { update(value.copy(apartment = it)) }),
         WalletMigrationField(Res.string.migration_wallet_city, value.city, { update(value.copy(city = it)) }),
-        WalletMigrationField(Res.string.migration_wallet_state, value.stateProvince, { update(value.copy(stateProvince = it)) }),
+        WalletMigrationField(Res.string.migration_wallet_state_province, value.stateProvince, { update(value.copy(stateProvince = it)) }),
         WalletMigrationField(Res.string.migration_wallet_postal_code, value.postalCode, { update(value.copy(postalCode = it)) }),
         WalletMigrationField(Res.string.migration_wallet_country, value.country, { update(value.copy(country = it)) }),
     ),

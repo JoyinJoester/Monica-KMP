@@ -3940,6 +3940,9 @@
     <string name="mdbx_token_move_scope">Poruszaj się w obrębie tej bazy danych MDBX. Pola, ulubione i zweryfikowane załączniki pozostają z elementem. Nieznane etykiety, linki lub różne zasady bezpieczeństwa uniemożliwiają przeniesienie; źródło zostaje zachowane.</string>
     <string name="scan_paste_image">Wklej zrzut ekranu lub obraz</string>
     <string name="wallet_expired">Po terminie</string>
+    <string name="wallet_expiry_valid">Ważne</string>
+    <string name="wallet_expiry_soon">Wkrótce traci ważność</string>
+    <string name="wallet_expiry_today">Wygasa dzisiaj</string>
     <string name="wallet_due_soon">Wygasa w ciągu 30 dni</string>
     <string name="history_current_version">Bieżąca wersja</string>
     <string name="import_skipped_rows">Pominięto</string>

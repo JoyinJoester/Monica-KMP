@@ -3940,6 +3940,9 @@
     <string name="mdbx_token_move_scope">在該 MDBX 資料庫內移動。欄位、收藏夾和經過驗證的附件保留在項目中。未知的標籤、連結或不同的安全策略阻止移動；來源被保留。</string>
     <string name="scan_paste_image">貼上螢幕截圖或圖片</string>
     <string name="wallet_expired">已過期</string>
+    <string name="wallet_expiry_valid">有效</string>
+    <string name="wallet_expiry_soon">即將到期</string>
+    <string name="wallet_expiry_today">今天到期</string>
     <string name="wallet_due_soon">30 天內到期</string>
     <string name="history_current_version">目前版本</string>
     <string name="import_skipped_rows">已略過</string>

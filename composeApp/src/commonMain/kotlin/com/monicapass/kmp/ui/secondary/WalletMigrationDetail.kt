@@ -39,6 +39,7 @@ import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.components.ActionStrip
 import com.monicapass.kmp.ui.components.ActionStripItem
 import com.monicapass.kmp.ui.components.DesktopDetailToolbar
+import com.monicapass.kmp.ui.components.SensitiveDetailField
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.isDesktopUi
@@ -67,12 +68,15 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
     var selectedFile by remember(item, embeddedAccess?.ownerKey) { mutableStateOf<VaultAttachment?>(null) }
     val savedAccess = if (embeddedAccess == null) remember(item, state) { state.createSecureItemAttachmentDetailAccess(item) } else null
     DisposableEffect(savedAccess) { onDispose { savedAccess?.close() } }
-    val fields = item.bankCard?.let { walletBankFields(it) {} } ?: item.document?.let { walletDocumentFields(it) {} } ?: item.billingAddress?.let { walletAddressFields(it) {} }.orEmpty()
-    val sectionTitles = mapOf("primary" to Res.string.migration_wallet_section_basic_info, "name_parts" to Res.string.migration_wallet_wallet_name_parts,
-        "billing" to Res.string.migration_wallet_billing_address, "extended" to Res.string.migration_wallet_extended_fields_title,
-        "identity" to Res.string.migration_wallet_document_identity_extended_title, "address" to Res.string.migration_wallet_document_address_extra_title,
-        "address_extra" to Res.string.migration_wallet_wallet_address_extra, "home_contact" to Res.string.migration_wallet_wallet_home_contact,
-        "work_contact" to Res.string.migration_wallet_wallet_work_contact, "contact" to Res.string.migration_wallet_billing_address_contact_title)
+    val fields = remember(item) {
+        item.bankCard?.let { walletBankFields(it) {} } ?: item.document?.let { walletDocumentFields(it) {} }
+            ?: item.billingAddress?.let { walletAddressFields(it) {} }.orEmpty()
+    }
+    val sections = remember(item) {
+        val order = item.bankCard?.editorSectionOrder ?: item.document?.editorSectionOrder ?: item.billingAddress?.editorSectionOrder.orEmpty()
+        val available = fields.keys.filterNot { it == "primary" } + listOf("custom", "photos", "attachments", "notes")
+        walletSectionOrder(item.itemType, order, available)
+    }
     val template = item.document?.let { VaultWalletPassTemplate.fromStored(it.walletTemplate) }
     val read: suspend (String) -> ByteArray? = embeddedAccess?.read ?: { savedAccess?.read(it) }
     val fileAccessCurrent = { state.isUnlocked && (embeddedAccess?.isCurrent?.invoke() ?: (savedAccess?.isCurrent == true)) }
@@ -150,63 +154,44 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
                         WalletDetailFaceStage(item, state, template, read,
                             onCustomize = if (embeddedAccess == null) ({ customizeFace = true }) else null)
                     }
-                    fields.forEach { (section, values) ->
-                        if (section != "primary" || (item.bankCard == null && template == null)) {
-                            key(section) { WalletAdditionalDetails(section, sectionTitles.getValue(section), values) }
+                    if (item.billingAddress != null) {
+                        val (identity, address) = fields.getValue("primary").partition {
+                            it.label == Res.string.migration_wallet_full_name || it.label == Res.string.migration_wallet_document_company_label
                         }
+                        WalletAdditionalDetails("name_parts", Res.string.migration_wallet_section_basic_info, identity)
+                        WalletAdditionalDetails("address", Res.string.address_info, address)
                     }
                     if (template != null) {
                         WalletPassCode(item.document, onAddCode = if (embeddedAccess == null) ({ state.openSecondaryEditor(item.id) }) else null)
                     }
-                }
-                NoteCustomFieldDetails(item.bankCard?.customFields ?: item.document?.customFields ?: item.billingAddress?.customFields.orEmpty())
-                if (item.notes.isNotBlank()) WalletDetailGroup(stringResource(Res.string.migration_wallet_notes), MonicaIcons.Field.notes) { Text(item.notes) }
-                val front = item.attachments.walletPhoto(VaultAttachment.PHOTO_FRONT)
-                val back = item.attachments.walletPhoto(VaultAttachment.PHOTO_BACK)
-                if (embeddedAccess != null) {
-                    WalletEmbeddedDetailPhotos(item, state, embeddedAccess)
-                    AttachmentCarousel(embeddedAccess.files, embeddedAccess.ownerKey, state.isUnlocked,
-                        readThumbnail = { read(it.id) }, isCurrent = fileAccessCurrent, onOpen = { selectedFile = it })
-                } else {
-                    val nonNullPhotos = listOfNotNull(
-                        front?.let { VaultAttachment.PHOTO_FRONT to it },
-                        back?.let { VaultAttachment.PHOTO_BACK to it },
-                    )
-                    if (desktop && nonNullPhotos.size == 2) {
-                        BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            if (maxWidth >= 560.dp) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    nonNullPhotos.forEach { (role, photo) ->
-                                        Box(Modifier.weight(1f)) {
-                                            WalletPhotoCard(item.id, photo,
-                                                stringResource(if (role == VaultAttachment.PHOTO_FRONT) Res.string.photo_front_label else Res.string.photo_back_label),
-                                                state, role.lowercase(), onExport = { state.exportSecureItemImage(item.id, photo.id) })
-                                        }
+                    val front = item.attachments.walletPhoto(VaultAttachment.PHOTO_FRONT)
+                    val back = item.attachments.walletPhoto(VaultAttachment.PHOTO_BACK)
+                    sections.forEach { section ->
+                        key(section) {
+                            when (section) {
+                                "custom" -> WalletCustomDetails(item.bankCard?.customFields ?: item.document?.customFields
+                                    ?: item.billingAddress?.customFields.orEmpty())
+                                "notes" -> if (item.notes.isNotBlank()) {
+                                    val label = stringResource(Res.string.migration_wallet_notes)
+                                    WalletDetailGroup(label, MonicaIcons.Field.notes) {
+                                        SensitiveDetailField(label, item.notes, showLabel = false, maxValueLines = Int.MAX_VALUE)
                                     }
                                 }
-                            } else {
-                                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    nonNullPhotos.forEach { (role, photo) ->
-                                        WalletPhotoCard(item.id, photo,
-                                            stringResource(if (role == VaultAttachment.PHOTO_FRONT) Res.string.photo_front_label else Res.string.photo_back_label),
-                                            state, role.lowercase(), onExport = { state.exportSecureItemImage(item.id, photo.id) })
+                                "photos" -> if (embeddedAccess != null) WalletEmbeddedDetailPhotos(item, state, embeddedAccess)
+                                    else WalletLocalDetailPhotos(item, state, front, back)
+                                "attachments" -> {
+                                    val cardFaceName = item.walletCardFace()?.imageAttachmentName
+                                    val files = embeddedAccess?.files ?: item.attachments.filter {
+                                        it.id != front?.id && it.id != back?.id && it.id != cardFaceName && it.fileName != cardFaceName &&
+                                            !legacyManagedCardFaceName.matches(it.fileName)
                                     }
+                                    AttachmentCarousel(files, embeddedAccess?.ownerKey ?: savedAccess ?: item, state.isUnlocked,
+                                        readThumbnail = { read(it.id) }, isCurrent = fileAccessCurrent, onOpen = { selectedFile = it })
                                 }
+                                else -> WalletAdditionalDetails(section, walletSectionTitles.getValue(section), fields.getValue(section))
                             }
                         }
-                    } else {
-                        nonNullPhotos.forEach { (role, photo) ->
-                            WalletPhotoCard(item.id, photo,
-                                stringResource(if (role == VaultAttachment.PHOTO_FRONT) Res.string.photo_front_label else Res.string.photo_back_label),
-                                state, role.lowercase(), onExport = { state.exportSecureItemImage(item.id, photo.id) })
-                        }
                     }
-                    val cardFaceName = item.walletCardFace()?.imageAttachmentName
-                    AttachmentCarousel(item.attachments.filter {
-                        it.id != front?.id && it.id != back?.id && it.id != cardFaceName && it.fileName != cardFaceName &&
-                            !legacyManagedCardFaceName.matches(it.fileName)
-                    }, savedAccess ?: item, state.isUnlocked,
-                        readThumbnail = { read(it.id) }, isCurrent = fileAccessCurrent, onOpen = { selectedFile = it })
                 }
                 Spacer(Modifier.height(if (desktop || embeddedAccess != null) 24.dp else 96.dp))
             }
@@ -234,6 +219,33 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
         },
         dismissButton = { TextButton(onClick = { delete = false }) { Text(stringResource(Res.string.migration_wallet_cancel)) } },
     )
+}
+
+@Composable
+private fun WalletLocalDetailPhotos(item: VaultSecureItem, state: VaultAppState, front: VaultAttachment?, back: VaultAttachment?) {
+    @Composable fun photo(attachment: VaultAttachment, role: String) {
+        val label = if (role == VaultAttachment.PHOTO_FRONT) Res.string.photo_front_label else Res.string.photo_back_label
+        WalletPhotoCard(item.id, attachment, stringResource(label), state, role.lowercase(),
+            onExport = { state.exportSecureItemImage(item.id, attachment.id) })
+    }
+    if (isDesktopUi && front != null && back != null) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth >= 560.dp) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Box(Modifier.weight(1f)) { photo(front, VaultAttachment.PHOTO_FRONT) }
+                    Box(Modifier.weight(1f)) { photo(back, VaultAttachment.PHOTO_BACK) }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    photo(front, VaultAttachment.PHOTO_FRONT)
+                    photo(back, VaultAttachment.PHOTO_BACK)
+                }
+            }
+        }
+    } else {
+        if (front != null) photo(front, VaultAttachment.PHOTO_FRONT)
+        if (back != null) photo(back, VaultAttachment.PHOTO_BACK)
+    }
 }
 
 @Composable

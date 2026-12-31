@@ -3940,6 +3940,9 @@
     <string name="mdbx_token_move_scope">Bu MDBX veritabanı içinde hareket edin. Alanlar, favoriler ve doğrulanmış ekler öğede kalır. Bilinmeyen etiketler, bağlantılar veya farklı güvenlik politikaları taşımayı engeller; kaynak korunur.</string>
     <string name="scan_paste_image">Ekran görüntüsü veya resim yapıştır</string>
     <string name="wallet_expired">Süresi doldu</string>
+    <string name="wallet_expiry_valid">Geçerli</string>
+    <string name="wallet_expiry_soon">Yakında sona erecek</string>
+    <string name="wallet_expiry_today">Bugün sona eriyor</string>
     <string name="wallet_due_soon">30 gün içinde sona erecek</string>
     <string name="history_current_version">Geçerli sürüm</string>
     <string name="import_skipped_rows">Atlandı</string>

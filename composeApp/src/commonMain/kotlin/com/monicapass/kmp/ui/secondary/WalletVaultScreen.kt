@@ -636,7 +636,7 @@ private fun WalletPaymentDetail(account: VaultPaymentAccountData) {
         WalletSensitiveCopyField(stringResource(Res.string.migration_wallet_bank_card_routing_number_label), account.routingNumber)
         WalletCopyField("IBAN", account.iban)
         WalletCopyField("SWIFT / BIC", account.swiftBic)
-        WalletCopyField(stringResource(Res.string.migration_wallet_billing_address), formatWalletBillingAddress(account.billingAddress), account.billingAddress)
+        WalletCopyField(stringResource(Res.string.migration_wallet_billing_address), formatWalletBillingAddress(account.billingAddress))
         WalletCopyField(stringResource(Res.string.migration_wallet_wallet_pass_website), account.website)
         WalletCopyField(stringResource(Res.string.migration_wallet_bank_card_currency_label), account.currency)
         WalletCopyField(stringResource(Res.string.kmp_ui_account_notes), account.notes)
@@ -655,7 +655,7 @@ private fun WalletDetailSection(title: String, content: @Composable () -> Unit) 
 }
 
 @Composable
-private fun WalletCopyField(label: String, value: String, copyValue: String = value) {
+private fun WalletCopyField(label: String, value: String) {
     if (value.isBlank()) return
     val clipboard = LocalSensitiveClipboard.current
     val scope = rememberCoroutineScope()
@@ -664,7 +664,7 @@ private fun WalletCopyField(label: String, value: String, copyValue: String = va
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value)
         }
-        IconButton(onClick = { scope.launch { clipboard.copySensitive(copyValue) } }) {
+        IconButton(onClick = { scope.launch { clipboard.copySensitive(value) } }) {
             Icon(MonicaIcons.Action.copy, contentDescription = stringResource(Res.string.autofill_otp_copy_action, label))
         }
     }
