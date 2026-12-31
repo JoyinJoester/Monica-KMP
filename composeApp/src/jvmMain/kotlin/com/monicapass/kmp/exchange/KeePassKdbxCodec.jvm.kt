@@ -10,7 +10,7 @@ import app.keemobile.kotpass.database.modifiers.modifyBinaries
 import app.keemobile.kotpass.models.BinaryData
 import app.keemobile.kotpass.models.BinaryReference
 import com.monicapass.kmp.domain.VaultAttachment
-import com.monicapass.kmp.providers.keepass.readLimited
+import com.monicapass.kmp.providers.keepass.withBoundedBytes
 import java.util.Base64
 import app.keemobile.kotpass.models.Entry
 import app.keemobile.kotpass.models.EntryFields
@@ -103,8 +103,7 @@ actual fun decodeKeePassKdbx(
             active.any { row -> entry.binaries.none { it.name == row.fileName } }) attachmentFailure()
         return stored.filter { it.isDeleted } + entry.binaries.mapIndexed { index, ref ->
             val binary = database.binaries[ref.hash] ?: attachmentFailure()
-            val bytes = binary.inputStream().use { it.readLimited(MAX_ATTACHMENT) }
-            try {
+            binary.withBoundedBytes(MAX_ATTACHMENT) { bytes ->
                 total += bytes.size
                 if (bytes.size > MAX_ATTACHMENT || total > 2L * MAX_ATTACHMENT) attachmentFailure()
                 val row = active.singleOrNull { it.fileName == ref.name } ?: VaultAttachment(
@@ -116,7 +115,7 @@ actual fun decodeKeePassKdbx(
                 val text = Base64.getEncoder().encodeToString(bytes)
                 if (payloads.put(row.id, text)?.let { it != text } == true) attachmentFailure()
                 row.copy(localPath = null, wrappedCek = null)
-            } finally { bytes.fill(0) }
+            }
         }
     }
     fun add(entry: Entry, groupPath: String?, category: String, deleted: Boolean) {

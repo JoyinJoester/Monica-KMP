@@ -31,13 +31,27 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         val projection = NativeKeePassFieldProjection(db.content.group, db.content.meta.recycleBinUuid)
         // Share an existing UI snapshot without extending the lifetime of resolved fields.
         var workspace: WeakReference<NativeKeePassWorkspace>? = null
+
+        fun clearSensitive() {
+            bytes.fill(0)
+            workspace = null
+        }
     }
     private val historyPolicy = NativeKeePassHistoryPolicy(::now)
     private val mutex = Mutex()
     private val generation = AtomicLong()
+    private val activeOperations = AtomicLong()
     private val publication = Any()
+    private val lifecycle = Any()
+    private val retiredStates = Collections.synchronizedSet(mutableSetOf<State>())
     @Volatile private var state: State? = null
-    override fun lock() { synchronized(publication) { generation.incrementAndGet(); state = null } }
+    override fun lock() {
+        val retired = synchronized(publication) {
+            generation.incrementAndGet()
+            state.also { state = null }
+        }
+        retire(retired)
+    }
 
     override suspend fun open(credentials: KdbxCredentials): NativeKeePassWorkspace = initialize { guard ->
         val snapshot = source.read()
@@ -49,6 +63,8 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
     }
     internal suspend fun compare(revision: String, name: String, other: KeePassSource,
         otherName: String, credentials: KdbxCredentials): NativeKeePassComparison = withContext(Dispatchers.IO) {
+        beginOperation()
+        try {
         val token = generation.get()
         val call = currentCoroutineContext()
         val guard = { checkGeneration(token) }
@@ -79,6 +95,9 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
             validate()
             KdbxDatabaseCompare.open(name, otherName, leftDb, rightDb, validate, guard).also { active() }
         } finally { snapshot.bytes.fill(0) }
+        } finally {
+            endOperation()
+        }
     }
     override suspend fun create(name: String, credentials: KdbxCredentials): NativeKeePassWorkspace = initialize { guard ->
         if (!source.writable) failure(KeePassFailureCode.READ_ONLY)
@@ -91,84 +110,139 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         State(decode(encoded, db.credentials, KeePassCompatibility(encoded)), encoded, revision, emptySet())
     }
     private suspend fun initialize(block: suspend (() -> Unit) -> State): NativeKeePassWorkspace {
-        val token = synchronized(publication) { state = null; generation.incrementAndGet() }
-        return withContext(Dispatchers.IO) {
-            mutex.withLock {
-                val context = currentCoroutineContext()
-                val guard = { context.ensureActive(); checkGeneration(token) }
-                guard()
-                // Source failures retain their adapter-specific type (e.g. TLS/auth/network).
-                // Only native credential/XML/crypto operations translate to KeePass failures.
-                val result = block(guard)
-                synchronized(publication) { guard(); state = result }
-                snapshot(result).also { guard() }
+        beginOperation()
+        try {
+            val retired = synchronized(publication) {
+                generation.incrementAndGet()
+                state.also { state = null }
             }
+            retire(retired)
+            val token = generation.get()
+            return withContext(Dispatchers.IO) {
+                mutex.withLock {
+                    val context = currentCoroutineContext()
+                    val guard = { context.ensureActive(); checkGeneration(token) }
+                    guard()
+                    // Source failures retain their adapter-specific type (e.g. TLS/auth/network).
+                    // Only native credential/XML/crypto operations translate to KeePass failures.
+                    val result = block(guard)
+                    synchronized(publication) { guard(); state = result }
+                    snapshot(result).also { guard() }
+                }
+            }
+        } finally {
+            endOperation()
         }
     }
     private fun checkGeneration(token: Long) { if (generation.get() != token) failure(KeePassFailureCode.LOCKED) }
-    private suspend fun <T> read(block: (State) -> T): T {
-        val token = generation.get()
-        return withContext(Dispatchers.IO) {
-            mutex.withLock {
-                ensureActive(); checkGeneration(token)
-                val current = state ?: failure(KeePassFailureCode.LOCKED)
-                val result = translate { block(current) }
-                ensureActive(); checkGeneration(token)
-                result
+    private fun beginOperation() {
+        synchronized(lifecycle) { activeOperations.incrementAndGet() }
+    }
+    private fun endOperation() {
+        val pending = synchronized(lifecycle) {
+            if (activeOperations.decrementAndGet() != 0L || retiredStates.isEmpty()) emptyList()
+            else retiredStates.toList().also { retiredStates.clear() }
+        }
+        pending.forEach(State::clearSensitive)
+    }
+    private fun retire(value: State?) {
+        if (value == null) return
+        val clearNow = synchronized(lifecycle) {
+            if (activeOperations.get() == 0L) true else {
+                retiredStates += value
+                false
             }
+        }
+        if (clearNow) value.clearSensitive()
+    }
+    private suspend fun <T> read(block: (State) -> T): T {
+        beginOperation()
+        val token = generation.get()
+        try {
+            return withContext(Dispatchers.IO) {
+                mutex.withLock {
+                    ensureActive(); checkGeneration(token)
+                    val current = state ?: failure(KeePassFailureCode.LOCKED)
+                    val result = translate { block(current) }
+                    ensureActive(); checkGeneration(token)
+                    result
+                }
+            }
+        } finally {
+            endOperation()
         }
     }
     private suspend fun mutate(expectedRevision: String? = null, block: NativeKeePassFieldProjection.(KeePassDatabase) -> KeePassDatabase): NativeKeePassWorkspace {
+        beginOperation()
         val token = generation.get()
-        return withContext(Dispatchers.IO) {
-            mutex.withLock {
-                val context = currentCoroutineContext()
-                val guard = { context.ensureActive(); checkGeneration(token) }
-                guard()
-                val old = state ?: failure(KeePassFailureCode.LOCKED)
-                if (old.reasons.isNotEmpty() || !source.writable) failure(KeePassFailureCode.READ_ONLY)
-                if (expectedRevision != null) validateSource(old, expectedRevision, guard)
-                val next = translate { old.projection.block(old.db) }
-                guard()
-                if (next == old.db) return@withLock snapshot(old).also { guard() }
-                val bytes = encode(next)
-                guard()
-                // Decode before writing and compare all modeled native values, not portable entries.
-                val compatibility = KeePassCompatibility(bytes)
-                val verified = decode(bytes, next.credentials, compatibility)
-                guard()
-                if (compatibility.reasons.isNotEmpty() || !sameNativeContent(next, verified)) {
-                    synchronized(publication) { guard(); state = old.copy(reasons = old.reasons + KeePassReadOnlyReason.UNSUPPORTED_XML) }
-                    failure(KeePassFailureCode.READ_ONLY)
-                }
-                guard()
-                val revision = try {
-                    // Only the final local adapter borrows these buffers synchronously.
-                    if (source is JvmLocalKeePassSource) source.write(old.revision, old.bytes, bytes, guard)
-                    else source.write(old.revision, old.bytes.copyOf(), bytes.copyOf(), guard)
-                }
-                catch (error: KeePassProviderException) {
-                    if (error.code in setOf(KeePassFailureCode.CONFLICT, KeePassFailureCode.WRITE_UNCERTAIN)) synchronized(publication) {
-                        if (generation.get() == token) { state = null; generation.incrementAndGet() }
+        try {
+            return withContext(Dispatchers.IO) {
+                mutex.withLock {
+                    val context = currentCoroutineContext()
+                    val guard = { context.ensureActive(); checkGeneration(token) }
+                    guard()
+                    val old = state ?: failure(KeePassFailureCode.LOCKED)
+                    if (old.reasons.isNotEmpty() || !source.writable) failure(KeePassFailureCode.READ_ONLY)
+                    if (expectedRevision != null) validateSource(old, expectedRevision, guard)
+                    val next = translate { old.projection.block(old.db) }
+                    guard()
+                    if (next == old.db) return@withLock snapshot(old).also { guard() }
+                    val bytes = encode(next)
+                    guard()
+                    // Decode before writing and compare all modeled native values, not portable entries.
+                    val compatibility = KeePassCompatibility(bytes)
+                    val verified = decode(bytes, next.credentials, compatibility)
+                    guard()
+                    if (compatibility.reasons.isNotEmpty() || !sameNativeContent(next, verified)) {
+                        synchronized(publication) { guard(); state = old.copy(reasons = old.reasons + KeePassReadOnlyReason.UNSUPPORTED_XML) }
+                        failure(KeePassFailureCode.READ_ONLY)
                     }
-                    throw error
+                    guard()
+                    val revision = try {
+                        // Only the final local adapter borrows these buffers synchronously.
+                        if (source is JvmLocalKeePassSource) source.write(old.revision, old.bytes, bytes, guard)
+                        else source.write(old.revision, old.bytes.copyOf(), bytes.copyOf(), guard)
+                    }
+                    catch (error: KeePassProviderException) {
+                        if (error.code in setOf(KeePassFailureCode.CONFLICT, KeePassFailureCode.WRITE_UNCERTAIN)) {
+                            val retired = synchronized(publication) {
+                                if (generation.get() == token) {
+                                    generation.incrementAndGet()
+                                    state.also { state = null }
+                                } else null
+                            }
+                            retire(retired)
+                        }
+                        throw error
+                    }
+                    val result = State(verified, bytes, revision, emptySet())
+                    val retired = synchronized(publication) {
+                        guard()
+                        state.also { state = result }
+                    }
+                    if (retired !== result) retire(retired)
+                    snapshot(result).also { guard() }
                 }
-                val result = State(verified, bytes, revision, emptySet())
-                synchronized(publication) { guard(); state = result }
-                snapshot(result).also { guard() }
             }
+        } finally {
+            endOperation()
         }
     }
     override suspend fun workspace() = read(::snapshot)
     override suspend fun validateRevision(expectedRevision: String) {
-        val token = generation.get()
-        withContext(Dispatchers.IO) {
-            mutex.withLock {
-                val guard = { ensureActive(); checkGeneration(token) }
-                guard()
-                validateSource(state ?: failure(KeePassFailureCode.LOCKED), expectedRevision, guard)
-                guard()
+        beginOperation()
+        try {
+            val token = generation.get()
+            withContext(Dispatchers.IO) {
+                mutex.withLock {
+                    val guard = { ensureActive(); checkGeneration(token) }
+                    guard()
+                    validateSource(state ?: failure(KeePassFailureCode.LOCKED), expectedRevision, guard)
+                    guard()
+                }
             }
+        } finally {
+            endOperation()
         }
     }
     private suspend fun validateSource(current: State, expectedRevision: String, guard: () -> Unit) {
@@ -186,18 +260,23 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         } finally { observed.bytes.fill(0) }
     }
     override suspend fun checkedEntry(id: String, expectedRevision: String): NativeKeePassEntryDetail {
-        val token = generation.get()
-        return withContext(Dispatchers.IO) {
-            mutex.withLock {
-                ensureActive(); checkGeneration(token)
-                val current = state ?: failure(KeePassFailureCode.LOCKED)
-                val context = currentCoroutineContext()
-                val guard = { context.ensureActive(); checkGeneration(token) }
-                validateSource(current, expectedRevision, guard)
-                val (group, entry) = current.projection.entry(uuid(id))
-                if (current.projection.isRecycled(group)) failure(KeePassFailureCode.NOT_FOUND)
-                detail(current, group, entry).also { guard() }
+        beginOperation()
+        try {
+            val token = generation.get()
+            return withContext(Dispatchers.IO) {
+                mutex.withLock {
+                    ensureActive(); checkGeneration(token)
+                    val current = state ?: failure(KeePassFailureCode.LOCKED)
+                    val context = currentCoroutineContext()
+                    val guard = { context.ensureActive(); checkGeneration(token) }
+                    validateSource(current, expectedRevision, guard)
+                    val (group, entry) = current.projection.entry(uuid(id))
+                    if (current.projection.isRecycled(group)) failure(KeePassFailureCode.NOT_FOUND)
+                    detail(current, group, entry).also { guard() }
+                }
             }
+        } finally {
+            endOperation()
         }
     }
     override suspend fun entry(id: String, historyIndex: Int?) = read { current -> selectedDetail(current, id, historyIndex) }
@@ -330,24 +409,29 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
     override suspend fun checkedEntryWithAttachment(id: String, expectedRevision: String,
         name: String, maxBytes: Int): NativeKeePassAttachmentRead {
         if (maxBytes !in 1..MAX_ATTACHMENT_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
-        val token = generation.get()
-        return withContext(Dispatchers.IO) { mutex.withLock {
-            val context = currentCoroutineContext()
-            val guard = { context.ensureActive(); checkGeneration(token) }
-            guard()
-            val current = state ?: failure(KeePassFailureCode.LOCKED)
-            validateSource(current, expectedRevision, guard)
-            val (group, entry) = current.projection.entry(uuid(id))
-            if (current.projection.isRecycled(group)) failure(KeePassFailureCode.NOT_FOUND)
-            val ref = entry.binaries.singleOrNull { it.name == name } ?: failure(KeePassFailureCode.NOT_FOUND)
-            val binary = current.db.binaries[ref.hash] ?: failure(KeePassFailureCode.INVALID_FORMAT)
-            val bytes = binary.readBounded(maxBytes)
-            try {
-                if (bytes.size !in 1..maxBytes) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        beginOperation()
+        try {
+            val token = generation.get()
+            return withContext(Dispatchers.IO) { mutex.withLock {
+                val context = currentCoroutineContext()
+                val guard = { context.ensureActive(); checkGeneration(token) }
                 guard()
-                NativeKeePassAttachmentRead(detail(current, group, entry), bytes).also { guard() }
-            } catch (error: Throwable) { bytes.fill(0); throw error }
-        } }
+                val current = state ?: failure(KeePassFailureCode.LOCKED)
+                validateSource(current, expectedRevision, guard)
+                val (group, entry) = current.projection.entry(uuid(id))
+                if (current.projection.isRecycled(group)) failure(KeePassFailureCode.NOT_FOUND)
+                val ref = entry.binaries.singleOrNull { it.name == name } ?: failure(KeePassFailureCode.NOT_FOUND)
+                val binary = current.db.binaries[ref.hash] ?: failure(KeePassFailureCode.INVALID_FORMAT)
+                val bytes = binary.readBounded(maxBytes)
+                try {
+                    if (bytes.size !in 1..maxBytes) failure(KeePassFailureCode.RESOURCE_LIMIT)
+                    guard()
+                    NativeKeePassAttachmentRead(detail(current, group, entry), bytes).also { guard() }
+                } catch (error: Throwable) { bytes.fill(0); throw error }
+            } }
+        } finally {
+            endOperation()
+        }
     }
     override suspend fun replaceAttachment(id: String, name: String, expectedHash: String, bytes: ByteArray,
         expectedRevision: String): NativeKeePassWorkspace {
@@ -439,17 +523,22 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         current.projection.historyPage(entry, page)
     }
     override suspend fun checkedHistoryEntry(id: String, historyIndex: Int?, expectedRevision: String): NativeKeePassEntryDetail {
-        val token = generation.get()
-        return withContext(Dispatchers.IO) { mutex.withLock {
-            val context = currentCoroutineContext()
-            val guard = { context.ensureActive(); checkGeneration(token) }
-            guard()
-            val current = state ?: failure(KeePassFailureCode.LOCKED)
-            validateSource(current, expectedRevision, guard)
-            val result = selectedDetail(current, id, historyIndex)
-            guard()
-            result
-        } }
+        beginOperation()
+        try {
+            val token = generation.get()
+            return withContext(Dispatchers.IO) { mutex.withLock {
+                val context = currentCoroutineContext()
+                val guard = { context.ensureActive(); checkGeneration(token) }
+                guard()
+                val current = state ?: failure(KeePassFailureCode.LOCKED)
+                validateSource(current, expectedRevision, guard)
+                val result = selectedDetail(current, id, historyIndex)
+                guard()
+                result
+            } }
+        } finally {
+            endOperation()
+        }
     }
     override suspend fun readAttachment(id: String, name: String, historyIndex: Int?) = read { current ->
         val (_, entry) = current.projection.entry(uuid(id))

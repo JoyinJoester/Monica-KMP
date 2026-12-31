@@ -47,6 +47,20 @@ internal fun BinaryData.readBounded(limit: Int): ByteArray {
     return inputStream().use { it.readLimited(limit) }
 }
 
+/** Runs a bounded binary consumer without copying uncompressed Kotpass data. */
+internal inline fun <T> BinaryData.withBoundedBytes(limit: Int, block: (ByteArray) -> T): T {
+    if (this is BinaryData.Uncompressed) {
+        if (rawContent.size > limit) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        return block(rawContent)
+    }
+    val bytes = inputStream().use { it.readLimited(limit) }
+    return try {
+        block(bytes)
+    } finally {
+        bytes.fill(0)
+    }
+}
+
 /** Audit before invoking kotpass: its native header readers allocate declared binary lengths. */
 internal class KeePassCompatibility(private val bytes: ByteArray) {
     val reasons = mutableSetOf<KeePassReadOnlyReason>()
