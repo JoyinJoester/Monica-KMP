@@ -3,11 +3,20 @@ package com.monicapass.kmp.ui.password
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.PasswordEntryDraft
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.domain.WifiMetadataCodec
 import com.monicapass.kmp.platform.keys.PasswordTemplateCodec
+import com.monicapass.kmp.ui.components.SensitiveDetailField
+import com.monicapass.kmp.ui.components.SensitiveFieldTile
+import com.monicapass.kmp.ui.components.connectedRowShape
+import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.icons.MonicaIcons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
@@ -39,6 +48,10 @@ internal fun PasswordTemplateDetail(entry: VaultEntry, canImportKey: () -> Boole
         }
         return
     }
+    if (isDesktopUi && type == PasswordTemplateCodec.API_KEY) {
+        DesktopApiKeyDetail(entry.title, values.getOrThrow(), canImportKey)
+        return
+    }
     val keys = when (type) {
         PasswordTemplateCodec.API_KEY -> PasswordContentBlocks.editableKeys(PasswordContentBlocks.Kind.API_KEY)
         PasswordTemplateCodec.GPG_KEY -> listOf("publicKey", "privateKey", "fingerprint", "userId")
@@ -62,10 +75,40 @@ internal fun PasswordTemplateDetail(entry: VaultEntry, canImportKey: () -> Boole
             if (key == "fingerprintSha256") SshFingerprintArt(values.getOrThrow()["publicKeyOpenSsh"].orEmpty(), value)
             if (key.contains("Key")) PasswordContentExportAction(key, value)
         } }
-        if (type == PasswordTemplateCodec.API_KEY) {
-            val api = values.getOrThrow()
-            ApiKeyImportActions(entry.title, api.getValue("url"), api.getValue("key"), canImportKey)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DesktopApiKeyDetail(title: String, fields: Map<String, String>, canImportKey: () -> Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val keys = PasswordContentBlocks.editableKeys(PasswordContentBlocks.Kind.API_KEY)
+        .filter { !fields[it].isNullOrBlank() }
+    PasswordDetailSurface {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(shape = MaterialShapes.Cookie9Sided.toShape(), color = colors.primary, modifier = Modifier.size(40.dp)) {
+                Icon(MonicaIcons.Field.key, null, Modifier.padding(9.dp))
+            }
+            Text(stringResource(Res.string.migration_content_block_api_key), style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold)
         }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            keys.forEachIndexed { index, key ->
+                val label = passwordContentFieldLabel(key)
+                val icon = when (key) {
+                    "key" -> MonicaIcons.Field.key
+                    "url" -> MonicaIcons.Action.link
+                    "environment" -> MonicaIcons.Settings.terminal
+                    else -> MonicaIcons.Settings.permissions
+                }
+                Surface(shape = connectedRowShape(index == 0, index == keys.lastIndex), color = colors.surfaceContainer) {
+                    SensitiveDetailField(label, fields.getValue(key), hidden = key in secretContentKeys,
+                        tile = SensitiveFieldTile(icon, prominent = key == "key"),
+                        modifier = Modifier.testTag("password_detail_field_$label").padding(horizontal = 14.dp, vertical = 10.dp))
+                }
+            }
+        }
+        ApiKeyImportActions(title, fields.getValue("url"), fields.getValue("key"), canImportKey)
     }
 }
 

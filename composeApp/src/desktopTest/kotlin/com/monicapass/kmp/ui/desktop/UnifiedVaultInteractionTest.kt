@@ -651,7 +651,7 @@ class UnifiedVaultInteractionTest {
 
     @Test fun apiKeyImportOpensOnlyAfterConfirmationAndIsRevokedOnLock() {
         val requests = mutableListOf<URI>()
-        withUi(width = 420, apiLauncher = { requests.add(it) }) { app, _ ->
+        withUi(width = 420, windowWidth = 420, apiLauncher = { requests.add(it) }) { app, _ ->
             runOnIdle {
                 app.updateLanguage(VaultLanguage.CHINESE)
                 app.openLinkedPassword("relay")
@@ -665,12 +665,15 @@ class UnifiedVaultInteractionTest {
             onNodeWithTag("api_protocol_ANTHROPIC").performClick()
             onNodeWithTag("api_import_base").assertTextContains("https://relay.example")
             onNodeWithTag("api_protocol_CHAT").assertDoesNotExist()
+            onNodeWithTag("api_protocol_ANTHROPIC").assertIsSelected()
+            capture("api-cc-switch", scene = true)
             onNodeWithTag("api_import_cancel").performClick()
             assertTrue(requests.isEmpty())
             list.performScrollToNode(hasTestTag("api_import_MAGPIE"))
             onNodeWithTag("api_import_MAGPIE").performClick()
             onNodeWithTag("api_protocol_CHAT").performClick()
-            onNodeWithTag("api_import_model").performTextInput("example-model")
+            onNodeWithTag("api_protocol_CHAT").assertIsSelected()
+            onNodeWithTag("api_import_model").performScrollTo().performTextInput("example-model")
             onNodeWithText("synthetic-import-key", substring = true, useUnmergedTree = true).assertDoesNotExist()
             capture("api-import", scene = true)
             onNodeWithTag("api_import_confirm").performClick()
@@ -684,9 +687,29 @@ class UnifiedVaultInteractionTest {
         }
     }
 
+    @Test fun apiKeyImportKeepsEditedAddressWhenChangingProtocolWithKeyboard() {
+        withUi(apiLauncher = { error("Unexpected handoff") }) { app, _ ->
+            runOnIdle {
+                app.updateLanguage(VaultLanguage.CHINESE)
+                app.openLinkedPassword("relay")
+            }
+            onNodeWithTag("password_detail_list").performScrollToNode(hasTestTag("api_import_MAGPIE"))
+            capture("api-key-wide")
+            onNodeWithTag("api_import_MAGPIE").performClick()
+            onNodeWithTag("api_import_base").performTextReplacement("https://edited.example/v1")
+            onNodeWithTag("api_protocol_RESPONSES").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
+            onNodeWithTag("api_protocol_RESPONSES").performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionRight) }
+            onNodeWithTag("api_protocol_CHAT").assertIsSelected()
+            onNodeWithTag("api_import_base").assertTextContains("https://edited.example/v1")
+            capture("api-import-wide", scene = true)
+            onNodeWithTag("api_import_cancel").performClick()
+        }
+    }
+
     private fun withUi(width: Int = 1180, fontScale: Float = 1f, withSourceTile: Boolean = false, wheelFolders: Boolean = false,
         chineseTitles: Boolean = false, reduceAnimations: Boolean = true, linked: Boolean = false, connected: Boolean = linked,
         apiLauncher: ((URI) -> Boolean)? = null,
+        windowWidth: Int = maxOf(1180, width),
         block: ComposeUiTest.(VaultAppState, MutableState<Int>) -> Unit) {
         val locale = java.util.Locale.getDefault()
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
@@ -726,7 +749,7 @@ class UnifiedVaultInteractionTest {
             service.lock()
         }
         try {
-            runDesktopComposeUiTest(width = maxOf(1180, width), height = 820) {
+            runDesktopComposeUiTest(width = windowWidth, height = 820) {
                 var app: VaultAppState? = null
                 val size = mutableStateOf(width)
                 setContent {

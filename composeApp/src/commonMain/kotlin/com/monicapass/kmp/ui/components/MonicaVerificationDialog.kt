@@ -321,7 +321,7 @@ internal fun MonicaActionConfirmationDialog(
 }
 
 @Immutable
-private data class VerificationDialogPalette(
+internal data class VerificationDialogPalette(
     val isLight: Boolean,
     val isOled: Boolean,
     val dialogContainer: Color,
@@ -386,7 +386,7 @@ private fun rememberVerificationDialogPalette(): VerificationDialogPalette {
 }
 
 @Composable
-private fun MonicaVerificationDialogShell(
+internal fun MonicaVerificationDialogShell(
     title: String,
     icon: ImageVector,
     confirmLabel: String,
@@ -401,6 +401,8 @@ private fun MonicaVerificationDialogShell(
     onDismiss: () -> Unit,
     reduceAnimations: Boolean,
     modifier: Modifier = Modifier,
+    actionTagPrefix: String = "monica_verification",
+    maxDialogWidth: Dp = 436.dp,
     body: @Composable ColumnScope.(
         palette: VerificationDialogPalette,
         compactLayout: Boolean,
@@ -437,12 +439,10 @@ private fun MonicaVerificationDialogShell(
                 modifier = Modifier
                     .safeDrawingPadding()
                     .padding(horizontal = 16.dp, vertical = 20.dp)
-                    .widthIn(max = 440.dp),
+                    .widthIn(max = maxDialogWidth),
                 contentAlignment = Alignment.Center,
             ) {
                 val dialogWidth = maxWidth
-                    .coerceAtMost(436.dp)
-                    .coerceAtLeast(240.dp.coerceAtMost(maxWidth))
                 val dialogMaxHeight = maxHeight.coerceAtLeast(200.dp)
 
                 val compactLayout = dialogWidth < 330.dp || fontScale >= 1.45f
@@ -502,6 +502,7 @@ private fun MonicaVerificationDialogShell(
                             if (scrollFooterWithBody) {
                                 Spacer(modifier = Modifier.height(18.dp))
                                 VerificationActionFooter(
+                                    actionTagPrefix = actionTagPrefix,
                                     confirmLabel = confirmLabel,
                                     cancelLabel = cancelLabel,
                                     confirmIcon = confirmIcon,
@@ -543,6 +544,7 @@ private fun MonicaVerificationDialogShell(
                                     ),
                             ) {
                                 VerificationActionFooter(
+                                    actionTagPrefix = actionTagPrefix,
                                     confirmLabel = confirmLabel,
                                     cancelLabel = cancelLabel,
                                     confirmIcon = confirmIcon,
@@ -1265,6 +1267,7 @@ private fun BiometricVerificationTile(
 
 @Composable
 private fun VerificationActionFooter(
+    actionTagPrefix: String,
     confirmLabel: String,
     cancelLabel: String,
     confirmIcon: ImageVector?,
@@ -1321,7 +1324,7 @@ private fun VerificationActionFooter(
                 shapes = ButtonDefaults.shapes(),
                 colors = cancelColors,
                 contentPadding = buttonPadding,
-                modifier = Modifier.testTag("monica_verification_cancel"),
+                modifier = Modifier.testTag("${actionTagPrefix}_cancel"),
             ) { cancelContent() }
         } else {
             FilledTonalButton(
@@ -1330,7 +1333,7 @@ private fun VerificationActionFooter(
                 shape = CircleShape,
                 colors = cancelColors,
                 contentPadding = buttonPadding,
-                modifier = Modifier.testTag("monica_verification_cancel"),
+                modifier = Modifier.testTag("${actionTagPrefix}_cancel"),
             ) { cancelContent() }
         }
 
@@ -1368,7 +1371,7 @@ private fun VerificationActionFooter(
                 shapes = ButtonDefaults.shapes(),
                 colors = confirmColors,
                 contentPadding = buttonPadding,
-                modifier = Modifier.testTag("monica_verification_confirm"),
+                modifier = Modifier.testTag("${actionTagPrefix}_confirm"),
             ) { confirmContent() }
         } else {
             Button(
@@ -1377,7 +1380,7 @@ private fun VerificationActionFooter(
                 shape = CircleShape,
                 colors = confirmColors,
                 contentPadding = buttonPadding,
-                modifier = Modifier.testTag("monica_verification_confirm"),
+                modifier = Modifier.testTag("${actionTagPrefix}_confirm"),
             ) { confirmContent() }
         }
     }

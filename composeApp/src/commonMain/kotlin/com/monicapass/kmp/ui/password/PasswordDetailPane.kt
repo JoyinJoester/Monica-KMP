@@ -420,7 +420,9 @@ internal fun PasswordDetailPane(
                     }
                 }
             }
-            if (contentOwner.loginType != VaultEntry.LOGIN_TYPE_PASSWORD || contentOwner.ssoProvider.isNotBlank() ||
+            val showLoginType = contentOwner.loginType != VaultEntry.LOGIN_TYPE_PASSWORD &&
+                !(isDesktopUi && contentOwner.loginType == PasswordTemplateCodec.API_KEY)
+            if (showLoginType || contentOwner.ssoProvider.isNotBlank() ||
                 contentOwner.appPackageName.isNotBlank() || contentOwner.appName.isNotBlank()
             ) {
                 item("login-metadata") {
