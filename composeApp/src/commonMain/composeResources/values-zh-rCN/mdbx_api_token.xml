@@ -12,4 +12,9 @@
     <string name="mdbx_pc_token_import">导入 JSON</string>
     <string name="mdbx_pc_token_discard">放弃未保存的修改？</string>
     <string name="mdbx_pc_token_discard_action">放弃修改</string>
+    <string name="api_import_into">导入到 %1$s</string>
+    <string name="api_import_disclosure">系统将通过链接把密钥交给 %1$s，密钥可能出现在进程参数中。请核对 API 地址。</string>
+    <string name="api_import_model">模型 ID（可选）</string>
+    <string name="api_import_url_error">请填写不含账号、查询参数或片段的 HTTPS 基础地址。本机可使用 HTTP。</string>
+    <string name="api_import_unavailable">无法打开 %1$s，请检查应用安装和链接关联。</string>
 </resources>

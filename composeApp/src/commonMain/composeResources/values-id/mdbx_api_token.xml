@@ -11,4 +11,9 @@
     <string name="mdbx_pc_token_import">Impor JSON</string>
     <string name="mdbx_pc_token_discard">Buang perubahan yang belum disimpan?</string>
     <string name="mdbx_pc_token_discard_action">Buang perubahan</string>
+    <string name="api_import_into">Impor ke %1$s</string>
+    <string name="api_import_disclosure">Tautan sistem akan meneruskan kunci ke %1$s. Kunci dapat muncul dalam argumen proses. Periksa alamat API.</string>
+    <string name="api_import_model">ID model (opsional)</string>
+    <string name="api_import_url_error">Gunakan URL dasar HTTPS tanpa kredensial, kueri, atau fragmen. HTTP didukung di localhost.</string>
+    <string name="api_import_unavailable">Tidak dapat membuka %1$s. Periksa instalasi dan asosiasi tautan.</string>
 </resources>

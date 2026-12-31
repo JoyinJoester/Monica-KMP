@@ -330,7 +330,7 @@ internal fun PasswordBoundNoteSection(
 }
 
 @Composable
-private fun PasswordContentBlockDetailBody(stored: PasswordContentBlocks.Stored, entry: VaultEntry) {
+private fun PasswordContentBlockDetailBody(stored: PasswordContentBlocks.Stored, entry: VaultEntry, canImportKey: () -> Boolean) {
     val block = stored.block
     if (block == null) {
         PasswordDetailSurface(stringResource(Res.string.migration_content_block_unavailable)) {
@@ -345,6 +345,13 @@ private fun PasswordContentBlockDetailBody(stored: PasswordContentBlocks.Stored,
                 if (key == "fingerprintSha256") SshFingerprintArt(block.value("publicKeyOpenSsh"), value)
                 if (key.contains("Key") || key == "envText") PasswordContentExportAction(key, value)
             }
+        }
+        if (block.kind == PasswordContentBlocks.Kind.API_KEY) {
+            ApiKeyImportActions(block.title.ifBlank { entry.title }, block.value("url"), block.value("key"), canImportKey)
+        }
+        if (block.kind == PasswordContentBlocks.Kind.API_TOKEN) {
+            val provider = block.value("provider").ifBlank { block.title.ifBlank { entry.title } }
+            ApiKeyImportActions(provider, block.value("api_base"), block.value("token"), canImportKey)
         }
         if (block.kind == PasswordContentBlocks.Kind.QR_CODE) {
             val payload = remember(block, entry) {
@@ -368,7 +375,7 @@ internal val secretContentKeys = setOf("key", "token", "privateKeyOpenSsh", "pri
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PasswordContentBlockDetail(stored: PasswordContentBlocks.Stored, entry: VaultEntry) {
+internal fun PasswordContentBlockDetail(stored: PasswordContentBlocks.Stored, entry: VaultEntry, canImportKey: () -> Boolean) {
     var open by remember(stored.token, entry.id) { mutableStateOf(false) }
     val block = stored.block
     val desktop = isDesktopUi
@@ -429,7 +436,7 @@ internal fun PasswordContentBlockDetail(stored: PasswordContentBlocks.Stored, en
     }
     if (open) AdaptiveModalPanel(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp).padding(bottom = 24.dp)) {
-            PasswordContentBlockDetailBody(stored, entry)
+            PasswordContentBlockDetailBody(stored, entry, canImportKey)
         }
     }
 }

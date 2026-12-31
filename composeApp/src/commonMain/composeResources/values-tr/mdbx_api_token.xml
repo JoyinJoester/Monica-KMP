@@ -11,4 +11,9 @@
     <string name="mdbx_pc_token_import">JSON'yi içe aktar</string>
     <string name="mdbx_pc_token_discard">Kaydedilmemiş değişiklikler silinsin mi?</string>
     <string name="mdbx_pc_token_discard_action">Değişiklikleri iptal et</string>
+    <string name="api_import_into">%1$s uygulamasına aktar</string>
+    <string name="api_import_disclosure">Sistem bağlantısı anahtarı %1$s uygulamasına iletir. Anahtar işlem bağımsız değişkenlerinde görünebilir. API adresini doğrulayın.</string>
+    <string name="api_import_model">Model kimliği (isteğe bağlı)</string>
+    <string name="api_import_url_error">Kimlik bilgisi, sorgu veya parça içermeyen bir HTTPS temel adresi girin. Yerelde HTTP kullanılabilir.</string>
+    <string name="api_import_unavailable">%1$s açılamadı. Kurulumu ve bağlantı ilişkilendirmesini kontrol edin.</string>
 </resources>

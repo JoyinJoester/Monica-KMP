@@ -12,4 +12,9 @@
     <string name="mdbx_pc_token_import">Nhập JSON</string>
     <string name="mdbx_pc_token_discard">Bỏ các thay đổi chưa lưu?</string>
     <string name="mdbx_pc_token_discard_action">Bỏ thay đổi</string>
+    <string name="api_import_into">Nhập vào %1$s</string>
+    <string name="api_import_disclosure">Liên kết hệ thống sẽ chuyển khóa đến %1$s. Khóa có thể xuất hiện trong đối số tiến trình. Hãy kiểm tra địa chỉ API.</string>
+    <string name="api_import_model">ID mô hình (không bắt buộc)</string>
+    <string name="api_import_url_error">Dùng URL gốc HTTPS không chứa thông tin đăng nhập, truy vấn hoặc đoạn neo. Có thể dùng HTTP trên localhost.</string>
+    <string name="api_import_unavailable">Không thể mở %1$s. Hãy kiểm tra cài đặt và liên kết ứng dụng.</string>
 </resources>

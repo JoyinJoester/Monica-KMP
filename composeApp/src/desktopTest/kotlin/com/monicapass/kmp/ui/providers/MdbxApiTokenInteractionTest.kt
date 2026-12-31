@@ -11,6 +11,8 @@ import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.providers.mdbx.*
 import com.monicapass.kmp.ui.*
+import com.monicapass.kmp.ui.password.LocalApiKeyLauncher
+import java.net.URI
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
@@ -33,6 +35,7 @@ class MdbxApiTokenInteractionTest {
         }
         val connection = SavedMdbxConnection(root.resolve("token.mdbx").toString(), "Development")
         var state: MdbxWorkspaceState? = null
+        val imports = mutableListOf<URI>()
         var focused by mutableStateOf(true)
         val raw = """{"schema":"monica.gateway.credential.v1","provider":"gitlab","api_base":"https://gitlab.com/api/v4/","token":"synthetic-token-123456","vendor":{"integer":9007199254740993}}"""
         try { runDesktopComposeUiTest(width = 1120, height = 1050) {
@@ -40,7 +43,10 @@ class MdbxApiTokenInteractionTest {
                 val scope = rememberCoroutineScope()
                 val current = remember { MdbxWorkspaceState(vault, scope, gateway) }; SideEffect { state = current }
                 LaunchedEffect(Unit) { current.connect(connection, "native-master", null, true, false) {} }
-                CompositionLocalProvider(com.monicapass.kmp.ui.platform.LocalAppResumed provides focused) {
+                CompositionLocalProvider(
+                    com.monicapass.kmp.ui.platform.LocalAppResumed provides focused,
+                    LocalApiKeyLauncher provides { imports.add(it) },
+                ) {
                     MonicaResourceProvider(VaultLanguage.CHINESE) { MonicaTheme(themeMode = VaultThemeMode.LIGHT) { MdbxWorkspaceScreen(current) } }
                 }
             }
@@ -78,6 +84,10 @@ class MdbxApiTokenInteractionTest {
             assertEquals("Retain project scope", MdbxApiTokenMetadata.notes(detail.tokenMetadata!!.payload))
             assertEquals(1, detail.attachments.size)
             onNodeWithTag("mdbx-token-detail-secret").assertTextEquals("••••••••")
+            onNodeWithTag("api_import_MAGPIE").performClick()
+            assertTrue(imports.isEmpty())
+            onNodeWithTag("api_import_confirm").performClick()
+            assertEquals("name=gitlab&responses=https://gitlab.com/api/v4&key=synthetic-token-123456", imports.single().query)
             onNodeWithTag("mdbx-token-detail-secret-toggle").performClick()
             onNodeWithTag("mdbx-token-detail-secret").assertTextEquals("synthetic-token-123456")
             onNodeWithTag("mdbx-token-detail-field-0").assertTextEquals("••••••••")

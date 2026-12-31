@@ -12,4 +12,9 @@
     <string name="mdbx_pc_token_import">JSON をインポート</string>
     <string name="mdbx_pc_token_discard">未保存の変更を破棄しますか？</string>
     <string name="mdbx_pc_token_discard_action">変更を破棄</string>
+    <string name="api_import_into">%1$s にインポート</string>
+    <string name="api_import_disclosure">システムリンクで鍵を %1$s に渡します。プロセスの引数に鍵が表示される場合があります。API アドレスを確認してください。</string>
+    <string name="api_import_model">モデル ID（任意）</string>
+    <string name="api_import_url_error">認証情報、クエリ、フラグメントのない HTTPS ベース URL を入力してください。ローカルでは HTTP も使用できます。</string>
+    <string name="api_import_unavailable">%1$s を開けません。インストールとリンクの関連付けを確認してください。</string>
 </resources>

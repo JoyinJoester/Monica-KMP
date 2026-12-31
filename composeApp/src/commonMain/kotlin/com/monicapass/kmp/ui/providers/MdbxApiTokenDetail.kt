@@ -26,6 +26,7 @@ internal fun MdbxApiTokenDetail(detail: MdbxDetail, state: MdbxWorkspaceState, a
     val apiBase = MdbxApiTokenPayload.text(fields, "api_base")
     val tokenValue = MdbxApiTokenPayload.text(fields, "token")
     val notesValue = MdbxApiTokenMetadata.notes(metadata, MdbxApiTokenPayload.text(fields, "note"))
+    val canImportKey = { state.unlocked && !detail.item.deleted && !state.trash && state.detail === detail }
     val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f)
 
     NativeDetailSectionCard(
@@ -64,6 +65,9 @@ internal fun MdbxApiTokenDetail(detail: MdbxDetail, state: MdbxWorkspaceState, a
             protected = true,
             tag = "mdbx-token-detail-secret",
         )
+        key(detail) {
+            ApiKeyImportActions(provider.ifBlank { detail.item.title }, apiBase, tokenValue, canImportKey)
+        }
         if (notesValue.isNotBlank()) {
             HorizontalDivider(thickness = 1.dp, color = dividerColor)
             NativeDetailFieldRow(
@@ -100,7 +104,7 @@ internal fun MdbxApiTokenDetail(detail: MdbxDetail, state: MdbxWorkspaceState, a
 
     val contentFields = remember(metadata) { MdbxTokenContent.fields(metadata) }
     val display = remember(detail) { VaultEntry(detail.item.id, detail.item.title, "", "", customFields = contentFields) }
-    PasswordContentBlocks.read(contentFields).forEach { PasswordContentBlockDetail(it, display) }
+    PasswordContentBlocks.read(contentFields).forEach { PasswordContentBlockDetail(it, display, canImportKey) }
     var wallet by remember(detail) { mutableStateOf<EmbeddedWalletContent.Snapshot?>(null) }
     contentFields.filter { EmbeddedWalletContent.isMetadata(it.title) }.forEach { field ->
         val kind = EmbeddedWalletContent.Kind.entries.firstOrNull { EmbeddedWalletContent.fieldName(it) == field.title }

@@ -11,4 +11,9 @@
     <string name="mdbx_pc_token_import">Importa JSON</string>
     <string name="mdbx_pc_token_discard">Eliminare le modifiche non salvate?</string>
     <string name="mdbx_pc_token_discard_action">Ignora le modifiche</string>
+    <string name="api_import_into">Importa in %1$s</string>
+    <string name="api_import_disclosure">Il collegamento di sistema passerà la chiave a %1$s. Potrebbe comparire negli argomenti del processo. Verifica l’indirizzo API.</string>
+    <string name="api_import_model">ID modello (facoltativo)</string>
+    <string name="api_import_url_error">Usa un URL di base HTTPS senza credenziali, query o frammenti. In locale è consentito HTTP.</string>
+    <string name="api_import_unavailable">Impossibile aprire %1$s. Controlla l’installazione e l’associazione dei collegamenti.</string>
 </resources>

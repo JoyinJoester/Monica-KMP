@@ -15,7 +15,7 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun PasswordTemplateDetail(entry: VaultEntry) {
+internal fun PasswordTemplateDetail(entry: VaultEntry, canImportKey: () -> Boolean) {
     val draft = PasswordEntryDraft.fromEntry(entry)
     val type = PasswordTemplateCodec.type(draft)
     val values = remember(entry) { runCatching {
@@ -62,6 +62,10 @@ internal fun PasswordTemplateDetail(entry: VaultEntry) {
             if (key == "fingerprintSha256") SshFingerprintArt(values.getOrThrow()["publicKeyOpenSsh"].orEmpty(), value)
             if (key.contains("Key")) PasswordContentExportAction(key, value)
         } }
+        if (type == PasswordTemplateCodec.API_KEY) {
+            val api = values.getOrThrow()
+            ApiKeyImportActions(entry.title, api.getValue("url"), api.getValue("key"), canImportKey)
+        }
     }
 }
 

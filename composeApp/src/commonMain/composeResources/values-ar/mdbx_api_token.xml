@@ -11,4 +11,9 @@
     <string name="mdbx_pc_token_import">استيراد JSON</string>
     <string name="mdbx_pc_token_discard">هل تريد تجاهل التغييرات غير المحفوظة؟</string>
     <string name="mdbx_pc_token_discard_action">تجاهل التغييرات</string>
+    <string name="api_import_into">استيراد إلى %1$s</string>
+    <string name="api_import_disclosure">سيمرر رابط النظام المفتاح إلى %1$s. قد يظهر في وسائط العملية. تحقّق من عنوان واجهة API.</string>
+    <string name="api_import_model">معرّف النموذج (اختياري)</string>
+    <string name="api_import_url_error">استخدم عنوان HTTPS أساسيًا بلا بيانات اعتماد أو استعلام أو جزء مرجعي. يمكن استخدام HTTP محليًا.</string>
+    <string name="api_import_unavailable">تعذر فتح %1$s. تحقّق من التثبيت وارتباط التطبيق بالروابط.</string>
 </resources>

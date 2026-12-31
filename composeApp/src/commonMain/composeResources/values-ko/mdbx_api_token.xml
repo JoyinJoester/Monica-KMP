@@ -11,4 +11,9 @@
     <string name="mdbx_pc_token_import">JSON 가져오기</string>
     <string name="mdbx_pc_token_discard">저장되지 않은 변경사항을 삭제하시겠습니까?</string>
     <string name="mdbx_pc_token_discard_action">변경 사항 취소</string>
+    <string name="api_import_into">%1$s로 가져오기</string>
+    <string name="api_import_disclosure">시스템 링크로 키를 %1$s에 전달합니다. 프로세스 인수에 키가 표시될 수 있습니다. API 주소를 확인하세요.</string>
+    <string name="api_import_model">모델 ID(선택 사항)</string>
+    <string name="api_import_url_error">인증 정보, 쿼리, 프래그먼트가 없는 HTTPS 기본 URL을 입력하세요. 로컬에서는 HTTP도 가능합니다.</string>
+    <string name="api_import_unavailable">%1$s을(를) 열 수 없습니다. 설치 및 링크 연결을 확인하세요.</string>
 </resources>

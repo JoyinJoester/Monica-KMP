@@ -12,4 +12,9 @@
     <string name="mdbx_pc_token_import">Import JSON</string>
     <string name="mdbx_pc_token_discard">Discard unsaved changes?</string>
     <string name="mdbx_pc_token_discard_action">Discard changes</string>
+    <string name="api_import_into">Import into %1$s</string>
+    <string name="api_import_disclosure">The system link will pass this key to %1$s. It may appear in process arguments. Verify the API address first.</string>
+    <string name="api_import_model">Model ID (optional)</string>
+    <string name="api_import_url_error">Use an HTTPS base URL without credentials, query parameters or fragments. HTTP works on localhost.</string>
+    <string name="api_import_unavailable">Could not open %1$s. Check the installation and link association.</string>
 </resources>

@@ -275,6 +275,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
         DisposableEffect(helloAuthenticator) { onDispose { (helloAuthenticator as? AutoCloseable)?.close() } }
         androidx.compose.runtime.CompositionLocalProvider(com.monicapass.kmp.ui.desktop.LocalDesktopToolOwner provides window,
             com.monicapass.kmp.ui.LocalExtensions provides extensions,
+            com.monicapass.kmp.ui.password.LocalApiKeyLauncher provides { uri -> com.monicapass.kmp.platform.launchApiKeyImport(uri) },
             com.monicapass.kmp.ui.settings.LocalPointerMenuController provides fillController,
             com.monicapass.kmp.platform.LocalProxyManager provides proxy,
             com.monicapass.kmp.platform.LocalCommandOwner provides commandOwner,

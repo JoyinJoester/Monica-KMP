@@ -12,4 +12,9 @@
     <string name="mdbx_pc_token_import">Импорт JSON</string>
     <string name="mdbx_pc_token_discard">Отменить несохраненные изменения?</string>
     <string name="mdbx_pc_token_discard_action">Отменить изменения</string>
+    <string name="api_import_into">Импорт в %1$s</string>
+    <string name="api_import_disclosure">Системная ссылка передаст ключ в %1$s. Он может быть виден в аргументах процесса. Проверьте адрес API.</string>
+    <string name="api_import_model">ID модели (необязательно)</string>
+    <string name="api_import_url_error">Укажите базовый адрес HTTPS без учётных данных, запроса и фрагмента. Локально доступен HTTP.</string>
+    <string name="api_import_unavailable">Не удалось открыть %1$s. Проверьте установку и привязку ссылок.</string>
 </resources>

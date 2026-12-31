@@ -14,6 +14,8 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.App
+import com.monicapass.kmp.ui.password.LocalApiKeyLauncher
+import java.net.URI
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.presentation.*
@@ -647,8 +649,44 @@ class UnifiedVaultInteractionTest {
         }
     }
 
+    @Test fun apiKeyImportOpensOnlyAfterConfirmationAndIsRevokedOnLock() {
+        val requests = mutableListOf<URI>()
+        withUi(width = 420, apiLauncher = { requests.add(it) }) { app, _ ->
+            runOnIdle {
+                app.updateLanguage(VaultLanguage.CHINESE)
+                app.openLinkedPassword("relay")
+            }
+            val list = onNodeWithTag("password_detail_list")
+            list.performScrollToNode(hasTestTag("api_import_CC_SWITCH"))
+            onNodeWithText("API_KEY").assertDoesNotExist()
+            capture("api-key")
+            onNodeWithTag("api_import_CC_SWITCH").performClick()
+            onNodeWithTag("api_import_base").assertTextContains("https://relay.example/v1")
+            onNodeWithTag("api_protocol_ANTHROPIC").performClick()
+            onNodeWithTag("api_import_base").assertTextContains("https://relay.example")
+            onNodeWithTag("api_protocol_CHAT").assertDoesNotExist()
+            onNodeWithTag("api_import_cancel").performClick()
+            assertTrue(requests.isEmpty())
+            list.performScrollToNode(hasTestTag("api_import_MAGPIE"))
+            onNodeWithTag("api_import_MAGPIE").performClick()
+            onNodeWithTag("api_protocol_CHAT").performClick()
+            onNodeWithTag("api_import_model").performTextInput("example-model")
+            onNodeWithText("synthetic-import-key", substring = true, useUnmergedTree = true).assertDoesNotExist()
+            capture("api-import", scene = true)
+            onNodeWithTag("api_import_confirm").performClick()
+            assertEquals("magpie", requests.single().scheme)
+            assertEquals("name=Relay&chat=https://relay.example/v1&key=synthetic-import-key&models=example-model", requests.single().query)
+            onNodeWithTag("api_import_confirm").assertDoesNotExist()
+            onNodeWithTag("api_import_MAGPIE").performClick()
+            runOnIdle { app.lock() }
+            onNodeWithTag("api_import_confirm").assertDoesNotExist()
+            assertEquals(1, requests.size)
+        }
+    }
+
     private fun withUi(width: Int = 1180, fontScale: Float = 1f, withSourceTile: Boolean = false, wheelFolders: Boolean = false,
         chineseTitles: Boolean = false, reduceAnimations: Boolean = true, linked: Boolean = false, connected: Boolean = linked,
+        apiLauncher: ((URI) -> Boolean)? = null,
         block: ComposeUiTest.(VaultAppState, MutableState<Int>) -> Unit) {
         val locale = java.util.Locale.getDefault()
         val service = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
@@ -659,6 +697,10 @@ class UnifiedVaultInteractionTest {
                 service.sessionGeneration, ProviderConnections())
             service.saveUiPreferences(VaultUiPreferences(defaultsVersion = 4, language = "en", quickSetupCompleted = true, reduceAnimations = reduceAnimations))
             service.upsertCategory(VaultCategory("work", "Work"))
+            if (apiLauncher != null) {
+                service.upsert(VaultEntry("relay", "Relay", "", "synthetic-import-key", loginType = "API_KEY",
+                    customFields = listOf(VaultCustomField("url", "monica_api_key_url", "https://relay.example/v1/responses"))))
+            }
             if (chineseTitles) {
                 service.upsert(VaultEntry("wang", "汪 示例", "synthetic", "secret"))
                 service.upsert(VaultEntry("jiang", "蒋 示例", "synthetic", "secret"))
@@ -688,7 +730,8 @@ class UnifiedVaultInteractionTest {
                 var app: VaultAppState? = null
                 val size = mutableStateOf(width)
                 setContent {
-                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale),
+                        LocalApiKeyLauncher provides apiLauncher) {
                         Box(Modifier.width(size.value.dp).fillMaxHeight()) {
                             App(service, UnavailableExchangeFileGateway, UnavailableRemoteTransportFactory, System::currentTimeMillis,
                                 localKeePassGateway = if (!withSourceTile) UnavailableLocalKeePassGateway else object : LocalKeePassGateway {

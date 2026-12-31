@@ -11,4 +11,9 @@
     <string name="mdbx_pc_token_import">導入JSON</string>
     <string name="mdbx_pc_token_discard">放棄未儲存的變更？</string>
     <string name="mdbx_pc_token_discard_action">放棄更改</string>
+    <string name="api_import_into">匯入至 %1$s</string>
+    <string name="api_import_disclosure">系統會透過連結將密鑰交給 %1$s，密鑰可能出現在程序參數中。請核對 API 地址。</string>
+    <string name="api_import_model">模型 ID（選填）</string>
+    <string name="api_import_url_error">請輸入不含帳戶、查詢參數或片段的 HTTPS 基礎地址。本機可用 HTTP。</string>
+    <string name="api_import_unavailable">無法開啟 %1$s，請檢查應用程式安裝及連結關聯。</string>
 </resources>

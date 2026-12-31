@@ -153,6 +153,7 @@ internal fun PasswordDetailPane(
             read = { attachmentAccess?.read(attachment.id) }, isCurrent = { attachmentAccess?.isCurrent == true },
             onSave = { attachmentAccess?.export(attachment.id) }, onDismiss = { previewAttachment = null })
     }
+    val canImportKey = { contentScope.ownerResolved && attachmentAccess?.isCurrent == true }
     val hasAliasMeta = contentOwner.customFields.any {
         it.title == VaultCustomField.USERNAME_ALIAS_META_FIELD_TITLE &&
             it.value == VaultCustomField.USERNAME_ALIAS_META_VALUE
@@ -292,7 +293,7 @@ internal fun PasswordDetailPane(
             item("credentials") {
                 Box(railModifier.testTag("password_detail_primary_credential")) {
                     if (barcodeDetail) PasswordBarcodeDetail(contentOwner)
-                    else if (templateDetail) PasswordTemplateDetail(contentOwner)
+                    else if (templateDetail) PasswordTemplateDetail(contentOwner, canImportKey)
                     else if (contentPlan.unreadableCredentialRows.isNotEmpty()) {
                         PasswordUnreadableProjectCredentials(contentPlan.unreadableCredentialRows)
                     } else contentPlan.primaryGroup?.let { group ->
@@ -353,7 +354,7 @@ internal fun PasswordDetailPane(
                     }
                     stored != null -> item(token) {
                         Box(railModifier.testTag("password_detail_section_$token")) {
-                            PasswordContentBlockDetail(stored, contentOwner)
+                            PasswordContentBlockDetail(stored, contentOwner, canImportKey)
                         }
                     }
                     token == contentPlan.firstWalletToken -> item("embedded-wallet") {
@@ -429,6 +430,7 @@ internal fun PasswordDetailPane(
                             contentOwner.isWifiEntry() -> stringResource(Res.string.entry_type_wifi)
                             contentOwner.isSshKeyEntry() -> stringResource(Res.string.entry_type_ssh_key)
                             contentOwner.isBarcodeEntry() -> stringResource(Res.string.entry_type_barcode)
+                            contentOwner.loginType == PasswordTemplateCodec.API_KEY -> stringResource(Res.string.migration_content_block_api_key)
                             contentOwner.loginType == VaultEntry.LOGIN_TYPE_PASSWORD -> stringResource(Res.string.login_type_password)
                             else -> contentOwner.loginType
                         }
