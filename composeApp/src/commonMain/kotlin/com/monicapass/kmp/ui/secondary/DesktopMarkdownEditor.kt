@@ -334,7 +334,7 @@ private fun DesktopNoteSource(field: TextFieldValue, onChange: (TextFieldValue) 
 
 @Composable
 internal fun DesktopNoteRenderedPage(source: String, images: Map<String, ImageBitmap>, onImage: (String) -> Unit, search: String = "",
-    onTaskToggle: ((Int, Boolean) -> Unit)? = null, title: String? = null) {
+    onTaskToggle: ((Int, Boolean) -> Unit)? = null, header: (@Composable () -> Unit)? = null) {
     val scroll = rememberScrollState()
     // Scope plaintext to this mounted document. Source changes and leaving/locking cancel publication.
     var blocks by remember(source) { mutableStateOf<List<MarkdownBlock>>(emptyList()) }
@@ -361,7 +361,7 @@ internal fun DesktopNoteRenderedPage(source: String, images: Map<String, ImageBi
     Box(Modifier.fillMaxSize().testTag("note_preview_canvas")) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 24.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 760.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                title?.let { Text(it, Modifier.testTag("note_detail_title"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold) }
+                header?.invoke()
                 SelectionContainer {
                     MarkdownPreview(source, imageBitmaps = images, onInlineImageClick = onImage, onTaskItemToggle = onTaskToggle, searchQuery = search,
                         desktopExtensions = true, preparedBlocks = frameBlocks)

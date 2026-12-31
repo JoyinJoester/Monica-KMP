@@ -77,7 +77,8 @@ private fun FieldAction(
             ) { Icon(icon, label, Modifier.size(if (tile.prominent) 18.dp else 16.dp)) }
         }
     } else if (isDesktopUi) {
-        DesktopConnectedAction(ActionStripItem(icon, label, onClick), first, last, active, compact = true)
+        val tint = if (icon == MonicaIcons.Action.copy) MaterialTheme.colorScheme.primary else null
+        DesktopConnectedAction(ActionStripItem(icon, label, onClick, tint = tint), first, last, active, compact = true)
     } else DesktopTooltip(label) {
         IconButton(onClick, Modifier.size(44.dp)) {
             Icon(icon, label, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -110,7 +111,8 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
             .then(if (desktop && tile == null) Modifier.clip(RoundedCornerShape(12.dp)).background(rowBg).hoverable(hoverSource).padding(horizontal = 6.dp, vertical = 4.dp) else Modifier)
             .monicaContentSizeMotion(),
     ) {
-        val separate = maxWidth < 240.dp || LocalDensity.current.fontScale > 1.25f
+        val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val separate = maxWidth < 240.dp || fontScale > 1.25f
         val actions: @Composable () -> Unit = {
             val spacing = when { tile != null -> 6.dp; desktop -> 2.dp; else -> 0.dp }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.End)) {
@@ -157,7 +159,12 @@ internal fun SensitiveDetailField(label: String, value: String, hidden: Boolean 
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         if (tile != null) {
-            val inline = tile.prominent && !separate && maxWidth >= 290.dp
+            // Icon buttons stay fixed in size. Only the space reserved for the label scales.
+            val inline = when {
+                !desktop -> tile.prominent && !separate && maxWidth >= 290.dp
+                tile.prominent -> maxWidth >= 140.dp + 150.dp * fontScale
+                else -> maxWidth >= 116.dp + 100.dp * fontScale
+            }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {

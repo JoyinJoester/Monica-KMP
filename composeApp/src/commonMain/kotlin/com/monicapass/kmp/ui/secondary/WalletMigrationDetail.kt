@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.clickable
@@ -137,16 +138,18 @@ internal fun MigratedWalletDetail(item: VaultSecureItem, state: VaultAppState, m
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             val horizontalPadding = if (maxWidth >= 520.dp) 20.dp else 14.dp
+            val wide = desktop && maxWidth >= 740.dp && LocalDensity.current.fontScale <= 1.25f
             Column(
-                Modifier.widthIn(max = 680.dp).fillMaxWidth().verticalScroll(detailScroll)
+                Modifier.widthIn(max = if (wide) 920.dp else 680.dp).fillMaxWidth().verticalScroll(detailScroll)
                     .padding(horizontal = horizontalPadding, vertical = 10.dp)
                     .then(if (embeddedAccess != null) Modifier.testTag("embedded_wallet_detail_list") else Modifier),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 key(item.id, embeddedAccess?.ownerKey) {
-                    WalletDetailFaceStage(item, state, template, read,
-                        onCustomize = if (embeddedAccess == null) ({ customizeFace = true }) else null)
-                    WalletPrimaryDetails(item, template)
+                    WalletPrimaryDetails(item, template, wide) {
+                        WalletDetailFaceStage(item, state, template, read,
+                            onCustomize = if (embeddedAccess == null) ({ customizeFace = true }) else null)
+                    }
                     fields.forEach { (section, values) ->
                         if (section != "primary" || (item.bankCard == null && template == null)) {
                             key(section) { WalletAdditionalDetails(section, sectionTitles.getValue(section), values) }
@@ -311,7 +314,7 @@ private fun WalletDetailFaceStage(
     val customizeLabel = stringResource(Res.string.migration_wallet_card_face_customize)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val stage = Modifier.widthIn(max = 520.dp).fillMaxWidth()
+        val stage = Modifier.widthIn(max = if (isDesktopUi) 384.dp else 520.dp).fillMaxWidth()
         val face = stage.aspectRatio(85.6f / 53.98f)
             .then(if (item.bankCard != null) Modifier.testTag("wallet-bank-face") else Modifier)
             .graphicsLayer { scaleX = scale; scaleY = scale }
@@ -321,7 +324,8 @@ private fun WalletDetailFaceStage(
             ))
         WalletFaceArtwork(item, config, bitmap, face, elevation = 4.dp)
         FlowRow(
-            stage.padding(horizontal = 2.dp),
+            Modifier.widthIn(max = if (isDesktopUi && LocalDensity.current.fontScale <= 1.25f) 384.dp else 520.dp)
+                .fillMaxWidth().padding(horizontal = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalArrangement = Arrangement.spacedBy(6.dp),
             itemVerticalAlignment = Alignment.CenterVertically,

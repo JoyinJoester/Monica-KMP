@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.desktop
 
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -117,6 +119,10 @@ class DesktopM3eIntegrationTest {
             service.upsert(VaultEntry("login", "Example account", "alice@example.invalid", "weak", website = "http://example.invalid"))
             service.saveSecureItem(VaultSecureItem("card", VaultSecureItemType.BANK_CARD, "Travel card",
                 bankCard = VaultBankCardData("4111111111111111", "ALICE EXAMPLE", "12", "2030", cvv = "123")), 1)
+            service.saveSecureItem(VaultSecureItem("otp", VaultSecureItemType.AUTHENTICATOR, "Example ID",
+                authenticator = VaultAuthenticatorData("JBSWY3DPEHPK3PXP", "Example ID", "alice@example.invalid", digits = 10)), 1)
+            service.saveSecureItem(VaultSecureItem("note", VaultSecureItemType.NOTE, "Travel plans",
+                note = VaultNoteData("## Saturday\n\n- [ ] Check in online\n- [ ] Download the boarding pass", tags = listOf("travel", "personal"), isMarkdown = true)), 1_790_000_000_000)
             service.savePasskey(VaultPasskey("key", "credential", "example.invalid", "Example account", "uid", "alice", "Alice Example",
                 publicKey = "synthetic-public", privateKeyReference = "synthetic-reference"), 1)
             service.lock()
@@ -138,13 +144,16 @@ class DesktopM3eIntegrationTest {
                     app!!.updateOledPureBlackEnabled(oled)
                 }
                 val suffix = "${if (oled) "oled" else if (dark) "dark" else "light"}-$fontScale"
-                for (destination in listOf(VaultDestination.PASSWORDS, VaultDestination.WALLET, VaultDestination.PASSKEY, VaultDestination.VAULT_V2, VaultDestination.SETTINGS)) {
+                for (destination in listOf(VaultDestination.PASSWORDS, VaultDestination.WALLET, VaultDestination.PASSKEY,
+                    VaultDestination.AUTHENTICATOR, VaultDestination.NOTES, VaultDestination.VAULT_V2, VaultDestination.SETTINGS)) {
                     runOnIdle {
                         app!!.selectDestination(destination)
                         when (destination) {
                             VaultDestination.PASSWORDS -> app!!.select("login")
                             VaultDestination.WALLET -> app!!.openSecondaryDetail("card")
                             VaultDestination.PASSKEY -> app!!.openPasskeyDetail("key")
+                            VaultDestination.AUTHENTICATOR -> app!!.openSecondaryDetail("otp")
+                            VaultDestination.NOTES -> app!!.openSecondaryDetail("note")
                             else -> Unit
                         }
                     }
@@ -171,10 +180,28 @@ class DesktopM3eIntegrationTest {
                     if (destination == VaultDestination.WALLET || destination == VaultDestination.PASSKEY) {
                         onNode(hasContentDescription("Delete") and hasClickAction()).assertIsDisplayed()
                     }
+                    if (destination == VaultDestination.AUTHENTICATOR) {
+                        val layouts = mutableListOf<TextLayoutResult>()
+                        onNodeWithTag("authenticator-detail-code").assertIsDisplayed()
+                            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                        val layout = layouts.single()
+                        assertEquals(10, layout.layoutInput.text.text.count(Char::isDigit))
+                        assertFalse(layout.hasVisualOverflow || layout.isLineEllipsized(0))
+                        onNodeWithText("JBSWY3DPEHPK3PXP", useUnmergedTree = true).assertDoesNotExist()
+                    }
+                    if (destination == VaultDestination.NOTES) {
+                        onNodeWithTag("note_detail_title").assertTextEquals("Travel plans")
+                        onNodeWithText("#travel  #personal").assertIsDisplayed()
+                    }
                     capture(onNodeWithTag("workspace-status-host").captureToImage(), "m3e-${destination.name.lowercase()}-$suffix")
                     if (destination == VaultDestination.WALLET) {
                         onNodeWithTag("wallet-tail-card", useUnmergedTree = true).assertTextEquals("•••• 1111")
                         onNodeWithTag("wallet-bank-face").assertIsDisplayed()
+                        val cvv = onNodeWithText("CVV").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                        val revealButtons = onAllNodes(hasContentDescription("Show") and hasClickAction())
+                        assertTrue(revealButtons.fetchSemanticsNodes().any {
+                            it.boundsInRoot.center.y in cvv.top..cvv.bottom && it.boundsInRoot.left >= cvv.right
+                        }, "The CVV reveal action should fit alongside its label without scrolling")
                         onNodeWithText("4111 1111 1111 1111", useUnmergedTree = true).assertDoesNotExist()
                         onNodeWithText("123", useUnmergedTree = true).assertDoesNotExist()
                     }

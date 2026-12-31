@@ -64,6 +64,21 @@ class WalletDesktopSplitInteractionTest {
         assertContentEquals(before, fixture.vaultFile.readBytes())
     }
 
+    @Test fun cardAndNumberShareTheFirstRowOnlyWhenThePaneIsWide() = withWallet(viewport = 1560) { state, _, width ->
+        runOnIdle { state.openSecondaryDetail("alpha") }
+        val face = onNodeWithTag("wallet-bank-face")
+        val number = onAllNodes(hasTestTag("sensitive_field_value") and hasAnyAncestor(hasTestTag("desktop_master_detail")))[0]
+        number.assertIsDisplayed()
+        assertTrue(number.getUnclippedBoundsInRoot().left >= face.getUnclippedBoundsInRoot().right)
+        assertTrue(number.getUnclippedBoundsInRoot().top < face.getUnclippedBoundsInRoot().bottom)
+        onNodeWithText("4111 1111 1111 1111").assertDoesNotExist()
+        saveScreenshot("wallet-wide-detail")
+        runOnIdle { width.value = 980.dp }
+        number.assertIsDisplayed()
+        assertTrue(number.getUnclippedBoundsInRoot().top >= face.getUnclippedBoundsInRoot().bottom)
+        onNodeWithText("4111 1111 1111 1111").assertDoesNotExist()
+    }
+
     @Test fun pointerEditKeepsListAndResizeKeepsDraft() = withWallet { state, fixture, width ->
         onNode(hasText("Split Alpha") and hasClickAction()).performMouseInput { doubleClick() }
         waitUntil(timeoutMillis = 15_000) { state.isSecondaryEditorOpen }
@@ -291,7 +306,7 @@ class WalletDesktopSplitInteractionTest {
         ImageIO.write(image, "png", File(directory, "$name.png"))
     }
 
-    private fun withWallet(body: ComposeUiTest.(VaultAppState, MigrationInteractionFixture, MutableState<androidx.compose.ui.unit.Dp>) -> Unit) {
+    private fun withWallet(viewport: Int = 1100, body: ComposeUiTest.(VaultAppState, MigrationInteractionFixture, MutableState<androidx.compose.ui.unit.Dp>) -> Unit) {
         MigrationInteractionFixture().use { fixture ->
             runBlocking {
                 assertIs<VaultCreateResult.Success>(fixture.service.create(MASTER))
@@ -301,9 +316,9 @@ class WalletDesktopSplitInteractionTest {
                 }
                 fixture.service.lock()
             }
-            runDesktopComposeUiTest(width = 1100, height = 1000) {
+            runDesktopComposeUiTest(width = viewport, height = 1000) {
                 lateinit var state: VaultAppState
-                val width = mutableStateOf(1100.dp)
+                val width = mutableStateOf(viewport.dp)
                 setContent {
                     state = fixture.rememberState()
                     state.desktopWorkspace.enabled = true

@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,7 +58,12 @@ private data class WalletDetailValue(
 )
 
 @Composable
-internal fun WalletPrimaryDetails(item: VaultSecureItem, template: VaultWalletPassTemplate?) {
+internal fun WalletPrimaryDetails(
+    item: VaultSecureItem,
+    template: VaultWalletPassTemplate?,
+    wide: Boolean,
+    face: @Composable () -> Unit,
+) {
     val bank = item.bankCard
     val document = item.document
     val calendar = Icons.Default.CalendarToday
@@ -69,6 +75,7 @@ internal fun WalletPrimaryDetails(item: VaultSecureItem, template: VaultWalletPa
                 WalletDetailValue(Res.string.expiry_date, expiry, calendar),
                 WalletDetailValue(Res.string.migration_wallet_cvv, bank.cvv, MonicaIcons.Navigation.passwords, hidden = true),
             ),
+            wide, face,
         )
         WalletDetailRows(
             stringResource(Res.string.card_details), MonicaIcons.Navigation.wallet,
@@ -90,6 +97,7 @@ internal fun WalletPrimaryDetails(item: VaultSecureItem, template: VaultWalletPa
                 WalletDetailValue(Res.string.migration_wallet_issued_date, document.issuedDate, calendar),
                 WalletDetailValue(Res.string.migration_wallet_expiry_date_label, document.expiryDate, calendar),
             ),
+            wide, face,
         )
         if (template != null) {
             val holderLabel = if (template == VaultWalletPassTemplate.TRAVEL) Res.string.migration_wallet_wallet_pass_passenger
@@ -105,7 +113,7 @@ internal fun WalletPrimaryDetails(item: VaultSecureItem, template: VaultWalletPa
                 },
             )
         }
-    }
+    } else face()
 }
 
 private val outerCorner = 24.dp
@@ -113,12 +121,32 @@ private val innerCorner = 6.dp
 private val tileGap = 3.dp
 
 @Composable
-private fun WalletHighlights(number: WalletDetailValue, metrics: List<WalletDetailValue>) {
-    val hasNumber = number.value.isNotBlank()
+private fun WalletHighlights(
+    number: WalletDetailValue,
+    metrics: List<WalletDetailValue>,
+    wide: Boolean,
+    face: @Composable () -> Unit,
+) {
     val visible = metrics.filter { it.value.isNotBlank() }
-    if (!hasNumber && visible.isEmpty()) return
+    val hasFields = number.value.isNotBlank() || visible.isNotEmpty()
+    if (wide && hasFields) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(.46f)) { face() }
+            Box(Modifier.weight(.54f)) { WalletHighlightFields(number, visible) }
+        }
+    } else {
+        face()
+        if (hasFields) WalletHighlightFields(number, visible)
+    }
+}
+
+@Composable
+private fun WalletHighlightFields(number: WalletDetailValue, visible: List<WalletDetailValue>) {
+    val hasNumber = number.value.isNotBlank()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val paired = visible.size == 2 && maxWidth >= 320.dp && LocalDensity.current.fontScale <= 1.25f
+        val desktop = isDesktopUi
+        val paired = visible.size == 2 && maxWidth >= (if (desktop) 492.dp else 320.dp) && LocalDensity.current.fontScale <= 1.25f
         val color = MaterialTheme.colorScheme.surfaceContainerHigh
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(tileGap)) {
             if (hasNumber) {
@@ -143,7 +171,7 @@ private fun WalletHighlights(number: WalletDetailValue, metrics: List<WalletDeta
                         Spacer(half.background(color, RoundedCornerShape(innerCorner, top, outerCorner, innerCorner)))
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(tileGap)) {
-                        visible.forEach { field -> WalletMetric(field, Modifier.weight(1f).heightIn(min = 122.dp)) }
+                        visible.forEach { field -> WalletMetric(field, Modifier.weight(1f).heightIn(min = if (desktop) 84.dp else 122.dp)) }
                     }
                 }
             } else {

@@ -1,5 +1,9 @@
 package com.monicapass.kmp.ui.secondary
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
@@ -82,7 +86,9 @@ internal fun DesktopNoteReadingContent(item: VaultSecureItem, source: String, im
             shape = DesktopExpressive.pane,
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
         ) {
-            DesktopNoteRenderedPage(source, images, onImage, search, onTaskToggle, resolveNoteTitle(item.title, item.note?.content.orEmpty()))
+            DesktopNoteRenderedPage(source, images, onImage, search, onTaskToggle) {
+                NoteReadingHeader(item)
+            }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.desktop_note_characters, source.length), Modifier.weight(1f),
@@ -95,5 +101,31 @@ internal fun DesktopNoteReadingContent(item: VaultSecureItem, source: String, im
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun NoteReadingHeader(item: VaultSecureItem) {
+    val colors = MaterialTheme.colorScheme
+    val updated = formatEpochDate(item.updatedAtEpochMillis)
+    val tags = item.note?.tags.orEmpty()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(resolveNoteTitle(item.title, item.note?.content.orEmpty()),
+            Modifier.testTag("note_detail_title").semantics { heading() },
+            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        if (updated.isNotBlank() || tags.isNotEmpty()) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                if (updated.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(MonicaIcons.Action.history, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+                    Text(stringResource(Res.string.migration_notes_note_detail_updated_at, updated),
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+                if (tags.isNotEmpty()) Text(tags.joinToString("  ") { "#$it" }, color = colors.primary,
+                    style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        HorizontalDivider(color = colors.outlineVariant.copy(alpha = .55f))
     }
 }

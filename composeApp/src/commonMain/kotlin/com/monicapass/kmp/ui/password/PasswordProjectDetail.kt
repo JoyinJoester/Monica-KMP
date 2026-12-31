@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.password
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.monicapass.kmp.ui.AdaptiveModalPanel
 import com.monicapass.kmp.ui.components.ActionStripItem
 import com.monicapass.kmp.ui.components.rowAction
@@ -36,40 +38,57 @@ internal fun PasswordProjectCredentialDetail(
     group: ProjectCredentialGroup.Group, separateUsernameAccountEnabled: Boolean,
     separatedUsername: String,
 ) {
-    val desktop = isDesktopUi
-    val dividerColor = desktopHairlineColor()
-    PasswordDetailSurface(group.label.ifBlank { stringResource(Res.string.migration_project_credential) }) {
-        var rendered = 0
-        @Composable
-        fun fieldSeparator() {
-            if (desktop && rendered > 0) HorizontalDivider(color = dividerColor)
-            rendered++
-        }
+    val title = group.label.ifBlank { stringResource(Res.string.migration_project_credential) }
+    val fields: @Composable () -> Unit = {
         if (group.username.isNotBlank()) {
-            fieldSeparator()
-            PasswordDetailField(
-                stringResource(if (separateUsernameAccountEnabled) Res.string.account_name else Res.string.username), group.username,
-            )
+            CredentialRow(MonicaIcons.Field.account) {
+                PasswordDetailField(
+                    stringResource(if (separateUsernameAccountEnabled) Res.string.account_name else Res.string.username), group.username,
+                )
+            }
         }
         if (separateUsernameAccountEnabled && separatedUsername.isNotBlank()) {
-            fieldSeparator()
-            PasswordDetailField(stringResource(Res.string.username), separatedUsername)
+            CredentialRow(MonicaIcons.Field.account) { PasswordDetailField(stringResource(Res.string.username), separatedUsername) }
         }
         group.passwords.forEachIndexed { index, password ->
-            fieldSeparator()
-            PasswordDetailField(
-                if (group.passwords.size == 1) stringResource(Res.string.password)
-                else stringResource(Res.string.migration_project_credential_password_number, index + 1),
-                password.value, protected = true,
-            )
+            CredentialRow(MonicaIcons.Field.key) {
+                PasswordDetailField(
+                    if (group.passwords.size == 1) stringResource(Res.string.password)
+                    else stringResource(Res.string.migration_project_credential_password_number, index + 1),
+                    password.value, protected = true,
+                )
+            }
         }
-        if (group.otp.isNotBlank()) {
-            fieldSeparator()
-            PasswordOtpDetail(group.otp)
+        if (group.otp.isNotBlank()) CredentialRow(MonicaIcons.Navigation.authenticator) { PasswordOtpDetail(group.otp) }
+        if (group.note.isNotBlank()) CredentialRow(MonicaIcons.Field.notes) { PasswordDetailField(stringResource(Res.string.notes), group.note) }
+    }
+    if (isDesktopUi) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                fields()
+            }
         }
-        if (group.note.isNotBlank()) {
-            fieldSeparator()
-            PasswordDetailField(stringResource(Res.string.notes), group.note)
+    } else PasswordDetailSurface(title) { fields() }
+}
+
+@Composable
+private fun CredentialRow(icon: ImageVector, content: @Composable () -> Unit) {
+    if (!isDesktopUi) {
+        content()
+        return
+    }
+    val colors = MaterialTheme.colorScheme
+    Surface(shape = RoundedCornerShape(5.dp), color = colors.surfaceContainerLow) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            val showIcon = maxWidth >= 380.dp && LocalDensity.current.fontScale <= 1.25f
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (showIcon) {
+                    Icon(icon, null, Modifier.padding(start = 6.dp).size(20.dp), tint = colors.primary)
+                }
+                Column(Modifier.weight(1f)) { content() }
+            }
         }
     }
 }
@@ -146,7 +165,9 @@ internal fun PasswordWebsiteSection(entry: VaultEntry) {
     val uriHandler = LocalUriHandler.current
     val desktop = isDesktopUi
     val dividerColor = desktopHairlineColor()
-    PasswordDetailSurface(stringResource(Res.string.website_url)) {
+    val compact = desktop && editor.readable && websites.singleOrNull()?.mode == PasswordUrlRules.Mode.DEFAULT
+    val title = stringResource(Res.string.website_url)
+    val content: @Composable () -> Unit = {
         if (!editor.readable) Text(stringResource(Res.string.url_match_unreadable), color = MaterialTheme.colorScheme.error)
         websites.forEachIndexed { index, rule ->
             val website = rule.url
@@ -159,10 +180,10 @@ internal fun PasswordWebsiteSection(entry: VaultEntry) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     PasswordDetailField(
-                        label = urlModeLabel(rule.mode),
+                        label = if (compact) title else urlModeLabel(rule.mode),
                         value = website,
                         trailingAction = if (desktop) open else null,
-                        showLabel = websites.size > 1 || rule.mode != PasswordUrlRules.Mode.DEFAULT,
+                        showLabel = compact || websites.size > 1 || rule.mode != PasswordUrlRules.Mode.DEFAULT,
                     )
                 }
                 if (!desktop && open != null) {
@@ -175,6 +196,9 @@ internal fun PasswordWebsiteSection(entry: VaultEntry) {
             }
         }
     }
+    if (compact) {
+        Box(Modifier.clip(RoundedCornerShape(24.dp))) { CredentialRow(MonicaIcons.Field.website, content) }
+    } else PasswordDetailSurface(title) { content() }
 }
 
 internal fun normalizedPasswordWebsite(value: String): String? {
@@ -217,10 +241,10 @@ internal fun PasswordBoundNoteSection(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = DesktopExpressive.pane,
-            color = colors.surfaceContainerLow,
+            color = colors.surface,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

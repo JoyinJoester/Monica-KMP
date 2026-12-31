@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.selectionBadgeShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.widthIn
@@ -7,11 +8,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.ui.draw.clip
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopListScrollbar
-import com.monicapass.kmp.ui.desktop.DesktopMetaPill
-import com.monicapass.kmp.ui.desktop.desktopHeroContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -263,14 +261,13 @@ internal fun PasswordDetailPane(
                 top = if (desktop) 12.dp else 8.dp,
                 bottom = if (desktop) 32.dp else 104.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(if (desktop) 14.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (desktop) 12.dp else 16.dp),
         ) {
             item("header") {
                 Box(railModifier) {
                     HeaderSection(
                         entry = contentOwner,
                         categoryLabel = categoryLabel,
-                        sourceLabel = ownershipLabel(contentOwner.resolveOwnership()),
                         showTitle = !desktop || onBack == null,
                         customization = embeddedWalletState?.uiCustomizationPreferences ?: com.monicapass.kmp.domain.UiCustomizationPreferences(),
                     )
@@ -548,23 +545,22 @@ private fun PasswordDetailToolbar(actions: List<ActionStripItem>, edit: ActionSt
 private fun HeaderSection(
     entry: VaultEntry,
     categoryLabel: String,
-    sourceLabel: String = "",
     showTitle: Boolean,
     customization: com.monicapass.kmp.domain.UiCustomizationPreferences = com.monicapass.kmp.domain.UiCustomizationPreferences(),
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth()
-            .then(if (isDesktopUi && showTitle) Modifier.desktopHeroContainer().padding(16.dp) else Modifier.padding(vertical = 8.dp)),
+            .then(if (isDesktopUi && showTitle) Modifier.padding(horizontal = 4.dp, vertical = 10.dp) else Modifier.padding(vertical = 8.dp)),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (isDesktopUi && showTitle) {
             Surface(
-                modifier = Modifier.size(56.dp),
-                shape = DesktopExpressive.badge,
-                color = colors.primaryContainer,
-                contentColor = colors.onPrimaryContainer,
+                modifier = Modifier.size(60.dp),
+                shape = selectionBadgeShape(active = true),
+                color = colors.primary,
+                contentColor = colors.onPrimary,
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     com.monicapass.kmp.ui.icons.EntryIconContent(
@@ -592,17 +588,16 @@ private fun HeaderSection(
             if (showTitle) Text(
                 text = entry.title,
                 color = colors.onSurface,
-                style = if (isDesktopUi) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                if (isDesktopUi && sourceLabel.isNotBlank()) {
-                    HeaderBadge(sourceLabel, colors.primaryContainer.copy(alpha = 0.72f), colors.onPrimaryContainer)
-                }
-                HeaderBadge(categoryLabel, colors.surfaceContainerHigh, colors.onSurfaceVariant)
+                if (isDesktopUi) {
+                    Text(categoryLabel, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                } else HeaderBadge(categoryLabel, colors.surfaceContainerHigh, colors.onSurfaceVariant)
                 if (entry.hasAuthenticator) HeaderBadge("2FA", colors.secondaryContainer, colors.onSecondaryContainer)
                 if (entry.isArchived) HeaderBadge(stringResource(Res.string.kmp_ui_archived).trim(' ', '·'), colors.tertiaryContainer, colors.onTertiaryContainer)
             }
@@ -610,44 +605,20 @@ private fun HeaderSection(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PasswordSecurityIssuesCard(issues: List<String>) {
     val colors = MaterialTheme.colorScheme
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = DesktopExpressive.pane,
-        colors = CardDefaults.cardColors(containerColor = colors.errorContainer.copy(alpha = 0.30f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    Row(
+        Modifier.fillMaxWidth().background(colors.errorContainer.copy(alpha = .32f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(MonicaIcons.Field.warning, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.error)
-                Text(
-                    text = stringResource(Res.string.security_analysis),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.error,
-                )
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                issues.forEach { label ->
-                    DesktopMetaPill(
-                        label = label,
-                        containerColor = colors.errorContainer,
-                        contentColor = colors.onErrorContainer,
-                    )
-                }
-            }
+        Icon(MonicaIcons.Field.warning, null, Modifier.size(20.dp), tint = colors.error)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(Res.string.security_analysis), style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold, color = colors.error)
+            Text(issues.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
         }
     }
 }
@@ -659,24 +630,16 @@ private fun PasswordStorageMetadataCard(
     modifiedLabel: String?,
 ) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().clip(DesktopExpressive.pane).background(colors.surfaceContainerLow)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.size(40.dp).background(colors.primaryContainer, DesktopExpressive.badge),
-            contentAlignment = Alignment.Center) {
-            Icon(MonicaIcons.Settings.storage, null, Modifier.size(22.dp), tint = colors.onPrimaryContainer)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(MonicaIcons.Settings.storage, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
             Text(stringResource(Res.string.migration_notes_storage_location),
                 style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-            Text(sourceLabel, style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold, color = colors.onSurface)
-            for (label in listOfNotNull(createdLabel, modifiedLabel)) {
-                Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-            }
+            Text(sourceLabel, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = colors.onSurface)
+        }
+        for (label in listOfNotNull(createdLabel, modifiedLabel)) {
+            Text(label, Modifier.padding(start = 24.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
 }
