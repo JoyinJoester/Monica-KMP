@@ -56,7 +56,7 @@ internal class KdbxComparisonXml(private val checkActive: () -> Unit = {}) : Xml
             val binaryIds = mutableSetOf<Int>()
             override fun startElement(uri: String?, localName: String?, qName: String, attributes: Attributes) {
                 if (++count % 128 == 0) checkActive()
-                if (count > 500_000 || stack.size > 128) throw KdbxUnsupportedContent()
+                if (count > MAX_NATIVE_XML_NODES || stack.size > 128) throw KdbxUnsupportedContent()
                 val parent = stack.lastOrNull()
                 if(qName == "Binary" && parent?.name == "Entry") binaryReferences++
                 if(qName == "Association" && parent?.name == "AutoType") associations++

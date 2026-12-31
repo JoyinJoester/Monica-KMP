@@ -16,10 +16,14 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.IdentityHashMap
 import java.util.zip.GZIPInputStream
 import javax.xml.parsers.SAXParserFactory
 
 internal const val MAX_NATIVE_BYTES = 64 * 1024 * 1024
+// Bound total XML work independently of the tree retained during decoding.
+internal const val MAX_NATIVE_XML_NODES = 2_000_000
+private const val MAX_RESIDENT_XML_NODES = 500_000
 internal fun failure(code: KeePassFailureCode): Nothing = throw KeePassProviderException(code)
 internal fun InputStream.readLimited(limit: Int): ByteArray {
     val output = ByteArrayOutputStream()
@@ -42,7 +46,8 @@ internal class KeePassCompatibility(private val bytes: ByteArray) {
     private var compressed = false
     private var startBytes = 32
     init {
-        if (bytes.size !in 12..MAX_NATIVE_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        if (bytes.size < 12) failure(KeePassFailureCode.INVALID_FORMAT)
+        if (bytes.size > MAX_NATIVE_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
         if (cursor.int() != 0x9aa2d903.toInt() || cursor.int() != 0xb54bfb67.toInt()) failure(KeePassFailureCode.INVALID_FORMAT)
         val version = cursor.int()
         major = version ushr 16
@@ -172,10 +177,14 @@ private class Cursor(private val bytes: ByteArray) {
 
 /** Mirrors Android's whitespace/CR/tag fixes, with a strict native preservation write gate. */
 internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyReason>) : XmlContentParser {
-    override fun unmarshalContent(xmlData: ByteArray, contextBlock: (Meta) -> XmlContext.Decode) =
-        xmlData.inputStream().use { unmarshalContent(it, contextBlock) }
     override fun unmarshalContent(source: InputStream, contextBlock: (Meta) -> XmlContext.Decode): DatabaseContent {
-        val handler = Handler()
+        val bytes = source.readLimited(MAX_NATIVE_BYTES)
+        return try { unmarshalContent(bytes, contextBlock) } finally { bytes.fill(0) }
+    }
+
+    override fun unmarshalContent(xmlData: ByteArray, contextBlock: (Meta) -> XmlContext.Decode): DatabaseContent {
+        if (xmlData.size > MAX_NATIVE_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        val handler = Handler(contextBlock)
         val reader = SAXParserFactory.newInstance().newSAXParser().xmlReader
         reader.contentHandler = handler
         reader.errorHandler = handler
@@ -183,17 +192,26 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
         reader.setFeature("http://xml.org/sax/features/external-general-entities", false)
         reader.setFeature("http://xml.org/sax/features/external-parameter-entities", false)
         reader.setProperty("http://xml.org/sax/properties/lexical-handler", handler)
-        val bytes = source.readLimited(MAX_NATIVE_BYTES)
-        val root = try {
-            reader.parse(InputSource(bytes.inputStream()))
-            handler.root ?: failure(KeePassFailureCode.INVALID_FORMAT)
-        } finally { bytes.fill(0) }
-        audit(root, null)
+        try {
+            reader.parse(InputSource(xmlData.inputStream()))
+            return handler.content()
+        } catch (error: SAXException) {
+            // Xerces may wrap a typed limit failure from a SAX callback.
+            throw (error.exception as? KeePassProviderException ?: error)
+        } finally {
+            auditedMeta = null
+            attributes.clear()
+            nativeIds.clear()
+        }
+    }
+
+    private fun Handler.content(): DatabaseContent {
+        val root = root ?: failure(KeePassFailureCode.INVALID_FORMAT)
         if (root.nodeName != "KeePassFile") failure(KeePassFailureCode.INVALID_FORMAT)
-        val metaNode = root.firstOrNull("Meta") ?: failure(KeePassFailureCode.INVALID_FORMAT)
-        val meta = invokeReader("MetaKt", "unmarshalMeta", metaNode) as Meta
-        val context = contextBlock(meta)
+        val meta = meta ?: failure(KeePassFailureCode.INVALID_FORMAT)
+        val context = context ?: failure(KeePassFailureCode.INVALID_FORMAT)
         auditReferences(root, context.binaries.size)
+        audit(root, null)
         if (!context.version.isAtLeast(4, 1)) auditOldVersion(root)
         val rootNode = root.firstOrNull("Root") ?: failure(KeePassFailureCode.INVALID_FORMAT)
         val groupNode = rootNode.firstOrNull("Group") ?: failure(KeePassFailureCode.INVALID_FORMAT)
@@ -201,7 +219,7 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
         val deleted = rootNode.firstOrNull("DeletedObjects")?.nodes().orEmpty().mapNotNull {
             invokeReader("DeletedObjectKt", "unmarshalDeletedObject", it) as DeletedObject?
         }
-        return DatabaseContent(meta, restoreTags(group, groupNode), deleted)
+        return DatabaseContent(meta, restoreGroup(group, groupNode), deleted)
     }
     override fun marshalContent(context: XmlContext.Encode, content: DatabaseContent, pretty: Boolean): String {
         val xml = DefaultXmlContentParser.marshalContent(context, content, pretty = true)
@@ -209,17 +227,20 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
         if (index < 0) failure(KeePassFailureCode.INVALID_FORMAT)
         return xml.substring(0, index) + xml.substring(index).replace("\r", "&#13;")
     }
+    private val readers = mutableMapOf<String, java.lang.reflect.Method>()
     private fun invokeReader(owner: String, name: String, vararg args: Any): Any? {
-        val method = Class.forName("app.keemobile.kotpass.xml.$owner").methods.single { it.name == name }
+        val method = readers.getOrPut(owner) {
+            Class.forName("app.keemobile.kotpass.xml.$owner").methods.single { it.name == name }
+        }
         return try { method.invoke(null, *args) } catch (e: java.lang.reflect.InvocationTargetException) { throw e.targetException }
     }
     private fun Node.nodes() = children.filterIsInstance<Node>()
     private fun Node.textValue() = children.filterIsInstance<TextElement>().joinToString("") { it.text }
     private fun Node.tags() = firstOrNull("Tags")?.textValue()?.split(',', ';')?.map(String::trim)?.filter(String::isNotEmpty)?.distinct().orEmpty()
-    private fun restoreTags(group: Group, node: Node): Group = group.copy(
+    private fun Handler.restoreGroup(group: Group, node: Node): Group = group.copy(
         tags = node.tags(),
-        groups = group.groups.zip(node.nodes().filter { it.nodeName == "Group" }) { g, n -> restoreTags(g, n) },
-        entries = group.entries.zip(node.nodes().filter { it.nodeName == "Entry" }) { e, n -> restoreTags(e, n) },
+        groups = group.groups.zip(node.nodes().filter { it.nodeName == "Group" }) { g, n -> restoreGroup(g, n) },
+        entries = entriesByGroup[node] ?: group.entries.zip(node.nodes().filter { it.nodeName == "Entry" }) { e, n -> restoreTags(e, n) },
     )
     private fun restoreTags(entry: Entry, node: Node): Entry = entry.copy(
         autoType = entry.autoType?.let { data ->
@@ -239,9 +260,9 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
         tags = node.tags(), history = entry.history.zip(node.firstOrNull("History")?.nodes().orEmpty()) { e, n -> restoreTags(e, n) },
     )
     private fun auditOldVersion(node: Node) {
-        if (node.nodeName in setOf("PreviousParentGroup", "QualityCheck")) reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
+        if (node.nodeName == "PreviousParentGroup" || node.nodeName == "QualityCheck") reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
         if (node.nodeName == "Group" && node.firstOrNull("Tags")?.textValue()?.isNotBlank() == true) reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
-        if (node.nodeName in setOf("Item", "Icon") && node.firstOrNull("LastModificationTime") != null) reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
+        if ((node.nodeName == "Item" || node.nodeName == "Icon") && node.firstOrNull("LastModificationTime") != null) reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
         node.nodes().forEach(::auditOldVersion)
     }
     private fun auditReferences(node: Node, count: Int) {
@@ -251,7 +272,10 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
         }
         node.nodes().forEach { auditReferences(it, count) }
     }
+    private val booleanNodes = setOf("Enabled", "Expires", "IsExpanded", "QualityCheck", "RecycleBinEnabled", "ProtectTitle", "ProtectUserName", "ProtectPassword", "ProtectURL", "ProtectNotes")
+    private var auditedMeta: Node? = null
     private fun audit(node: Node, parent: String?) {
+        if (node === auditedMeta) return
         val children = node.nodes()
         val allowed = when (node.nodeName) {
             "KeePassFile" -> setOf("Meta", "Root")
@@ -287,7 +311,12 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
             "Binaries" -> setOf("Binary")
             else -> emptySet()
         }
-        if (children.groupBy { it.nodeName }.any { (key, values) -> key !in repeated && values.size > 1 }) reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
+        if (children.size > 1) {
+            val seen = HashSet<String>()
+            if (children.any { it.nodeName !in repeated && !seen.add(it.nodeName) }) {
+                reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
+            }
+        }
         val attrAllowed = when {
             node.nodeName == "Value" && parent == "String" -> setOf("Protected")
             node.nodeName == "Value" && parent == "Binary" -> setOf("Ref")
@@ -296,7 +325,7 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
         }
         // Attributes are recorded independently, so unknown native extensions cannot disappear.
         if (attributes[node]?.keys?.any { it !in attrAllowed } == true) reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
-        if (node.nodeName in setOf("Entry", "CustomData")) {
+        if (node.nodeName == "Entry" || node.nodeName == "CustomData") {
             val names = children.filter { it.nodeName == if (node.nodeName == "Entry") "String" else "Item" }.map { it.firstOrNull("Key")?.textValue() }
             if (names.any { it == null } || names.distinct().size != names.size) reasons += KeePassReadOnlyReason.DUPLICATE_FIELDS
         }
@@ -323,34 +352,75 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
         if (node.nodeName == "Icon" && (node.firstOrNull("UUID") == null || node.firstOrNull("Data") == null) ||
             node.nodeName == "DeletedObject" && (node.firstOrNull("UUID") == null || node.firstOrNull("DeletionTime") == null) ||
             node.nodeName == "Binary" && parent == "Entry" && (node.firstOrNull("Key") == null || node.firstOrNull("Value")?.let { attributes[it]?.get("Ref") } == null)) reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
-        if (node.nodeName in setOf("Enabled", "Expires", "IsExpanded", "QualityCheck", "RecycleBinEnabled", "ProtectTitle", "ProtectUserName", "ProtectPassword", "ProtectURL", "ProtectNotes") &&
+        if (node.nodeName in booleanNodes &&
             node.textValue().lowercase() !in setOf("true", "false", "")) reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
-        if (node.nodeName in setOf("EnableAutoType", "EnableSearching") && node.textValue().lowercase() !in setOf("null", "true", "false")) reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
+        if ((node.nodeName == "EnableAutoType" || node.nodeName == "EnableSearching") && node.textValue().lowercase() !in setOf("null", "true", "false")) reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
         if (node.nodeName == "IconID" && node.textValue().toIntOrNull() !in 0..68) reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
         children.forEach { audit(it, node.nodeName) }
+        attributes.remove(node)
     }
-    private val attributes = java.util.IdentityHashMap<Node, Map<String, String>>()
+    private val attributes = IdentityHashMap<Node, Map<String, String>>()
     private val nativeIds = mutableSetOf<String>()
-    private data class Frame(val node: Node, val text: StringBuilder = StringBuilder())
-    private inner class Handler : DefaultHandler2() {
+    private class Frame(val node: Node, val group: Boolean, val detachedAt: Int?) {
+        val text = StringBuilder()
+        var hasChildren = false
+    }
+
+    private inner class Handler(private val contextBlock: (Meta) -> XmlContext.Decode) : DefaultHandler2() {
         private val stack = ArrayDeque<Frame>()
-        private var nodes = 0
+        private var totalNodes = 0
+        private var residentNodes = 0
         var root: Node? = null
+        var meta: Meta? = null
+        var context: XmlContext.Decode? = null
+        val entriesByGroup = IdentityHashMap<Node, MutableList<Entry>>()
+
         override fun startElement(uri: String?, localName: String?, qName: String, attrs: Attributes) {
-            if (stack.size > 96 || ++nodes > 500_000) failure(KeePassFailureCode.RESOURCE_LIMIT)
+            if (stack.size > 96 || ++totalNodes > MAX_NATIVE_XML_NODES || residentNodes >= MAX_RESIDENT_XML_NODES) {
+                failure(KeePassFailureCode.RESOURCE_LIMIT)
+            }
             val node = Node(qName)
-            val values = (0 until attrs.length).associate { attrs.getQName(it) to attrs.getValue(it) }
-            values.forEach { (key, value) -> node.attribute(key, value) }
-            attributes[node] = values
-            if (stack.isEmpty()) root = node else stack.last().node.addElement(node)
-            stack.addLast(Frame(node))
+            if (attrs.length > 0) {
+                val values = (0 until attrs.length).associate { attrs.getQName(it) to attrs.getValue(it) }
+                values.forEach { (key, value) -> node.attribute(key, value) }
+                attributes[node] = values
+            }
+            val parent = stack.lastOrNull()
+            val group = qName == "Group" && (parent?.group == true || stack.size == 2 && parent?.node?.nodeName == "Root")
+            // Consume protected values in document order. History stays with its entry.
+            // A Root preceding Meta still uses the bounded whole-tree reader.
+            val detach = qName == "Entry" && parent?.group == true && context != null
+            if (parent == null) root = node else {
+                parent.hasChildren = true
+                if (!detach) parent.node.addElement(node)
+            }
+            stack.addLast(Frame(node, group, if (detach) residentNodes else null))
+            residentNodes++
         }
+
         override fun characters(chars: CharArray, start: Int, length: Int) { stack.lastOrNull()?.text?.append(chars, start, length) }
         override fun endElement(uri: String?, localName: String?, qName: String?) {
             val frame = stack.removeLast()
-            if (frame.node.nodes().isEmpty()) {
-                if (frame.text.isNotEmpty() || frame.node.nodeName in setOf("Key", "Value")) frame.node.text(frame.text.toString())
+            val node = frame.node
+            if (!frame.hasChildren) {
+                if (frame.text.isNotEmpty() || qName == "Key" || qName == "Value") node.text(frame.text.toString())
             } else if (frame.text.isNotBlank()) reasons += KeePassReadOnlyReason.UNSUPPORTED_XML
+            if (qName == "Meta" && stack.size == 1 && meta == null) {
+                audit(node, "KeePassFile")
+                auditedMeta = node
+                val decoded = invokeReader("MetaKt", "unmarshalMeta", node) as Meta
+                meta = decoded
+                context = contextBlock(decoded)
+            }
+            if (frame.detachedAt != null) {
+                val decode = checkNotNull(context)
+                auditReferences(node, decode.binaries.size)
+                audit(node, "Group")
+                if (!decode.version.isAtLeast(4, 1)) auditOldVersion(node)
+                val entry = invokeReader("EntryKt", "unmarshalEntry", decode, node) as Entry
+                entriesByGroup.getOrPut(stack.last().node) { mutableListOf() }.add(restoreTags(entry, node))
+                residentNodes = frame.detachedAt
+            }
         }
         override fun startDTD(name: String?, publicId: String?, systemId: String?) { throw SAXException("DTD forbidden") }
         override fun resolveEntity(publicId: String?, systemId: String?): InputSource { throw SAXException("Entity forbidden") }

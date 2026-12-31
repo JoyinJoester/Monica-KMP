@@ -50,6 +50,8 @@
     <string name="providers_all">جميع العناصر</string>
     <string name="providers_read_only">هذا المحتوى للقراءة فقط. قم بإعادة تحميل عنصر مدعوم أو تحديده قبل التحرير.</string>
     <string name="providers_error_auth">فشلت المصادقة. تحقق من كلمة المرور أو ملف المفتاح أو رمز التحقق.</string>
+    <string name="providers_error_kdbx_limit">يتجاوز ملف KDBX حدود المعالجة الآمنة. تحقق من حجمه وبنيته وإعدادات اشتقاق المفتاح.</string>
+    <string name="providers_error_kdbx_format">تعذرت قراءة ملف KDBX. تحقق من تنسيقه وسلامته.</string>
     <string name="providers_error_conflict">تغير المصدر. احتفظ بتعديلاتك وأعد التحميل قبل الحفظ مرة أخرى.</string>
     <string name="providers_error_uncertain">لا يمكن التحقق من الكتابة السابقة. تظل عمليات الكتابة الإضافية متوقفة مؤقتًا؛ التحديث أو إعادة المصادقة لا يحل مشكلة الكتابة.</string>
     <string name="providers_error_certificate">شهادة الخادم غير موثوقة. تحقق من بصمة الإصبع قبل قبولها لهذا الاتصال.</string>

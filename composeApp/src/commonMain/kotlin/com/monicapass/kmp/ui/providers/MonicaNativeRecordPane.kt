@@ -111,6 +111,8 @@ private fun MonicaProviderRecord(app: VaultAppState, record: VaultAppState.Nativ
     Column(Modifier.fillMaxSize()) {
     state.problem?.let { problem ->
         val message = when (problem) {
+            ProviderProblem.KDBX_RESOURCE_LIMIT -> Res.string.providers_error_kdbx_limit
+            ProviderProblem.KDBX_INVALID_FORMAT -> Res.string.providers_error_kdbx_format
             ProviderProblem.AUTHENTICATION -> Res.string.providers_error_auth
             ProviderProblem.CONFLICT -> Res.string.providers_error_conflict
             ProviderProblem.UNCERTAIN -> Res.string.providers_error_uncertain

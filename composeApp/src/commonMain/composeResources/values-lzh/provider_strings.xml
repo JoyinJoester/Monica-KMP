@@ -50,6 +50,8 @@
     <string name="providers_all">所有项目</string>
     <string name="providers_read_only">该内容是只读的。编辑前重新加载或选择支持的项目。</string>
     <string name="providers_error_auth">验证失败。检查密码、密钥文件或验证码。</string>
+    <string name="providers_error_kdbx_limit">KDBX 逾安全處理之限。請核其大小、結構及密鑰衍生之設。</string>
+    <string name="providers_error_kdbx_format">KDBX 不可讀。請核其格式及完損。</string>
     <string name="providers_error_conflict">来源已更改。保留您的编辑并重新加载，然后再次保存。</string>
     <string name="providers_error_uncertain">无法验证先前的写入。进一步的写入仍处于暂停状态；刷新或重新验证无法解决该写入问题。</string>
     <string name="providers_error_certificate">服务器证书不受信任。在接受此连接之前验证其指纹。</string>

@@ -50,6 +50,8 @@
     <string name="providers_all">Todos os artigos</string>
     <string name="providers_read_only">Este conteúdo é de leitura apenas. Recarregue ou selecione um item compatível antes de editar.</string>
     <string name="providers_error_auth">Falha na autenticação. Verifique a palavra-passe, o ficheiro de chave ou o código de verificação.</string>
+    <string name="providers_error_kdbx_limit">O ficheiro KDBX excede os limites de processamento seguro. Verifique o tamanho, a estrutura e a derivação da chave.</string>
+    <string name="providers_error_kdbx_format">Não foi possível ler o ficheiro KDBX. Verifique o formato e a integridade.</string>
     <string name="providers_error_conflict">A fonte mudou. Mantenha as suas edições e recarregue antes de guardar novamente.</string>
     <string name="providers_error_uncertain">A gravação anterior não pôde ser verificada. Outras gravações permanecem em pausa; atualizar ou autenticar novamente não resolve esta gravação.</string>
     <string name="providers_error_certificate">O certificado do servidor não é fidedigno. Verifique a sua impressão digital antes de a aceitar para esta ligação.</string>

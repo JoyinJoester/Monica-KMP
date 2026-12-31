@@ -50,6 +50,8 @@
     <string name="providers_all">Tüm öğeler</string>
     <string name="providers_read_only">Bu içerik salt okunurdur. Düzenlemeden önce desteklenen bir öğeyi yeniden yükleyin veya seçin.</string>
     <string name="providers_error_auth">Kimlik doğrulama başarısız oldu. Şifreyi, anahtar dosyasını veya doğrulama kodunu kontrol edin.</string>
+    <string name="providers_error_kdbx_limit">KDBX dosyası güvenli işleme sınırlarını aşıyor. Boyutu, yapıyı ve anahtar türetme ayarlarını kontrol edin.</string>
+    <string name="providers_error_kdbx_format">KDBX dosyası okunamıyor. Biçimini ve bütünlüğünü kontrol edin.</string>
     <string name="providers_error_conflict">Kaynak değişti. Düzenlemelerinizi saklayın ve tekrar kaydetmeden önce yeniden yükleyin.</string>
     <string name="providers_error_uncertain">Önceki yazma doğrulanamadı. Daha fazla yazma işlemi duraklatılmış halde kalır; yenilemek veya yeniden kimlik doğrulamak bu yazmayı çözmez.</string>
     <string name="providers_error_certificate">Sunucu sertifikasına güvenilmiyor. Bu bağlantı için kabul etmeden önce parmak izini doğrulayın.</string>

@@ -18,6 +18,8 @@
     <string name="providers_trash">Корзина</string>
     <string name="providers_read_only">Содержимое доступно только для чтения. Перезагрузите или выберите поддерживаемый элемент.</string>
     <string name="providers_error_auth">Ошибка входа. Проверьте пароль, файл ключа или код подтверждения.</string>
+    <string name="providers_error_kdbx_limit">Файл KDBX превышает пределы безопасной обработки. Проверьте размер, структуру и параметры выработки ключа.</string>
+    <string name="providers_error_kdbx_format">Не удалось прочитать файл KDBX. Проверьте его формат и целостность.</string>
     <string name="providers_error_conflict">Источник изменён. Сохраните правки и загрузите актуальные данные перед повторным сохранением.</string>
     <string name="providers_error_uncertain">Результат предыдущей записи неизвестен. Новые записи приостановлены; обновление или повторный вход не подтверждают её результат.</string>
     <string name="providers_error_certificate">Сертификат сервера не доверенный. Проверьте отпечаток перед разрешением подключения.</string>

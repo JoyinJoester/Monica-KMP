@@ -18,6 +18,8 @@
     <string name="providers_trash">回收站</string>
     <string name="providers_read_only">此内容为只读。请重新载入或选择受支持的项目后编辑。</string>
     <string name="providers_error_auth">认证失败，请检查密码、密钥文件或验证码。</string>
+    <string name="providers_error_kdbx_limit">KDBX 超出安全处理上限，请检查文件大小、结构和密钥派生设置。</string>
+    <string name="providers_error_kdbx_format">无法读取 KDBX 文件，请检查文件格式和完整性。</string>
     <string name="providers_error_conflict">来源已被修改。请保留编辑，重新载入核对后再保存。</string>
     <string name="providers_error_uncertain">上次写入结果无法核验，继续写入仍已暂停。刷新或重新认证不能确定该次写入的结果。</string>
     <string name="providers_error_certificate">服务器证书不受信任。请核对指纹后再为此连接信任证书。</string>

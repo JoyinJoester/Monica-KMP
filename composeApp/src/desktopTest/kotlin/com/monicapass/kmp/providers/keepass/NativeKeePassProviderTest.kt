@@ -298,6 +298,7 @@ class NativeKeePassProviderTest {
 
     @Test fun unknownMetadataAndDuplicateFieldsRemainReadOnlyAndDoNotRewriteOriginalBytes() = runTest {
         val injections: List<(String) -> String> = listOf(
+            { it.replace("</Entry>", "<PluginPayload>extension</PluginPayload></Entry>") },
             { it.replace("</Meta>", "<MasterKeyChangeForceOnce>True</MasterKeyChangeForceOnce></Meta>") },
             { it.replace("</Entry>", "<String><Key>Title</Key><Value>Duplicate</Value></String></Entry>") },
             { it.replace("</Meta>", "<PluginPayload Protected=\"False\">native extension</PluginPayload></Meta>") },
@@ -311,6 +312,43 @@ class NativeKeePassProviderTest {
             code(KeePassFailureCode.READ_ONLY) { session.updateEntry(session.workspace().entries.single().id, NativeKeePassEntryPatch(listOf(NativeKeePassField("Title", "blocked", false)))) }
             assertEquals(0, source.writes)
             assertContentEquals(bytes, source.bytes)
+        }
+    }
+
+    @Test fun historyHeavyDatabaseCanExceedHalfAMillionXmlNodesAcrossEntries() = runTest {
+        // 3,000 entries x 6 versions x (9 field triples + UUID + Entry) > 500,000 nodes.
+        val fields = (1..9).joinToString("") { "<String><Key>Field$it</Key><Value>value$it</Value></String>" }
+        val bytes = encode(native()) { template ->
+            val extra = buildString {
+                repeat(3_000) { index ->
+                    val id = java.nio.ByteBuffer.allocate(16).putLong(1L).putLong(index.toLong()).array()
+                    val body = "<UUID>" + java.util.Base64.getEncoder().encodeToString(id) + "</UUID>" + fields
+                    append("<Entry>").append(body).append("<History>")
+                    repeat(5) { append("<Entry>").append(body).append("</Entry>") }
+                    append("</History></Entry>")
+                }
+            }
+            template.replaceFirst("</Group>", extra + "</Group>")
+        }
+        val session = JvmNativeKeePassSession(MemorySource(bytes))
+        try {
+            val workspace = session.open(KdbxCredentials(password))
+            assertTrue(workspace.writable)
+            assertEquals(3_001, workspace.entries.size)
+            val last = workspace.entries.last()
+            assertEquals(5, last.historyCount)
+            assertEquals("value9", session.entry(last.id, 4).fields.single { it.name == "Field9" }.value)
+        } finally { session.lock() }
+    }
+
+    @Test fun deepXmlLimitsAndInvalidFilesAreDistinctFromWrongCredentials() = runTest {
+        val deep = encode(native()) { template ->
+            template.replace("<Root>", "<Root>" + "<Nested>".repeat(100) + "</Nested>".repeat(100))
+        }
+        code(KeePassFailureCode.RESOURCE_LIMIT) { open(MemorySource(deep)) }
+        code(KeePassFailureCode.INVALID_FORMAT) { open(MemorySource(ByteArray(8))) }
+        code(KeePassFailureCode.INVALID_CREDENTIALS) {
+            JvmNativeKeePassSession(MemorySource(encode(native()))).open(KdbxCredentials("incorrect"))
         }
     }
 

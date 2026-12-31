@@ -4,10 +4,14 @@ import app.keemobile.kotpass.models.Entry
 import app.keemobile.kotpass.models.EntryValue
 import java.util.Locale
 
-internal data class KeePassEntryResolutionContext(
-    val entries: List<Entry>,
-    val entriesByNormalizedUuid: Map<String, List<Entry>>
-)
+internal class KeePassEntryResolutionContext(val entries: List<Entry>) {
+    // Most databases never look up a REF by UUID. Preserve first-match order for duplicates.
+    val entriesByNormalizedUuid: Map<String, Entry> by lazy {
+        HashMap<String, Entry>().also { index ->
+            for (entry in entries) index.putIfAbsent(entry.uuid.toString().replace("-", ""), entry)
+        }
+    }
+}
 
 internal object KeePassFieldReferenceResolver {
     private const val MAX_DEPTH = 8
@@ -22,13 +26,7 @@ internal object KeePassFieldReferenceResolver {
     )
     private val standardFieldNames = standardFieldByCode.values.toSet()
 
-    fun buildContext(entries: Iterable<Entry>): KeePassEntryResolutionContext {
-        val entryList = entries.toList()
-        return KeePassEntryResolutionContext(
-            entries = entryList,
-            entriesByNormalizedUuid = entryList.groupBy { normalizeUuid(it.uuid.toString()) }
-        )
-    }
+    fun buildContext(entries: Iterable<Entry>) = KeePassEntryResolutionContext(entries.toList())
 
     fun getRawFieldValue(entry: Entry, key: String): String {
         return extractContent(entry.fields[key] ?: entry.fields.entries.firstOrNull {
@@ -153,7 +151,7 @@ internal object KeePassFieldReferenceResolver {
     ): Entry? {
         if (searchText.isBlank()) return null
         return when (searchCode) {
-            'I' -> context.entriesByNormalizedUuid[normalizeUuid(searchText)]?.firstOrNull()
+            'I' -> context.entriesByNormalizedUuid[normalizeUuid(searchText)]
             'T', 'U', 'P', 'A', 'N', 'O' -> context.entries.firstOrNull { entry ->
                 resolveSearchValues(entry, searchCode, context, visited, depth).any { candidateValue ->
                     candidateValue.contains(searchText, ignoreCase = true)

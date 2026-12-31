@@ -18,6 +18,8 @@
     <string name="providers_trash">Thùng rác</string>
     <string name="providers_read_only">Nội dung này chỉ đọc. Tải lại hoặc chọn mục được hỗ trợ trước khi sửa.</string>
     <string name="providers_error_auth">Xác thực thất bại. Kiểm tra mật khẩu, tệp khóa hoặc mã xác minh.</string>
+    <string name="providers_error_kdbx_limit">Tệp KDBX vượt quá giới hạn xử lý an toàn. Hãy kiểm tra kích thước, cấu trúc và thiết lập dẫn xuất khóa.</string>
+    <string name="providers_error_kdbx_format">Không thể đọc tệp KDBX. Hãy kiểm tra định dạng và tính toàn vẹn của tệp.</string>
     <string name="providers_error_conflict">Nguồn đã thay đổi. Giữ nội dung sửa và tải lại trước khi lưu tiếp.</string>
     <string name="providers_error_uncertain">Không thể xác minh lần ghi trước. Tiếp tục tạm dừng ghi; làm mới hoặc xác thực lại không xác định được kết quả lần ghi đó.</string>
     <string name="providers_error_certificate">Chứng chỉ máy chủ chưa được tin cậy. Kiểm tra dấu vân tay trước khi chấp nhận.</string>

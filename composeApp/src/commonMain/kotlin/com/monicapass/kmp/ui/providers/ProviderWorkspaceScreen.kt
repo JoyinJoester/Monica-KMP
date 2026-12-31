@@ -854,6 +854,8 @@ internal fun ProviderIssueBanner(state: ProviderWorkspaceState, allowRetry: Bool
     val error = state.problem ?: return
     val issue = state.syncIssue.takeIf { state.page == ProviderPage.BITWARDEN }
     val reason = when (error) {
+        ProviderProblem.KDBX_RESOURCE_LIMIT -> Res.string.providers_error_kdbx_limit
+        ProviderProblem.KDBX_INVALID_FORMAT -> Res.string.providers_error_kdbx_format
         ProviderProblem.AUTHENTICATION -> if (issue != null) Res.string.providers_bitwarden_reauthenticate else Res.string.providers_error_auth
         ProviderProblem.CONFLICT -> Res.string.providers_error_conflict
         ProviderProblem.UNCERTAIN -> Res.string.providers_error_uncertain

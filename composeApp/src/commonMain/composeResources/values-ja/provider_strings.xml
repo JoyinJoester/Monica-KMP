@@ -18,6 +18,8 @@
     <string name="providers_trash">ごみ箱</string>
     <string name="providers_read_only">この内容は読み取り専用です。再読み込みするか、対応する項目を選択してください。</string>
     <string name="providers_error_auth">認証に失敗しました。パスワード、キーファイル、確認コードを確認してください。</string>
+    <string name="providers_error_kdbx_limit">KDBX ファイルが安全に処理できる上限を超えています。サイズ、構造、鍵導出の設定を確認してください。</string>
+    <string name="providers_error_kdbx_format">KDBX ファイルを読み取れません。形式と整合性を確認してください。</string>
     <string name="providers_error_conflict">元のデータが変更されました。編集内容を保持し、再読み込みして確認してください。</string>
     <string name="providers_error_uncertain">前回の書き込み結果を確認できません。書き込みは停止中です。更新や再認証では結果を確定できません。</string>
     <string name="providers_error_certificate">サーバー証明書が信頼されていません。指紋を確認してから接続に対して信頼してください。</string>

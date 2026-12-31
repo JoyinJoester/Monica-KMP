@@ -104,6 +104,32 @@ class NativeKeePassReferenceSessionTest {
         } finally { session.lock() }
     }
 
+    @Test fun reopenWithIdenticalUuidsReplacesGroupAndProtectedReferenceTargets() = runTest {
+        val target = entry("Target", "first")
+        val consumer = entry("Consumer", "{REF:P@I:${target.uuid}}")
+        val groupId = UUID.randomUUID()
+        fun fixture(name: String): ByteArray {
+            val db = database(4, listOf(consumer)) as KeePassDatabase.Ver4x
+            val replacement = entry("Target", name).copy(uuid = target.uuid)
+            val group = Group(groupId, name, entries = listOf(replacement))
+            return encode(db.copy(content = db.content.copy(group = db.content.group.copy(groups = listOf(group)))))
+        }
+        val source = Source(fixture("first"))
+        val session = JvmNativeKeePassSession(source)
+        val id = consumer.uuid.toString()
+        try {
+            for (name in listOf("first", "second")) {
+                if (name == "second") source.bytes = fixture(name)
+                val workspace = session.open(KdbxCredentials(password))
+                assertEquals(name, workspace.groups.single { it.id == groupId.toString() }.name)
+                val fields = session.checkedEntry(id, workspace.revision).fields
+                assertEquals(name, fields.single { it.name == "Password" }.displayValue)
+                session.lock()
+                assertEquals(KeePassFailureCode.LOCKED, assertFailsWith<KeePassProviderException> { session.entry(id) }.code)
+            }
+        } finally { session.lock() }
+    }
+
     @Test fun missingCycleAndExactLocalCustomNamesRemainNativeExpressions() = runTest {
         val a = entry("A", "{REF:P@T:B}", "Upper" to "value", "upper" to "lower", "Notes" to "{S:Upper}/{S:upper}/{UUID}")
         val b = entry("B", "{REF:P@T:A}")

@@ -49,6 +49,8 @@
     <string name="providers_all">Wszystkie pozycje</string>
     <string name="providers_read_only">Ta treść jest tylko do odczytu. Załaduj ponownie lub wybierz obsługiwany element przed edycją.</string>
     <string name="providers_error_auth">Uwierzytelnienie nie powiodło się. Sprawdź hasło, plik klucza lub kod weryfikacyjny.</string>
+    <string name="providers_error_kdbx_limit">Plik KDBX przekracza limity bezpiecznego przetwarzania. Sprawdź rozmiar, strukturę i ustawienia wyprowadzania klucza.</string>
+    <string name="providers_error_kdbx_format">Nie można odczytać pliku KDBX. Sprawdź jego format i integralność.</string>
     <string name="providers_error_conflict">Zmieniło się źródło. Zachowaj zmiany i załaduj ponownie przed ponownym zapisaniem.</string>
     <string name="providers_error_uncertain">Nie udało się zweryfikować poprzedniego zapisu. Dalsze zapisy pozostają wstrzymane; odświeżenie lub ponowne uwierzytelnienie nie rozwiązuje tego zapisu.</string>
     <string name="providers_error_certificate">Certyfikat serwera nie jest zaufany. Zweryfikuj jego odcisk palca przed zaakceptowaniem go do tego połączenia.</string>

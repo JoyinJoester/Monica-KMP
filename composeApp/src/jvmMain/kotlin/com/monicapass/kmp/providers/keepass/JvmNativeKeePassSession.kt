@@ -25,7 +25,9 @@ import java.util.concurrent.atomic.AtomicLong
 actual fun createNativeKeePassSession(source: KeePassSource): NativeKeePassSession = JvmNativeKeePassSession(source)
 
 class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePassSession {
-    private data class State(val db: KeePassDatabase, val bytes: ByteArray, val revision: String, val reasons: Set<KeePassReadOnlyReason>)
+    private data class State(val db: KeePassDatabase, val bytes: ByteArray, val revision: String, val reasons: Set<KeePassReadOnlyReason>) {
+        val projection = NativeKeePassFieldProjection(db.content.group, db.content.meta.recycleBinUuid)
+    }
     private val historyPolicy = NativeKeePassHistoryPolicy(::now)
     private val mutex = Mutex()
     private val generation = AtomicLong()
@@ -95,7 +97,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                 // Only native credential/XML/crypto operations translate to KeePass failures.
                 val result = block(guard)
                 synchronized(publication) { guard(); state = result }
-                snapshot(result)
+                snapshot(result).also { guard() }
             }
         }
     }
@@ -124,7 +126,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                 if (expectedRevision != null) validateSource(old, expectedRevision, guard)
                 val next = translate { block(old.db) }
                 guard()
-                if (next == old.db) return@withLock snapshot(old)
+                if (next == old.db) return@withLock snapshot(old).also { guard() }
                 val bytes = encode(next)
                 // Decode before writing and compare all modeled native values, not portable entries.
                 val compatibility = KeePassCompatibility(bytes)
@@ -143,7 +145,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                 }
                 val result = State(verified, bytes, revision, emptySet())
                 synchronized(publication) { guard(); state = result }
-                snapshot(result)
+                snapshot(result).also { guard() }
             }
         }
     }
@@ -180,9 +182,9 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                     ensureActive(); checkGeneration(token)
                     if (observed.revision != current.revision || !observed.bytes.contentEquals(current.bytes))
                         failure(KeePassFailureCode.CONFLICT)
-                    val (group, entry) = findEntry(current.db.content.group, uuid(id))
-                    if (isRecycled(current.db, group.uuid)) failure(KeePassFailureCode.NOT_FOUND)
-                    val result = detail(current, group, entry, entry.uuid)
+                    val (group, entry) = current.projection.entry(uuid(id))
+                    if (current.projection.isRecycled(group)) failure(KeePassFailureCode.NOT_FOUND)
+                    val result = detail(current, group, entry)
                     ensureActive(); checkGeneration(token)
                     result
                 } finally { observed.bytes.fill(0) }
@@ -191,8 +193,8 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
     }
     override suspend fun entry(id: String, historyIndex: Int?) = read { current -> selectedDetail(current, id, historyIndex) }
     private fun selectedDetail(current: State, id: String, historyIndex: Int?): NativeKeePassEntryDetail {
-        val (group, entry) = findEntry(current.db.content.group, uuid(id))
-        val result = detail(current, group, historical(entry, historyIndex), entry.uuid)
+        val (group, entry) = current.projection.entry(uuid(id))
+        val result = detail(current, group, entry, historical(entry, historyIndex))
         return result.copy(entry = result.entry.copy(historyCount = entry.history.size,
             writable = historyIndex == null && result.entry.writable))
     }
@@ -299,8 +301,8 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
 
     override suspend fun loginAssets(id: String, revision: String) = read { current ->
         check(current.revision == revision)
-        val (group, entry) = findEntry(current.db.content.group, uuid(id))
-        require(!isRecycled(current.db, group.uuid))
+        val (group, entry) = current.projection.entry(uuid(id))
+        require(!current.projection.isRecycled(group))
         entry.loginAssets(current.db.binaries)
     }
 
@@ -331,15 +333,15 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
             guard()
             val current = state ?: failure(KeePassFailureCode.LOCKED)
             validateSource(current, expectedRevision, guard)
-            val (group, entry) = findEntry(current.db.content.group, uuid(id))
-            if (isRecycled(current.db, group.uuid)) failure(KeePassFailureCode.NOT_FOUND)
+            val (group, entry) = current.projection.entry(uuid(id))
+            if (current.projection.isRecycled(group)) failure(KeePassFailureCode.NOT_FOUND)
             val ref = entry.binaries.singleOrNull { it.name == name } ?: failure(KeePassFailureCode.NOT_FOUND)
             val binary = current.db.binaries[ref.hash] ?: failure(KeePassFailureCode.INVALID_FORMAT)
             val bytes = binary.inputStream().use { it.readLimited(maxBytes) }
             try {
                 if (bytes.size !in 1..maxBytes) failure(KeePassFailureCode.RESOURCE_LIMIT)
                 guard()
-                NativeKeePassAttachmentRead(detail(current, group, entry, entry.uuid), bytes)
+                NativeKeePassAttachmentRead(detail(current, group, entry), bytes).also { guard() }
             } catch (error: Throwable) { bytes.fill(0); throw error }
         } }
     }
@@ -392,7 +394,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
     override suspend fun restoreEntry(id: String, groupId: String?) = mutate { db ->
         val (group, entry) = findEntry(db.content.group, uuid(id))
         if (!isRecycled(db, group.uuid)) failure(KeePassFailureCode.INVALID_OPERATION)
-        val target = groupId?.let(::uuid) ?: entry.previousParentGroup?.takeIf { runCatching { findGroup(db.content.group, it); !isRecycled(db, it) }.getOrDefault(false) } ?: db.content.group.uuid
+        val target = groupId?.let(::uuid) ?: entry.previousParentGroup?.takeIf { groupOrNull(db.content.group, it) != null && !isRecycled(db, it) } ?: db.content.group.uuid
         moveEntry(db, entry.uuid, target, false)
     }
     override suspend fun trashGroup(id: String) = mutate { db ->
@@ -403,7 +405,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
     override suspend fun restoreGroup(id: String, parentId: String?) = mutate { db ->
         val group = findGroup(db.content.group, uuid(id))
         if (!isRecycled(db, group.uuid) || group.uuid == db.content.meta.recycleBinUuid) failure(KeePassFailureCode.INVALID_OPERATION)
-        val target = parentId?.let(::uuid) ?: group.previousParentGroup?.takeIf { runCatching { findGroup(db.content.group, it); !isRecycled(db, it) }.getOrDefault(false) } ?: db.content.group.uuid
+        val target = parentId?.let(::uuid) ?: group.previousParentGroup?.takeIf { groupOrNull(db.content.group, it) != null && !isRecycled(db, it) } ?: db.content.group.uuid
         moveGroup(db, group.uuid, target, false)
     }
     override suspend fun restoreHistory(id: String, historyIndex: Int, expectedRevision: String) = mutate(expectedRevision) { db ->
@@ -432,7 +434,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         } }
     }
     override suspend fun readAttachment(id: String, name: String, historyIndex: Int?) = read { current ->
-        val (_, entry) = findEntry(current.db.content.group, uuid(id))
+        val (_, entry) = current.projection.entry(uuid(id))
         val ref = historical(entry, historyIndex).binaries.singleOrNull { it.name == name } ?: failure(KeePassFailureCode.NOT_FOUND)
         val binary = current.db.binaries[ref.hash] ?: failure(KeePassFailureCode.INVALID_FORMAT)
         binary.inputStream().use { it.readLimited(MAX_ATTACHMENT_BYTES) }
@@ -459,7 +461,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
 
     private fun snapshot(current: State): NativeKeePassWorkspace {
         val db = current.db
-        val projection = NativeKeePassFieldProjection(db.content.group)
+        val projection = current.projection
         val writable = current.reasons.isEmpty() && source.writable
         val groups = mutableListOf<NativeKeePassGroup>()
         val entries = mutableListOf<NativeKeePassEntry>()
@@ -515,15 +517,18 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         projection.value(entry, "UserName"), projection.value(entry, "URL"), recycled, entry.history.size, writable,
         KeePassFieldReferenceResolver.getRawFieldValue(entry, "Title"),
     )
-    private fun detail(current: State, group: Group, selected: Entry, id: UUID): NativeKeePassEntryDetail {
-        val projection = NativeKeePassFieldProjection(current.db.content.group)
+    private fun detail(current: State, group: Group, entry: Entry, selected: Entry = entry): NativeKeePassEntryDetail {
+        val projection = current.projection
         return NativeKeePassEntryDetail(
-            summary(selected.copy(uuid = id), group, isRecycled(current.db, group.uuid), current.reasons.isEmpty() && source.writable, projection),
+            summary(
+                if (selected === entry) entry else selected.copy(uuid = entry.uuid),
+                group, projection.isRecycled(group), current.reasons.isEmpty() && source.writable, projection,
+            ),
             projection.fields(selected),
             selected.binaries.map { NativeKeePassAttachment(it.name, it.hash.hex()) }, selected.tags,
             selected.times?.takeIf { it.expires }?.expiryTime?.toEpochMilli(),
             current.revision,
-            findEntry(current.db.content.group, id).second.history.mapIndexed { index, version ->
+            entry.history.mapIndexed { index, version ->
                 NativeKeePassHistoryVersion(index, projection.value(version, "Title"),
                     version.times?.lastModificationTime?.toEpochMilli(), version.fields.size)
             },
@@ -577,15 +582,18 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
     }
     private fun editHistory(db: KeePassDatabase, old: Entry, updated: Entry) = historyPolicy.edit(old, db.content.meta, db.binaries) { updated }
     private fun historical(entry: Entry, index: Int?) = if (index == null) entry else entry.history.getOrNull(index) ?: failure(KeePassFailureCode.NOT_FOUND)
-    private fun findGroup(root: Group, id: UUID): Group {
-        if (root.uuid == id) return root
-        for (child in root.groups) runCatching { findGroup(child, id) }.getOrNull()?.let { return it }
-        failure(KeePassFailureCode.NOT_FOUND)
-    }
-    private fun findEntry(root: Group, id: UUID): Pair<Group, Entry> {
+    private fun findGroup(root: Group, id: UUID): Group =
+        groupOrNull(root, id) ?: failure(KeePassFailureCode.NOT_FOUND)
+
+    private fun groupOrNull(root: Group, id: UUID): Group? =
+        if (root.uuid == id) root else root.groups.firstNotNullOfOrNull { groupOrNull(it, id) }
+
+    private fun findEntry(root: Group, id: UUID): Pair<Group, Entry> =
+        entryOrNull(root, id) ?: failure(KeePassFailureCode.NOT_FOUND)
+
+    private fun entryOrNull(root: Group, id: UUID): Pair<Group, Entry>? {
         root.entries.firstOrNull { it.uuid == id }?.let { return root to it }
-        for (child in root.groups) runCatching { findEntry(child, id) }.getOrNull()?.let { return it }
-        failure(KeePassFailureCode.NOT_FOUND)
+        return root.groups.firstNotNullOfOrNull { entryOrNull(it, id) }
     }
     private fun parentOf(root: Group, id: UUID): Group? {
         if (root.groups.any { it.uuid == id }) return root
@@ -612,7 +620,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
     }
     private fun requireActiveGroup(db: KeePassDatabase, id: UUID) { if (isRecycled(db, id)) failure(KeePassFailureCode.INVALID_OPERATION) }
     private fun ensureRecycle(db: KeePassDatabase): KeePassDatabase {
-        db.content.meta.recycleBinUuid?.let { existing -> if (runCatching { findGroup(db.content.group, existing) }.isSuccess) {
+        db.content.meta.recycleBinUuid?.let { existing -> if (groupOrNull(db.content.group, existing) != null) {
             return if (db.content.meta.recycleBinEnabled) db else db.withContent(db.content.copy(meta = db.content.meta.copy(recycleBinEnabled = true, recycleBinChanged = now())))
         } }
         val recycle = Group.createRecycleBin("Recycle Bin").copy(times = times())
@@ -634,7 +642,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         val group = findGroup(db.content.group, id)
         val parent = parentOf(db.content.group, id) ?: failure(KeePassFailureCode.NOT_FOUND)
         findGroup(db.content.group, targetId)
-        if (runCatching { findGroup(group, targetId) }.isSuccess) failure(KeePassFailureCode.INVALID_OPERATION)
+        if (groupOrNull(group, targetId) != null) failure(KeePassFailureCode.INVALID_OPERATION)
         if (!recycle) requireActiveGroup(db, targetId)
         var root = changeGroup(db.content.group, parent.uuid) { it.copy(groups = it.groups.filterNot { g -> g.uuid == id }) }
         val moved = group.copy(previousParentGroup = if (db.header.version.isAtLeast(4, 1)) parent.uuid else group.previousParentGroup, times = (group.times ?: times()).copy(locationChanged = now()))

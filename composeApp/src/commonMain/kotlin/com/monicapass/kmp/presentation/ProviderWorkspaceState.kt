@@ -27,7 +27,7 @@ import kotlinx.coroutines.*
 enum class ProviderPage { CONNECTIONS, KEEPASS, WEBDAV, BITWARDEN }
 internal enum class SettingsConnections { ALL, MDBX, KEEPASS, BITWARDEN, WEBDAV }
 enum class NewConnection { KEEPASS, BITWARDEN }
-enum class ProviderProblem { FAILED, AUTHENTICATION, CONFLICT, UNCERTAIN, READ_ONLY, CERTIFICATE, UNSUPPORTED, LOCAL_SAVE }
+enum class ProviderProblem { FAILED, AUTHENTICATION, CONFLICT, UNCERTAIN, READ_ONLY, CERTIFICATE, UNSUPPORTED, LOCAL_SAVE, KDBX_RESOURCE_LIMIT, KDBX_INVALID_FORMAT }
 
 internal enum class BitwardenSyncStage { UPLOAD, REFRESH, CACHE }
 internal data class BitwardenSyncIssue(val stage: BitwardenSyncStage, val cause: BitwardenVaultError?) {
@@ -1448,6 +1448,8 @@ class ProviderWorkspaceState(
                             KeePassFailureCode.WRITE_UNCERTAIN -> ProviderProblem.UNCERTAIN
                             KeePassFailureCode.READ_ONLY -> ProviderProblem.READ_ONLY
                             KeePassFailureCode.INVALID_CREDENTIALS -> ProviderProblem.AUTHENTICATION
+                            KeePassFailureCode.RESOURCE_LIMIT -> ProviderProblem.KDBX_RESOURCE_LIMIT
+                            KeePassFailureCode.INVALID_FORMAT -> ProviderProblem.KDBX_INVALID_FORMAT
                             else -> ProviderProblem.FAILED
                         }
                         is BitwardenVaultException -> failure.error.problem()

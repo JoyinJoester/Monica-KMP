@@ -13,7 +13,7 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 data class CloudAccountView(val identity: String, val provider: CloudProvider, val email: String, val name: String) {
     override fun toString() = "CloudAccountView(<redacted>)"
 }
-enum class CloudUiProblem { CONFIGURATION, AUTHENTICATION, NETWORK, UNSUPPORTED, CONFLICT, UNCERTAIN, INVALID_NAME, ACCOUNT_CHANGED }
+enum class CloudUiProblem { CONFIGURATION, AUTHENTICATION, NETWORK, UNSUPPORTED, CONFLICT, UNCERTAIN, INVALID_NAME, ACCOUNT_CHANGED, KDBX_RESOURCE_LIMIT, KDBX_INVALID_FORMAT }
 data class CloudFolderReview(val intent: PendingCloudFolder, val matches: List<CloudFileMetadata>) {
     override fun toString() = "CloudFolderReview(<redacted>)"
 }
@@ -133,6 +133,8 @@ class CloudWorkspaceState(
                     }
                     is KeePassProviderException -> when (failure.code) {
                         KeePassFailureCode.INVALID_CREDENTIALS -> CloudUiProblem.AUTHENTICATION
+                        KeePassFailureCode.RESOURCE_LIMIT -> CloudUiProblem.KDBX_RESOURCE_LIMIT
+                        KeePassFailureCode.INVALID_FORMAT -> CloudUiProblem.KDBX_INVALID_FORMAT
                         KeePassFailureCode.CONFLICT -> CloudUiProblem.CONFLICT
                         else -> CloudUiProblem.UNSUPPORTED
                     }

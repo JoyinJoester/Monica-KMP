@@ -48,6 +48,8 @@
     <string name="providers_all">Semua item</string>
     <string name="providers_read_only">Konten ini hanya dapat dibaca. Muat ulang atau pilih item yang didukung sebelum mengedit.</string>
     <string name="providers_error_auth">Otentikasi gagal. Periksa kata sandi, file kunci, atau kode verifikasi.</string>
+    <string name="providers_error_kdbx_limit">Berkas KDBX melampaui batas pemrosesan aman. Periksa ukuran, struktur, dan pengaturan derivasi kunci.</string>
+    <string name="providers_error_kdbx_format">Berkas KDBX tidak dapat dibaca. Periksa format dan integritasnya.</string>
     <string name="providers_error_conflict">Sumbernya berubah. Simpan hasil edit Anda dan muat ulang sebelum menyimpannya lagi.</string>
     <string name="providers_error_uncertain">Tulisan sebelumnya tidak dapat diverifikasi. Penulisan lebih lanjut tetap dijeda; menyegarkan atau mengautentikasi ulang tidak menyelesaikan penulisan itu.</string>
     <string name="providers_error_certificate">Sertifikat server tidak dipercaya. Verifikasi sidik jarinya sebelum menerimanya untuk koneksi ini.</string>

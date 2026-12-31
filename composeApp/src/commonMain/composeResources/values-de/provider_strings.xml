@@ -48,6 +48,8 @@
     <string name="providers_all">Alle Artikel</string>
     <string name="providers_read_only">Dieser Inhalt ist schreibgeschützt. Laden Sie ein unterstütztes Element neu oder wählen Sie es aus, bevor Sie es bearbeiten.</string>
     <string name="providers_error_auth">Authentifizierung fehlgeschlagen. Überprüfen Sie das Passwort, die Schlüsseldatei oder den Bestätigungscode.</string>
+    <string name="providers_error_kdbx_limit">Die KDBX-Datei überschreitet die Sicherheitsgrenzen. Prüfen Sie Größe, Struktur und Schlüsselableitung.</string>
+    <string name="providers_error_kdbx_format">Die KDBX-Datei kann nicht gelesen werden. Prüfen Sie Format und Integrität.</string>
     <string name="providers_error_conflict">Die Quelle hat sich geändert. Behalten Sie Ihre Änderungen bei und laden Sie sie erneut, bevor Sie sie erneut speichern.</string>
     <string name="providers_error_uncertain">Der vorherige Schreibvorgang konnte nicht überprüft werden. Weitere Schreibvorgänge bleiben pausiert; Durch die Aktualisierung oder erneute Authentifizierung wird dieser Schreibvorgang nicht aufgelöst.</string>
     <string name="providers_error_certificate">Das Serverzertifikat ist nicht vertrauenswürdig. Überprüfen Sie seinen Fingerabdruck, bevor Sie ihn für diese Verbindung akzeptieren.</string>

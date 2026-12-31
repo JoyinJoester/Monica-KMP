@@ -49,6 +49,8 @@
     <string name="providers_all">Tous les éléments</string>
     <string name="providers_read_only">Ce contenu est en lecture seule. Rechargez ou sélectionnez un élément pris en charge avant de le modifier.</string>
     <string name="providers_error_auth">L'authentification a échoué. Vérifiez le mot de passe, le fichier clé ou le code de vérification.</string>
+    <string name="providers_error_kdbx_limit">Le fichier KDBX dépasse les limites de traitement sécurisé. Vérifiez sa taille, sa structure et les paramètres de dérivation de clé.</string>
+    <string name="providers_error_kdbx_format">Impossible de lire le fichier KDBX. Vérifiez son format et son intégrité.</string>
     <string name="providers_error_conflict">La source a changé. Conservez vos modifications et rechargez-les avant de les enregistrer à nouveau.</string>
     <string name="providers_error_uncertain">L'écriture précédente n'a pas pu être vérifiée. Les autres écritures restent en pause ; l'actualisation ou la réauthentification ne résout pas cette écriture.</string>
     <string name="providers_error_certificate">Le certificat du serveur n'est pas fiable. Vérifiez son empreinte digitale avant de l'accepter pour cette connexion.</string>

@@ -50,6 +50,8 @@
     <string name="providers_all">所有項目</string>
     <string name="providers_read_only">該內容是唯讀的。編輯前重新載入或選擇支援的項目。</string>
     <string name="providers_error_auth">驗證失敗。檢查密碼、金鑰檔案或驗證碼。</string>
+    <string name="providers_error_kdbx_limit">KDBX 超出安全處理上限，請檢查檔案大小、結構和金鑰衍生設定。</string>
+    <string name="providers_error_kdbx_format">無法讀取 KDBX 檔案，請檢查檔案格式與完整性。</string>
     <string name="providers_error_conflict">來源已更改。保留您的編輯並重新加載，然後再次儲存。</string>
     <string name="providers_error_uncertain">無法驗證先前的寫入。進一步的寫入仍處於暫停狀態；刷新或重新驗證無法解決該寫入問題。</string>
     <string name="providers_error_certificate">伺服器憑證不受信任。在接受此連線之前驗證其指紋。</string>

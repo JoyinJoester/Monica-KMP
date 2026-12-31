@@ -50,6 +50,8 @@
     <string name="providers_all">Todos los elementos</string>
     <string name="providers_read_only">Este contenido es de solo lectura. Vuelva a cargar o seleccione un elemento compatible antes de editarlo.</string>
     <string name="providers_error_auth">Falló la autenticación. Verifique la contraseña, el archivo de clave o el código de verificación.</string>
+    <string name="providers_error_kdbx_limit">El archivo KDBX supera los límites de procesamiento seguro. Revisa el tamaño, la estructura y la derivación de claves.</string>
+    <string name="providers_error_kdbx_format">No se puede leer el archivo KDBX. Revisa su formato e integridad.</string>
     <string name="providers_error_conflict">La fuente cambió. Guarde sus ediciones y vuelva a cargarlas antes de guardarlas nuevamente.</string>
     <string name="providers_error_uncertain">No se pudo verificar la escritura anterior. Las escrituras adicionales permanecen en pausa; actualizar o volver a autenticar no resuelve esa escritura.</string>
     <string name="providers_error_certificate">El certificado del servidor no es de confianza. Verifique su huella digital antes de aceptarla para esta conexión.</string>

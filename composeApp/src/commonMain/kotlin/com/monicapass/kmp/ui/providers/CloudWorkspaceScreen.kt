@@ -574,6 +574,8 @@ private fun CloudAccounts(state: CloudWorkspaceState, modifier: Modifier, onDisc
 private fun CloudProblem(problem: CloudUiProblem) {
     val message = when (problem) {
         CloudUiProblem.CONFIGURATION -> Res.string.cloud_configuration
+        CloudUiProblem.KDBX_RESOURCE_LIMIT -> Res.string.providers_error_kdbx_limit
+        CloudUiProblem.KDBX_INVALID_FORMAT -> Res.string.providers_error_kdbx_format
         CloudUiProblem.AUTHENTICATION -> Res.string.cloud_authentication
         CloudUiProblem.ACCOUNT_CHANGED -> Res.string.cloud_account_changed
         CloudUiProblem.UNSUPPORTED -> Res.string.cloud_unsupported_note

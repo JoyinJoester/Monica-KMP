@@ -18,6 +18,8 @@
     <string name="providers_trash">Recycle bin</string>
     <string name="providers_read_only">This content is read-only. Reload or select a supported item before editing.</string>
     <string name="providers_error_auth">Authentication failed. Check the password, key file or verification code.</string>
+    <string name="providers_error_kdbx_limit">This KDBX file exceeds the safe processing limits. Check its size, structure and key derivation settings.</string>
+    <string name="providers_error_kdbx_format">Cannot read the KDBX file. Check its format and integrity.</string>
     <string name="providers_error_conflict">The source changed. Keep your edits and reload before saving again.</string>
     <string name="providers_error_uncertain">The previous write could not be verified. Further writes remain paused; refreshing or reauthenticating does not resolve that write.</string>
     <string name="providers_error_certificate">The server certificate is not trusted. Verify its fingerprint before accepting it for this connection.</string>
