@@ -26,7 +26,23 @@ class DesktopExchangeFileGateway(
     private val owner: Component,
     private val workspacePreferences: DesktopWorkspacePreferences? = null,
     private val chooserFactory: (() -> JFileChooser)? = null,
-) : ExchangeFileGateway {
+) : ExchangeFileGateway, StreamingExportGateway {
+    override suspend fun saveStream(name: String, guard: () -> Unit,
+        produce: suspend ((ByteArray, Int) -> Unit) -> Unit): String? {
+        val selected = chooseFile(true, name, emptyList(), getString(Res.string.kmp_export_file_exists)) ?: return null
+        val destination = desktopExportTarget(selected, name)
+        writer.writeVerified(destination.toPath(), guard) { open ->
+            open().use { output ->
+                produce { bytes, count ->
+                    guard()
+                    output.write(bytes, 0, count)
+                }
+            }
+            true
+        }
+        return destination.absolutePath
+    }
+
     private val writer = DesktopExportFileWriter()
     override suspend fun open(types: List<ExchangeFileType>): ExchangeFile? = openFile(types, null)
 

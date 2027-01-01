@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">Управление</string>
+    <string name="kp_tools_advanced">Расширенный поиск</string>
+    <string name="kp_tools_all_tags">Все метки</string>
+    <string name="kp_tools_active">Срок не истёк</string>
+    <string name="kp_tools_invalid_regex">Неверное выражение</string>
+    <string name="kp_tools_icons">Значки</string>
+    <string name="kp_tools_refs">Ссылки</string>
+    <string name="kp_tools_unused">Удалить неиспользуемые значки</string>
+    <string name="kp_tools_maintenance">Обслуживание</string>
+    <string name="kp_tools_integrity">Целостность ссылок</string>
+    <string name="kp_tools_keep">Сколько версий хранить для каждой записи</string>
+    <string name="kp_tools_trim">Удалить старые версии во всей базе, включая корзину?</string>
+    <string name="kp_tools_backup_dir">Папка резервных копий</string>
+    <string name="kp_tools_on_open">После открытия</string>
+    <string name="kp_tools_before_save">Перед сохранением</string>
+    <string name="kp_tools_now">Создать копию</string>
+    <string name="kp_tools_drag">Перетащите в группу или выберите цель</string>
+    <string name="kp_tools_destination">Целевая группа</string>
+    <string name="kp_tools_backup_fail">При ошибке резервного копирования сохранение отменяется.</string>
+    <string name="kp_tools_stored">Занято места</string>
+</resources>

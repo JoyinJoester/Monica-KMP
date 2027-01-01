@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">정리</string>
+    <string name="kp_tools_advanced">고급 검색</string>
+    <string name="kp_tools_all_tags">모든 태그 일치</string>
+    <string name="kp_tools_active">만료되지 않음</string>
+    <string name="kp_tools_invalid_regex">잘못된 표현식</string>
+    <string name="kp_tools_icons">아이콘</string>
+    <string name="kp_tools_refs">참조 수</string>
+    <string name="kp_tools_unused">사용하지 않는 아이콘 삭제</string>
+    <string name="kp_tools_maintenance">유지 관리</string>
+    <string name="kp_tools_integrity">참조 무결성</string>
+    <string name="kp_tools_keep">항목별 보관할 버전 수</string>
+    <string name="kp_tools_trim">휴지통을 포함한 데이터베이스 전체에서 이전 버전을 삭제할까요?</string>
+    <string name="kp_tools_backup_dir">백업 폴더</string>
+    <string name="kp_tools_on_open">연 후</string>
+    <string name="kp_tools_before_save">저장 전</string>
+    <string name="kp_tools_now">지금 백업</string>
+    <string name="kp_tools_drag">그룹으로 끌거나 대상 선택</string>
+    <string name="kp_tools_destination">대상 그룹</string>
+    <string name="kp_tools_backup_fail">백업에 실패하면 저장을 중단합니다.</string>
+    <string name="kp_tools_stored">저장 크기</string>
+</resources>

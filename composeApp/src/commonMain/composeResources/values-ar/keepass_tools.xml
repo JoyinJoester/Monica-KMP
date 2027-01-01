@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">تنظيم</string>
+    <string name="kp_tools_advanced">بحث متقدم</string>
+    <string name="kp_tools_all_tags">مطابقة كل الوسوم</string>
+    <string name="kp_tools_active">ساري الصلاحية</string>
+    <string name="kp_tools_invalid_regex">تعبير غير صالح</string>
+    <string name="kp_tools_icons">الأيقونات</string>
+    <string name="kp_tools_refs">المراجع</string>
+    <string name="kp_tools_unused">إزالة الأيقونات غير المستخدمة</string>
+    <string name="kp_tools_maintenance">الصيانة</string>
+    <string name="kp_tools_integrity">سلامة المراجع</string>
+    <string name="kp_tools_keep">عدد الإصدارات المحفوظة لكل إدخال</string>
+    <string name="kp_tools_trim">هل تريد حذف الإصدارات القديمة من قاعدة البيانات بأكملها بما فيها سلة المحذوفات؟</string>
+    <string name="kp_tools_backup_dir">مجلد النسخ الاحتياطي</string>
+    <string name="kp_tools_on_open">بعد الفتح</string>
+    <string name="kp_tools_before_save">قبل الحفظ</string>
+    <string name="kp_tools_now">نسخ احتياطي الآن</string>
+    <string name="kp_tools_drag">اسحب إلى مجموعة أو اختر الوجهة</string>
+    <string name="kp_tools_destination">المجموعة المستهدفة</string>
+    <string name="kp_tools_backup_fail">يتوقف الحفظ إذا فشل النسخ الاحتياطي.</string>
+    <string name="kp_tools_stored">المساحة المستخدمة</string>
+</resources>

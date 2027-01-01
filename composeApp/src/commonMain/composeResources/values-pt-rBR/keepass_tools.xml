@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">Organizar</string>
+    <string name="kp_tools_advanced">Pesquisa avançada</string>
+    <string name="kp_tools_all_tags">Todas as etiquetas</string>
+    <string name="kp_tools_active">Não expirado</string>
+    <string name="kp_tools_invalid_regex">Expressão inválida</string>
+    <string name="kp_tools_icons">Ícones</string>
+    <string name="kp_tools_refs">Referências</string>
+    <string name="kp_tools_unused">Excluir ícones sem uso</string>
+    <string name="kp_tools_maintenance">Manutenção</string>
+    <string name="kp_tools_integrity">Integridade referencial</string>
+    <string name="kp_tools_keep">Versões a manter por entrada</string>
+    <string name="kp_tools_trim">Excluir versões antigas de todo o banco, incluindo a lixeira?</string>
+    <string name="kp_tools_backup_dir">Pasta de backup</string>
+    <string name="kp_tools_on_open">Após abrir</string>
+    <string name="kp_tools_before_save">Antes de salvar</string>
+    <string name="kp_tools_now">Fazer backup agora</string>
+    <string name="kp_tools_drag">Arraste para um grupo ou escolha o destino</string>
+    <string name="kp_tools_destination">Grupo de destino</string>
+    <string name="kp_tools_backup_fail">Se o backup falhar, o salvamento será interrompido.</string>
+    <string name="kp_tools_stored">Espaço ocupado</string>
+</resources>

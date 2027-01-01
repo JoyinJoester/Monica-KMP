@@ -18,6 +18,146 @@ import okio.ByteString.Companion.toByteString
 import kotlin.test.*
 
 class NativeKeePassProviderTest {
+    @Test fun professionalBatchIsOneRevisionAndProtectsTreeHistoryAndReferences() = runTest {
+        for (major in listOf(3, 4)) {
+            val source = MemorySource(encode(native(major)))
+            val session = open(source)
+            val initial = session.workspace()
+            val root = initial.rootGroupId
+            val item = initial.entries.single()
+            val tagged = session.applyChange(initial.revision, KeePassChange.Tags(setOf(item.id), listOf("Work", "native"), false))
+            assertEquals(1, tagged.entries.single().historyCount)
+            assertEquals(listOf("project:internal", "native", "Work"), tagged.entries.single().tags)
+            val copied = session.applyChange(tagged.revision, KeePassChange.Transfer(setOf(item.id), emptySet(), root, true))
+            val copy = copied.entries.single { it.id != item.id }
+            assertEquals(copy.id, session.entry(copy.id, 0).entry.id)
+            assertEquals(session.entry(item.id).fields, session.entry(copy.id).fields)
+            val ids = setOf(item.id, copy.id)
+            val moved = session.applyChange(copied.revision, KeePassChange.Transfer(ids, emptySet(), root, false))
+            assertEquals(3, source.writes)
+            assertTrue(moved.entries.all { it.groupId == root })
+            code(KeePassFailureCode.CONFLICT) { session.applyChange(tagged.revision, KeePassChange.TrimHistory(0)) }
+            code(KeePassFailureCode.INVALID_OPERATION) {
+                session.applyChange(moved.revision, KeePassChange.Transfer(emptySet(), setOf(item.groupId), item.groupId, false))
+            }
+            assertEquals(3, source.writes)
+            val report = session.inspect(moved.revision)
+            assertTrue(report.valid)
+            assertEquals(4, report.iconReferences.values.single())
+            assertEquals(KeePassBinaryUsage("original.bin", 4L, 4), report.attachments.single())
+            val trimmed = session.applyChange(moved.revision, KeePassChange.TrimHistory(0))
+            assertTrue(trimmed.entries.all { it.historyCount == 0 })
+            assertEquals(2, session.inspect(trimmed.revision).attachments.single().references)
+            assertEquals(4, source.recoveries.size)
+            assertEquals(ids, open(source).workspace().entries.map { it.id }.toSet())
+        }
+    }
+
+    @Test fun copiedSubtreesHaveFreshIdentitiesAndCannotBeMovedIntoDescendants() = runTest {
+        val source = MemorySource(encode(native()))
+        val session = open(source)
+        val initial = session.workspace()
+        val folder = initial.entries.single().groupId
+        val ws = session.createGroup(folder, "Nested")
+        val nested = ws.groups.single { it.name == "Nested" }.id
+        val action = KeePassChange.Transfer(emptySet(), setOf(folder), nested, false)
+        code(KeePassFailureCode.INVALID_OPERATION) { session.applyChange(ws.revision, action) }
+        val copied = session.applyChange(ws.revision, action.copy(destination = ws.rootGroupId, copy = true))
+        assertEquals(5, copied.groups.map { it.id }.distinct().size)
+        assertEquals(2, copied.entries.map { it.id }.distinct().size)
+        val other = copied.entries.single { it.groupId != folder }.groupId
+        val moved = session.applyChange(copied.revision, action.copy(destination = other))
+        assertEquals(other, moved.groups.single { it.id == folder }.parentId)
+        assertEquals(folder, moved.groups.single { it.id == nested }.parentId)
+    }
+
+    @Test fun iconImportReplaceAndCleanupIncludeHistoricalReferences() = runTest {
+        val bytes = ByteArrayOutputStream().also {
+            javax.imageio.ImageIO.write(java.awt.image.BufferedImage(8, 8, java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", it)
+        }.toByteArray()
+        for (major in listOf(3, 4)) {
+            val source = MemorySource(encode(native(major)))
+            val session = open(source)
+            val ws = session.workspace()
+            val used = ws.customIcons.keys.single()
+            val original = session.entry(ws.entries.single().id)
+            val edited = session.updateEntry(original.entry.id, NativeKeePassEntryPatch(emptyList(), options = original.options.copy(customIconId = null)))
+            assertEquals(1, session.inspect(edited.revision).iconReferences[used])
+            code(KeePassFailureCode.INVALID_OPERATION) { session.applyChange(edited.revision, KeePassChange.RemoveIcons(setOf(used))) }
+            code(KeePassFailureCode.INVALID_OPERATION) { session.applyChange(edited.revision, KeePassChange.Icon(null, "bad", byteArrayOf(1))) }
+            val replaced = session.applyChange(edited.revision, KeePassChange.Icon(used, "new.png", bytes))
+            assertContentEquals(bytes, session.icon(replaced.revision, used))
+            val added = session.applyChange(replaced.revision, KeePassChange.Icon(null, "extra.png", bytes))
+            val extra = (added.customIcons.keys - used).single()
+            val cleaned = session.applyChange(added.revision, KeePassChange.RemoveIcons(setOf(extra)))
+            assertEquals(setOf(used), cleaned.customIcons.keys)
+            assertEquals(used, session.entry(original.entry.id, 0).options.customIconId)
+        }
+    }
+
+    @Test fun filteredResultsCombineRegexTagsFieldsAndExpirationWithoutReturningRecycledItems() {
+        val first = NativeKeePassEntry("1", "g", "Work", "Jane", "example.org", false, 0, true,
+            tags = listOf("Office", "A"), expiresAt = 1)
+        val list = listOf(first, first.copy(id = "2", tags = listOf("A"), expiresAt = null),
+            first.copy(id = "3", recycled = true), first.copy(id = "4", searchable = false))
+        val filter = KeePassFilter("^ja.e$", KeePassFieldFilter.USERNAME, regex = true, tags = listOf("office", "A"))
+        assertEquals(listOf(first), filterKeePassEntries(list, filter))
+        assertEquals(2, filterKeePassEntries(list, filter.copy(allTags = false))?.size)
+        assertEquals(0, filterKeePassEntries(list, filter.copy(field = KeePassFieldFilter.TITLE))?.size)
+        assertEquals(0, filterKeePassEntries(list, filter.copy(expiry = KeePassExpiry.ACTIVE))?.size)
+        assertEquals(listOf(first), filterKeePassEntries(list, filter.copy(expiry = KeePassExpiry.EXPIRED)))
+        assertNull(filterKeePassEntries(list, filter.copy(query = "[")))
+    }
+
+    @Test fun chunkedAttachmentStopsOnLockAndErasesItsTransferBuffer() = runTest {
+        val source = MemorySource(encode(native()))
+        val session = open(source)
+        val id = session.workspace().entries.single().id
+        val data = kotlin.random.Random(2).nextBytes(1024 * 1024 + 17)
+        val ws = session.addAttachment(id, "big.bin", data)
+        var offset = 0
+        var buffer: ByteArray? = null
+        session.streamAttachment(id, "big.bin", null, ws.revision) { bytes, count ->
+            assertTrue(count <= 32768)
+            if (buffer != null) assertSame(buffer, bytes)
+            buffer = bytes
+            assertEquals(-1, java.util.Arrays.mismatch(data, offset, offset + count, bytes, 0, count))
+            offset += count
+        }
+        assertEquals(data.size, offset)
+        assertTrue(checkNotNull(buffer).all { it == 0.toByte() })
+        var chunks = 0
+        code(KeePassFailureCode.LOCKED) {
+            session.streamAttachment(id, "big.bin", null, ws.revision) { _, _ -> chunks++; session.lock() }
+        }
+        assertEquals(1, chunks)
+    }
+
+    @Test fun eventBackupVerifiesEncryptedBytesAndRefusesWritesAfterBackupFailure() = runTest {
+        val dir = Files.createTempDirectory("kp-automation-")
+        val target = dir.resolve("work.kdbx")
+        val destination = Files.createDirectory(dir.resolve("backups"))
+        val original = encode(native())
+        Files.write(target, original)
+        val events = mutableListOf<KeePassEvent>()
+        val source = JvmLocalKeePassSource(target.toString(), extensions = listOf({ events.add(it) }))
+        val session = open(source)
+        val ws = session.workspace()
+        source.backup = KeePassBackup(destination.toString(), onOpen = true, beforeWrite = true)
+        source.trigger(KeePassEvent.OPENED, ws.revision) {}
+        source.trigger(KeePassEvent.MANUAL, ws.revision) {}
+        val saved = session.createGroup(ws.rootGroupId, "Work")
+        assertEquals(listOf(KeePassEvent.OPENED, KeePassEvent.MANUAL, KeePassEvent.BEFORE_WRITE), events)
+        val files = Files.list(destination).use { it.toList() }
+        assertEquals(3, files.size)
+        files.forEach { assertContentEquals(original, Files.readAllBytes(it)) }
+        val before = Files.readAllBytes(target)
+        source.backup = KeePassBackup(dir.resolve("missing").toString(), beforeWrite = true)
+        assertFailsWith<KeePassProviderException> { session.createGroup(saved.rootGroupId, "Blocked") }
+        assertContentEquals(before, Files.readAllBytes(target))
+        assertEquals(saved.revision, session.workspace().revision)
+    }
+
     @Test fun streamingWriterPreservesMultipleBlocksAndBoundsCompressedAttachmentReads() {
         val bytes = kotlin.random.Random(1).nextBytes(2 * 1024 * 1024 + 17)
         val binary = BinaryData.Uncompressed(true, bytes)

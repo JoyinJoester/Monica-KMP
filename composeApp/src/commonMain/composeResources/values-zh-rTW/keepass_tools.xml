@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">整理</string>
+    <string name="kp_tools_advanced">進階搜尋</string>
+    <string name="kp_tools_all_tags">符合所有標籤</string>
+    <string name="kp_tools_active">未過期</string>
+    <string name="kp_tools_invalid_regex">運算式無效</string>
+    <string name="kp_tools_icons">圖示</string>
+    <string name="kp_tools_refs">引用次數</string>
+    <string name="kp_tools_unused">清除未使用的圖示</string>
+    <string name="kp_tools_maintenance">維護</string>
+    <string name="kp_tools_integrity">參照完整性</string>
+    <string name="kp_tools_keep">每筆記錄保留的歷史版本數</string>
+    <string name="kp_tools_trim">刪除整個資料庫中較舊的歷史版本？範圍包含資源回收筒。</string>
+    <string name="kp_tools_backup_dir">備份資料夾</string>
+    <string name="kp_tools_on_open">開啟後</string>
+    <string name="kp_tools_before_save">儲存前</string>
+    <string name="kp_tools_now">立即備份</string>
+    <string name="kp_tools_drag">拖曳至群組，或選取目標群組</string>
+    <string name="kp_tools_destination">目標群組</string>
+    <string name="kp_tools_backup_fail">備份失敗時會停止儲存。</string>
+    <string name="kp_tools_stored">儲存空間用量</string>
+</resources>

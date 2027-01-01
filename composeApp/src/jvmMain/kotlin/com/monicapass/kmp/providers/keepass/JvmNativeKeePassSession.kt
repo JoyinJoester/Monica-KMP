@@ -605,6 +605,83 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
             endOperation()
         }
     }
+    override suspend fun inspect(revision: String): KeePassInspection {
+        validateRevision(revision)
+        return read { current ->
+            if (current.revision != revision) failure(KeePassFailureCode.CONFLICT)
+            val report = current.db.inspectTools()
+            if (current.reasons.any { it != KeePassReadOnlyReason.SOURCE_READ_ONLY }) report.copy(valid = false) else report
+        }
+    }
+
+    override suspend fun icon(revision: String, id: String) = read { current ->
+        if (current.revision != revision) failure(KeePassFailureCode.CONFLICT)
+        current.db.content.meta.customIcons[uuid(id)]?.data?.takeIf { it.boundedPng() }?.copyOf()
+    }
+
+    override suspend fun applyChange(revision: String, change: KeePassChange) = mutate(revision) { db ->
+        when (change) {
+            is KeePassChange.Transfer -> db.withRoot(transfer(db, change)).also {
+                if (change.copy) KdbxDatabaseCompare.validateDependencies(it)
+            }
+            is KeePassChange.Icon, is KeePassChange.RemoveIcons -> db.withContent(db.content.copy(meta = db.changeIcons(change)))
+            is KeePassChange.Tags -> {
+                val ids = change.entries.mapTo(hashSetOf()) { uuid(it) }
+                ids.forEach { activeGroup(entry(it).first.uuid) }
+                if (change.tags.isEmpty() || change.tags.any { it.isBlank() || it.length > 4096 || ';' in it || ',' in it })
+                    failure(KeePassFailureCode.INVALID_OPERATION)
+                val keys = change.tags.mapTo(hashSetOf()) { it.lowercase() }
+                db.withRoot(db.content.group.mapEntries { item ->
+                    if (item.uuid !in ids) return@mapEntries item
+                    val tags = if (change.remove) item.tags.filterNot { it.lowercase() in keys }
+                    else item.tags + change.tags.distinctBy { it.lowercase() }.filterNot { tag -> item.tags.any { it.equals(tag, true) } }
+                    editHistory(db, item, item.copy(tags = tags))
+                })
+            }
+            is KeePassChange.TrimHistory -> {
+                if (change.keep < 0 || !db.inspectTools().valid) failure(KeePassFailureCode.INVALID_OPERATION)
+                db.withRoot(db.content.group.mapEntries { item ->
+                    if (item.history.size <= change.keep) return@mapEntries item
+                    val keep = item.history.indices.sortedBy { item.history[it].times?.lastModificationTime ?: Instant.MIN }
+                        .takeLast(change.keep).toSet()
+                    item.copy(history = item.history.filterIndexed { index, _ -> index in keep })
+                })
+            }
+        }
+    }
+
+    private fun Group.mapEntries(edit: (Entry) -> Entry): Group =
+        copy(entries = entries.map(edit), groups = groups.map { it.mapEntries(edit) })
+
+    override suspend fun streamAttachment(id: String, name: String, historyIndex: Int?, revision: String,
+        consume: (ByteArray, Int) -> Unit) {
+        val token = generation.get()
+        val context = currentCoroutineContext()
+        validateRevision(revision)
+        read { current ->
+            if (current.revision != revision) failure(KeePassFailureCode.CONFLICT)
+            val item = historical(current.projection.entry(uuid(id)).second, historyIndex)
+            val ref = item.binaries.singleOrNull { it.name == name } ?: failure(KeePassFailureCode.NOT_FOUND)
+            val binary = current.db.binaries[ref.hash] ?: failure(KeePassFailureCode.INVALID_FORMAT)
+            val chunk = ByteArray(32 * 1024)
+            try {
+                binary.inputStream().use { input ->
+                    var remaining = MAX_ATTACHMENT_BYTES
+                    while (true) {
+                        context.ensureActive()
+                        checkGeneration(token)
+                        val count = input.read(chunk)
+                        if (count < 0) break
+                        remaining -= count
+                        if (remaining < 0) failure(KeePassFailureCode.RESOURCE_LIMIT)
+                        consume(chunk, count)
+                    }
+                }
+            } finally { chunk.fill(0) }
+        }
+        validateRevision(revision)
+    }
+
     override suspend fun readAttachment(id: String, name: String, historyIndex: Int?) = read { current ->
         val (_, entry) = current.projection.entry(uuid(id))
         val ref = historical(entry, historyIndex).binaries.singleOrNull { it.name == name } ?: failure(KeePassFailureCode.NOT_FOUND)
@@ -660,7 +737,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                     (entry.fields["MonicaItemType"] as? EntryValue.Plain)?.content?.trim()?.uppercase()?.takeIf {
                         it in setOf("NOTE","TOTP","BANK_CARD","DOCUMENT","BILLING_ADDRESS","PAYMENT_ACCOUNT","PASSKEY","STEAM_MAFILE")
                     } else null
-                summary(entry, group, recycled, writable, projection).copy(catalogType = type,
+                summary(entry, group, recycled, writable, projection).copy(catalogType = type, searchable = catalog,
                     passwordListEligible = catalog && entry.fields["MonicaItemType"]?.content?.uppercase() !in
                         setOf("NOTE", "TOTP", "BANK_CARD", "DOCUMENT", "BILLING_ADDRESS", "PAYMENT_ACCOUNT", "PASSKEY", "STEAM_MAFILE") &&
                         entry.fields.keys.none { it.equals("_etm_template", true) } &&
@@ -694,6 +771,8 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         entry.uuid.toString(), group.uuid.toString(), projection.value(entry, "Title"),
         projection.value(entry, "UserName"), projection.value(entry, "URL"), recycled, entry.history.size, writable,
         KeePassFieldReferenceResolver.getRawFieldValue(entry, "Title"),
+        tags = Collections.unmodifiableList(entry.tags),
+        expiresAt = entry.times?.takeIf { it.expires }?.expiryTime?.toEpochMilli(),
     )
     private fun detail(current: State, group: Group, entry: Entry, selected: Entry = entry): NativeKeePassEntryDetail {
         val projection = current.projection

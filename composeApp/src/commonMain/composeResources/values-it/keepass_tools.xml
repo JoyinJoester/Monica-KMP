@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">Organizza</string>
+    <string name="kp_tools_advanced">Ricerca avanzata</string>
+    <string name="kp_tools_all_tags">Tutte le etichette</string>
+    <string name="kp_tools_active">Non scaduto</string>
+    <string name="kp_tools_invalid_regex">Espressione non valida</string>
+    <string name="kp_tools_icons">Icone</string>
+    <string name="kp_tools_refs">Riferimenti</string>
+    <string name="kp_tools_unused">Rimuovi icone inutilizzate</string>
+    <string name="kp_tools_maintenance">Manutenzione</string>
+    <string name="kp_tools_integrity">Integrità referenziale</string>
+    <string name="kp_tools_keep">Versioni da conservare per voce</string>
+    <string name="kp_tools_trim">Eliminare le versioni precedenti in tutto il database, incluso il cestino?</string>
+    <string name="kp_tools_backup_dir">Cartella di backup</string>
+    <string name="kp_tools_on_open">Dopo l’apertura</string>
+    <string name="kp_tools_before_save">Prima di salvare</string>
+    <string name="kp_tools_now">Esegui backup</string>
+    <string name="kp_tools_drag">Trascina in un gruppo o scegli la destinazione</string>
+    <string name="kp_tools_destination">Gruppo di destinazione</string>
+    <string name="kp_tools_backup_fail">Se il backup non riesce, il salvataggio si interrompe.</string>
+    <string name="kp_tools_stored">Spazio occupato</string>
+</resources>

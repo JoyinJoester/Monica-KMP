@@ -119,6 +119,38 @@ class DesktopExportSafetyTest {
         }
     }
 
+    @Test fun streamedExportPublishesOnlyCompleteCurrentData() = withDirectory { directory ->
+        withOwner { owner ->
+            val target = directory.resolve("sample.bin")
+            val gateway = DesktopExchangeFileGateway(owner) { object : JFileChooser() {
+                override fun showSaveDialog(parent: Component?): Int {
+                    selectedFile = target.toFile()
+                    return APPROVE_OPTION
+                }
+            } }
+            var current = true
+            assertFailsWith<IllegalStateException> {
+                gateway.saveStream("sample.bin", { check(current) }) { write ->
+                    write(byteArrayOf(1, 2), 2)
+                    current = false
+                }
+            }
+            assertTrue(fileNames(directory).isEmpty())
+            assertFailsWith<IOException> {
+                gateway.saveStream("sample.bin", {}) { write ->
+                    write(byteArrayOf(1, 2), 2)
+                    throw IOException("synthetic interrupted transfer")
+                }
+            }
+            assertTrue(fileNames(directory).isEmpty())
+            gateway.saveStream("sample.bin", {}) { write ->
+                write(byteArrayOf(1, 2), 2)
+                write(byteArrayOf(3, 4), 1)
+            }
+            assertContentEquals(byteArrayOf(1, 2, 3), Files.readAllBytes(target))
+        }
+    }
+
     @Test fun gatewayAddsExtensionAndRefusesCollisionEvenIfAPickerApprovesIt() = withDirectory { directory ->
         withOwner { owner ->
             val selected = directory.resolve("synthetic").toFile()

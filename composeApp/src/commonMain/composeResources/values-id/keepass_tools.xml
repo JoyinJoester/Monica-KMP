@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">Atur</string>
+    <string name="kp_tools_advanced">Pencarian lanjutan</string>
+    <string name="kp_tools_all_tags">Cocokkan semua tag</string>
+    <string name="kp_tools_active">Belum kedaluwarsa</string>
+    <string name="kp_tools_invalid_regex">Ekspresi tidak valid</string>
+    <string name="kp_tools_icons">Ikon</string>
+    <string name="kp_tools_refs">Referensi</string>
+    <string name="kp_tools_unused">Hapus ikon yang tidak digunakan</string>
+    <string name="kp_tools_maintenance">Pemeliharaan</string>
+    <string name="kp_tools_integrity">Integritas referensi</string>
+    <string name="kp_tools_keep">Versi yang disimpan per entri</string>
+    <string name="kp_tools_trim">Hapus versi lama di seluruh basis data termasuk tempat sampah?</string>
+    <string name="kp_tools_backup_dir">Folder cadangan</string>
+    <string name="kp_tools_on_open">Setelah dibuka</string>
+    <string name="kp_tools_before_save">Sebelum menyimpan</string>
+    <string name="kp_tools_now">Cadangkan sekarang</string>
+    <string name="kp_tools_drag">Seret ke grup atau pilih tujuan</string>
+    <string name="kp_tools_destination">Grup tujuan</string>
+    <string name="kp_tools_backup_fail">Jika pencadangan gagal, penyimpanan dihentikan.</string>
+    <string name="kp_tools_stored">Ruang terpakai</string>
+</resources>

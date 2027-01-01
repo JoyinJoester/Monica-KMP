@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">整理</string>
+    <string name="kp_tools_advanced">詳細検索</string>
+    <string name="kp_tools_all_tags">すべてのタグに一致</string>
+    <string name="kp_tools_active">有効</string>
+    <string name="kp_tools_invalid_regex">無効な式</string>
+    <string name="kp_tools_icons">アイコン</string>
+    <string name="kp_tools_refs">参照数</string>
+    <string name="kp_tools_unused">未使用のアイコンを削除</string>
+    <string name="kp_tools_maintenance">メンテナンス</string>
+    <string name="kp_tools_integrity">参照整合性</string>
+    <string name="kp_tools_keep">項目ごとに残す履歴数</string>
+    <string name="kp_tools_trim">ごみ箱を含むデータベース全体で古い履歴を削除しますか？</string>
+    <string name="kp_tools_backup_dir">バックアップ先</string>
+    <string name="kp_tools_on_open">開いた後</string>
+    <string name="kp_tools_before_save">保存前</string>
+    <string name="kp_tools_now">今すぐバックアップ</string>
+    <string name="kp_tools_drag">グループへドラッグするか移動先を選択</string>
+    <string name="kp_tools_destination">移動先</string>
+    <string name="kp_tools_backup_fail">バックアップに失敗すると保存を中止します。</string>
+    <string name="kp_tools_stored">保存サイズ</string>
+</resources>

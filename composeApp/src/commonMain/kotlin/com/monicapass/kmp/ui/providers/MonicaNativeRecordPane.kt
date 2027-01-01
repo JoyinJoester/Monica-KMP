@@ -120,6 +120,7 @@ private fun MonicaProviderRecord(app: VaultAppState, record: VaultAppState.Nativ
             ProviderProblem.CERTIFICATE -> Res.string.providers_error_certificate
             ProviderProblem.UNSUPPORTED -> Res.string.providers_error_unsupported
             ProviderProblem.LOCAL_SAVE -> Res.string.providers_error_cache
+            ProviderProblem.BACKUP -> Res.string.webdav_create_backup_failed
             ProviderProblem.FAILED -> Res.string.providers_error_failed
         }
         NativeStatusBanner(stringResource(message), tone = NativeBannerTone.ERROR)

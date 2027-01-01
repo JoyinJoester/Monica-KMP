@@ -29,6 +29,11 @@ data class ExchangeSaveRequest(
     }
 }
 
+interface StreamingExportGateway {
+    suspend fun saveStream(name: String, guard: () -> Unit,
+        produce: suspend ((ByteArray, Int) -> Unit) -> Unit): String?
+}
+
 interface ExchangeFileGateway {
     suspend fun open(types: List<ExchangeFileType>): ExchangeFile?
     suspend fun openBounded(types: List<ExchangeFileType>, maxBytes: Int): ExchangeFile? {

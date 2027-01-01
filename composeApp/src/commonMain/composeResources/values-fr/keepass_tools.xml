@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">Organiser</string>
+    <string name="kp_tools_advanced">Recherche avancée</string>
+    <string name="kp_tools_all_tags">Toutes les étiquettes</string>
+    <string name="kp_tools_active">Non expiré</string>
+    <string name="kp_tools_invalid_regex">Expression invalide</string>
+    <string name="kp_tools_icons">Icônes</string>
+    <string name="kp_tools_refs">Références</string>
+    <string name="kp_tools_unused">Supprimer les icônes inutilisées</string>
+    <string name="kp_tools_maintenance">Maintenance</string>
+    <string name="kp_tools_integrity">Intégrité référentielle</string>
+    <string name="kp_tools_keep">Versions à conserver par entrée</string>
+    <string name="kp_tools_trim">Supprimer les anciennes versions de toute la base, corbeille comprise ?</string>
+    <string name="kp_tools_backup_dir">Dossier de sauvegarde</string>
+    <string name="kp_tools_on_open">Après ouverture</string>
+    <string name="kp_tools_before_save">Avant enregistrement</string>
+    <string name="kp_tools_now">Sauvegarder maintenant</string>
+    <string name="kp_tools_drag">Glisser vers un groupe ou choisir la destination</string>
+    <string name="kp_tools_destination">Groupe cible</string>
+    <string name="kp_tools_backup_fail">En cas d’échec de la sauvegarde, l’enregistrement est annulé.</string>
+    <string name="kp_tools_stored">Espace utilisé</string>
+</resources>

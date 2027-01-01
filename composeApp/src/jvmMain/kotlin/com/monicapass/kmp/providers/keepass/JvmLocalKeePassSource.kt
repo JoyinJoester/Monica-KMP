@@ -21,7 +21,52 @@ import java.util.UUID
  * A stable adjacent lock coordinates cooperating writers without locking Windows' replace target.
  * External rename races report uncertainty where observable.
  */
-class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSource {
+class JvmLocalKeePassSource(path: String, writable: Boolean = true,
+    private val extensions: List<(KeePassEvent) -> Unit> = emptyList(),
+) : KeePassSource, KeePassAutomation {
+    @Volatile override var backup: KeePassBackup? = null
+
+    override suspend fun trigger(event: KeePassEvent, revision: String, guard: () -> Unit) = withContext(Dispatchers.IO) {
+        guard()
+        for (extension in extensions) {
+            ensureActive()
+            guard()
+            extension(event)
+        }
+        val config = backup ?: if (event == KeePassEvent.MANUAL) failure(KeePassFailureCode.INVALID_OPERATION) else return@withContext
+        if (event == KeePassEvent.OPENED && !config.onOpen || event == KeePassEvent.BEFORE_WRITE && !config.beforeWrite) return@withContext
+        val directory = java.nio.file.Paths.get(config.directory).normalize()
+        if (!directory.isAbsolute) failure(KeePassFailureCode.INVALID_OPERATION)
+        val expected = revision.substringAfterLast(':')
+        try {
+            checkPath(directory)
+            val folderKey = attributes(directory).fileKey()
+            validate(revision)
+            val temporary = Files.createTempFile(directory, ".monica-", ".tmp")
+            try {
+                FileChannel.open(temporary, WRITE, NOFOLLOW_LINKS).use { output ->
+                    if (streamHash(target, output) != expected) failure(KeePassFailureCode.CONFLICT)
+                    output.force(true)
+                }
+                if (streamHash(temporary) != expected) failure(KeePassFailureCode.RECOVERY_FAILED)
+                checkPath(directory)
+                if (attributes(directory).fileKey() != folderKey) failure(KeePassFailureCode.RECOVERY_FAILED)
+                val name = "Monica-" + System.currentTimeMillis() + "-" + UUID.randomUUID() + ".kdbx"
+                ensureActive()
+                guard()
+                Files.move(temporary, directory.resolve(name))
+            } finally { Files.deleteIfExists(temporary) }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: KeePassProviderException) {
+            if (failure.code == KeePassFailureCode.CONFLICT) throw failure
+            throw KeePassProviderException(KeePassFailureCode.RECOVERY_FAILED)
+        } catch (_: Exception) {
+            failure(KeePassFailureCode.RECOVERY_FAILED)
+        }
+        Unit
+    }
+
     private val allowWrites = writable
     private val target = java.nio.file.Paths.get(path).toAbsolutePath().normalize()
     private val parent = target.parent ?: failure(KeePassFailureCode.INVALID_OPERATION)
@@ -69,6 +114,9 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
                     checkPath(writerLock)
                     val originalAttributes = verifyOriginal(expectedRevision, parentKey)
                     createRecovery(expectedRevision.substringAfterLast(':'))
+                    if (backup?.beforeWrite == true || extensions.isNotEmpty()) {
+                        trigger(KeePassEvent.BEFORE_WRITE, expectedRevision, ensureActive)
+                    }
                     temp = Files.createTempFile(parent, ".monica-kdbx-", ".tmp")
                     writeForced(temp!!, newBytes)
                     ensureActive()
@@ -205,6 +253,7 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
     }
     private fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
     private inline fun <T> translateIO(block: () -> T): T = try { block() } catch (e: KeePassProviderException) { throw e }
+        catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
         catch (_: java.nio.file.NoSuchFileException) { failure(KeePassFailureCode.NOT_FOUND) }
         catch (_: Exception) { failure(KeePassFailureCode.IO_ERROR) }
 }

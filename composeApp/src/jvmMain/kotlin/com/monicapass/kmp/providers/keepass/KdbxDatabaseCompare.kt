@@ -299,26 +299,12 @@ internal object KdbxDatabaseCompare {
             (ai.groups.values + bi.groups.values).none { it.group.defaultAutoTypeSequence?.contains("{REF:",true)==true }
     }
 
-    private fun validateDependencies(db: KeePassDatabase) {
+    internal fun validateDependencies(db: KeePassDatabase) {
         val index = index(db); val icons = db.content.meta.customIcons; val binaries = db.binaries
         fun validateEntry(e: Entry) {
             require(e.customIconUuid == null || e.customIconUuid in icons) { "Missing custom icon" }
             require(e.binaries.all { it.hash in binaries }) { "Missing attachment" }
             require(e.history.all { it.uuid == e.uuid }) { "History identity mismatch" }
-            referenceTexts(e).forEach { value ->
-                val refs = REF.findAll(value).toList()
-                require(REF_START.findAll(value).count() == refs.size) { "Unsupported field reference" }
-                refs.forEach { match ->
-                    val search = match.groupValues[2].uppercase(); val query = match.groupValues[3]
-                    val candidates = if (search == "I") index.entries.values.filter { it.entry.uuid.toString().replace("-", "").equals(query.replace("-", ""),true) }
-                    else {
-                        val field = when(search) { "T" -> "Title"; "U" -> "UserName"; "A" -> "URL"; "P" -> "Password"; "N" -> "Notes"; else -> null }
-                        require(field != null) { "Unsupported field reference selector" }
-                        index.entries.values.filter { it.entry.fields[field]?.content?.equals(query,true) == true }
-                    }
-                    require(candidates.size == 1) { "Missing or ambiguous field reference" }
-                }
-            }
             e.history.forEach(::validateEntry)
         }
         index.entries.values.forEach { validateEntry(it.entry) }
@@ -326,13 +312,13 @@ internal object KdbxDatabaseCompare {
         val zero = UUID(0,0); val meta = db.content.meta
         require(meta.recycleBinUuid == null || meta.recycleBinUuid == zero || meta.recycleBinUuid in index.groups) { "Missing recycle bin" }
         require(meta.entryTemplatesGroup == null || meta.entryTemplatesGroup == zero || meta.entryTemplatesGroup in index.groups) { "Missing template group" }
-        referenceTargets(db)
+        referenceTargets(db, index)
     }
 
-    private fun referenceTargets(db: KeePassDatabase): Map<String, UUID> {
-        val idx = index(db)
+    private fun referenceTargets(db: KeePassDatabase, idx: Index = index(db)): Map<String, UUID> {
         val targets = linkedMapOf<String,UUID>()
         fun text(value: String) {
+            if (!value.contains("{REF:", ignoreCase = true)) return
             val matches = REF.findAll(value).toList()
             require(REF_START.findAll(value).count() == matches.size) { "Unsupported field reference" }
             matches.forEach { match ->
@@ -352,6 +338,7 @@ internal object KdbxDatabaseCompare {
         db.content.meta.customData.values.forEach { text(it.value) }
         // Validate field-reference cycles at field granularity: self Title references are
         // harmless when the referred field is literal, but recursive password cycles are not.
+        if (targets.isEmpty()) return targets
         val visiting = mutableSetOf<Pair<UUID,String>>();val completed=mutableSetOf<Pair<UUID,String>>()
         fun follow(node: Pair<UUID,String>) {
             if(node in completed) return

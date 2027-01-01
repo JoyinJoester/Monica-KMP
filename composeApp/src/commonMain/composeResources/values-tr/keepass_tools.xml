@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">Düzenle</string>
+    <string name="kp_tools_advanced">Gelişmiş arama</string>
+    <string name="kp_tools_all_tags">Tüm etiketleri eşleştir</string>
+    <string name="kp_tools_active">Süresi dolmamış</string>
+    <string name="kp_tools_invalid_regex">Geçersiz ifade</string>
+    <string name="kp_tools_icons">Simgeler</string>
+    <string name="kp_tools_refs">Başvurular</string>
+    <string name="kp_tools_unused">Kullanılmayan simgeleri kaldır</string>
+    <string name="kp_tools_maintenance">Bakım</string>
+    <string name="kp_tools_integrity">Başvuru bütünlüğü</string>
+    <string name="kp_tools_keep">Kayıt başına tutulacak sürüm sayısı</string>
+    <string name="kp_tools_trim">Çöp kutusu dahil tüm veritabanındaki eski sürümler silinsin mi?</string>
+    <string name="kp_tools_backup_dir">Yedek klasörü</string>
+    <string name="kp_tools_on_open">Açtıktan sonra</string>
+    <string name="kp_tools_before_save">Kaydetmeden önce</string>
+    <string name="kp_tools_now">Şimdi yedekle</string>
+    <string name="kp_tools_drag">Gruba sürükleyin veya hedefi seçin</string>
+    <string name="kp_tools_destination">Hedef grup</string>
+    <string name="kp_tools_backup_fail">Yedekleme başarısız olursa kayıt durur.</string>
+    <string name="kp_tools_stored">Kullanılan alan</string>
+</resources>

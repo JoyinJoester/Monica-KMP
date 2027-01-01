@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">Organisieren</string>
+    <string name="kp_tools_advanced">Erweiterte Suche</string>
+    <string name="kp_tools_all_tags">Alle Tags abgleichen</string>
+    <string name="kp_tools_active">Nicht abgelaufen</string>
+    <string name="kp_tools_invalid_regex">Ungültiger Ausdruck</string>
+    <string name="kp_tools_icons">Symbole</string>
+    <string name="kp_tools_refs">Verweise</string>
+    <string name="kp_tools_unused">Ungenutzte Symbole entfernen</string>
+    <string name="kp_tools_maintenance">Wartung</string>
+    <string name="kp_tools_integrity">Referenzielle Integrität</string>
+    <string name="kp_tools_keep">Versionen je Eintrag behalten</string>
+    <string name="kp_tools_trim">Ältere Versionen in der gesamten Datenbank einschließlich Papierkorb löschen?</string>
+    <string name="kp_tools_backup_dir">Sicherungsordner</string>
+    <string name="kp_tools_on_open">Nach dem Öffnen</string>
+    <string name="kp_tools_before_save">Vor dem Speichern</string>
+    <string name="kp_tools_now">Jetzt sichern</string>
+    <string name="kp_tools_drag">In eine Gruppe ziehen oder Ziel wählen</string>
+    <string name="kp_tools_destination">Zielgruppe</string>
+    <string name="kp_tools_backup_fail">Bei fehlgeschlagener Sicherung wird das Speichern abgebrochen.</string>
+    <string name="kp_tools_stored">Speicherbedarf</string>
+</resources>

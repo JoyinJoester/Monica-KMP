@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">整錄</string>
+    <string name="kp_tools_advanced">詳搜</string>
+    <string name="kp_tools_all_tags">諸籤皆合</string>
+    <string name="kp_tools_active">未逾期</string>
+    <string name="kp_tools_invalid_regex">式有誤</string>
+    <string name="kp_tools_icons">圖標</string>
+    <string name="kp_tools_refs">援引之數</string>
+    <string name="kp_tools_unused">清未用之圖標</string>
+    <string name="kp_tools_maintenance">修護</string>
+    <string name="kp_tools_integrity">查援引之全缺</string>
+    <string name="kp_tools_keep">每錄所留舊本數</string>
+    <string name="kp_tools_trim">盡刪全庫逾數之舊本，含回收處乎？</string>
+    <string name="kp_tools_backup_dir">備存之目</string>
+    <string name="kp_tools_on_open">啟庫後</string>
+    <string name="kp_tools_before_save">存庫前</string>
+    <string name="kp_tools_now">即備存</string>
+    <string name="kp_tools_drag">拖入分組，或擇所往</string>
+    <string name="kp_tools_destination">所往之組</string>
+    <string name="kp_tools_backup_fail">備存若敗，則止存庫。</string>
+    <string name="kp_tools_stored">所佔之量</string>
+</resources>

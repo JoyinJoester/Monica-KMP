@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">Organize</string>
+    <string name="kp_tools_advanced">Advanced search</string>
+    <string name="kp_tools_all_tags">Match all tags</string>
+    <string name="kp_tools_active">Not expired</string>
+    <string name="kp_tools_invalid_regex">Invalid expression</string>
+    <string name="kp_tools_icons">Icons</string>
+    <string name="kp_tools_refs">References</string>
+    <string name="kp_tools_unused">Remove unused icons</string>
+    <string name="kp_tools_maintenance">Maintenance</string>
+    <string name="kp_tools_integrity">Reference integrity</string>
+    <string name="kp_tools_keep">Versions to keep per entry</string>
+    <string name="kp_tools_trim">Delete older versions across the database, including the recycle bin?</string>
+    <string name="kp_tools_backup_dir">Backup folder</string>
+    <string name="kp_tools_on_open">After opening</string>
+    <string name="kp_tools_before_save">Before saving</string>
+    <string name="kp_tools_now">Back up now</string>
+    <string name="kp_tools_drag">Drag to a folder or choose a destination</string>
+    <string name="kp_tools_destination">Destination</string>
+    <string name="kp_tools_backup_fail">If backup fails, saving stops.</string>
+    <string name="kp_tools_stored">Stored size</string>
+</resources>

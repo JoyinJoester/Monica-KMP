@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">Sắp xếp</string>
+    <string name="kp_tools_advanced">Tìm kiếm nâng cao</string>
+    <string name="kp_tools_all_tags">Khớp tất cả thẻ</string>
+    <string name="kp_tools_active">Chưa hết hạn</string>
+    <string name="kp_tools_invalid_regex">Biểu thức không hợp lệ</string>
+    <string name="kp_tools_icons">Biểu tượng</string>
+    <string name="kp_tools_refs">Tham chiếu</string>
+    <string name="kp_tools_unused">Xóa biểu tượng không dùng</string>
+    <string name="kp_tools_maintenance">Bảo trì</string>
+    <string name="kp_tools_integrity">Toàn vẹn tham chiếu</string>
+    <string name="kp_tools_keep">Số phiên bản giữ lại mỗi mục</string>
+    <string name="kp_tools_trim">Xóa các phiên bản cũ trong toàn bộ cơ sở dữ liệu, kể cả thùng rác?</string>
+    <string name="kp_tools_backup_dir">Thư mục sao lưu</string>
+    <string name="kp_tools_on_open">Sau khi mở</string>
+    <string name="kp_tools_before_save">Trước khi lưu</string>
+    <string name="kp_tools_now">Sao lưu ngay</string>
+    <string name="kp_tools_drag">Kéo vào nhóm hoặc chọn đích</string>
+    <string name="kp_tools_destination">Nhóm đích</string>
+    <string name="kp_tools_backup_fail">Nếu sao lưu thất bại, quá trình lưu sẽ dừng.</string>
+    <string name="kp_tools_stored">Dung lượng lưu trữ</string>
+</resources>

@@ -139,7 +139,20 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
     val entryPage = state.page in setOf(ProviderPage.KEEPASS, ProviderPage.BITWARDEN)
     com.monicapass.kmp.ui.secondary.ProtectedSteamOnlineDialogs(app)
     val properties = if (state.page == ProviderPage.KEEPASS && !editing) rememberKeePassProperties(state) else null
-    val noDialog = properties?.security != true && properties?.db != true && properties?.folder != true && state.loginInbox == null && state.loginTransfer.sheet == null && state.comparisonTarget == null && !historyReviewOpen && app.protectedSteamOnlineReview == null && !state.steamReplacementHistoryVisible && state.steamReplacementRecoveryReview == null && state.localSteamSources == null && state.nativeSteamCopy == null && !state.maintenanceVisible && state.syncReview == null && !state.searchVisible && connectionDialog == null && !groupDialog && !moveDialog && !attachmentRecoveryDialog && accountSecurityKind == null && !accountSecurityMenu
+    var toolSelection by remember(state.activeKey, state.page, state.keepassWorkspace?.rootGroupId) { mutableStateOf<String?>(null) }
+    val toolsWorkspace = state.keepassWorkspace
+    if (toolSelection != null && toolsWorkspace != null && state.page == ProviderPage.KEEPASS && !editing) {
+        KeePassToolsDialog(state, toolsWorkspace, toolSelection.orEmpty(), close = { toolSelection = null }) { entry ->
+            historyIndex = null
+            state.selectKeePassEntry(entry.id) {
+                state.trash = false
+                state.query = ""
+                state.selectedGroup = entry.groupId
+                toolSelection = null
+            }
+        }
+    }
+    val noDialog = toolSelection == null && properties?.security != true && properties?.db != true && properties?.folder != true && state.loginInbox == null && state.loginTransfer.sheet == null && state.comparisonTarget == null && !historyReviewOpen && app.protectedSteamOnlineReview == null && !state.steamReplacementHistoryVisible && state.steamReplacementRecoveryReview == null && state.localSteamSources == null && state.nativeSteamCopy == null && !state.maintenanceVisible && state.syncReview == null && !state.searchVisible && connectionDialog == null && !groupDialog && !moveDialog && !attachmentRecoveryDialog && accountSecurityKind == null && !accountSecurityMenu
     val focused = LocalWindowInfo.current.isWindowFocused
     val resumed = LocalAppResumed.current
     LaunchedEffect(focused, resumed, state.activeKey) {
@@ -346,6 +359,9 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                             MonicaDropdownMenu(expanded, dismiss) {
                                 if (!editing) {
                                     if (state.page == ProviderPage.KEEPASS) {
+                                        MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.sync_backup_keepass_tools)) },
+                                            leadingIcon = { Icon(MonicaIcons.Action.grid, null) }, enabled = !state.busy,
+                                            modifier = Modifier.testTag("kp-tools"), onClick = { dismiss(); toolSelection = "" })
                                         KeePassFileActions(state, dismiss, { connectionDialog = it })
                                         MonicaDropdownMenuItem(text = { Text(if (state.keepassWorkspace?.security != null)
                                             stringResource(Res.string.db_compare_title) + " · " + stringResource(Res.string.kp_sync)
@@ -451,6 +467,8 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                     KeePassComparisonAction(state, showTrigger = false)
                     if (properties != null) KeePassWorkspaceProperties(state, properties)
                 } else NativeWorkspaceTools(stringResource(Res.string.workspace_database_tools)) {
+                    NativeToolChip(stringResource(Res.string.sync_backup_keepass_tools), onClick = { toolSelection = "" },
+                        icon = MonicaIcons.Action.grid, enabled = !state.busy)
                     KeePassComparisonAction(state)
                     if (properties != null) KeePassWorkspaceProperties(state, properties)
                     Box {
@@ -610,6 +628,7 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                                         if (!wide && emptyRefreshFailure) ProviderIssueBanner(state, allowRetry)
                                         ProviderEntryList(
                                             state = state,
+                                            onOrganize = { id -> leave { toolSelection = id } },
                                             onEdit = { id ->
                                                 leave {
                                                     if (state.page == ProviderPage.KEEPASS) state.selectKeePassEntry(id, onSelected = { editing = true })
@@ -870,6 +889,7 @@ internal fun ProviderIssueBanner(state: ProviderWorkspaceState, allowRetry: Bool
         ProviderProblem.CERTIFICATE -> Res.string.providers_error_certificate
         ProviderProblem.UNSUPPORTED -> Res.string.providers_error_unsupported
         ProviderProblem.LOCAL_SAVE -> Res.string.providers_error_cache
+        ProviderProblem.BACKUP -> Res.string.webdav_create_backup_failed
         ProviderProblem.FAILED -> when (issue?.cause) {
             BitwardenVaultError.NETWORK -> Res.string.cloud_network
             BitwardenVaultError.INVALID_RESPONSE -> Res.string.db_invalid_response
@@ -1341,7 +1361,7 @@ private fun visibleBitwardenEntries(state: ProviderWorkspaceState) = state.bitwa
         (it.name.contains(state.query, true) || it.values["username"].orEmpty().contains(state.query, true)) }
 
 @Composable
-private fun ProviderEntryList(state: ProviderWorkspaceState, onEdit: (String) -> Unit, onSelect: (String) -> Unit, modifier: Modifier) {
+private fun ProviderEntryList(state: ProviderWorkspaceState, onOrganize: (String) -> Unit, onEdit: (String) -> Unit, onSelect: (String) -> Unit, modifier: Modifier) {
     val edit = stringResource(Res.string.providers_edit)
     val open = stringResource(Res.string.providers_open)
     val keepassEntries = visibleKeePassEntries(state)
@@ -1383,6 +1403,8 @@ private fun ProviderEntryList(state: ProviderWorkspaceState, onEdit: (String) ->
                         selected = entry.id == selectedId,
                         actions = listOf(
                             DesktopMenuAction(open, MonicaIcons.Navigation.forward, shortcut = DesktopMenuShortcut.OPEN) { onSelect(entry.id) },
+                            DesktopMenuAction(stringResource(Res.string.kp_tools_organize), MonicaIcons.Action.folder,
+                                enabled = !entry.recycled && !state.busy) { onOrganize(entry.id) },
                             DesktopMenuAction(edit, MonicaIcons.Action.edit, shortcut = DesktopMenuShortcut.EDIT, enabled = entry.writable && !entry.recycled && !state.busy && !state.writeFrozen) { onEdit(entry.id) },
                         ),
                         onOpen = { onSelect(entry.id) },
@@ -3288,7 +3310,7 @@ private fun formatWebDavEndpoint(account: WebDavAccount): String =
     listOfNotNull(displayWebDavUri(account.endpoint)?.toString()?.trimEnd('/'), account.username.trim().takeIf { it.isNotEmpty() })
         .joinToString(" · ")
 
-private fun formatWebDavSize(bytes: Long?): String {
+internal fun formatWebDavSize(bytes: Long?): String {
     if (bytes == null || bytes < 0L) return ""
     val kib = 1024L
     val mib = kib * 1024

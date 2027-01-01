@@ -71,6 +71,9 @@ data class NativeKeePassEntry(
     val plainLoginUsername: Boolean = false,
     val plainLoginUrl: Boolean = false,
     val favorite: Boolean = false,
+    val tags: List<String> = emptyList(),
+    val expiresAt: Long? = null,
+    val searchable: Boolean = true,
 )
 data class NativeKeePassEntryDetail(
     val entry: NativeKeePassEntry,
@@ -137,7 +140,7 @@ class KeePassLoginAssets(
     val otherMetadata: Boolean,
 )
 
-interface NativeKeePassSession {
+interface NativeKeePassSession : KeePassTools {
     suspend fun open(credentials: KdbxCredentials): NativeKeePassWorkspace
     suspend fun create(name: String, credentials: KdbxCredentials): NativeKeePassWorkspace
     suspend fun workspace(): NativeKeePassWorkspace

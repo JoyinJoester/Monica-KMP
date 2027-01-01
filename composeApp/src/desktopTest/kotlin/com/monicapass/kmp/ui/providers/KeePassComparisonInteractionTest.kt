@@ -27,6 +27,92 @@ class KeePassComparisonInteractionTest {
         }
     }
 
+    @Test fun toolsSearchDragConfirmMaintainAndBackUpLocalDatabase() {
+        val dir = Files.createTempDirectory("kp-workspace-")
+        val file = dir.resolve("database.kdbx")
+        val folder = Files.createDirectory(dir.resolve("backup"))
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+        val gateway = object : LocalKeePassGateway {
+            override val available = true
+            override fun source(location: String) = JvmLocalKeePassSource(location)
+            override suspend fun chooseBackupDirectory() = folder.toString()
+            override suspend fun choose(create: Boolean) = LocalKeePassSelection("Work", file.toString(), source(file.toString()))
+        }
+        val state = VaultAppState(vault, scope, System::currentTimeMillis, localKeePassGateway = gateway).providers
+        val password = "tools-fixture"
+        try {
+            runBlocking {
+                vault.create("fixture-master")
+                state.hydrate()
+                state.show()
+                state.chooseKeePass(true, "Work", password)
+                withTimeout(30_000) { while (state.busy) delay(5) }
+                val root = checkNotNull(state.keepassWorkspace).rootGroupId
+                state.mutateKeePass({ session ->
+                    session.createGroup(root, "Engineering")
+                    val item = session.createEntry(root, NativeKeePassEntryPatch(listOf(NativeKeePassField("Title", "Portal", false),
+                        NativeKeePassField("UserName", "demo", false))))
+                    session.addAttachment(item.entries.single().id, "guide.txt", ByteArray(2048))
+                })
+                withTimeout(30_000) { while (state.busy) delay(5) }
+                assertNull(state.problem)
+            }
+            val initial = checkNotNull(state.keepassWorkspace)
+            val id = initial.entries.single().id
+            val group = initial.groups.single { it.name == "Engineering" }.id
+            runDesktopComposeUiTest(width = 1080, height = 850) {
+                setContent { MonicaResourceProvider(VaultLanguage.CHINESE) { MonicaTheme(VaultThemeMode.LIGHT) {
+                    val ws = checkNotNull(state.keepassWorkspace)
+                    KeePassToolsDialog(state, ws, "", {}, {})
+                } } }
+                onNodeWithTag("kp-advanced").performClick()
+                onNodeWithTag("kp-query").performTextInput("Port")
+                waitUntil(timeoutMillis = 15_000) { onAllNodesWithText("Portal").fetchSemanticsNodes().isNotEmpty() }
+                onNode(isDialog()).capturePageDesign("kp-organize")
+                val from = onNodeWithTag("kp-drag-$id", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
+                val to = onNodeWithTag("kp-group-$group").fetchSemanticsNode().boundsInRoot.center
+                onNode(isDialog()).performMouseInput {
+                    moveTo(from); press()
+                    moveTo(from + (to - from) * .2f, delayMillis = 15)
+                    moveTo(to, delayMillis = 20)
+                    release()
+                }
+                onNodeWithTag("kp-tools-confirm").performClick()
+                waitUntil(timeoutMillis = 30_000) { !state.busy }
+                assertNull(state.problem)
+                assertEquals(group, state.keepassWorkspace?.entries?.single()?.groupId)
+                onNodeWithTag("kp-tools-MAINTENANCE").performClick()
+                waitUntil(timeoutMillis = 30_000) { onAllNodesWithTag("kp-keep").fetchSemanticsNodes().isNotEmpty() }
+                onNodeWithTag("kp-keep").performTextReplacement("0")
+                onNode(isDialog()).capturePageDesign("kp-maintenance")
+                onNodeWithTag("kp-trim").performClick()
+                assertEquals(1, state.keepassWorkspace?.entries?.single()?.historyCount)
+                onNodeWithTag("kp-tools-confirm").performClick()
+                waitUntil(timeoutMillis = 30_000) { !state.busy }
+                assertEquals(0, state.keepassWorkspace?.entries?.single()?.historyCount)
+                waitUntil(timeoutMillis = 30_000) { !state.busy && onAllNodesWithTag("kp-keep").fetchSemanticsNodes().isNotEmpty() }
+                onNodeWithTag("kp-tools-BACKUP").performClick()
+                onNodeWithTag("kp-backup-folder").performClick()
+                waitUntil(timeoutMillis = 30_000) { !state.busy }
+                onAllNodes(isToggleable())[0].performClick()
+                waitUntil(timeoutMillis = 30_000) { !state.busy }
+                onAllNodes(isToggleable())[1].performClick()
+                waitUntil(timeoutMillis = 30_000) { !state.busy }
+                onNode(isDialog()).capturePageDesign("kp-backup")
+                onNodeWithTag("kp-backup-now").performClick()
+                waitUntil(timeoutMillis = 30_000) { !state.busy }
+                assertNull(state.problem)
+                assertEquals(KeePassBackup(folder.toString(), true, true), state.localConnection?.backup)
+                assertEquals(1L, Files.list(folder).use { it.count() })
+                runOnIdle { state.openSavedKeePass(checkNotNull(state.localConnection), password) }
+                waitUntil(timeoutMillis = 30_000) { !state.busy }
+                assertNull(state.problem)
+                assertEquals(2L, Files.list(folder).use { it.count() })
+            }
+        } finally { state.lock(); scope.cancel(); vault.close() }
+    }
+
     @Test fun localSecurityAndReviewedSyncUseDistinctConfirmationSteps() {
         val dir = Files.createTempDirectory("kp-dialog-")
         val left = dir.resolve("current.kdbx")

@@ -27,7 +27,7 @@ import kotlinx.coroutines.*
 enum class ProviderPage { CONNECTIONS, KEEPASS, WEBDAV, BITWARDEN }
 internal enum class SettingsConnections { ALL, MDBX, KEEPASS, BITWARDEN, WEBDAV }
 enum class NewConnection { KEEPASS, BITWARDEN }
-enum class ProviderProblem { FAILED, AUTHENTICATION, CONFLICT, UNCERTAIN, READ_ONLY, CERTIFICATE, UNSUPPORTED, LOCAL_SAVE, KDBX_RESOURCE_LIMIT, KDBX_INVALID_FORMAT }
+enum class ProviderProblem { FAILED, AUTHENTICATION, CONFLICT, UNCERTAIN, READ_ONLY, CERTIFICATE, UNSUPPORTED, LOCAL_SAVE, BACKUP, KDBX_RESOURCE_LIMIT, KDBX_INVALID_FORMAT }
 
 internal enum class BitwardenSyncStage { UPLOAD, REFRESH, CACHE }
 internal data class BitwardenSyncIssue(val stage: BitwardenSyncStage, val cause: BitwardenVaultError?) {
@@ -1459,6 +1459,7 @@ class ProviderWorkspaceState(
                             KeePassFailureCode.INVALID_CREDENTIALS -> ProviderProblem.AUTHENTICATION
                             KeePassFailureCode.RESOURCE_LIMIT -> ProviderProblem.KDBX_RESOURCE_LIMIT
                             KeePassFailureCode.INVALID_FORMAT -> ProviderProblem.KDBX_INVALID_FORMAT
+                            KeePassFailureCode.RECOVERY_FAILED -> ProviderProblem.BACKUP
                             else -> ProviderProblem.FAILED
                         }
                         is BitwardenVaultException -> failure.error.problem()
@@ -1566,6 +1567,7 @@ class ProviderWorkspaceState(
             check(token)
             if (owner != comparisonOwner || keepass !== current) return@run
             require(other.location != localSelection?.location)
+            (other.source as? KeePassAutomation)?.backup = connections.localKeePass.firstOrNull { it.location == other.location }?.backup
             comparisonSource = other
             comparisonTarget = other.name
         }
@@ -1746,7 +1748,11 @@ class ProviderWorkspaceState(
             candidate.lock()
             throw failure
         }
+        val automation = selection.source as? KeePassAutomation
+        automation?.backup = saved.backup
         activateLocal(OpenLocal(saved, selection, candidate, result, vault.sessionGeneration))
+        automation?.trigger(KeePassEvent.OPENED, result.revision) { check(token) }
+
     }
 
     fun connectWebDav(name: String, account: WebDavAccount, trustFingerprint: String? = null) {
@@ -2363,9 +2369,68 @@ class ProviderWorkspaceState(
         }, clearDetail = id == null, onSaved = onSaved)
     }
 
+    internal val supportsKeePassBackup get() = localSelection?.source is KeePassAutomation && localConnection != null
+
+    internal fun configureKeePassBackup(config: KeePassBackup?, chooseFolder: Boolean = false) {
+        val saved = localConnection ?: return
+        val automation = localSelection?.source as? KeePassAutomation ?: return
+        run { token ->
+            val updated = if (chooseFolder) {
+                val directory = local.chooseBackupDirectory() ?: return@run
+                config?.copy(directory = directory) ?: KeePassBackup(directory)
+            } else config
+            check(token)
+            check(saved == localConnection && automation === localSelection?.source)
+            persist(connections.copy(localKeePass = connections.localKeePass.map {
+                if (it == saved) saved.copy(backup = updated) else it
+            }), token)
+            automation.backup = updated
+            message = true
+        }
+    }
+
+    internal fun backupKeePassNow(onSaved: () -> Unit) {
+        val automation = localSelection?.source as? KeePassAutomation ?: return
+        val revision = keepassWorkspace?.revision ?: return
+        run { token ->
+            automation.trigger(KeePassEvent.MANUAL, revision) { check(token) }
+            check(token)
+            message = true
+            onSaved()
+        }
+    }
+
+    internal fun inspectKeePass(revision: String, publish: (KeePassInspection) -> Unit) {
+        val engine = keepass ?: return
+        run { token ->
+            val report = engine.inspect(revision)
+            check(token)
+            if (keepass === engine && keepassWorkspace?.revision == revision) publish(report)
+        }
+    }
+
+    internal suspend fun keePassIcon(revision: String, id: String) = keepass?.icon(revision, id)
+
+    internal fun importKeePassIcon(revision: String, id: String?) {
+        val engine = keepass ?: return
+        if (writeFrozen) return
+        run { token ->
+            val file = files.openBounded(listOf(ExchangeFileType("PNG", listOf("png"), listOf("image/png"))), MAX_KEEPASS_ICON_BYTES) ?: return@run
+            try {
+                check(token)
+                check(engine === keepass)
+                val result = engine.applyChange(revision, KeePassChange.Icon(id, file.displayName, file.bytes))
+                check(token)
+                keepassWorkspace = result
+                keepassDetail = null
+                message = true
+            } finally { file.bytes.fill(0) }
+        }
+    }
+
     fun addKeePassAttachment(id: String) {
         mutateKeePass({ candidate ->
-            val file = files.openBounded(listOf(ExchangeFileType("Attachment", listOf("*"))), 32 * 1024 * 1024)
+            val file = files.openBounded(listOf(ExchangeFileType("Attachment", listOf("*"))), MAX_ATTACHMENT_BYTES)
                 ?: return@mutateKeePass candidate.workspace()
             try { candidate.addAttachment(id, file.displayName, file.bytes) } finally { file.bytes.fill(0) }
         })
@@ -2373,6 +2438,14 @@ class ProviderWorkspaceState(
     fun downloadKeePassAttachment(id: String, name: String, historyIndex: Int? = null) {
         val candidate = keepass ?: return
         run { token ->
+            if (files is StreamingExportGateway) {
+                val revision = keepassWorkspace?.revision ?: return@run
+                files.saveStream(name, { check(token) }) { sink ->
+                    check(token)
+                    candidate.streamAttachment(id, name, historyIndex, revision, sink)
+                }
+                return@run
+            }
             val bytes = candidate.readAttachment(id, name, historyIndex)
             try { check(token); files.save(ExchangeSaveRequest(name, bytes, "application/octet-stream")); check(token) }
             finally { bytes.fill(0) }

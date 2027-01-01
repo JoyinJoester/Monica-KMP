@@ -36,6 +36,7 @@ internal class DesktopExportFileWriter(
                 temporary = path
                 val channel = FileChannel.open(path, WRITE)
                 object : java.io.FilterOutputStream(java.nio.channels.Channels.newOutputStream(channel)) {
+                    override fun write(bytes: ByteArray, offset: Int, length: Int) = out.write(bytes, offset, length)
                     override fun close() { try { channel.force(true) } finally { super.close() } }
                 }
             }

@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">Organizar</string>
+    <string name="kp_tools_advanced">Búsqueda avanzada</string>
+    <string name="kp_tools_all_tags">Todas las etiquetas</string>
+    <string name="kp_tools_active">Vigente</string>
+    <string name="kp_tools_invalid_regex">Expresión no válida</string>
+    <string name="kp_tools_icons">Iconos</string>
+    <string name="kp_tools_refs">Referencias</string>
+    <string name="kp_tools_unused">Eliminar iconos sin usar</string>
+    <string name="kp_tools_maintenance">Mantenimiento</string>
+    <string name="kp_tools_integrity">Integridad referencial</string>
+    <string name="kp_tools_keep">Versiones por entrada que se conservarán</string>
+    <string name="kp_tools_trim">¿Eliminar versiones anteriores en toda la base, incluida la papelera?</string>
+    <string name="kp_tools_backup_dir">Carpeta de copias</string>
+    <string name="kp_tools_on_open">Tras abrir</string>
+    <string name="kp_tools_before_save">Antes de guardar</string>
+    <string name="kp_tools_now">Crear copia ahora</string>
+    <string name="kp_tools_drag">Arrastra a un grupo o elige destino</string>
+    <string name="kp_tools_destination">Grupo de destino</string>
+    <string name="kp_tools_backup_fail">Si falla la copia, se cancela el guardado.</string>
+    <string name="kp_tools_stored">Espacio ocupado</string>
+</resources>

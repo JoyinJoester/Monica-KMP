@@ -1,0 +1,22 @@
+<resources>
+    <string name="kp_tools_organize">Porządkuj</string>
+    <string name="kp_tools_advanced">Wyszukiwanie zaawansowane</string>
+    <string name="kp_tools_all_tags">Wszystkie tagi</string>
+    <string name="kp_tools_active">Ważne</string>
+    <string name="kp_tools_invalid_regex">Nieprawidłowe wyrażenie</string>
+    <string name="kp_tools_icons">Ikony</string>
+    <string name="kp_tools_refs">Odwołania</string>
+    <string name="kp_tools_unused">Usuń nieużywane ikony</string>
+    <string name="kp_tools_maintenance">Konserwacja</string>
+    <string name="kp_tools_integrity">Spójność odwołań</string>
+    <string name="kp_tools_keep">Liczba wersji do zachowania na wpis</string>
+    <string name="kp_tools_trim">Usunąć starsze wersje w całej bazie, w tym w koszu?</string>
+    <string name="kp_tools_backup_dir">Folder kopii zapasowych</string>
+    <string name="kp_tools_on_open">Po otwarciu</string>
+    <string name="kp_tools_before_save">Przed zapisem</string>
+    <string name="kp_tools_now">Utwórz kopię</string>
+    <string name="kp_tools_drag">Przeciągnij do grupy lub wybierz cel</string>
+    <string name="kp_tools_destination">Grupa docelowa</string>
+    <string name="kp_tools_backup_fail">Błąd tworzenia kopii przerywa zapis.</string>
+    <string name="kp_tools_stored">Zajęte miejsce</string>
+</resources>

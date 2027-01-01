@@ -36,7 +36,8 @@ data class ProviderConnections(
 }
 
 @Serializable
-data class SavedKeePassConnection(val id: String, val name: String, val location: String) {
+data class SavedKeePassConnection(val id: String, val name: String, val location: String,
+    val backup: com.monicapass.kmp.providers.keepass.KeePassBackup? = null) {
     override fun toString() = "SavedKeePassConnection(<redacted>)"
 }
 
@@ -70,6 +71,7 @@ expect fun webDavProviderIdentity(account: WebDavAccount): String
 data class LocalKeePassSelection(val name: String, val location: String, val source: KeePassSource)
 
 interface LocalKeePassGateway {
+    suspend fun chooseBackupDirectory(): String? = null
     val autoTypeAvailable: Boolean get() = false
     val available: Boolean
     val supportsEditableCopies: Boolean get() = false
