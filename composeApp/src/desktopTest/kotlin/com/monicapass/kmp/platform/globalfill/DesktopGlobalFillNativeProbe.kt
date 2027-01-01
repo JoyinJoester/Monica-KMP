@@ -16,7 +16,7 @@ object DesktopGlobalFillNativeProbe {
         try { execute(args) } catch (_: Exception) { emit("probe", "PROBE_FAILED") }
     }
     private suspend fun execute(args: Array<String>) {
-        require(args.size >= 2 && args[0] in setOf("capture", "fillLogin", "fillFocused"))
+        require(args.size >= 2 && args[0] in setOf("capture", "fillLogin", "fillFocused", "autoType"))
         val directory = Path.of(args[1]).toAbsolutePath().normalize()
         require(directory.fileName.toString() == "native-globalfill-fixture" && Files.isDirectory(directory, NOFOLLOW_LINKS))
         val options = args.drop(2)
@@ -56,7 +56,11 @@ object DesktopGlobalFillNativeProbe {
             val password = "Synthetic-Global-Password!".toCharArray()
             try {
                 val authorized = { "--revoked" !in options }
-                val result = if (args[0] == "fillLogin") engine.fillLogin(target, username, password, authorized)
+                val result = if (args[0] == "autoType") {
+                    require(target.windowTitle == "Monica Auto-Type Fixture")
+                    val plan = checkNotNull(KeePassAutoTypePlan.parse("{USERNAME}{TAB}{DELAY 100}{PASSWORD}{ENTER}"))
+                    engine.autoType(target, plan, username, password, authorized)
+                } else if (args[0] == "fillLogin") engine.fillLogin(target, username, password, authorized)
                 else engine.fillFocused(target, if (target.isPasswordField || "--password" in options) password else username,
                     authorized, "--keyboard" in options)
                 emit("fill", result.status.name, result)

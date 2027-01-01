@@ -55,4 +55,13 @@
     <string name="keepass_native_custom_icon_builtin_picker">組み込みアイコンを選択</string>
     <string name="keepass_native_custom_icon_title">カスタムアイコン</string>
     <string name="keepass_native_custom_icon_none">カスタムアイコンなし</string>
+    <string name="kp_replace_key">マスターキーを変更</string>
+    <string name="kp_replace_note">保存後は新しいパスワードと選択したキーファイルで解除します。キーファイルだけを使う場合はパスワードを空にします。</string>
+    <string name="kp_sync">双方向同期</string>
+    <string name="kp_sync_note">確認した内容を両方に個別に書き込み、各キーを保持します。暗号化バックアップは .monica-recovery にあります。</string>
+    <string name="kp_sync_omit">両方から除外する項目</string>
+    <string name="kp_sync_uncertain">片方が更新された可能性があります。両方を確認してから再比較してください。</string>
+    <string name="kp_auto_run">自動入力を実行</string>
+    <string name="kp_auto_help">入力欄にフォーカスし、グローバル入力を開き、ウィンドウとシーケンスを確認してください。</string>
+    <string name="kp_compare_intro">差分を確認して別名で保存できます。同じデータベースの書き込み可能なコピー同士は双方向に同期できます。</string>
 </resources>

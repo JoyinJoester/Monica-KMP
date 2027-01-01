@@ -2,6 +2,13 @@ package com.monicapass.kmp.platform
 
 import androidx.compose.runtime.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Text
+import androidx.compose.ui.platform.testTag
+import com.monicapass.kmp.providers.keepass.NativeKeePassEntryDetail
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeDialog
 import androidx.compose.ui.awt.ComposePanel
@@ -454,7 +461,28 @@ class DesktopGlobalFillController internal constructor(
                         }
                         val available = uiUnlocked && state?.isUnlocked == true
                         val external = if (available && state != null) desktopNativeFillRows(state.providers) else emptyList()
+                        val selected = state?.providers?.keepassDetail
+                        val workspace = state?.providers?.keepassWorkspace
+                        val plan = remember(available, selected, workspace, target) {
+                            if (available && selected != null && workspace != null && target != null) {
+                                autoTypePlan(workspace, selected, target.windowTitle)?.takeIf { it.supports(target) }
+                            } else null
+                        }
                         GlobalFillPicker(unlocked = available, requestedField = field,
+                            autoType = {
+                                if (state != null && plan != null && target != null && selected != null &&
+                                    !state.providers.busy && !state.providers.writeFrozen) {
+                                    Column(Modifier.fillMaxWidth()) {
+                                        Text(target.windowTitle, style = MaterialTheme.typography.titleSmall)
+                                        Text(plan.sequence, style = MaterialTheme.typography.bodySmall)
+                                        FilledTonalButton(onClick = {
+                                            if (popupActivation == activation.get()) submitAutoType(state, target, selected, plan, popupAuthorization)
+                                        }, modifier = Modifier.fillMaxWidth().testTag("kp-auto-type")) {
+                                            Text(stringResource(Res.string.kp_auto_run) + " · " + selected.entry.title.take(64))
+                                        }
+                                    }
+                                }
+                            },
                             accounts = if (available && state != null) globalFillAccounts(state.entries, state.secureItems).map { it.copy(id = "local:" + it.id) } +
                                 external.map { it.account } else emptyList(),
                             matchingIds = { text, keys ->
@@ -572,8 +600,37 @@ class DesktopGlobalFillController internal constructor(
         }
     }
 
+    private fun submitAutoType(state: VaultAppState, target: WindowsFillTarget, selected: NativeKeePassEntryDetail,
+        plan: KeePassAutoTypePlan, authorization: () -> Boolean) {
+        val expected = activation.get()
+        val request = nativeRead.incrementAndGet()
+        val provider = state.providers
+        val workspace = provider.keepassWorkspace ?: return
+        val source = provider.loginSources().singleOrNull { it.kind == com.monicapass.kmp.providers.ProviderSearchKind.KEEPASS } ?: return
+        val current = { !closed.get() && expected == activation.get() && request == nativeRead.get() &&
+            authorization() && source.current() && provider.keepassDetail === selected && provider.keepassWorkspace === workspace }
+        scope.launch {
+            try {
+                if (!current()) return@launch
+                val detail = provider.checkedAutoTypeEntry(selected)
+                check(autoTypePlan(workspace, detail, target.windowTitle)?.sequence == plan.sequence)
+                fun field(name: String): String = detail.fields.single { it.name == name }.let {
+                    check(it.value == it.displayValue && !it.value.contains("{REF:", true))
+                    it.value
+                }
+                val username = if (plan.needsUsername) field("UserName") else null
+                val password = if (plan.needsPassword) field("Password") else null
+                onEdt {
+                    if (current()) sendResolved(target, GlobalFillField.LOGIN, false, current,
+                        password.orEmpty().toCharArray(), username?.toCharArray(), plan)
+                }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { onEdt { if (current()) status = GlobalFillMessage.UNSUPPORTED } }
+        }
+    }
+
     private fun sendResolved(target: WindowsFillTarget, field: GlobalFillField, allowKeyboard: Boolean,
-        authorization: () -> Boolean, text: CharArray, username: CharArray?) {
+        authorization: () -> Boolean, text: CharArray, username: CharArray?, plan: KeePassAutoTypePlan? = null) {
         val expected = activation.get()
         activity.beginFill()
         // UNDISPATCHED installs finally before dispatch: a cancellation before the worker starts
@@ -583,7 +640,8 @@ class DesktopGlobalFillController internal constructor(
                 closePopup()
                 withContext(Dispatchers.IO) {
                     val isCurrent = { !closed.get() && activation.get() == expected && authorization() }
-                    if (field == GlobalFillField.LOGIN) engine.fillLogin(target, checkNotNull(username), text, isCurrent)
+                    if (plan != null) engine.autoType(target, plan, username, text.takeIf { plan.needsPassword }, isCurrent)
+                    else if (field == GlobalFillField.LOGIN) engine.fillLogin(target, checkNotNull(username), text, isCurrent)
                     else engine.fillFocused(target, text, isCurrent, allowKeyboard)
                 }
             } catch (_: CancellationException) { outcomeReminder.interrupted(); return@launch }

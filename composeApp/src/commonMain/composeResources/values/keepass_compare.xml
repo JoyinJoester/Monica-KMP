@@ -55,4 +55,13 @@
     <string name="keepass_native_custom_icon_builtin_picker">Choose built-in icon</string>
     <string name="keepass_native_custom_icon_title">Custom icon</string>
     <string name="keepass_native_custom_icon_none">No custom icon</string>
+    <string name="kp_replace_key">Replace master key</string>
+    <string name="kp_replace_note">Only the new password and selected key file will unlock this file. Leave the password blank for key file only.</string>
+    <string name="kp_sync">Sync both files</string>
+    <string name="kp_sync_note">Both files will receive the reviewed content and keep their own keys. Writes are separate. Encrypted backups are in .monica-recovery.</string>
+    <string name="kp_sync_omit">Omit from both files</string>
+    <string name="kp_sync_uncertain">Check both files before retrying. One may already have been updated.</string>
+    <string name="kp_auto_run">Run Auto-Type</string>
+    <string name="kp_auto_help">Select the target field, then invoke Global fill. Check the window and sequence before running.</string>
+    <string name="kp_compare_intro">Review the differences, then save a new file or sync two writable copies of the same database.</string>
 </resources>

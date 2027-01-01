@@ -55,6 +55,13 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         if (!source.writable) compatibility.reasons += KeePassReadOnlyReason.SOURCE_READ_ONLY
         State(db, if (source is JvmLocalKeePassSource) null else snapshot.bytes.copyOf(), snapshot.revision, compatibility.reasons.toSet())
     }
+    override suspend fun updateSecurity(revision: String, current: KdbxCredentials, replacement: KdbxCredentials?,
+        security: KeePassSecurity): NativeKeePassWorkspace = mutate(revision) { db ->
+        if (source !is JvmLocalKeePassSource) failure(KeePassFailureCode.READ_ONLY)
+        if (replacement?.password == "") failure(KeePassFailureCode.INVALID_CREDENTIALS)
+        db.withSecurity(current.toNative(), replacement?.toNative(), security, now())
+    }
+
     internal suspend fun compare(revision: String, name: String, other: KeePassSource,
         otherName: String, credentials: KdbxCredentials): NativeKeePassComparison = withContext(Dispatchers.IO) {
         beginOperation()
@@ -93,12 +100,72 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                 guard()
             }
             validate()
-            KdbxDatabaseCompare.open(name, otherName, leftDb, rightDb, validate, guard).also { active() }
+            val sync: SyncWriter? = if (source is JvmLocalKeePassSource && other is JvmLocalKeePassSource &&
+                left.reasons.isEmpty() && source.writable && other.writable && !source.sameFile(other) &&
+                leftDb.content.group.uuid == rightDb.content.group.uuid) {
+                { merged, peer, check -> synchronizeLocal(source, revision, other, rightRevision, merged, peer, check) }
+            } else null
+            KdbxDatabaseCompare.open(name, otherName, leftDb, rightDb, validate, guard, sync).also { active() }
         } finally { snapshot.bytes.fill(0) }
         } finally {
             endOperation()
         }
     }
+    private suspend fun synchronizeLocal(local: JvmLocalKeePassSource, revision: String,
+        other: JvmLocalKeePassSource, peerRevision: String, merged: KeePassDatabase, peer: KeePassDatabase,
+        guard: () -> Unit): NativeKeePassWorkspace = mutex.withLock {
+        guard()
+        val current = state ?: failure(KeePassFailureCode.LOCKED)
+        if (current.revision != revision || local.sameFile(other)) failure(KeePassFailureCode.CONFLICT)
+        if (current.reasons.isNotEmpty() || !local.writable || !other.writable) failure(KeePassFailureCode.READ_ONLY)
+        fun verify(db: KeePassDatabase, bytes: ByteArray): KeePassDatabase {
+            guard()
+            val reopened = translate { KdbxDatabaseCompare.decode(bytes, db.credentials, guard) }
+            if (db.security() != reopened.security() || KdbxNativeFingerprint.database(db) != KdbxNativeFingerprint.database(reopened)) {
+                failure(KeePassFailureCode.READ_ONLY)
+            }
+            return reopened
+        }
+        val bytes = encode(merged)
+        try {
+            val verified = verify(merged, bytes)
+            val peerBytes = encode(peer)
+            try {
+                verify(peer, peerBytes)
+                guard()
+                local.validate(revision)
+                other.validate(peerRevision)
+                // Each file has its own conditional replace and encrypted recovery point.
+                // Once the peer commits, never roll it back over another writer's changes.
+                val savedPeer = other.writeRevision(peerRevision, peerBytes) {
+                    guard()
+                    local.validate(revision)
+                }
+                try {
+                    guard()
+                    other.validate(savedPeer)
+                    val saved = local.writeRevision(revision, bytes) {
+                        guard()
+                        other.validate(savedPeer)
+                    }
+                    other.validate(savedPeer)
+                    local.validate(saved)
+                    val next = State(verified, null, saved, emptySet())
+                    val workspace = snapshot(next)
+                    synchronized(publication) {
+                        guard()
+                        state = next
+                    }
+                    workspace
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    failure(KeePassFailureCode.WRITE_UNCERTAIN)
+                }
+            } finally { peerBytes.fill(0) }
+        } finally { bytes.fill(0) }
+    }
+
     override suspend fun create(name: String, credentials: KdbxCredentials): NativeKeePassWorkspace = initialize { guard ->
         if (!source.writable) failure(KeePassFailureCode.READ_ONLY)
         validateName(name)
@@ -191,7 +258,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                     val compatibility = KeePassCompatibility(bytes)
                     val verified = decode(bytes, next.credentials, compatibility)
                     guard()
-                    if (compatibility.reasons.isNotEmpty() || !sameNativeContent(next, verified)) {
+                    if (compatibility.reasons.isNotEmpty() || next.security() != verified.security() || !sameNativeContent(next, verified)) {
                         synchronized(publication) { guard(); state = old.copy(reasons = old.reasons + KeePassReadOnlyReason.UNSUPPORTED_XML) }
                         failure(KeePassFailureCode.READ_ONLY)
                     }
@@ -618,7 +685,8 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
             Collections.unmodifiableSet(current.reasons),
             db.content.meta.options(), db.header.version.isAtLeast(4, 1),
             Collections.unmodifiableMap(db.content.meta.customIcons.mapKeys { it.key.toString() }.mapValues { (id, icon) -> icon.name?.takeIf(String::isNotBlank) ?: id }),
-            Collections.unmodifiableList(PredefinedIcon.entries.map { it.name }), db is KeePassDatabase.Ver4x)
+            Collections.unmodifiableList(PredefinedIcon.entries.map { it.name }), db is KeePassDatabase.Ver4x,
+            if (source is JvmLocalKeePassSource && writable) db.security() else null)
             .also { current.workspace = WeakReference(it) }
     }
     private fun summary(entry: Entry, group: Group, recycled: Boolean, writable: Boolean,
@@ -639,7 +707,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
             selected.times?.takeIf { it.expires }?.expiryTime?.toEpochMilli(),
             current.revision,
             if (entry.history.size <= KEEPASS_HISTORY_PAGE_SIZE) entry.history.mapIndexed(projection::historyVersion) else emptyList(),
-            selected.options(),
+            selected.options(), historical = selected !== entry,
         )
     }
     private fun uuid(value: String) = try { UUID.fromString(value) } catch (_: Exception) { failure(KeePassFailureCode.INVALID_OPERATION) }

@@ -55,4 +55,13 @@
     <string name="keepass_native_custom_icon_builtin_picker">Yerleşik simgeyi seçin</string>
     <string name="keepass_native_custom_icon_title">Özel simge</string>
     <string name="keepass_native_custom_icon_none">Özel simge yok</string>
+    <string name="kp_replace_key">Ana anahtarı değiştir</string>
+    <string name="kp_replace_note">Yeni parola ve seçilen anahtar dosyası kullanılacak. Yalnızca dosya için parolayı boş bırakın.</string>
+    <string name="kp_sync">İkisini eşitle</string>
+    <string name="kp_sync_note">İncelenen içerik iki dosyaya ayrı ayrı yazılır ve anahtarları korunur. Şifreli yedekler .monica-recovery içindedir.</string>
+    <string name="kp_sync_omit">İki dosyadan da çıkar</string>
+    <string name="kp_sync_uncertain">Bir dosya güncellenmiş olabilir. Karşılaştırmadan önce ikisini de kontrol edin.</string>
+    <string name="kp_auto_run">Otomatik yazmayı çalıştır</string>
+    <string name="kp_auto_help">Hedef alana odaklanın, genel doldurmayı açıp pencereyi ve diziyi kontrol edin.</string>
+    <string name="kp_compare_intro">Farkları inceleyip yeni bir dosya kaydedin veya aynı veritabanının yazılabilir iki kopyasını eşitleyin.</string>
 </resources>

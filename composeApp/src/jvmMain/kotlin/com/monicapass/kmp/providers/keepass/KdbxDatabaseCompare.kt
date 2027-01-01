@@ -30,10 +30,12 @@ internal actual suspend fun compareNativeKeePass(
 ): NativeKeePassComparison = (current as? JvmNativeKeePassSession ?: failure(KeePassFailureCode.INVALID_OPERATION))
     .compare(revision, name, other, otherName, credentials)
 
+internal typealias SyncWriter = suspend (KeePassDatabase, KeePassDatabase, () -> Unit) -> NativeKeePassWorkspace
+
 internal object KdbxDatabaseCompare {
     fun open(leftName: String, rightName: String, a: KeePassDatabase, b: KeePassDatabase,
-        validate: suspend () -> Unit, guard: () -> Unit): NativeKeePassComparison =
-        Session(leftName, rightName, a, b, validate, guard)
+        validate: suspend () -> Unit, guard: () -> Unit, sync: SyncWriter? = null): NativeKeePassComparison =
+        Session(leftName, rightName, a, b, validate, guard, sync)
 
     fun decode(bytes: ByteArray, credentials: Credentials, guard: () -> Unit): KeePassDatabase {
         val compatibility = KeePassCompatibility(bytes)
@@ -51,7 +53,7 @@ internal object KdbxDatabaseCompare {
 
     private class Session(
         leftName: String, rightName: String, left: KeePassDatabase, right: KeePassDatabase,
-        private val validate: suspend () -> Unit, private val guard: () -> Unit
+        private val validate: suspend () -> Unit, private val guard: () -> Unit, private val sync: SyncWriter?
     ) : NativeKeePassComparison {
         private var leftDb: KeePassDatabase? = left
         private var rightDb: KeePassDatabase? = right
@@ -64,6 +66,29 @@ internal object KdbxDatabaseCompare {
             value = null; leftIndex = null; rightIndex = null; leftDb = null; rightDb = null
         }
 
+        override val canSynchronize get() = sync != null && value != null
+
+        override suspend fun synchronize(choices: Map<String, CompareChoice>) = withContext(Dispatchers.IO) {
+            val writer = sync ?: failure(KeePassFailureCode.READ_ONLY)
+            val context = currentCoroutineContext()
+            val checkActive = { context.ensureActive(); guard(); check(value != null) }
+            checkActive()
+            val review = plan
+            review.validateChoices(choices)
+            validate()
+            val a = checkNotNull(leftDb)
+            val b = checkNotNull(rightDb)
+            val merged = merge(review, choices, checkActive)
+            // Master-key age belongs to each file's credentials, even when metadata differs.
+            val local = merged.modifyContent { copy(meta = meta.copy(masterKeyChanged = a.content.meta.masterKeyChanged)) }
+            val peer = b.modifyContent {
+                merged.content.copy(meta = merged.content.meta.copy(masterKeyChanged = b.content.meta.masterKeyChanged))
+            }.modifyBinaries { merged.binaries }
+            checkActive()
+            validate()
+            writer(local, peer, checkActive)
+        }
+
         override suspend fun writeResult(output: KeePassSource, choices: Map<String, CompareChoice>, password: String) = withContext(Dispatchers.IO) {
             val context = currentCoroutineContext()
             val checkActive = { context.ensureActive(); guard(); check(value != null) }
@@ -72,9 +97,34 @@ internal object KdbxDatabaseCompare {
             require(password.isNotEmpty()) { "A result password is required" }
             require(output.writable) { "Result requires a new, writable destination" }
             checkActive(); validate()
+            val result = merge(p, choices, checkActive)
+            val credentials = Credentials.from(EncryptedValue.fromString(password))
+            val outputDb = when (result) {
+                is KeePassDatabase.Ver3x -> result.copy(credentials = credentials)
+                is KeePassDatabase.Ver4x -> result.copy(credentials = credentials)
+            }
+            val expected = KdbxNativeFingerprint.database(outputDb)
+            checkActive(); validate()
+            val bytes = ByteArrayOutputStream().also {
+                outputDb.encode(it, contentParser = KdbxComparisonXml(checkActive), cipherProviders = BaseCiphers.entries + TwofishCipher)
+            }.toByteArray()
+            try {
+                checkActive()
+                val reopened = decode(bytes, credentials, checkActive)
+                require(expected == KdbxNativeFingerprint.database(reopened)) { "Result verification did not preserve native KDBX content" }
+                validateDependencies(reopened)
+                validate(); checkActive()
+                // Source adapters implement exclusive creation; do not fall back to replacement.
+                output.create(bytes, checkActive)
+                Unit
+            } finally { bytes.fill(0) }
+        }
+
+        private fun merge(p: ComparePlan, choices: Map<String, CompareChoice>, checkActive: () -> Unit): KeePassDatabase {
             val a = checkNotNull(leftDb); val b = checkNotNull(rightDb)
             val ai = checkNotNull(leftIndex); val bi = checkNotNull(rightIndex)
-            fun selection(id: String) = choices[id] ?: p.rows.single { it.id == id }.defaultChoice ?: error("Unresolved comparison selection")
+            val defaults = p.rows.associate { it.id to it.defaultChoice }
+            fun selection(id: String) = choices[id] ?: defaults[id] ?: error("Unresolved comparison selection")
             val groups = linkedMapOf<UUID, LocatedGroup>()
             val entries = linkedMapOf<UUID, LocatedEntry>()
             val related = a.content.group.uuid == b.content.group.uuid
@@ -155,26 +205,7 @@ internal object KdbxDatabaseCompare {
                 require(rightTargets.none { (text, id) -> leftTargets[text]?.let { it != id } == true }) { "Reference meaning differs between databases" }
             }
             require(referenceTargets(result).all { (text, id) -> originalReferences[text] == id }) { "Selected changes alter a field reference target" }
-            val credentials = Credentials.from(EncryptedValue.fromString(password))
-            result = when (result) {
-                is KeePassDatabase.Ver3x -> result.copy(credentials = credentials)
-                is KeePassDatabase.Ver4x -> result.copy(credentials = credentials)
-            }
-            val expected = KdbxNativeFingerprint.database(result)
-            checkActive(); validate()
-            val bytes = ByteArrayOutputStream().also {
-                result.encode(it, contentParser = KdbxComparisonXml(checkActive), cipherProviders = BaseCiphers.entries + TwofishCipher)
-            }.toByteArray()
-            try {
-                checkActive()
-                val reopened = decode(bytes, credentials, checkActive)
-                require(expected == KdbxNativeFingerprint.database(reopened)) { "Result verification did not preserve native KDBX content" }
-                validateDependencies(reopened)
-                validate(); checkActive()
-                // Source adapters implement exclusive creation; do not fall back to replacement.
-                output.create(bytes, checkActive)
-                Unit
-            } finally { bytes.fill(0) }
+            return result
         }
     }
 

@@ -138,9 +138,13 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
     var searchRequest by remember { mutableIntStateOf(0) }
     val entryPage = state.page in setOf(ProviderPage.KEEPASS, ProviderPage.BITWARDEN)
     com.monicapass.kmp.ui.secondary.ProtectedSteamOnlineDialogs(app)
-    val noDialog = state.loginInbox == null && state.loginTransfer.sheet == null && state.comparisonTarget == null && !historyReviewOpen && app.protectedSteamOnlineReview == null && !state.steamReplacementHistoryVisible && state.steamReplacementRecoveryReview == null && state.localSteamSources == null && state.nativeSteamCopy == null && !state.maintenanceVisible && state.syncReview == null && !state.searchVisible && connectionDialog == null && !groupDialog && !moveDialog && !attachmentRecoveryDialog && accountSecurityKind == null && !accountSecurityMenu
+    val properties = if (state.page == ProviderPage.KEEPASS && !editing) rememberKeePassProperties(state) else null
+    val noDialog = properties?.security != true && properties?.db != true && properties?.folder != true && state.loginInbox == null && state.loginTransfer.sheet == null && state.comparisonTarget == null && !historyReviewOpen && app.protectedSteamOnlineReview == null && !state.steamReplacementHistoryVisible && state.steamReplacementRecoveryReview == null && state.localSteamSources == null && state.nativeSteamCopy == null && !state.maintenanceVisible && state.syncReview == null && !state.searchVisible && connectionDialog == null && !groupDialog && !moveDialog && !attachmentRecoveryDialog && accountSecurityKind == null && !accountSecurityMenu
     val focused = LocalWindowInfo.current.isWindowFocused
     val resumed = LocalAppResumed.current
+    LaunchedEffect(focused, resumed, state.activeKey) {
+        if (isDesktopUi && focused && resumed && state.page == ProviderPage.KEEPASS) state.checkLocalKeePassRevision()
+    }
     DisposableEffect(state, state.page, state.activeKey, state.visible, editing, noDialog, state.bitwardenDetailId, focused, resumed, state.busy) {
         val owner = if (resumed && focused && !state.busy && !editing && noDialog && state.visible && state.page == ProviderPage.BITWARDEN && state.bitwardenDetailId == null)
             state.beginBitwardenPageRefresh(periodic = isDesktopUi) else null
@@ -242,7 +246,6 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
         }
     }
     val entryToolbar = isDesktopUi && entryPage
-    val properties = if (state.page == ProviderPage.KEEPASS && !editing) rememberKeePassProperties(state) else null
     val allowRetry = !editing && noDialog && focused && resumed
     val emptyRefreshFailure = entryToolbar && !editing && state.page == ProviderPage.BITWARDEN &&
         state.problem != null && state.syncIssue?.stage == BitwardenSyncStage.REFRESH &&
@@ -344,10 +347,16 @@ fun ProviderWorkspaceScreen(app: VaultAppState, modifier: Modifier = Modifier, i
                                 if (!editing) {
                                     if (state.page == ProviderPage.KEEPASS) {
                                         KeePassFileActions(state, dismiss, { connectionDialog = it })
-                                        MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.db_compare_title)) },
+                                        MonicaDropdownMenuItem(text = { Text(if (state.keepassWorkspace?.security != null)
+                                            stringResource(Res.string.db_compare_title) + " · " + stringResource(Res.string.kp_sync)
+                                            else stringResource(Res.string.db_compare_title)) },
                                             leadingIcon = { Icon(MonicaIcons.Action.sync, null) }, enabled = !state.busy && !state.writeFrozen,
                                             modifier = Modifier.testTag("keepass-compare"), onClick = { dismiss(); state.chooseKeePassComparison() })
                                         if (properties != null) {
+                                            if (state.keepassWorkspace?.security != null) MonicaDropdownMenuItem(
+                                                text = { Text(stringResource(Res.string.local_keepass_security_options)) },
+                                                leadingIcon = { Icon(MonicaIcons.Field.security, null) }, enabled = !state.busy,
+                                                modifier = Modifier.testTag("kp-security"), onClick = { dismiss(); properties.security = true })
                                             MonicaDropdownMenuItem(text = { Text(stringResource(Res.string.keepass_native_group_properties)) },
                                                 leadingIcon = { Icon(MonicaIcons.Action.folder, null) }, enabled = !state.busy,
                                                 onClick = { dismiss(); properties.folder = true })
@@ -856,7 +865,7 @@ internal fun ProviderIssueBanner(state: ProviderWorkspaceState, allowRetry: Bool
         ProviderProblem.KDBX_INVALID_FORMAT -> Res.string.providers_error_kdbx_format
         ProviderProblem.AUTHENTICATION -> if (issue != null) Res.string.providers_bitwarden_reauthenticate else Res.string.providers_error_auth
         ProviderProblem.CONFLICT -> Res.string.providers_error_conflict
-        ProviderProblem.UNCERTAIN -> Res.string.providers_error_uncertain
+        ProviderProblem.UNCERTAIN -> if (state.page == ProviderPage.KEEPASS && state.comparisonTarget == null && state.syncUncertain) Res.string.kp_sync_uncertain else Res.string.providers_error_uncertain
         ProviderProblem.READ_ONLY -> Res.string.providers_read_only
         ProviderProblem.CERTIFICATE -> Res.string.providers_error_certificate
         ProviderProblem.UNSUPPORTED -> Res.string.providers_error_unsupported
@@ -1802,6 +1811,12 @@ internal fun ProviderEntryDetail(
                     }
 
                     if (kp != null) key(state.activeKey, kp.entry.id, kp.sourceRevision, historyIndex) {
+                        if (desktop && !kp.historical && !kp.entry.recycled && kp.options.autoType?.enabled == true &&
+                            kp.options.autoType?.useClipboard == false && state.autoTypeAvailable) {
+                            NativeDetailSectionCard(title = stringResource(Res.string.keepass_native_entry_auto_type_title), icon = MonicaIcons.Field.key) {
+                                Text(stringResource(Res.string.kp_auto_help), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
                         val fields = kp.fields.filterNot { field ->
                             field.value.isEmpty() && field.displayValue.isEmpty() ||
                                 field.name == "Title" && !field.protected && field.value == entryTitle && field.displayValue == field.value

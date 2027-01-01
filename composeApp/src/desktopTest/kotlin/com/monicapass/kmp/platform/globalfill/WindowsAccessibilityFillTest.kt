@@ -1,6 +1,7 @@
 package com.monicapass.kmp.platform.globalfill
 
 import kotlinx.coroutines.runBlocking
+import com.monicapass.kmp.providers.keepass.*
 import kotlinx.serialization.json.*
 import org.junit.Test
 import kotlin.test.*
@@ -144,13 +145,45 @@ class WindowsAccessibilityFillTest {
         }
     }
 
-    @Test fun staticHelperNeverReadsExistingFieldValuesOrTextAndNeverSubmits() {
+    @Test fun autoTypeRequiresAWholeSupportedRuleAndRevalidatesTheTarget() = runBlocking {
+        val group = NativeKeePassGroup("g", null, "Root", "", false, true,
+            NativeKeePassGroupOptions(defaultSequence = "{USERNAME}{TAB}{DELAY 70}{PASSWORD}{ENTER}"))
+        val account = NativeKeePassEntry("id", "g", "Example", "", "", false, 0, true, passwordListEligible = true)
+        val ws = NativeKeePassWorkspace("Test", "g", listOf(group), listOf(account), "rev", true, emptySet())
+        val policy = NativeKeePassAutoType(rules = listOf(NativeKeePassWindowRule("*login ?", "")))
+        val detail = NativeKeePassEntryDetail(account, emptyList(), emptyList(), emptyList(), null, "rev",
+            options = NativeKeePassEntryOptions(autoType = policy))
+        val title = "Test Login A"
+        val plan = assertNotNull(autoTypePlan(ws, detail, title))
+        assertEquals(group.options.defaultSequence, plan.sequence)
+        assertNull(autoTypePlan(ws, detail, "Test Login AB"))
+        assertNull(autoTypePlan(ws, detail.copy(historical = true), title))
+        assertNull(autoTypePlan(ws.copy(revision = "new"), detail, title))
+        assertNull(autoTypePlan(ws.copy(groups = listOf(group.copy(options = group.options.copy(autoType = NativeKeePassPolicy.DISABLED)))), detail, title))
+        for (invalid in listOf("{PASSWORD}{X}", "{USERNAME}{ENTER}{PASSWORD}", "{PASSWORD}{DELAY 9999}", "{TAB}", "text")) {
+            assertNull(KeePassAutoTypePlan.parse(invalid))
+        }
+        val backend = FakeBackend()
+        WindowsAccessibilityFill(backend).use { engine ->
+            val target = assertNotNull(engine.capture())
+            val user = "fixture".toCharArray()
+            val secret = "literal{ENTER}".toCharArray()
+            assertTrue(engine.autoType(target, plan, user, secret) { true }.succeeded)
+            assertEquals("autoType", backend.requests.last()["mode"]?.jsonPrimitive?.content)
+            assertFalse(backend.requests.last().toString().contains("literal"))
+            assertEquals("literal{ENTER}", backend.seenSecrets?.get("password")?.jsonPrimitive?.content)
+            engine.cancel()
+            assertEquals(WindowsFillStatus.STALE_TARGET, engine.autoType(target, plan, user, secret) { true }.status)
+        }
+    }
+
+    @Test fun staticHelperNeverReadsExistingFieldValuesAndOnlyExplicitAutoTypeCanSubmit() {
         val script = checkNotNull(javaClass.getResourceAsStream("/windows/globalfill-uia.ps1")).use { it.bufferedReader().readText() }
         assertFalse(script.contains(".Current.Value"))
         assertFalse(script.contains("TextPattern"))
         assertFalse(script.contains("GetWindowText"))
-        assertFalse(script.contains("VK_RETURN"))
-        assertFalse(script.contains("Key(0x0D"))
+        assertEquals(1, script.split("NavigationKey(13)").size - 1)
+        assertTrue(script.substringBefore("NavigationKey(13)").substringAfterLast("if (\$autoType) {").contains("\$step -eq 'ENTER'"))
         assertTrue(script.contains("SetValue"))
     }
 
@@ -171,6 +204,7 @@ class WindowsAccessibilityFillTest {
             return buildJsonObject {
                 put("status", captureCode)
                 putJsonObject("target") {
+                    put("windowTitle", "Test Login A")
                     put("hwnd", "1001"); put("pid", 654321); put("processName", "SyntheticTarget"); put("startedTicks", "123456789")
                     put("canValue", canValue); put("canKeyboard", canKeyboard); put("canLogin", canLogin); put("isPassword", false)
                     putJsonArray("focusId") { add(42); add(43) }

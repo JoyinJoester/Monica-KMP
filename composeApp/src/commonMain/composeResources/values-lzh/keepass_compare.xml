@@ -55,4 +55,13 @@
     <string name="keepass_native_custom_icon_builtin_picker">择内置图标</string>
     <string name="keepass_native_custom_icon_title">自定图标</string>
     <string name="keepass_native_custom_icon_none">无自定图标</string>
+    <string name="kp_replace_key">易主鑰</string>
+    <string name="kp_replace_note">存後惟以新密語及所選鑰檔啟之。密語空則惟用鑰檔。</string>
+    <string name="kp_sync">雙向同步</string>
+    <string name="kp_sync_note">依所審分寫二檔，各留原鑰。密備份在各 .monica-recovery 目錄。</string>
+    <string name="kp_sync_omit">兩檔皆去下列諸項</string>
+    <string name="kp_sync_uncertain">或已寫一檔，請核二檔而後再比。</string>
+    <string name="kp_auto_run">行自動輸入</string>
+    <string name="kp_auto_help">先選所填之處，召全域填入，核窗與序而後行。</string>
+    <string name="kp_compare_intro">審異同而另存之。同庫二本皆可寫，則可雙向同步。</string>
 </resources>

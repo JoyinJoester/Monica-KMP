@@ -55,4 +55,13 @@
     <string name="keepass_native_custom_icon_builtin_picker">"Escolher ícone integrado"</string>
     <string name="keepass_native_custom_icon_title">"Ícone personalizado"</string>
     <string name="keepass_native_custom_icon_none">"Sem ícone personalizado"</string>
+    <string name="kp_replace_key">Alterar chave mestra</string>
+    <string name="kp_replace_note">Serão usados a nova senha e o arquivo de chave selecionado. Deixe a senha em branco para usar apenas o arquivo.</string>
+    <string name="kp_sync">Sincronizar ambos</string>
+    <string name="kp_sync_note">O conteúdo revisado será gravado separadamente nos dois arquivos, mantendo as respectivas chaves. Backups criptografados em .monica-recovery.</string>
+    <string name="kp_sync_omit">Excluir dos dois arquivos</string>
+    <string name="kp_sync_uncertain">Um arquivo pode já ter sido atualizado. Confira ambos antes de comparar novamente.</string>
+    <string name="kp_auto_run">Executar digitação automática</string>
+    <string name="kp_auto_help">Selecione o campo de destino, abra o preenchimento global e confira a janela e a sequência.</string>
+    <string name="kp_compare_intro">Revise as diferenças e salve um novo arquivo ou sincronize duas cópias editáveis do mesmo banco de dados.</string>
 </resources>

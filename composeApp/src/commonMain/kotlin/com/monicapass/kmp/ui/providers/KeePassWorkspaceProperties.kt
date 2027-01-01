@@ -17,6 +17,7 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 internal class KeePassPropertyDialogs {
+    var security by mutableStateOf(false)
     var db by mutableStateOf(false)
     var folder by mutableStateOf(false)
 }
@@ -49,6 +50,9 @@ internal fun KeePassWorkspaceProperties(state: ProviderWorkspaceState, dialogs: 
             icon = MonicaIcons.Navigation.settings,
             enabled = !state.busy,
         )
+    }
+    if (dialogs.security && ws.security != null) {
+        KeePassSecurityDialog(state, ws) { dialogs.security = false }
     }
     if (folder) {
         var name by remember { mutableStateOf(group.name) }

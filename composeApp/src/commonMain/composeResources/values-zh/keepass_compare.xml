@@ -55,4 +55,13 @@
     <string name="keepass_native_custom_icon_builtin_picker">选择内置图标</string>
     <string name="keepass_native_custom_icon_title">自定义图标</string>
     <string name="keepass_native_custom_icon_none">未设置自定义图标</string>
+    <string name="kp_replace_key">更换主密钥</string>
+    <string name="kp_replace_note">保存后仅使用新密码和下方选用的密钥文件解锁。密码留空时仅使用密钥文件。</string>
+    <string name="kp_sync">双向同步</string>
+    <string name="kp_sync_note">将审阅结果分别写入两个文件，各自保留原密钥。加密备份位于各自的 .monica-recovery 目录。</string>
+    <string name="kp_sync_omit">以下项目将从两边移除</string>
+    <string name="kp_sync_uncertain">可能已有一个文件写入成功。请先核对两份文件，再重新比较。</string>
+    <string name="kp_auto_run">执行自动输入</string>
+    <string name="kp_auto_help">聚焦目标输入框，唤起全局填充，核对窗口和序列后执行。</string>
+    <string name="kp_compare_intro">审阅差异后可另存为新库。同一数据库的两份可写副本还可双向同步。</string>
 </resources>

@@ -45,7 +45,7 @@ internal fun KeePassComparisonAction(state: ProviderWorkspaceState, showTrigger:
             title = { Text(stringResource(Res.string.db_compare_start)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(Res.string.db_compare_intro), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    Text(stringResource(if (state.keepassWorkspace?.security != null) Res.string.kp_compare_intro else Res.string.db_compare_intro), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     Text(other, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     OutlinedTextField(
                         password, { password = it },
@@ -76,9 +76,43 @@ internal fun KeePassComparisonAction(state: ProviderWorkspaceState, showTrigger:
         return
     }
     var choices by remember(plan) { mutableStateOf(mapOf<String, CompareChoice>()) }
+    var sync by remember(plan) { mutableStateOf(false) }
     var output by remember(plan) { mutableStateOf(false) }
     var filter by remember(plan) { mutableIntStateOf(1) }
     val pending = plan.rows.count { (choices[it.id] ?: it.defaultChoice) == null }
+    if (sync) {
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) sync = false }, shape = DesktopExpressive.dialog,
+            containerColor = colors.surfaceContainerHigh,
+            title = { Text(stringResource(Res.string.kp_sync)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(state.localConnection?.location ?: plan.leftName, style = MaterialTheme.typography.titleSmall)
+                    Text(state.comparisonLocation ?: plan.rightName, style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(Res.string.kp_sync_note))
+                    val omitted = plan.rows.filter { row ->
+                        val pick = choices[row.id] ?: row.defaultChoice
+                        row.change == CompareChange.ONLY_LEFT && pick == CompareChoice.RIGHT ||
+                            row.change == CompareChange.ONLY_RIGHT && pick == CompareChoice.LEFT
+                    }
+                    if (omitted.isNotEmpty()) {
+                        Text(stringResource(Res.string.kp_sync_omit), color = colors.error)
+                        omitted.forEach { Text(it.title, style = MaterialTheme.typography.bodyMedium) }
+                    }
+                    if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (state.problem != null) Text(stringResource(Res.string.providers_error_failed), color = colors.error)
+                }
+            },
+            confirmButton = {
+                Button(onClick = { state.synchronizeKeePass(choices) }, enabled = !state.busy && state.canSyncKeePass,
+                    modifier = Modifier.testTag("kp-sync-confirm"), shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(Res.string.kp_sync))
+                }
+            },
+            dismissButton = { TextButton(onClick = { sync = false }, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
+        )
+        return
+    }
     if (output) {
         var password by remember { mutableStateOf("") }
         var repeated by remember { mutableStateOf("") }
@@ -197,12 +231,19 @@ internal fun KeePassComparisonAction(state: ProviderWorkspaceState, showTrigger:
             }
         },
         confirmButton = {
-            Button(
-                enabled = !state.busy && pending == 0 && plan.blockers.isEmpty(),
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.testTag("keepass-compare-preview"),
-                onClick = { output = true },
-            ) { Text(stringResource(Res.string.db_compare_preview)) }
+            val ready = !state.busy && pending == 0 && plan.blockers.isEmpty()
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.canSyncKeePass) FilledTonalButton(
+                    enabled = ready, modifier = Modifier.testTag("kp-sync"), onClick = { sync = true },
+                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = colors.tertiaryContainer, contentColor = colors.onTertiaryContainer),
+                ) { Text(stringResource(Res.string.kp_sync)) }
+                Button(
+                    enabled = ready,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.testTag("keepass-compare-preview"),
+                    onClick = { output = true },
+                ) { Text(stringResource(Res.string.db_compare_preview)) }
+            }
         },
         dismissButton = { TextButton(onClick = state::closeKeePassComparison, enabled = !state.busy) { Text(stringResource(Res.string.providers_cancel)) } },
     )

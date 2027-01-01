@@ -45,8 +45,9 @@ internal data class ComparePlan(
 ) {
     fun validateChoices(choices: Map<String, CompareChoice>) {
         require(blockers.isEmpty()) { "Comparison contains unsupported content" }
-        require(rows.map { it.id }.distinct().size == rows.size) { "Duplicate comparison row" }
-        require(choices.keys.all { id -> rows.any { it.id == id } }) { "Unknown comparison selection" }
+        val ids = rows.mapTo(mutableSetOf()) { it.id }
+        require(ids.size == rows.size) { "Duplicate comparison row" }
+        require(ids.containsAll(choices.keys)) { "Unknown comparison selection" }
         rows.forEach { row ->
             require(row.problem == null && row.change != CompareChange.BLOCKED) { "Blocked comparison row" }
             require((choices[row.id] ?: row.defaultChoice) in row.allowedChoices) { "Unresolved comparison selection" }
@@ -56,6 +57,9 @@ internal data class ComparePlan(
 
 internal interface NativeKeePassComparison {
     val plan: ComparePlan
+    val canSynchronize: Boolean get() = false
+    suspend fun synchronize(choices: Map<String, CompareChoice>): NativeKeePassWorkspace =
+        throw KeePassProviderException(KeePassFailureCode.READ_ONLY)
     suspend fun writeResult(output: KeePassSource, choices: Map<String, CompareChoice>, password: String)
     fun close()
 }

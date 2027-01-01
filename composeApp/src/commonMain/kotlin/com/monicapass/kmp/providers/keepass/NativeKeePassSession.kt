@@ -82,6 +82,7 @@ data class NativeKeePassEntryDetail(
     /** Short histories are inline. For longer histories use historyPage and entry.historyCount. */
     val historyVersions: List<NativeKeePassHistoryVersion> = emptyList(),
     val options: NativeKeePassEntryOptions = NativeKeePassEntryOptions(),
+    val historical: Boolean = false,
 )
 
 internal const val KEEPASS_HISTORY_PAGE_SIZE = 10
@@ -105,6 +106,7 @@ data class NativeKeePassWorkspace(
     val customIcons: Map<String, String> = emptyMap(),
     val builtInIcons: List<String> = emptyList(),
     val supportsEntryCustomData: Boolean = false,
+    val security: KeePassSecurity? = null,
 )
 
 data class NativeKeePassWindowRule(val window: String, val sequence: String)
@@ -153,6 +155,8 @@ interface NativeKeePassSession {
     suspend fun updateGroup(id: String, name: String, notes: String): NativeKeePassWorkspace
     suspend fun updateGroupOptions(id: String, name: String, notes: String, options: NativeKeePassGroupOptions,
         revision: String): NativeKeePassWorkspace = throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
+    suspend fun updateSecurity(revision: String, current: KdbxCredentials, replacement: KdbxCredentials?,
+        security: KeePassSecurity): NativeKeePassWorkspace = throw KeePassProviderException(KeePassFailureCode.READ_ONLY)
     suspend fun updateDatabaseOptions(options: NativeKeePassDatabaseOptions, revision: String): NativeKeePassWorkspace =
         throw KeePassProviderException(KeePassFailureCode.INVALID_OPERATION)
     suspend fun moveGroup(id: String, parentId: String): NativeKeePassWorkspace

@@ -55,4 +55,13 @@
     <string name="keepass_native_custom_icon_builtin_picker">Chọn biểu tượng có sẵn</string>
     <string name="keepass_native_custom_icon_title">Biểu tượng tùy chỉnh</string>
     <string name="keepass_native_custom_icon_none">Không có biểu tượng tùy chỉnh</string>
+    <string name="kp_replace_key">Đổi khóa chính</string>
+    <string name="kp_replace_note">Dùng mật khẩu mới và tệp khóa đã chọn để mở. Để trống mật khẩu nếu chỉ dùng tệp khóa.</string>
+    <string name="kp_sync">Đồng bộ hai tệp</string>
+    <string name="kp_sync_note">Ghi kết quả đã duyệt vào từng tệp và giữ khóa riêng. Bản sao lưu mã hóa nằm trong .monica-recovery.</string>
+    <string name="kp_sync_omit">Loại khỏi cả hai tệp</string>
+    <string name="kp_sync_uncertain">Một tệp có thể đã được cập nhật. Hãy kiểm tra cả hai trước khi so sánh lại.</string>
+    <string name="kp_auto_run">Chạy tự động nhập</string>
+    <string name="kp_auto_help">Chọn ô đích, mở tự động điền toàn hệ thống rồi kiểm tra cửa sổ và trình tự.</string>
+    <string name="kp_compare_intro">Xem lại khác biệt rồi lưu tệp mới hoặc đồng bộ hai bản sao có thể ghi của cùng cơ sở dữ liệu.</string>
 </resources>

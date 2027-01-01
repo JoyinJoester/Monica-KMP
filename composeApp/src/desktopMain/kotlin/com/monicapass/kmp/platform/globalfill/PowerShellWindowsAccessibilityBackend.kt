@@ -49,12 +49,13 @@ internal class PowerShellWindowsAccessibilityBackend(
             val secretsIssued = AtomicBoolean(false)
             val processRef = AtomicReference<Process?>(null)
             val started = System.nanoTime()
+            val timeout = if (request["mode"]?.jsonPrimitive?.content == "autoType") deadlineNanos + 2_000_000_000L else deadlineNanos
             val watchdog = try { timer.scheduleAtFixedRate({
                 val reason = when {
                     !continuation.isActive -> "cancelled"
                     closed -> "cancelled"
                     !runCatching(isCurrent).getOrDefault(false) -> "revoked"
-                    System.nanoTime() - started >= deadlineNanos -> "timeout"
+                    System.nanoTime() - started >= timeout -> "timeout"
                     else -> null
                 }
                 if (reason != null && terminal.compareAndSet(null, reason)) processRef.get()?.destroyForcibly()

@@ -55,4 +55,13 @@
     <string name="keepass_native_custom_icon_builtin_picker">Выбрать встроенную иконку</string>
     <string name="keepass_native_custom_icon_title">Пользовательская иконка</string>
     <string name="keepass_native_custom_icon_none">Без иконки</string>
+    <string name="kp_replace_key">Сменить мастер-ключ</string>
+    <string name="kp_replace_note">Для открытия нужны новый пароль и выбранный файл ключа. Оставьте пароль пустым, чтобы использовать только файл.</string>
+    <string name="kp_sync">Синхронизировать оба</string>
+    <string name="kp_sync_note">Данные после проверки записываются отдельно в оба файла с сохранением их ключей. Зашифрованные копии хранятся в .monica-recovery.</string>
+    <string name="kp_sync_omit">Исключить из обоих файлов</string>
+    <string name="kp_sync_uncertain">Один файл уже мог обновиться. Проверьте оба перед повторным сравнением.</string>
+    <string name="kp_auto_run">Выполнить автоввод</string>
+    <string name="kp_auto_help">Выберите поле, откройте глобальное заполнение и проверьте окно и последовательность.</string>
+    <string name="kp_compare_intro">Проверьте различия и сохраните новый файл или синхронизируйте две доступные для записи копии одной базы.</string>
 </resources>

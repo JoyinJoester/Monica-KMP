@@ -90,7 +90,10 @@ class KeePassSteamSessionWriteTest {
             val historical = session.entry(original.entry.id, original.entry.historyCount)
             assertEquals(result.revision, historical.sourceRevision)
             assertEquals(next.historyVersions, historical.historyVersions)
+            assertFalse(original.historical)
+            assertTrue(historical.historical)
             assertEquals(original, historical.copy(
+                historical = false,
                 entry = historical.entry.copy(writable = original.entry.writable, historyCount = original.entry.historyCount),
                 sourceRevision = original.sourceRevision, historyVersions = original.historyVersions))
             assertContentEquals(byteArrayOf(3,1,4), session.readAttachment(original.entry.id, "plugin.bin"))

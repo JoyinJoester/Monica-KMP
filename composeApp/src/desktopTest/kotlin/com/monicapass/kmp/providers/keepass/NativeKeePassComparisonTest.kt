@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import okio.ByteString.Companion.toByteString
 import java.io.ByteArrayOutputStream
 import java.util.UUID
+import java.nio.file.Files
 import kotlin.test.*
 
 class NativeKeePassComparisonTest {
@@ -42,6 +43,133 @@ class NativeKeePassComparisonTest {
         return base.modifyContent { copy(group = group.copy(entries = listOf(entry))) }.modifyBinaries { it + (file.hash to file) }
     }
     private fun encode(db: KeePassDatabase) = ByteArrayOutputStream().also { db.encode(it, NativeKeePassXmlParser(mutableSetOf())) }.toByteArray()
+
+    @Test fun versionThreeKeepsItsFormatAndRejectsArgonBeforeWriting() = runTest {
+        val original = KeePassDatabase.Ver3x.create("Root", Meta(name = "Synthetic"), auth(pass))
+        val dir = Files.createTempDirectory("kp-security-v3-")
+        val path = Files.write(dir.resolve("v3.kdbx"), encode(original))
+        val session = JvmNativeKeePassSession(JvmLocalKeePassSource(path.toString()))
+        val ws = session.open(KdbxCredentials(pass))
+        val security = assertNotNull(ws.security)
+        val settings = security.copy(rounds = 8000, cipher = KeePassCipher.TWOFISH)
+        assertEquals(3, settings.version)
+        assertFailsWith<KeePassProviderException> {
+            session.updateSecurity(ws.revision, KdbxCredentials(pass), null,
+                settings.copy(kdf = KeePassKdf.ARGON_ID, memoryBytes = 1048576, parallelism = 1, rounds = 2))
+        }
+        session.updateSecurity(ws.revision, KdbxCredentials(pass), KdbxCredentials(resultPass), settings)
+        session.lock()
+        assertEquals(settings, session.open(KdbxCredentials(resultPass)).security)
+        session.lock()
+    }
+
+    @Test fun peerCommitFollowedByLocalBackupFailureReportsUncertaintyAndPreservesBothCopies() = runTest {
+        val dir = Files.createTempDirectory("kp-sync-interrupted-")
+        val a = dir.resolve("current.kdbx")
+        val b = Files.createDirectory(dir.resolve("peer")).resolve("other.kdbx")
+        val base = db()
+        val first = encode(base)
+        val second = encode(base.modifyContent { copy(group = group.copy(name = "Remote")) })
+        Files.write(a, first)
+        Files.write(b, second)
+        val session = JvmNativeKeePassSession(JvmLocalKeePassSource(a.toString()))
+        val ws = session.open(KdbxCredentials(pass))
+        val review = compareNativeKeePass(session, ws.revision, "A", JvmLocalKeePassSource(b.toString()), "B", KdbxCredentials(pass))
+        // Block only the second file's recovery directory, after the review was built.
+        Files.createFile(dir.resolve(".monica-recovery"))
+        val choices = review.plan.rows.associate { it.id to (it.defaultChoice ?: CompareChoice.LEFT) }
+        assertEquals(KeePassFailureCode.WRITE_UNCERTAIN, assertFailsWith<KeePassProviderException> { review.synchronize(choices) }.code)
+        assertContentEquals(first, Files.readAllBytes(a))
+        assertContentEquals(second, Files.list(b.parent.resolve(".monica-recovery")).use { Files.readAllBytes(it.findFirst().get()) })
+        assertEquals(KeePassFailureCode.CONFLICT, assertFailsWith<KeePassProviderException> { review.synchronize(choices) }.code)
+        review.close()
+        session.lock()
+    }
+
+    @Test fun localSecurityReauthenticatesAndRoundTripsCompositeAndStandaloneKeys() = runTest {
+        val dir = Files.createTempDirectory("kp-security-")
+        val path = Files.write(dir.resolve("fixture.kdbx"), encode(db()))
+        val source = JvmLocalKeePassSource(path.toString())
+        val session = JvmNativeKeePassSession(source)
+        val original = session.open(KdbxCredentials(pass))
+        val before = Files.readAllBytes(path)
+        val initial = assertNotNull(original.security)
+        val updated = initial.copy(cipher = KeePassCipher.CHACHA, kdf = KeePassKdf.ARGON_ID,
+            rounds = 2, parallelism = 2, memoryBytes = 4L * 1024 * 1024)
+        val file = ByteArray(32) { it.toByte() }
+        val composite = KdbxCredentials(resultPass, file)
+        assertEquals(KeePassFailureCode.INVALID_CREDENTIALS, assertFailsWith<KeePassProviderException> {
+            session.updateSecurity(original.revision, KdbxCredentials("wrong"), composite, updated)
+        }.code)
+        assertFailsWith<KeePassProviderException> {
+            session.updateSecurity(original.revision, KdbxCredentials(pass), composite, updated.copy(rounds = 33))
+        }
+        assertContentEquals(before, Files.readAllBytes(path))
+        val after = session.updateSecurity(original.revision, KdbxCredentials(pass), composite, updated)
+        assertEquals(updated.copy(hasKeyFile = true), after.security)
+        assertContentEquals(before, Files.list(dir.resolve(".monica-recovery")).use { Files.readAllBytes(it.findFirst().get()) })
+        session.lock()
+        for (wrong in listOf(KdbxCredentials(pass), KdbxCredentials(resultPass), KdbxCredentials(resultPass, ByteArray(32)))) {
+            assertFailsWith<KeePassProviderException> { session.open(wrong) }
+        }
+        val ws = session.open(composite)
+        assertContentEquals(byteArrayOf(5, 9, 1), session.readAttachment(ws.entries.single().id, "sample.bin"))
+        val alone = KdbxCredentials(keyFileBytes = file)
+        session.updateSecurity(ws.revision, composite, alone, updated.copy(kdf = KeePassKdf.ARGON_D, cipher = KeePassCipher.TWOFISH))
+        session.lock()
+        val keyOnly = session.open(alone)
+        assertFalse(assertNotNull(keyOnly.security).hasPassword)
+        session.updateSecurity(keyOnly.revision, alone, KdbxCredentials(pass), initial)
+        session.lock()
+        assertEquals(initial, session.open(KdbxCredentials(pass)).security)
+        session.lock()
+    }
+
+    @Test fun reviewedSyncKeepsKeysAndUnionsBothSidesWithHistoryAndBackups() = runTest {
+        val dir = Files.createTempDirectory("kp-sync-")
+        val base = db() as KeePassDatabase.Ver4x
+        val left = Files.write(dir.resolve("a.kdbx"), encode(base))
+        val right = Files.write(dir.resolve("b.kdbx"), encode(base.copy(credentials = auth(resultPass))))
+        val session = JvmNativeKeePassSession(JvmLocalKeePassSource(left.toString()))
+        val peer = JvmLocalKeePassSource(right.toString())
+        val other = JvmNativeKeePassSession(peer)
+        val a = session.open(KdbxCredentials(pass))
+        val b = other.open(KdbxCredentials(resultPass))
+        fun title(text: String) = NativeKeePassEntryPatch(listOf(NativeKeePassField("Title", text, false)))
+        val ws = session.createEntry(a.rootGroupId, title("only here"))
+        other.createEntry(b.rootGroupId, title("only there"))
+        other.updateEntry(b.entries.single().id, title("reviewed"))
+        other.lock()
+        suspend fun review() = compareNativeKeePass(session, ws.revision, "A", peer, "B", KdbxCredentials(resultPass))
+        val stale = review()
+        val leftBefore = Files.readAllBytes(left)
+        val rightBefore = Files.readAllBytes(right)
+        Files.write(right, rightBefore + 1.toByte())
+        assertEquals(KeePassFailureCode.CONFLICT, assertFailsWith<KeePassProviderException> {
+            stale.synchronize(stale.plan.rows.associate { it.id to (it.defaultChoice ?: CompareChoice.LEFT) })
+        }.code)
+        stale.close()
+        assertContentEquals(leftBefore, Files.readAllBytes(left))
+        Files.write(right, rightBefore)
+        val review = review()
+        assertTrue(review.canSynchronize)
+        assertFailsWith<IllegalArgumentException> { review.synchronize(emptyMap()) }
+        val choices = review.plan.rows.associate { it.id to (it.defaultChoice ?: CompareChoice.RIGHT) }
+        val result = review.synchronize(choices)
+        review.close()
+        assertEquals(setOf("only here", "only there", "reviewed"), result.entries.map { it.title }.toSet())
+        val id = b.entries.single().id
+        assertTrue(result.entries.single { it.id == id }.historyCount > 0)
+        assertContentEquals(byteArrayOf(5, 9, 1), session.readAttachment(id, "sample.bin"))
+        val reopened = other.open(KdbxCredentials(resultPass))
+        assertEquals(result.entries, reopened.entries)
+        assertContentEquals(byteArrayOf(5, 9, 1), other.readAttachment(id, "sample.bin"))
+        val backups = Files.list(dir.resolve(".monica-recovery")).use { stream -> stream.map { Files.readAllBytes(it) }.toList() }
+        assertTrue(backups.any { it.contentEquals(leftBefore) } && backups.any { it.contentEquals(rightBefore) })
+        session.lock(); other.lock()
+        assertEquals(result.entries, session.open(KdbxCredentials(pass)).entries)
+        session.lock()
+    }
 
     @Test fun reviewedMergeCreatesVerifiedIndependentDatabaseWithHistoryAndNativeDependencies() = runTest {
         val a = db()

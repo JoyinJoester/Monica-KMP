@@ -55,4 +55,13 @@
     <string name="keepass_native_custom_icon_builtin_picker">Choisissez l\'icône intégrée</string>
     <string name="keepass_native_custom_icon_title">Icône personnalisée</string>
     <string name="keepass_native_custom_icon_none">Aucune icône personnalisée</string>
+    <string name="kp_replace_key">Changer la clé principale</string>
+    <string name="kp_replace_note">Le nouveau mot de passe et le fichier clé choisi serviront au déverrouillage. Laissez le mot de passe vide pour utiliser uniquement le fichier clé.</string>
+    <string name="kp_sync">Synchroniser les deux</string>
+    <string name="kp_sync_note">Les deux fichiers seront mis à jour séparément avec le contenu vérifié et garderont leurs clés. Sauvegardes chiffrées dans .monica-recovery.</string>
+    <string name="kp_sync_omit">Exclure des deux fichiers</string>
+    <string name="kp_sync_uncertain">Un fichier a peut-être déjà été mis à jour. Vérifiez les deux avant de comparer à nouveau.</string>
+    <string name="kp_auto_run">Lancer la saisie automatique</string>
+    <string name="kp_auto_help">Sélectionnez le champ cible, ouvrez le remplissage global et vérifiez la fenêtre et la séquence.</string>
+    <string name="kp_compare_intro">Vérifiez les différences, puis créez un fichier ou synchronisez deux copies modifiables de la même base.</string>
 </resources>

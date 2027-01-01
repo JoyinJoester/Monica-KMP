@@ -55,4 +55,13 @@
     <string name="keepass_native_custom_icon_builtin_picker">Pilih ikon bawaan</string>
     <string name="keepass_native_custom_icon_title">Ikon khusus</string>
     <string name="keepass_native_custom_icon_none">Tidak ada ikon khusus</string>
+    <string name="kp_replace_key">Ganti kunci utama</string>
+    <string name="kp_replace_note">Gunakan kata sandi baru dan berkas kunci terpilih untuk membuka. Kosongkan kata sandi untuk memakai berkas saja.</string>
+    <string name="kp_sync">Sinkronkan keduanya</string>
+    <string name="kp_sync_note">Hasil tinjauan ditulis terpisah ke kedua berkas dengan kunci masing-masing. Cadangan terenkripsi ada di .monica-recovery.</string>
+    <string name="kp_sync_omit">Hapus dari kedua berkas</string>
+    <string name="kp_sync_uncertain">Satu berkas mungkin sudah diperbarui. Periksa keduanya sebelum membandingkan lagi.</string>
+    <string name="kp_auto_run">Jalankan pengetikan otomatis</string>
+    <string name="kp_auto_help">Fokuskan kolom tujuan, buka pengisian global, lalu periksa jendela dan urutan.</string>
+    <string name="kp_compare_intro">Tinjau perbedaan, lalu simpan berkas baru atau sinkronkan dua salinan basis data yang sama dan dapat ditulis.</string>
 </resources>

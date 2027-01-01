@@ -139,6 +139,8 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
             channel.force(true)
         }
     }
+    internal fun sameFile(other: JvmLocalKeePassSource) = translateIO { Files.isSameFile(target, other.target) }
+
     internal fun validate(expectedRevision: String) = translateIO {
         verifyOriginal(expectedRevision, attributes(parent).fileKey())
         Unit

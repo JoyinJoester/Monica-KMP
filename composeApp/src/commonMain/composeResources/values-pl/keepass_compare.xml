@@ -55,4 +55,13 @@
     <string name="keepass_native_custom_icon_builtin_picker">Wybierz wbudowaną ikonę</string>
     <string name="keepass_native_custom_icon_title">Własna ikona</string>
     <string name="keepass_native_custom_icon_none">Brak własnej ikony</string>
+    <string name="kp_replace_key">Zmień klucz główny</string>
+    <string name="kp_replace_note">Do otwarcia posłużą nowe hasło i wybrany plik klucza. Aby używać tylko pliku, pozostaw hasło puste.</string>
+    <string name="kp_sync">Synchronizuj oba pliki</string>
+    <string name="kp_sync_note">Sprawdzona zawartość zostanie zapisana osobno w obu plikach z zachowaniem ich kluczy. Zaszyfrowane kopie są w .monica-recovery.</string>
+    <string name="kp_sync_omit">Pomiń w obu plikach</string>
+    <string name="kp_sync_uncertain">Jeden plik mógł już zostać zmieniony. Sprawdź oba przed ponownym porównaniem.</string>
+    <string name="kp_auto_run">Uruchom automatyczne wpisywanie</string>
+    <string name="kp_auto_help">Wybierz pole, otwórz globalne wypełnianie i sprawdź okno oraz sekwencję.</string>
+    <string name="kp_compare_intro">Sprawdź różnice i zapisz nowy plik lub zsynchronizuj dwie edytowalne kopie tej samej bazy.</string>
 </resources>

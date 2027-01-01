@@ -1,6 +1,9 @@
 package com.monicapass.kmp.ui.providers
 
 import androidx.compose.ui.test.*
+import androidx.compose.runtime.mutableStateOf
+import java.nio.file.Files
+import com.monicapass.kmp.platform.globalfill.autoTypePlan
 import com.monicapass.kmp.exchange.KdbxCredentials
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.providers.*
@@ -22,6 +25,86 @@ class KeePassComparisonInteractionTest {
         override suspend fun write(expectedRevision: String, previousBytes: ByteArray, newBytes: ByteArray, ensureActive: () -> Unit): String {
             check(expectedRevision == rev.toString() && bytes.contentEquals(previousBytes)); ensureActive(); bytes = newBytes.copyOf(); return (++rev).toString()
         }
+    }
+
+    @Test fun localSecurityAndReviewedSyncUseDistinctConfirmationSteps() {
+        val dir = Files.createTempDirectory("kp-dialog-")
+        val left = dir.resolve("current.kdbx")
+        val right = dir.resolve("peer.kdbx")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(defaultKdfIterations = 10_000))
+        val gateway = object : LocalKeePassGateway {
+            override val available = true
+            override fun source(location: String) = JvmLocalKeePassSource(location)
+            override suspend fun choose(create: Boolean): LocalKeePassSelection {
+                val path = if (create) left else right
+                return LocalKeePassSelection(path.fileName.toString(), path.toString(), source(path.toString()))
+            }
+        }
+        val state = VaultAppState(vault, scope, System::currentTimeMillis, localKeePassGateway = gateway).providers
+        val security = mutableStateOf(true)
+        val password = "fixture-previous"
+        try {
+            runBlocking {
+                vault.create("fixture-master")
+                state.hydrate()
+                state.show()
+                state.chooseKeePass(true, "Work", password)
+                withTimeout(30_000) { while (state.busy) delay(5) }
+                assertNull(state.problem)
+            }
+            runDesktopComposeUiTest(width = 1080, height = 850) {
+                setContent { MonicaResourceProvider(VaultLanguage.CHINESE) { MonicaTheme(VaultThemeMode.LIGHT) {
+                    if (security.value) KeePassSecurityDialog(state, checkNotNull(state.keepassWorkspace)) { security.value = false }
+                    else KeePassComparisonAction(state)
+                } } }
+                onNodeWithTag("kp-security-save").assertIsNotEnabled()
+                onNode(isDialog()).capturePageDesign("kp-security")
+                onNodeWithTag("kp-current").performTextInput(password)
+                onNode(isToggleable()).performClick()
+                onNodeWithTag("kp-new").performScrollTo().performTextInput("fixture-next")
+                onNodeWithTag("kp-security-save").assertIsNotEnabled()
+                onNodeWithTag("kp-repeat").performScrollTo().performTextInput("fixture-next")
+                onNodeWithTag("kp-security-save").performClick()
+                waitUntil(timeoutMillis = 30_000) { !state.busy && !security.value }
+                Files.copy(left, right)
+                onNodeWithTag("keepass-compare").performClick()
+                waitUntil(timeoutMillis = 30_000) { state.comparisonTarget != null && !state.busy }
+                onNodeWithTag("keepass-compare-auth").performTextInput("fixture-next")
+                onNodeWithTag("keepass-compare-start").performClick()
+                waitUntil(timeoutMillis = 30_000) { state.comparisonPlan != null && !state.busy }
+                onNodeWithTag("kp-sync").performClick()
+                onNode(isDialog()).capturePageDesign("kp-sync-confirm")
+                onNodeWithTag("kp-sync-confirm").performClick()
+                waitUntil(timeoutMillis = 30_000) { state.comparisonPlan == null && !state.busy }
+                assertNull(state.problem)
+                assertTrue(state.message)
+                assertEquals(left.toString(), state.localConnection?.location)
+                val ws = assertNotNull(state.keepassWorkspace)
+                val rule = NativeKeePassWindowRule("Test *", "{USERNAME}{TAB}{PASSWORD}")
+                val patch = NativeKeePassEntryPatch(listOf(
+                    NativeKeePassField("Title", "Sample", false),
+                    NativeKeePassField("UserName", "fixture", false),
+                    NativeKeePassField("Password", "fixture-data", true),
+                ), options = NativeKeePassEntryOptions(autoType = NativeKeePassAutoType(rules = listOf(rule))))
+                runOnIdle { state.saveKeePass(null, ws.rootGroupId, patch) }
+                waitUntil(timeoutMillis = 30_000) { !state.busy }
+                val updated = assertNotNull(state.keepassWorkspace)
+                val id = updated.entries.single().id
+                runOnIdle { state.selectKeePassEntry(id) }
+                waitUntil(timeoutMillis = 30_000) { !state.busy }
+                val selected = assertNotNull(state.keepassDetail)
+                assertFalse(updated.entries.single().fillEligible)
+                val checked = runBlocking { state.checkedAutoTypeEntry(selected) }
+                assertEquals(rule.sequence, autoTypePlan(updated, checked, "Test Window")?.sequence)
+                assertNull(autoTypePlan(updated, checked, "Different Window"))
+                Files.write(left, Files.readAllBytes(right))
+                runBlocking { state.checkLocalKeePassRevision() }
+                assertEquals(ProviderProblem.CONFLICT, state.problem)
+                assertFalse(checkNotNull(state.keepassWorkspace).writable)
+                assertFalse(checkNotNull(state.keepassDetail).entry.writable)
+            }
+        } finally { state.lock(); scope.cancel(); vault.close() }
     }
 
     @Test fun selectRightMaskConflictRequireChoiceAndOpenSavedCopy() {

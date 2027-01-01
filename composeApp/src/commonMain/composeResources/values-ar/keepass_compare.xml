@@ -55,4 +55,13 @@
     <string name="keepass_native_custom_icon_builtin_picker">اختر أيقونة مدمجة</string>
     <string name="keepass_native_custom_icon_title">أيقونة مخصصة</string>
     <string name="keepass_native_custom_icon_none">لا يوجد رمز مخصص</string>
+    <string name="kp_replace_key">تغيير المفتاح الرئيسي</string>
+    <string name="kp_replace_note">استخدم كلمة المرور الجديدة وملف المفتاح المحدد للفتح. اترك كلمة المرور فارغة لاستخدام الملف وحده.</string>
+    <string name="kp_sync">مزامنة الملفين</string>
+    <string name="kp_sync_note">ستُكتب البيانات المراجعة في كل ملف على حدة مع الاحتفاظ بمفتاحه. النسخ الاحتياطية المشفرة في ‎.monica-recovery</string>
+    <string name="kp_sync_omit">استبعاد من الملفين</string>
+    <string name="kp_sync_uncertain">ربما تم تحديث أحد الملفين. تحقق منهما قبل المقارنة مجددًا.</string>
+    <string name="kp_auto_run">تشغيل الكتابة التلقائية</string>
+    <string name="kp_auto_help">حدد حقل الوجهة وافتح الملء العام ثم تحقق من النافذة والتسلسل.</string>
+    <string name="kp_compare_intro">راجع الفروق ثم احفظ ملفًا جديدًا أو زامن نسختين قابلتين للكتابة من قاعدة البيانات نفسها.</string>
 </resources>

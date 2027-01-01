@@ -55,4 +55,13 @@
     <string name="keepass_native_custom_icon_builtin_picker">Integriertes Symbol auswählen</string>
     <string name="keepass_native_custom_icon_title">Benutzerdefiniertes Symbol</string>
     <string name="keepass_native_custom_icon_none">Kein benutzerdefiniertes Symbol</string>
+    <string name="kp_replace_key">Hauptschlüssel ersetzen</string>
+    <string name="kp_replace_note">Nur das neue Passwort und die gewählte Schlüsseldatei entsperren die Datei. Für die Schlüsseldatei allein das Passwort leer lassen.</string>
+    <string name="kp_sync">Beide synchronisieren</string>
+    <string name="kp_sync_note">Beide Dateien werden separat mit dem geprüften Inhalt aktualisiert. Die Schlüssel bleiben erhalten. Verschlüsselte Sicherungen liegen in .monica-recovery.</string>
+    <string name="kp_sync_omit">Aus beiden Dateien entfernen</string>
+    <string name="kp_sync_uncertain">Eine Datei wurde eventuell schon aktualisiert. Vor dem nächsten Vergleich beide prüfen.</string>
+    <string name="kp_auto_run">Auto-Type ausführen</string>
+    <string name="kp_auto_help">Zielfeld fokussieren, globales Ausfüllen öffnen und Fenster sowie Sequenz prüfen.</string>
+    <string name="kp_compare_intro">Unterschiede prüfen und als neue Datei speichern oder zwei beschreibbare Kopien derselben Datenbank synchronisieren.</string>
 </resources>

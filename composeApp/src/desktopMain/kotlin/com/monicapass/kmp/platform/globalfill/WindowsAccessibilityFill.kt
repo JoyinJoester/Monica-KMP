@@ -35,7 +35,7 @@ internal interface WindowsAccessibilityBackend : AutoCloseable {
     fun cancel()
 }
 
-/** No credential cache, clipboard, automatic Enter, or unverified focused-window typing. */
+/** Normal fills never submit. Only a reviewed KeePass sequence can request Enter. */
 class WindowsAccessibilityFill internal constructor(
     private val backend: WindowsAccessibilityBackend,
     private val nanoTime: () -> Long = System::nanoTime,
@@ -102,6 +102,24 @@ class WindowsAccessibilityFill internal constructor(
             }, isCurrent = current)
             result(response)
         } finally { ownedUser.fill('\u0000'); ownedPassword.fill('\u0000') }
+    }
+
+    internal suspend fun autoType(target: WindowsFillTarget, plan: KeePassAutoTypePlan,
+        username: CharArray?, password: CharArray?, authorized: () -> Boolean): FillResult = mutex.withLock {
+        if (!authorized()) return@withLock FillResult(WindowsFillStatus.SESSION_REVOKED)
+        if (!valid(target)) return@withLock FillResult(WindowsFillStatus.STALE_TARGET)
+        if (target.windowTitle.isBlank() || !plan.supports(target) || plan.needsPassword != (password != null) ||
+            plan.needsUsername != (username != null) || listOfNotNull(username, password).any { value ->
+                value.size !in 1..MAX_FIELD_CHARS || value.any(Char::isISOControl)
+            }) return@withLock FillResult(WindowsFillStatus.UNSUPPORTED)
+        val current = { valid(target) && authorized() }
+        val metadata = JsonObject(request("autoType", target, false) + ("steps" to JsonArray(plan.steps.map { JsonPrimitive(it) })))
+        result(backend.execute(metadata, secrets = {
+            if (!current()) null else buildJsonObject {
+                username?.let { put("username", String(it)) }
+                password?.let { put("password", String(it)) }
+            }.toString().encodeToByteArray()
+        }, isCurrent = current))
     }
 
     private fun request(mode: String, target: WindowsFillTarget, keyboard: Boolean) = buildJsonObject {

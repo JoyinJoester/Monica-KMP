@@ -107,6 +107,7 @@ fun GlobalFillPicker(
     onDrag: (Offset) -> Unit = {},
     matchingIds: ((String, Map<String, String>) -> Set<String>)? = null,
     requestedField: GlobalFillField? = null,
+    autoType: (@Composable () -> Unit)? = null,
 ) {
     val currentDrag by rememberUpdatedState(onDrag)
     var query by remember { mutableStateOf("") }
@@ -291,6 +292,7 @@ fun GlobalFillPicker(
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
+                if (requestedField == null) autoType?.invoke()
                 // BoxWithConstraints composes this field during layout. Request focus only once it exists.
                 val searchFocus = remember { FocusRequester() }
                 LaunchedEffect(searchFocus) { searchFocus.requestFocus() }

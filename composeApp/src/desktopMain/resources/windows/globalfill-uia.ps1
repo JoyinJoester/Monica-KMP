@@ -96,6 +96,13 @@ public static class MonicaFillNative {
         item.union.keyboard = new KEYBOARD { vk = vk, scan = scan, flags = flags };
         return item;
     }
+    public static bool NavigationKey(ushort vk) {
+        if ((vk != 9 && vk != 13) || !ModifiersClear()) return false;
+        INPUT[] pair = new INPUT[] { Key(vk,0,0), Key(vk,0,2) };
+        uint sent = SendInput(2, pair, Marshal.SizeOf(typeof(INPUT)));
+        if (sent == 1) SendInput(1, new INPUT[] { pair[1] }, Marshal.SizeOf(typeof(INPUT)));
+        return sent == 2;
+    }
     public static uint SelectAll() {
         INPUT[] items = new INPUT[] { Key(0x11,0,0), Key(0x41,0,0), Key(0x41,0,2), Key(0x11,0,2) };
         uint sent = SendInput((uint)items.Length, items, Marshal.SizeOf(typeof(INPUT)));
@@ -218,6 +225,7 @@ public static class MonicaFillNative {
         $target = @{ hwnd = $handle.ToInt64().ToString(); pid = $pidValue; processName = $processName; startedTicks = $startedTicks;
             focusId = $focusId; nativeFocus = $nativeFocus.ToInt64().ToString(); isPassword = $focused.Current.IsPassword;
             canValue = $canValue; canKeyboard = $keyboard; canLogin = $null -ne $pair; pair = $pair }
+        if ($root.Current.Name.Length -le 512) { $target.windowTitle = $root.Current.Name }
         [void](CheckTarget $target)
         ExactFocused $target $focused
         if (!$canValue -and !$keyboard) { Fail 'unsupported' }
@@ -237,7 +245,21 @@ public static class MonicaFillNative {
     $focused = FindControl $root $target.focusId ([int]$target.pid)
     $focused.SetFocus()
     ExactFocused $target $focused
-    if ($request.mode -eq 'login') {
+    $autoType = $request.mode -eq 'autoType'
+    if ($autoType) {
+        $steps = @($request.steps)
+        $keys = @($steps | Where-Object { $_ -notmatch '^DELAY [0-9]{1,4}$' }) -join ','
+        if ($steps.Count -gt 12 -or $keys -cnotmatch '^(USERNAME(,TAB,PASSWORD)?|PASSWORD)(,ENTER)?$' -or
+            [string]::IsNullOrWhiteSpace($target.windowTitle) -or $root.Current.Name -cne $target.windowTitle -or
+            !(CanValue $focused) -or $focused.Current.IsPassword -ne $keys.StartsWith('PASSWORD')) { Fail 'unsupported' }
+        $wait = 0
+        foreach ($step in $steps) {
+            if ($step -cmatch '^DELAY ([0-9]{1,4})$') { $wait += [int]$Matches[1] }
+            elseif ($step -cnotin @('USERNAME','PASSWORD','TAB','ENTER')) { Fail 'unsupported' }
+        }
+        if ($wait -gt 1500) { Fail 'unsupported' }
+    }
+    if ($request.mode -eq 'login' -or ($autoType -and $steps -contains 'TAB')) {
         if (!$target.canLogin -or $null -eq $target.pair) { Fail 'unsupported' }
         $form = FindControl $root $target.pair.form ([int]$target.pid)
         $userField = FindControl $form $target.pair.username ([int]$target.pid)
@@ -246,12 +268,43 @@ public static class MonicaFillNative {
         if ($null -eq $currentPair -or !(SameId $currentPair.form $target.pair.form) -or
             !(SameId $currentPair.username $target.pair.username) -or !(SameId $currentPair.password $target.pair.password) -or
             !(CanValue $userField) -or !(CanValue $passwordField)) { Fail 'unsupported' }
-    } elseif ($request.mode -ne 'focused') { Fail 'unsupported' }
+    } elseif (!$autoType -and $request.mode -ne 'focused') { Fail 'unsupported' }
     Emit @{ status = 'ready' }
     $secrets = [Console]::ReadLine() | ConvertFrom-Json
     if ($null -eq $secrets) { Fail 'revoked' }
     ExactFocused $target $focused
-    if ($request.mode -eq 'login') {
+    if ($autoType) {
+        foreach ($field in @('username','password')) {
+            if ($steps -contains $field) {
+                $value = [string]$secrets.$field
+                if ($value.Length -lt 1 -or $value.Length -gt 4096 -or $value -match '\p{Cc}') { Fail 'unsupported' }
+            }
+        }
+        foreach ($step in $steps) {
+            ExactFocused $target $focused
+            if ($root.Current.Name -cne $target.windowTitle -or ![MonicaFillNative]::ModifiersClear()) { Fail 'stale' }
+            if ($step -cmatch '^DELAY ([0-9]{1,4})$') {
+                Start-Sleep -Milliseconds ([int]$Matches[1])
+            } elseif ($step -eq 'TAB') {
+                if (![MonicaFillNative]::NavigationKey(9)) { Fail 'partial' }
+                # Never send a password to an arbitrary control reached by Tab.
+                $focused = $passwordField
+                $target.focusId = $target.pair.password
+                for ($i = 0; $i -lt 25 -and !$focused.Current.HasKeyboardFocus; $i++) { Start-Sleep -Milliseconds 10 }
+                ExactFocused $target $focused
+            } elseif ($step -eq 'ENTER') {
+                if (![MonicaFillNative]::NavigationKey(13)) { Fail 'partial' }
+            } else {
+                $pattern = $null
+                if ($focused.Current.IsPassword -ne ($step -eq 'PASSWORD') -or !(CanValue $focused) -or
+                    !$focused.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) { Fail 'stale' }
+                ExactFocused $target $focused
+                $script:attempted = $true
+                $pattern.SetValue([string]$secrets.$step)
+                $script:written++
+            }
+        }
+    } elseif ($request.mode -eq 'login') {
         $userText = [string]$secrets.username
         $passwordText = [string]$secrets.password
         if ($userText.Length -gt 4096 -or $passwordText.Length -gt 4096 -or $userText.Contains([char]0) -or $passwordText.Contains([char]0)) { Fail 'unsupported' }

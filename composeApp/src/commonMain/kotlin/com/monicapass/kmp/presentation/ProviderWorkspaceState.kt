@@ -1435,6 +1435,7 @@ class ProviderWorkspaceState(
         clearSearch()
         stopBitwardenPageRefresh()
         val token = session
+        syncUncertain = false
         busy = true; syncIssue = null; problem = null; message = false
         job = scope.launch {
             var success = false
@@ -1588,6 +1589,64 @@ class ProviderWorkspaceState(
         }
     }
 
+    internal suspend fun checkLocalKeePassRevision() {
+        val engine = keepass ?: return
+        val ws = keepassWorkspace ?: return
+        if (busy || ws.security == null || !ws.writable || localSelection == null) return
+        try {
+            engine.validateRevision(ws.revision)
+        } catch (failure: KeePassProviderException) {
+            if (engine !== keepass || keepassWorkspace !== ws || busy) return
+            if (failure.code !in setOf(KeePassFailureCode.CONFLICT, KeePassFailureCode.NOT_FOUND)) return
+            keepassConflict = true
+            keepassWorkspace = ws.copy(writable = false)
+            keepassDetail = keepassDetail?.let { it.copy(entry = it.entry.copy(writable = false)) }
+            problem = ProviderProblem.CONFLICT
+        }
+    }
+
+    internal val autoTypeAvailable get() = local.autoTypeAvailable
+
+    internal suspend fun checkedAutoTypeEntry(selected: NativeKeePassEntryDetail): NativeKeePassEntryDetail {
+        val engine = checkNotNull(keepass)
+        check(!busy && !writeFrozen && keepassDetail === selected && !selected.historical)
+        val result = engine.checkedEntry(selected.entry.id, selected.sourceRevision)
+        check(engine === keepass && keepassDetail === selected && !busy && !writeFrozen && selected == result)
+        return result
+    }
+
+    internal var syncUncertain by mutableStateOf(false)
+        private set
+    internal val comparisonLocation get() = comparisonSource?.location
+    internal val canSyncKeePass get() = comparison?.canSynchronize == true && keepassWorkspace?.writable == true && !writeFrozen
+
+    internal fun synchronizeKeePass(choices: Map<String, CompareChoice>) {
+        val reviewed = comparison ?: return
+        if (busy || !canSyncKeePass) return
+        run { token ->
+            try {
+                otherLocals.values.filter { it.selection.location == comparisonLocation }.forEach { releaseLocal(it.key) }
+                val updated = reviewed.synchronize(choices)
+                check(token)
+                if (comparison !== reviewed) return@run
+                keepassWorkspace = updated
+                keepassDetail = null
+                selectedGroup = null
+                trash = false
+                navigationRevision++
+                message = true
+                closeKeePassComparison()
+            } catch (failure: KeePassProviderException) {
+                if (comparison !== reviewed) throw failure
+                syncUncertain = failure.code == KeePassFailureCode.WRITE_UNCERTAIN
+                if (syncUncertain || failure.code == KeePassFailureCode.CONFLICT) {
+                    closeKeePassComparison()
+                }
+                throw failure
+            }
+        }
+    }
+
     internal fun writeKeePassComparison(choices: Map<String, CompareChoice>, password: String) {
         val reviewed = comparison ?: return
         val other = comparisonSource ?: return
@@ -1668,7 +1727,17 @@ class ProviderWorkspaceState(
             ?: SavedKeePassConnection(vault.createEntryId(), selection.name, selection.location)
         val candidate = keepassFactory(selection.source)
         val result = try {
-            val opened = if (create) candidate.create(name.ifBlank { selection.name }, credentials) else candidate.open(credentials)
+            val opened = when {
+                create -> candidate.create(name.ifBlank { selection.name }, credentials)
+                credentials.password == "" && credentials.keyFileBytes != null -> try {
+                    candidate.open(KdbxCredentials(keyFileBytes = credentials.keyFileBytes))
+                } catch (failure: KeePassProviderException) {
+                    if (failure.code != KeePassFailureCode.INVALID_CREDENTIALS) throw failure
+                    check(token)
+                    candidate.open(credentials)
+                }
+                else -> candidate.open(credentials)
+            }
             check(token)
             if (saved !in connections.localKeePass) persist(connections.copy(localKeePass = connections.localKeePass + saved), token)
             check(token)

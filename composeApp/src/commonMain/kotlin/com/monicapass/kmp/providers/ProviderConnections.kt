@@ -70,6 +70,7 @@ expect fun webDavProviderIdentity(account: WebDavAccount): String
 data class LocalKeePassSelection(val name: String, val location: String, val source: KeePassSource)
 
 interface LocalKeePassGateway {
+    val autoTypeAvailable: Boolean get() = false
     val available: Boolean
     val supportsEditableCopies: Boolean get() = false
     suspend fun choose(create: Boolean): LocalKeePassSelection?
