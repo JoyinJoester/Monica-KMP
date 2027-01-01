@@ -4,6 +4,7 @@ import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.combinedClickable
 import com.monicapass.kmp.ui.components.vaultRowFeedback
+import com.monicapass.kmp.ui.components.vaultRowShape
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -27,6 +28,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -216,7 +218,8 @@ internal fun AuthenticatorItemsPane(
     val isDragging = if (tile) gridReorder.isAnyItemDragging else listReorder.isAnyItemDragging
     val visibleSelection = selectedIds.intersect(orderedIds.toSet())
     val allFavorite = items.none { it.id in visibleSelection && !it.isFavorite }
-    val card: @Composable (VaultSecureItem, Modifier) -> Unit = { item, itemModifier ->
+    val focusedRow = activeRow.takeIf { !directDesktopDrag || keyboardCursor }
+    val card: @Composable (VaultSecureItem, Modifier, Shape) -> Unit = { item, itemModifier, shape ->
         val interactive = !saving && resumed && state.isUnlocked
         val ids = if (item.id in visibleSelection) visibleSelection else setOf(item.id)
         AuthenticatorMigratedCodeCard(
@@ -237,10 +240,11 @@ internal fun AuthenticatorItemsPane(
             onDelete = if (steam) null else ({ onDelete(item) }),
             onContextDelete = if (ids.size > 1) onDeleteSelection else ({ onDelete(item) }),
             modifier = itemModifier.testTag("authenticator_card_${item.id}"),
+            shape = shape,
             enabled = interactive,
             onModifiedClick = if (onSetSelection != null) ({ control, shift -> if (interactive) modifySelection(item.id, control, shift) }) else null,
             onActivated = { activeRow = item.id; keyboardCursor = false; selectionAnchor = item.id; runCatching { listFocus.requestFocus() } },
-            focused = activeRow == item.id && (!directDesktopDrag || keyboardCursor),
+            focused = focusedRow == item.id,
         )
     }
     items.firstOrNull { it.id == qrItemId }?.let { qrItem ->
@@ -251,6 +255,7 @@ internal fun AuthenticatorItemsPane(
     if (tile) {
         Box(Modifier.weight(1f).fillMaxWidth().then(keyboardModifier)) {
         val gap = 8.dp
+        val tileShape = authenticatorCardShape(compact = true, active = false)
         val columns = if (isDesktopUi) GridCells.Adaptive(184.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) else GridCells.Fixed(2)
         LazyVerticalGrid(columns = columns, state = gridState, modifier = Modifier.fillMaxSize().testTag("authenticator_grid"),
             userScrollEnabled = !isDragging,
@@ -258,14 +263,13 @@ internal fun AuthenticatorItemsPane(
             verticalArrangement = Arrangement.spacedBy(gap), horizontalArrangement = Arrangement.spacedBy(gap)) {
             items(localItems, key = { it.id }) { item ->
                 ReorderableItem(gridReorder, key = item.id, enabled = reorderEnabled) { dragging ->
-                    val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp,
-                        animationSpec = if (state.reduceAnimations) snap() else spring(), label = "authenticator_grid_drag_elevation")
-                    Box(Modifier.testTag("authenticator_row_${item.id}").graphicsLayer { shadowElevation = elevation.toPx() }) {
+                    Box(Modifier.testTag("authenticator_row_${item.id}")
+                        .authenticatorDragLayer(tileShape, dragging, state.reduceAnimations)) {
                         val dragModifier = if (directDesktopDrag) Modifier.draggableHandle(
                             enabled = reorderEnabled, interactionSource = dragInteractions, onDragStarted = { startDrag() })
                         else Modifier.longPressDraggableHandle(enabled = reorderEnabled, interactionSource = dragInteractions,
                             onDragStarted = { startDrag() })
-                        card(item, dragModifier)
+                        card(item, dragModifier, tileShape)
                     }
                 }
             }
@@ -279,15 +283,15 @@ internal fun AuthenticatorItemsPane(
             verticalArrangement = Arrangement.spacedBy(if (steam) 12.dp else 8.dp)) {
             items(localItems, key = { it.id }) { item ->
                 ReorderableItem(listReorder, key = item.id, enabled = reorderEnabled) { dragging ->
-                    val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp,
-                        animationSpec = if (state.reduceAnimations) snap() else spring(), label = "authenticator_list_drag_elevation")
-                    Box(Modifier.testTag("authenticator_row_${item.id}").graphicsLayer { shadowElevation = elevation.toPx() }) {
+                    val rowShape = authenticatorCardShape(compact = false, active = item.id in selectedIds || focusedRow == item.id)
+                    Box(Modifier.testTag("authenticator_row_${item.id}")
+                        .authenticatorDragLayer(rowShape, dragging, state.reduceAnimations)) {
                         SwipeActionCard(item.id, onSelect = { onSelect(item.id) }, onDelete = { onDelete(item) },
                             enabled = !isDragging && !saving && resumed && state.isUnlocked,
                             allowDelete = !selectionMode && !steam, deletionPending = pendingDeleteId == item.id,
-                            reduceAnimations = state.reduceAnimations) {
+                            reduceAnimations = state.reduceAnimations, shape = rowShape) {
                             card(item, Modifier.longPressDraggableHandle(enabled = reorderEnabled, interactionSource = dragInteractions,
-                                onDragStarted = { startDrag() }))
+                                onDragStarted = { startDrag() }), rowShape)
                         }
                         if (isDesktopUi && reorderEnabled) Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 40.dp)) {
                             DesktopTooltip(stringResource(Res.string.desktop_drag_reorder)) {
@@ -302,6 +306,24 @@ internal fun AuthenticatorItemsPane(
         DesktopListScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
     }
+    }
+}
+
+@Composable
+private fun authenticatorCardShape(compact: Boolean, active: Boolean): Shape = when {
+    !isDesktopUi -> RoundedCornerShape(16.dp)
+    compact -> RoundedCornerShape(18.dp)
+    else -> vaultRowShape(active)
+}
+
+@Composable
+private fun Modifier.authenticatorDragLayer(cardShape: Shape, dragging: Boolean, reduceAnimations: Boolean): Modifier {
+    val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp,
+        animationSpec = if (reduceAnimations) snap() else spring(), label = "authenticator_drag_elevation")
+    return graphicsLayer {
+        shape = cardShape
+        clip = true
+        shadowElevation = elevation.toPx()
     }
 }
 
@@ -322,6 +344,7 @@ internal fun AuthenticatorMigratedCodeCard(
     contextFavorite: Boolean = item.isFavorite,
     onMove: (() -> Unit)? = null,
     onContextDelete: (() -> Unit)? = onDelete,
+    shape: Shape = authenticatorCardShape(compact, selected || focused),
 ) {
     val data = item.authenticator ?: return
     val desktopTile = compact && isDesktopUi
@@ -365,7 +388,7 @@ internal fun AuthenticatorMigratedCodeCard(
                 if (onOpen != null || preferences.authenticatorCardHideCodeByDefault) copy() else onSelect()
             }),
         ),
-        shape = if (isDesktopUi && !desktopTile) com.monicapass.kmp.ui.components.vaultRowShape(desktopActive) else RoundedCornerShape(if (desktopTile) 18.dp else 16.dp),
+        shape = shape,
         border = when {
             desktopTile && focused && !selected -> androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.7f))
             else -> null

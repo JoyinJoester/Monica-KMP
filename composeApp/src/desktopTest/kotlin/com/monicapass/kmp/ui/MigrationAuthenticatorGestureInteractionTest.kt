@@ -1,9 +1,15 @@
 package com.monicapass.kmp.ui
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.*
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.VaultAppState
@@ -21,11 +27,39 @@ import java.nio.file.Files
 import java.util.Locale
 import javax.imageio.ImageIO
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.test.*
 
 /** Real Compose pointer delivery and production encrypted storage; only synthetic records. */
 @OptIn(ExperimentalTestApi::class)
 class MigrationAuthenticatorGestureInteractionTest {
+    @Test fun draggedTileKeepsRoundedCornersInBothThemes() = Fixture(tile = true).use { fixture ->
+        for (dark in listOf(false, true)) {
+            runDesktopComposeUiTest(width = 440, height = 760) {
+                content(fixture, dark = dark)
+                await(hasTestTag("authenticator_card_a"))
+                dragFirstOntoSecond()
+                mainClock.advanceTimeBy(500)
+                waitForIdle()
+                val tile = onNodeWithTag("authenticator_card_a").fetchSemanticsNode().boundsInRoot
+                val pixels = capture(if (dark) "drag-dark" else "drag-light").toPixelMap()
+                val background = pixels[pixels.width - 8, tile.center.y.roundToInt()].luminance()
+                // At 18 dp radius these samples lie outside the card, in the soft shadow only.
+                for (top in listOf(true, false)) {
+                    val edge = if (top) tile.top.roundToInt() else tile.bottom.roundToInt() - 1
+                    val inset = if (top) 1 else -1
+                    val shadow = pixels[tile.center.x.roundToInt(), edge - inset].luminance()
+                    for (x in listOf(tile.left.roundToInt() + 3, tile.right.roundToInt() - 4)) {
+                        val corner = pixels[x, edge + 3 * inset].luminance()
+                        assertTrue(corner in (shadow - .001f)..(background + .001f),
+                            "Unexpected corner fill at x=$x, edge=$edge: $corner, shadow=$shadow, background=$background")
+                    }
+                }
+                cancelMouseGesture()
+            }
+        }
+    }
+
     @Test fun steamSwipeFramesThresholdAndRealPointerCancellationDoNotWriteOrSelect() = Fixture(steam = true).use { fixture ->
         runDesktopComposeUiTest(width = 440, height = 1100) {
             content(fixture)
@@ -64,7 +98,7 @@ class MigrationAuthenticatorGestureInteractionTest {
         assertEquals(listOf("a", "b", "c"), fixture.coldOrder())
     }
 
-    @Test fun authenticatorKeepsZeroSelectionModeAndDisablesEmptyBatchActions() = Fixture().use { fixture ->
+    @Test fun authenticatorExitsSelectionAndHidesBatchActionsWhenAllAreDeselected() = Fixture().use { fixture ->
         runDesktopComposeUiTest(width = 440, height = 1100) {
             content(fixture)
             await(hasTestTag("authenticator_card_a"))
@@ -74,14 +108,14 @@ class MigrationAuthenticatorGestureInteractionTest {
             onNodeWithTag("authenticator_select_a", useUnmergedTree = true).assertIsOn()
             onNodeWithTag("authenticator_select_b", useUnmergedTree = true).assertIsOn()
             onNodeWithTag("authenticator_selection_all").performClick()
+            onNodeWithTag("authenticator_select_c", useUnmergedTree = true).assertIsOn()
+            onNodeWithTag("authenticator_selection_count").assertTextEquals("3 items selected")
             onNodeWithTag("authenticator_selection_all").performClick()
-            onNodeWithTag("authenticator_selection_count").assertExists()
-            for (action in listOf("favorite", "move", "delete")) onNodeWithTag("authenticator_selection_$action").assertIsNotEnabled()
-            onNodeWithContentDescription("Add Authenticator").assertDoesNotExist()
-            onNodeWithTag("swipe_foreground_a", useUnmergedTree = true).assertDoesNotExist()
-            onNodeWithTag("authenticator_selection_exit").performClick()
             onNodeWithTag("authenticator_selection_count").assertDoesNotExist()
-            onNodeWithContentDescription("Add Authenticator").assertExists()
+            for (action in listOf("favorite", "move", "delete")) {
+                onNodeWithTag("authenticator_selection_$action").assertDoesNotExist()
+            }
+            onNodeWithTag("authenticator_item_actions_a").assertExists()
             assertContentEquals(bytes, fixture.file.readBytes())
         }
     }
@@ -280,7 +314,7 @@ class MigrationAuthenticatorGestureInteractionTest {
         }
         assertEquals(expected, actual)
     }
-    private fun ComposeUiTest.capture(checkpoint: String) {
+    private fun ComposeUiTest.capture(checkpoint: String): ImageBitmap {
         val root = onRoot(useUnmergedTree = true)
         val bitmap = root.captureToImage()
         val pixels = IntArray(bitmap.width * bitmap.height)
@@ -291,9 +325,10 @@ class MigrationAuthenticatorGestureInteractionTest {
         val name = "$checkpoint-${System.nanoTime()}"
         ImageIO.write(image, "png", File(directory, "$name.png"))
         File(directory, "$name.txt").writeText("Compose raster test host, not native OS screenshot.\n" + root.printToString())
+        return bitmap
     }
     private fun stateOrder(state: VaultAppState) = state.secureItems.sortedWith(compareBy<VaultSecureItem>({ it.sortOrder }, { it.title.lowercase() }, { it.id })).map { it.id }
-    private fun ComposeUiTest.content(fixture: Fixture, resumed: State<Boolean> = mutableStateOf(true), publish: (VaultAppState) -> Unit = {}) {
+    private fun ComposeUiTest.content(fixture: Fixture, resumed: State<Boolean> = mutableStateOf(true), dark: Boolean = false, publish: (VaultAppState) -> Unit = {}) {
         setContent {
             val scope = rememberCoroutineScope()
             val state = remember { VaultAppState(fixture.service, scope, System::currentTimeMillis) }
@@ -301,8 +336,8 @@ class MigrationAuthenticatorGestureInteractionTest {
             LaunchedEffect(Unit) { state.initialize() }
             LaunchedEffect(state.isInitialized) { if (state.isInitialized) state.unlock(PASSWORD) }
             CompositionLocalProvider(LocalAppResumed provides resumed.value) {
-                MaterialTheme { if (state.isUnlocked) {
-                    if (fixture.steam) LocalSteamGuardScreen(state) else AuthenticatorVaultScreen(state)
+                MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) { if (state.isUnlocked) {
+                    Surface { if (fixture.steam) LocalSteamGuardScreen(state) else AuthenticatorVaultScreen(state) }
                     VaultShellDialogs(state)
                 } }
             }
