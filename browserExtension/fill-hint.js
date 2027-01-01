@@ -26,8 +26,9 @@ function createHintControls(root, locale, label, closeLabel) {
       max-width: calc(100vw - 16px) !important;
     }
     .group {
-      --ink: #163467; --main: #dce7ff; --hover: #ccdcff;
-      --muted: #48546d; --surface: #edf1fa; --rim: #fbfcff;
+      color-scheme: light dark;
+      --ink: #21005d; --main: #eaddff; --hover: #ddcbfb;
+      --muted: #49454f; --surface: #eee8f4; --rim: #fff7ff;
       display: inline-flex;
       gap: 3px;
       padding: 3px;
@@ -62,7 +63,7 @@ function createHintControls(root, locale, label, closeLabel) {
     }
     [dir=rtl] .action { border-radius: 6px 17px 17px 6px }
     [dir=rtl] .close { border-radius: 17px 6px 6px 17px }
-    img { display: block; width: 32px; height: 28px; object-fit: contain; flex: none; transition: transform 220ms cubic-bezier(.2,0,0,1) }
+    img { display: block; width: 24px; height: 24px; object-fit: contain; flex: none; transition: transform 220ms cubic-bezier(.2,0,0,1) }
     .close svg { width: 23px; height: 23px }
     .group button:hover { background: var(--hover); border-radius: 16px }
     .action:hover img { transform: scale(1.06) }
@@ -77,30 +78,22 @@ function createHintControls(root, locale, label, closeLabel) {
       height: 38px;
       padding: 0;
       border-radius: 50%;
-      background: transparent;
-      transition: none;
+      background: var(--main);
+      transition-property: background-color;
     }
-    .compact .close, .compact span, .compact img { display: none }
-    .compact .action::before {
-      content: "";
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--ink);
-      box-shadow: 0 0 0 6px var(--main);
-      transition: transform 150ms ease-out;
-    }
-    .compact .action:hover::before { transform: scale(1.25) }
-    .compact .action:active::before { transform: scale(.95) }
+    .compact .close, .compact span { display: none }
+    .compact img { width: 22px; height: 22px }
+    .compact .action:hover { background: var(--hover) }
+    .compact .action:active img { transform: scale(.95) }
     @media (prefers-color-scheme: dark) {
       .group {
-        --ink: #e4edff; --main: #284773; --hover: #3a5a88;
-        --muted: #c1cbe1; --surface: #303848; --rim: #191f2c;
+        --ink: #eaddff; --main: #4f378b; --hover: #61499a;
+        --muted: #cac4d0; --surface: #29242f; --rim: #151119;
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      button, img, .compact .action::before { transition: none }
-      .action:hover img, .compact .action:is(:hover, :active)::before { transform: none }
+      button, img { transition: none }
+      .action:hover img, .compact .action:active img { transform: none }
     }
   `;
   const group = document.createElement('div');
@@ -116,7 +109,7 @@ function createHintControls(root, locale, label, closeLabel) {
   const icon = document.createElement('img');
   icon.alt = '';
   icon.draggable = false;
-  // Original palette from JoyinJoester/monica-ico, exported without a backplate.
+  // The SVG inherits the browser color scheme from the button group.
   icon.src = chrome.runtime.getURL('monica-color.svg');
   button.append(icon, text);
   const cancel = document.createElement('button');
