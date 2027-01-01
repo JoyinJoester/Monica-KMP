@@ -5,4 +5,5 @@
     <string name="desktop_setup_vaults">Kasalar</string>
     <string name="desktop_setup_tools">Masaüstü araçları</string>
     <string name="desktop_setup_import">İçe aktar veya geri yükle</string>
+    <string name="desktop_password_hint">Kilit açıldığında desteklenen Windows parola alanlarının yanında doldurma düğmesi göster. Web siteleri için Monica uzantısını kullanın.</string>
 </resources>

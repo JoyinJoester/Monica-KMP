@@ -1,21 +1,23 @@
-import { popupStrings } from './strings.js';
-
 const locale = chrome.i18n.getUILanguage().replaceAll('_', '-');
 const strings = popupStrings(locale);
 document.documentElement.lang = locale;
 document.documentElement.dir = locale.startsWith('ar') ? 'rtl' : 'ltr';
 const enabled = document.querySelector('#enabled');
+const hints = document.querySelector('#hints');
+document.querySelector('#hintLabel').textContent = strings.hints;
 const status = document.querySelector('#status');
 const message = document.querySelector('#message');
 const actions = [...document.querySelectorAll('button')];
 for (const id of ['integration', 'help', 'fill', 'otp', 'save']) document.getElementById(id).textContent = strings[id];
 function busy(value) {
   enabled.disabled = value;
+  hints.disabled = value || !enabled.checked;
   for (const button of actions) button.disabled = value || !enabled.checked;
 }
 async function refresh() {
   try {
     const state = await chrome.runtime.sendMessage({ type: 'extension_state' });
+    hints.checked = (await chrome.storage.local.get('fillHints')).fillHints !== false;
     enabled.checked = state.enabled === true;
     status.textContent = state.connected ? strings.connected : strings.idle;
   } catch {
@@ -24,6 +26,13 @@ async function refresh() {
   }
   busy(false);
 }
+hints.addEventListener('change', async () => {
+  busy(true);
+  message.textContent = '';
+  try { await chrome.storage.local.set({ fillHints: hints.checked }); }
+  catch { message.textContent = strings.error; }
+  finally { await refresh(); }
+});
 enabled.addEventListener('change', async () => {
   busy(true);
   message.textContent = '';

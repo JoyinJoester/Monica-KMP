@@ -5,4 +5,5 @@
     <string name="desktop_setup_vaults">Cofres</string>
     <string name="desktop_setup_tools">Ferramentas de desktop</string>
     <string name="desktop_setup_import">Importar ou restaurar</string>
+    <string name="desktop_password_hint">Após desbloquear, mostrar um botão ao lado dos campos de senha compatíveis do Windows. Na Web, use a extensão Monica.</string>
 </resources>

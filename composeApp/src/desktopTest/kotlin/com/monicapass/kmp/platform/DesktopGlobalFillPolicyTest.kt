@@ -8,6 +8,14 @@ import org.junit.Test
 import kotlin.test.*
 
 class DesktopGlobalFillPolicyTest {
+    @Test fun hintsOnlyRecognizeWritableNativePasswordEdits() {
+        assertTrue(isPasswordEdit("Edit", 0x20))
+        assertTrue(isPasswordEdit("WindowsForms10.EDIT.app.0.123", 0x502000A0))
+        assertFalse(isPasswordEdit("Edit", 0x820))
+        assertFalse(isPasswordEdit("Edit", 0x80))
+        assertFalse(isPasswordEdit("Chrome_RenderWidgetHostHWND", 0x20))
+    }
+
     @Test fun queuedPassiveCapturesCannotRegainAuthorizationAfterPopupAndFillTransitions() {
         val gate = DesktopGlobalFillActivityGate()
         val beforeCapture = gate.passiveAuthorization()

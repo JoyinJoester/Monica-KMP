@@ -5,4 +5,5 @@
     <string name="desktop_setup_vaults">보관함</string>
     <string name="desktop_setup_tools">데스크톱 도구</string>
     <string name="desktop_setup_import">가져오기 또는 복원</string>
+    <string name="desktop_password_hint">잠금 해제 후 지원되는 Windows 비밀번호 입력란 옆에 채우기 버튼을 표시합니다. 웹사이트에서는 Monica 확장 프로그램을 사용하세요.</string>
 </resources>

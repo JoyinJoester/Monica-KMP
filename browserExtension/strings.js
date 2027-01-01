@@ -21,9 +21,29 @@ const labels = {
   vi: ['Tự động điền và khóa truy cập', 'Điền thông tin đăng nhập', 'Điền mã xác minh', 'Lưu hoặc cập nhật mật khẩu', 'Đã kết nối', 'Kết nối khi cần', 'Mở khóa Monica và xác nhận từng yêu cầu. Tự gửi biểu mẫu.', 'Chọn một biểu mẫu và kiểm tra các trường.', 'Không thể kết nối trên trang này.']
 };
 
-export function popupStrings(locale) {
+const hintLabels = {
+  en: 'Show a fill button beside login fields', zh: '在登录框旁显示填充按钮',
+  'zh-TW': '在登入欄位旁顯示填入按鈕', 'zh-HK': '在登入欄旁顯示填寫按鈕', lzh: '登入欄旁示填入鈕',
+  ja: 'ログイン欄の横に入力ボタンを表示', ko: '로그인 입력란 옆에 채우기 버튼 표시',
+  ar: 'إظهار زر التعبئة بجوار حقول تسجيل الدخول', de: 'Schaltfläche neben Anmeldefeldern anzeigen',
+  es: 'Mostrar un botón junto a los campos de inicio de sesión', fr: 'Afficher un bouton près des champs de connexion',
+  id: 'Tampilkan tombol pengisian di samping kolom masuk', it: 'Mostra un pulsante accanto ai campi di accesso',
+  pl: 'Pokaż przycisk obok pól logowania', pt: 'Mostrar botão junto aos campos de início de sessão',
+  'pt-BR': 'Mostrar botão ao lado dos campos de login', ru: 'Показывать кнопку рядом с полями входа',
+  tr: 'Giriş alanlarının yanında doldurma düğmesini göster', vi: 'Hiện nút điền bên cạnh ô đăng nhập'
+};
+
+const closeLabels = {
+  en: 'Dismiss', zh: '关闭', 'zh-TW': '關閉', 'zh-HK': '關閉', lzh: '閉', ja: '閉じる', ko: '닫기',
+  ar: 'إغلاق', de: 'Schließen', es: 'Cerrar', fr: 'Fermer', id: 'Tutup', it: 'Chiudi', pl: 'Zamknij',
+  pt: 'Fechar', 'pt-BR': 'Fechar', ru: 'Закрыть', tr: 'Kapat', vi: 'Đóng'
+};
+
+function popupStrings(locale) {
   const key = locale.startsWith('zh-Hant') ? 'zh-TW' : locale;
   const [integration, fill, otp, save, connected, idle, help, fields, error] =
     labels[key] || labels[key.split('-')[0]] || labels.en;
-  return { integration, fill, otp, save, connected, idle, help, fields, error };
+  const hints = hintLabels[key] || hintLabels[key.split('-')[0]] || hintLabels.en;
+  const close = closeLabels[key] || closeLabels[key.split('-')[0]] || closeLabels.en;
+  return { integration, fill, otp, save, connected, idle, help, fields, error, hints, close };
 }

@@ -5,4 +5,5 @@
     <string name="desktop_setup_vaults">密庫</string>
     <string name="desktop_setup_tools">案頭工具</string>
     <string name="desktop_setup_import">匯入或還原</string>
+    <string name="desktop_password_hint">解鎖後，於 Windows 所支援之密碼欄旁示填入鈕。網頁請用 Monica 擴充。</string>
 </resources>

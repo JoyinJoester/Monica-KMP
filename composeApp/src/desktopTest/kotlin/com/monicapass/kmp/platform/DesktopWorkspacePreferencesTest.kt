@@ -15,6 +15,19 @@ import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.presentation.VaultColorScheme
 
 class DesktopWorkspacePreferencesTest {
+    @Test fun passwordHintsRequireOptInAndCanBeDisabledAgain() = withDirectory { root ->
+        val file = root.resolve("desktop-ui.properties").toFile()
+        DesktopWorkspacePreferences(file).use {
+            assertFalse(it.fillHintsEnabled())
+            it.rememberFillHints(true)
+        }
+        DesktopWorkspacePreferences(file).use {
+            assertTrue(it.fillHintsEnabled())
+            it.rememberFillHints(false)
+        }
+        DesktopWorkspacePreferences(file).use { assertFalse(it.fillHintsEnabled()) }
+    }
+
     @Test fun appearanceSurvivesReopenAndStoresOnlyTheAppearanceAllowlist() = withDirectory { root ->
         val file = root.resolve("desktop-ui.properties").toFile()
         val appearance = VaultAppearance(VaultThemeMode.DARK, VaultColorScheme.CUSTOM,

@@ -5,4 +5,5 @@
     <string name="desktop_setup_vaults">Brankas</string>
     <string name="desktop_setup_tools">Alat desktop</string>
     <string name="desktop_setup_import">Impor atau pulihkan</string>
+    <string name="desktop_password_hint">Setelah dibuka, tampilkan tombol di samping kolom kata sandi Windows yang didukung. Untuk situs web, gunakan ekstensi Monica.</string>
 </resources>

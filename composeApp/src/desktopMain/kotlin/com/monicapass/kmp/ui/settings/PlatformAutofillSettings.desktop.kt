@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import androidx.compose.material3.*
 import androidx.compose.foundation.layout.Column
 import com.monicapass.kmp.platform.DesktopGlobalFillController
+import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.platform.globalfill.GlobalFillMessage
 import com.monicapass.kmp.platform.globalfill.globalFillMessageText
 import monica_kmp.composeapp.generated.resources.*
@@ -21,7 +22,16 @@ internal actual fun PlatformAutofillSettings(browserBridgeAvailable: Boolean) {
             else stringResource(Res.string.local_settings_capability_unavailable),
         available = shortcut != null,
     )
-    if (com.sun.jna.Platform.isWindows()) LocalPointerMenuController.current?.let { PointerMenuSettings(it) }
+    if (com.sun.jna.Platform.isWindows()) LocalPointerMenuController.current?.let { controller ->
+        SettingsControlRow(
+            icon = MonicaIcons.Field.security,
+            title = stringResource(Res.string.autofill_active_fill_channel_name),
+            subtitle = stringResource(Res.string.desktop_password_hint),
+            checked = controller.fillHintsEnabled,
+            onCheckedChange = controller::changeFillHints,
+        )
+        PointerMenuSettings(controller)
+    }
     CapabilitySettingsRow(
         title = stringResource(Res.string.kmp_ui_browser_bridge_2),
         detail = stringResource(if (browserBridgeAvailable) Res.string.local_settings_bridge_available

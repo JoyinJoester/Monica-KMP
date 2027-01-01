@@ -5,4 +5,5 @@
     <string name="desktop_setup_vaults">Bóvedas</string>
     <string name="desktop_setup_tools">Herramientas de escritorio</string>
     <string name="desktop_setup_import">Importar o restaurar</string>
+    <string name="desktop_password_hint">Al desbloquear, muestra un botón junto a los campos de contraseña compatibles de Windows. En sitios web, usa la extensión de Monica.</string>
 </resources>

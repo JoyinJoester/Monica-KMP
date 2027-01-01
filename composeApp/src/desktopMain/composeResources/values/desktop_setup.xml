@@ -5,4 +5,5 @@
     <string name="desktop_setup_vaults">Vaults</string>
     <string name="desktop_setup_tools">Desktop tools</string>
     <string name="desktop_setup_import">Import or restore</string>
+    <string name="desktop_password_hint">Show a fill button by supported Windows password fields when unlocked. For websites, use the Monica extension.</string>
 </resources>

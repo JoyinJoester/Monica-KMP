@@ -5,4 +5,5 @@
     <string name="desktop_setup_vaults">Kho mật khẩu</string>
     <string name="desktop_setup_tools">Công cụ máy tính</string>
     <string name="desktop_setup_import">Nhập hoặc khôi phục</string>
+    <string name="desktop_password_hint">Sau khi mở khóa, hiển thị nút điền cạnh các ô mật khẩu Windows được hỗ trợ. Với trang web, hãy dùng tiện ích Monica.</string>
 </resources>

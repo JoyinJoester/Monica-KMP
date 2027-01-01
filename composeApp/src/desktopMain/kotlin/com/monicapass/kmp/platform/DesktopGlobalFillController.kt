@@ -166,6 +166,21 @@ class DesktopGlobalFillController internal constructor(
     private var uncertaintyVisible by mutableStateOf(false)
     private var language: VaultLanguage? = null
     private var fillPlacement by mutableStateOf(preferences.fillPlacement())
+    internal var fillHintsEnabled by mutableStateOf(preferences.fillHintsEnabled())
+        private set
+    private val fillHint = WindowsPasswordHint(owner, { tray.currentLabels.showFill }, {
+        !closed.get() && session.unlocked && stateProvider()?.isUnlocked == true && activity.idle && !searchRequested
+    }) { target -> captureForPopup(PopupKind.FILL, pointerPosition(), target) }
+
+    internal fun changeFillHints(enabled: Boolean) {
+        fillHintsEnabled = enabled
+        preferences.rememberFillHints(enabled)
+        updateFillHint()
+    }
+
+    private fun updateFillHint() {
+        fillHint.setActive(com.sun.jna.Platform.isWindows() && started.get() && !closed.get() && fillHintsEnabled && session.unlocked)
+    }
     val isTrayAvailable: Boolean get() = tray.isStarted && !closed.get()
     val hotkeyTermination: CompletableFuture<Unit> get() = hotkey.termination
 
@@ -177,7 +192,7 @@ class DesktopGlobalFillController internal constructor(
 
     fun start() {
         if (!started.compareAndSet(false, true) || closed.get()) return
-        onEdt { if (!closed.get()) tray.start() }
+        onEdt { if (!closed.get()) { tray.start(); updateFillHint() } }
         if (!com.sun.jna.Platform.isWindows()) return
         scope.launch {
             shortcutMutex.withLock {
@@ -221,6 +236,8 @@ class DesktopGlobalFillController internal constructor(
             engine.cancel()
             onEdt {
                 uiUnlocked = unlocked
+                fillHint.setActive(false)
+                updateFillHint()
                 wheelRequest = null
                 closePopup()
                 status = GlobalFillMessage.NONE
@@ -249,13 +266,13 @@ class DesktopGlobalFillController internal constructor(
 
     private enum class PopupKind { FILL, TRAY, WHEEL }
 
-    private fun captureForPopup(kind: PopupKind, anchor: Point?) {
+    private fun captureForPopup(kind: PopupKind, anchor: Point?, hinted: NativePasswordField? = null) {
         if (closed.get()) return
         if (activity.filling) outcomeReminder.interrupted()
         val expected = activation.incrementAndGet()
         if (kind == PopupKind.WHEEL) wheelActivation = expected
         activity.beginCapture(expected)
-        onEdt { closePopup() }
+        onEdt { fillHint.hide(); closePopup() }
         scope.launch {
             // Capture before showing any UI. The original target and its expiry travel to the picker.
             val content = if (kind == PopupKind.WHEEL) async { extensions?.wheelContent() ?: WheelContent() } else null
@@ -268,6 +285,8 @@ class DesktopGlobalFillController internal constructor(
             onEdt {
                 try {
                     if (closed.get() || activation.get() != expected) return@onEdt
+                    if (hinted != null && (!fillHintsEnabled || !session.unlocked || !hinted.matches(target) ||
+                            hinted != focusedPasswordField())) return@onEdt
                     if (kind == PopupKind.FILL) showPicker(target, anchor = anchor)
                     else showMenu(target, expected, anchor, wheel)
                 } finally { activity.endCapture(expected) }
@@ -734,7 +753,7 @@ class DesktopGlobalFillController internal constructor(
         if (!closed.compareAndSet(false, true)) return
         activation.incrementAndGet(); session.update(false, Long.MIN_VALUE)
         engine.cancel(); hotkey.close(); searchHotkey.close(); wheelHotkey.close(); tray.close(); scope.cancel()
-        onEdt { closePopup() }
+        onEdt { fillHint.setActive(false); closePopup() }
         Thread({ engine.close() }, "Monica-global-fill-cleanup").apply { isDaemon = true; start() }
     }
     private fun onEdt(action: () -> Unit) { if (EventQueue.isDispatchThread()) action() else EventQueue.invokeLater(action) }

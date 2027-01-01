@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { popupStrings } from '../browserExtension/strings.js';
+const strings = readFileSync(new URL('../browserExtension/strings.js', import.meta.url), 'utf8');
+const popupStrings = runInNewContext(strings + '\npopupStrings');
 
 const script = readFileSync(new URL('../browserExtension/content.js', import.meta.url), 'utf8');
+const installFillHints = () => {};
 const popup = { id: 'extension', url: 'chrome-extension://extension/popup.html' };
 class Input {
   constructor(type, autocomplete, initial = '') {
@@ -18,12 +20,14 @@ class Input {
   dispatchEvent(event) { this.events.push(event.type); }
 }
 function page(...fields) {
-  let listener, resolve;
+  let listener, resolve, hintFor;
   const requests = [];
   const replies = [];
   const location = { origin: 'https://example.test', href: 'https://example.test/login' };
   const events = {};
   const window = { addEventListener: (key, callback) => { events[key] = callback; } };
+  const document = { activeElement: fields[0], querySelectorAll: () => fields };
+  for (const field of fields) field.getRootNode = () => document;
   const chrome = { runtime: {
     id: popup.id, getURL: () => popup.url, onMessage: { addListener: callback => { listener = callback; } },
     sendMessage(message) {
@@ -31,10 +35,11 @@ function page(...fields) {
       return new Promise(done => { resolve = done; });
     }
   } };
-  runInNewContext(script, { chrome, document: { activeElement: fields[0], querySelectorAll: () => fields },
+  runInNewContext(script, { chrome, document, installFillHints: identify => { hintFor = identify; },
     location, window, HTMLInputElement: Input, crypto, Event, getComputedStyle: () => ({ visibility: 'visible' }) });
   return {
     location, requests, replies,
+    hint: () => hintFor(document.activeElement)?.action,
     act(action, sender = popup) {
       return listener({ type: 'prepare_fill', action, id: crypto.randomUUID() }, sender, response => replies.push(structuredClone(response)));
     },
@@ -49,7 +54,26 @@ function page(...fields) {
   };
 }
 
-test('only extension popup actions initiate login operations', async () => {
+test('focus identifies unambiguous login and OTP fields without requesting credentials', () => {
+  const login = new Input('text', 'username webauthn');
+  const password = new Input('password', 'current-password');
+  const code = new Input('tel', 'one-time-code');
+  const split = Object.assign(new Input('email', ''), { name: 'loginfmt' });
+  for (const fields of [[login], [split], [login, password], [password], [code]]) {
+    const tab = page(...fields);
+    assert.equal(tab.hint(), fields[0] === code ? 'otp' : 'fill');
+    assert.deepEqual(tab.requests, []);
+  }
+  for (const fields of [[new Input('search', '')], [new Input('email', 'email')], [new Input('text', '')],
+    [new Input('password', 'new-password')], [login, password, new Input('password', '')],
+    [Object.assign(new Input('password', ''), { readOnly: true })]]) {
+    const tab = page(...fields);
+    assert.equal(tab.hint(), undefined);
+    assert.deepEqual(tab.requests, []);
+  }
+});
+
+test('page messages cannot initiate login operations', async () => {
   const tab = page(new Input('password', 'current-password', 'test'));
   for (const operation of ['save_login', 'fill_login']) await tab.fromPage(operation);
   assert.equal(tab.act('save', { id: popup.id, url: tab.location.href }), false);
@@ -202,7 +226,7 @@ test('passkey registration and assertion still use the page bridge, conditional 
     } } };
   } } };
   const shared = { window, navigator, location, crypto, DOMException, setTimeout, clearTimeout, btoa, atob, structuredClone };
-  runInNewContext(script, { ...shared, chrome, HTMLInputElement: Input });
+  runInNewContext(script, { ...shared, chrome, HTMLInputElement: Input, installFillHints });
   runInNewContext(readFileSync(new URL('../browserExtension/passkey-page.js', import.meta.url), 'utf8'), shared);
   const challenge = new Uint8Array([1, 2, 3]);
   const registered = await navigator.credentials.create({ publicKey: { challenge, user: { id: challenge } } });
@@ -220,7 +244,9 @@ test('passkey registration and assertion still use the page bridge, conditional 
 test('every app locale has complete popup actions and feedback', () => {
   for (const locale of 'en ar de es fr id it ja ko lzh pl pt pt-BR ru tr vi zh zh-CN zh-TW zh-HK'.split(' ')) {
     const labels = popupStrings(locale);
-    assert.equal(Object.keys(labels).length, 9);
+    assert.equal(Object.keys(labels).length, 11);
+    if (locale !== 'en') assert.notEqual(labels.close, popupStrings('en').close);
+    if (locale !== 'en') assert.notEqual(labels.hints, popupStrings('en').hints);
     assert.ok(Object.values(labels).every(value => value?.trim()));
     if (locale !== 'en') assert.notDeepEqual(labels, popupStrings('en'));
   }

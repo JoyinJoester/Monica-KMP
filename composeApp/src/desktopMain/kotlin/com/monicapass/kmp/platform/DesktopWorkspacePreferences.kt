@@ -129,6 +129,9 @@ class DesktopWorkspacePreferences(private val file: File) : AutoCloseable {
     fun agentRequestsEnabled() = synchronized(lock) { values.getProperty("mcp.requests") == "true" }
     fun rememberAgentRequests(enabled: Boolean) = update(mapOf("mcp.requests" to enabled.toString()))
 
+    fun fillHintsEnabled() = synchronized(lock) { values.getProperty("fill.hints") == "true" }
+    fun rememberFillHints(enabled: Boolean) = update(mapOf("fill.hints" to enabled.toString()))
+
     fun fillPlacement(): DesktopFillPlacement = synchronized(lock) {
         runCatching { DesktopFillPlacement.valueOf(values.getProperty("fill.placement", "FIXED")) }.getOrDefault(DesktopFillPlacement.FIXED)
     }
@@ -189,7 +192,7 @@ class DesktopWorkspacePreferences(private val file: File) : AutoCloseable {
         const val MAX_PATH_CHARS = 4096
         val ALLOWED_KEYS = setOf("mcp.requests", "directory.open", "directory.save", "window.x", "window.y", "window.width", "window.height", "window.maximized",
             "appearance.mode", "appearance.palette", "appearance.oled", "appearance.seed.primary", "appearance.seed.secondary",
-            "appearance.seed.tertiary", "appearance.seed.neutral", "appearance.seed.neutralVariant", "fill.placement", "fill.x", "fill.y")
+            "appearance.seed.tertiary", "appearance.seed.neutral", "appearance.seed.neutralVariant", "fill.hints", "fill.placement", "fill.x", "fill.y")
     }
 }
 

@@ -36,9 +36,15 @@
     if (inputs.length > 1) throw new Error('ambiguous_fields');
     return inputs[0];
   }
+  function activeField() {
+    let active = document.activeElement;
+    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+    return active;
+  }
   function targets(action) {
-    const active = document.activeElement;
-    const all = [...document.querySelectorAll('input')].filter(visible);
+    const active = activeField();
+    const root = active?.getRootNode() ?? document;
+    const all = [...root.querySelectorAll('input')].filter(visible);
     const focused = all.includes(active);
     const fields = focused ? all.filter(field => field.form === active.form) : all;
     if (action === 'otp') {
@@ -78,8 +84,21 @@
     if (focused && active !== username && !passwords.includes(active)) throw new Error('select_form');
     return { ...(username && { username }), ...(password && { password }) };
   }
-  function prepare(action, id) {
-    const target = targets(action);
+  // Focus alone must never read a field value or start a native request.
+  function hintTarget(input) {
+    if (!(input instanceof HTMLInputElement) || input !== activeField() || !visible(input)) return null;
+    const hint = purpose(input);
+    const action = hint === 'one-time-code' ? 'otp' : 'fill';
+    if (action === 'fill' && !['text', 'email', 'tel', 'password'].includes(input.type)) return null;
+    try {
+      const target = targets(action);
+      if (!Object.values(target).includes(input)) return null;
+      if (target.username === input && !target.password && hint !== 'username' &&
+          ![input.name, input.id].some(name => /^(user[_-]?name|login|loginfmt|login[_-]?id|user[_-]?id)$/i.test(name))) return null;
+      return { action, target };
+    } catch { return null; } // Ambiguous forms remain available for manual review.
+  }
+  function prepare(action, id, target = targets(action)) {
     if (action === 'save') {
       const password = inputValue(target.password);
       const username = target.username && inputValue(target.username).trim();
@@ -92,7 +111,7 @@
     const fields = Object.keys(target);
     const snapshots = fields.map(key => {
       const field = target[key];
-      return { key, field, form: field.form, type: field.type, purpose: purpose(field), value: inputValue(field) };
+      return { key, field, form: field.form, root: field.getRootNode(), type: field.type, purpose: purpose(field), value: inputValue(field) };
     });
     const options = { fields };
     for (const key of fields) options[key + 'Id'] = crypto.randomUUID();
@@ -102,19 +121,20 @@
       const values = response.result;
       for (const item of snapshots) {
         const { field, key } = item;
-        if (!visible(field) || field.type !== item.type || field.form !== item.form || purpose(field) !== item.purpose ||
+        if (!visible(field) || field.getRootNode() !== item.root || field.type !== item.type || field.form !== item.form || purpose(field) !== item.purpose ||
             inputValue(field) !== item.value || typeof values[key] !== 'string' || !values[key] ||
             field.maxLength > 0 && values[key].length > field.maxLength) return false;
       }
       // Set every approved field before calling into any page event handler.
       for (const { field, key } of snapshots) nativeValue.set.call(field, values[key]);
       for (const { field } of snapshots) if (field.isConnected) {
-        field.dispatchEvent(new Event('input', { bubbles: true }));
+        field.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
         field.dispatchEvent(new Event('change', { bubbles: true }));
       }
       return true;
     });
   }
+  installFillHints(hintTarget, prepare, activeField);
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup.html') ||
         message?.type !== 'prepare_fill' || !idOkay(message.id)) return false;
