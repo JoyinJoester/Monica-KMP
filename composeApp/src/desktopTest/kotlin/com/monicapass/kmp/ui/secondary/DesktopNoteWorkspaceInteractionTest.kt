@@ -369,7 +369,7 @@ class DesktopNoteWorkspaceInteractionTest {
                 onNodeWithTag("note_tool_$tool").performClick()
                 if (tool == "FORMAT") {
                     onNodeWithTag("note_tools_panel").assertDoesNotExist()
-                    onNodeWithTag("note_format_toolbar").assertIsDisplayed()
+                    assertFormatToolbarInHeader()
                     onNodeWithTag("note_format_TABLE").assertIsDisplayed()
                 } else {
                     onNodeWithTag("note_format_toolbar").assertDoesNotExist()
@@ -470,6 +470,7 @@ class DesktopNoteWorkspaceInteractionTest {
             source("primary").performTextInputSelection(TextRange(0, 7))
             assertEquals(TextRange(0, 7), source("primary").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
             onNodeWithTag("note_tool_FORMAT").performClick()
+            assertFormatToolbarInHeader()
             assertEquals(TextRange(0, 7), source("primary").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
             onNodeWithTag("note_tools_panel").assertDoesNotExist()
             onNodeWithTag("note_format_BOLD").performClick().assertIsSelected()
@@ -544,6 +545,15 @@ class DesktopNoteWorkspaceInteractionTest {
         }
     }
     private fun ComposeUiTest.source(pane: String) = onNode(hasTestTag("note_editor_source") and hasAnyAncestor(hasTestTag("note_pane_$pane")))
+    private fun ComposeUiTest.assertFormatToolbarInHeader() {
+        val toolbar = onNodeWithTag("note_format_toolbar").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val views = onNodeWithTag("note_primary_SOURCE").fetchSemanticsNode().boundsInRoot
+        val title = onNodeWithTag("note_editor_title").fetchSemanticsNode().boundsInRoot
+        assertTrue(toolbar.right <= views.left && toolbar.bottom <= title.top)
+        assertTrue(kotlin.math.abs(toolbar.center.y - views.center.y) <= 1f)
+        val redo = onNodeWithTag("note_format_redo").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(kotlin.math.abs(redo.center.y - views.center.y) <= 1f)
+    }
     private fun ComposeUiTest.assertToolPanel(tool: String) {
         val label = when (tool) { "FIND" -> "Find and replace"; "ATTACHMENTS" -> "Attachments"; "PROPERTIES" -> "Properties"; else -> "Outline" }
         onNodeWithTag("note_tools_title").assertTextEquals(label).assertIsDisplayed()

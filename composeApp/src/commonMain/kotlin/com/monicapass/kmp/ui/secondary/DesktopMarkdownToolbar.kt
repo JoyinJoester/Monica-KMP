@@ -30,6 +30,8 @@ private val formatGroups = listOf(
     listOf(QUOTE, INLINE_CODE, CODE_BLOCK, LINK),
     listOf(TABLE, RULE),
 )
+private val compactGroups = listOf(listOf(BOLD))
+private val compactOverflow = formatGroups.flatten().drop(1)
 
 private fun DesktopMarkdownInsert.icon() = when (this) {
     HEADING_1, HEADING_2, HEADING_3 -> Icons.Default.Title
@@ -53,19 +55,21 @@ internal fun DesktopMarkdownToolbar(
     onInsert: (DesktopMarkdownInsert) -> Unit, onUndo: () -> Unit, onRedo: () -> Unit,
 ) {
     BoxWithConstraints {
-        // Keep complete groups together. At embedded widths the history controls can wrap.
+        // Reserve room for headings, overflow and undo/redo before adding format groups.
         val visible = when {
             maxWidth >= 650.dp -> 4
             maxWidth >= 610.dp -> 3
             maxWidth >= 440.dp -> 2
-            else -> 1
+            maxWidth >= 316.dp -> 1
+            else -> 0
         }
         Surface(Modifier.testTag("note_format_toolbar"), shape = RoundedCornerShape(26.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 2.dp) {
             FlowRow(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FormatMenu(headings, enabled, onInsert, heading = true)
-                formatGroups.take(visible).forEach { group ->
+                val groups = if (visible == 0) compactGroups else formatGroups.take(visible)
+                groups.forEach { group ->
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         group.forEachIndexed { index, action ->
                             val active = hasDesktopMarkdownStyle(field, action)
@@ -83,7 +87,10 @@ internal fun DesktopMarkdownToolbar(
                         }
                     }
                 }
-                if (visible < formatGroups.size) FormatMenu(formatGroups.drop(visible).flatten(), enabled, onInsert)
+                if (visible < formatGroups.size) {
+                    val more = if (visible == 0) compactOverflow else formatGroups.drop(visible).flatten()
+                    FormatMenu(more, enabled, onInsert)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     DesktopConnectedAction(ActionStripItem(Icons.AutoMirrored.Filled.Undo,
                         stringResource(Res.string.desktop_note_undo) + "  Ctrl+Z", onUndo, enabled = enabled && canUndo,

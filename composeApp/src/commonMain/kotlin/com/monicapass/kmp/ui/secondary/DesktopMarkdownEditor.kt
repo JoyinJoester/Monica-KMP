@@ -158,7 +158,9 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
             }
         }
     }
-    RegisterDesktopNoteTools(tools)
+    RegisterDesktopNoteTools { tool ->
+        if (tool == DesktopNoteTool.FORMAT) formatting() else tools(tool)
+    }
     // Embedded note hosts have no document workbench. Their desktop layout still uses a side panel.
     var embeddedTool by remember { mutableStateOf(DesktopNoteTool.FORMAT) }
     Column(modifier.fillMaxSize().testTag("desktop_note_editor").onPreviewKeyEvent { event ->
@@ -202,11 +204,6 @@ internal fun DesktopMarkdownEditor(draft: NoteEditorDraftState, imageBitmaps: Ma
                     Icon(MonicaIcons.Action.save, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
                     Text(stringResource(if (busy) Res.string.desktop_note_saving else Res.string.migration_notes_save))
                 }
-            }
-        }
-        if (pane?.tools?.selected == DesktopNoteTool.FORMAT) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp), Alignment.Center) {
-                formatting()
             }
         }
         Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {

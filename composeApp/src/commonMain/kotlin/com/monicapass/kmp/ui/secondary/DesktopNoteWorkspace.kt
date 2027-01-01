@@ -96,11 +96,13 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
         val toolWidth = 264.dp * fontScale
         val sidePanelFits = maxWidth >= toolWidth + 480.dp
         val showToolbar = document.editing && tools.selected == DesktopNoteTool.FORMAT
+        val toolbarInRow = showToolbar && maxWidth >= 560.dp
+        val titleWidth = if (wide) 160.dp else 96.dp
         val showPanel = !showToolbar && tools.selected != null && (sidePanelFits || tools.explicitlyOpened)
         val colors = MaterialTheme.colorScheme
         Column(Modifier.fillMaxSize().background(colors.surfaceContainer).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 42.dp),
+            Row(Modifier.fillMaxWidth().heightIn(min = 50.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!embedded) {
                     NoteToolIcon(MonicaIcons.Navigation.back, stringResource(Res.string.desktop_note_back), !state.editorSaveBusy, size = 36.dp) { requestClose() }
@@ -110,8 +112,13 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
+                    modifier = if (toolbarInRow) Modifier.widthIn(max = titleWidth) else Modifier.weight(1f),
                 )
+                if (toolbarInRow) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        tools.panel?.invoke(DesktopNoteTool.FORMAT)
+                    }
+                }
                 val views = DesktopNoteView.entries
                 Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
                     views.forEachIndexed { index, view ->
@@ -152,6 +159,11 @@ internal fun DesktopNoteWorkspace(state: VaultAppState, modifier: Modifier = Mod
                             }
                         }
                     }
+                }
+            }
+            if (showToolbar && !toolbarInRow) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    tools.panel?.invoke(DesktopNoteTool.FORMAT)
                 }
             }
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
