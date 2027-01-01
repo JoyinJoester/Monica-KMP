@@ -67,15 +67,31 @@ function createHintControls(root, locale, label, closeLabel) {
     .group button:hover { background: var(--hover); border-radius: 16px }
     .action:hover img { transform: scale(1.06) }
     .group button:active { border-radius: 10px }
-    .group.compact { border-radius: 50% }
+    .group.compact {
+      border-radius: 50%;
+      box-shadow: none;
+      background: transparent;
+    }
     .group.compact .action {
       width: 38px;
       height: 38px;
       padding: 0;
       border-radius: 50%;
-      transition-property: background-color;
+      background: transparent;
+      transition: none;
     }
-    .compact .close, .compact span { display: none }
+    .compact .close, .compact span, .compact img { display: none }
+    .compact .action::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ink);
+      box-shadow: 0 0 0 6px var(--main);
+      transition: transform 150ms ease-out;
+    }
+    .compact .action:hover::before { transform: scale(1.25) }
+    .compact .action:active::before { transform: scale(.95) }
     @media (prefers-color-scheme: dark) {
       .group {
         --ink: #e4edff; --main: #284773; --hover: #3a5a88;
@@ -83,8 +99,8 @@ function createHintControls(root, locale, label, closeLabel) {
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      button, img { transition: none }
-      .action:hover img { transform: none }
+      button, img, .compact .action::before { transition: none }
+      .action:hover img, .compact .action:is(:hover, :active)::before { transform: none }
     }
   `;
   const group = document.createElement('div');
