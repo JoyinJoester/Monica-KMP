@@ -1,0 +1,13 @@
+<resources>
+    <string name="rtc_title">Sincronización · WebRTC</string>
+    <string name="rtc_check">Comprueba que los seis dígitos coincidan en ambos dispositivos antes de sincronizar.</string>
+    <string name="rtc_match">Los códigos coinciden</string>
+    <string name="rtc_answer">Código de respuesta</string>
+    <string name="rtc_relay">Solo retransmisión</string>
+    <string name="rtc_continuous">Sincronizar mientras esté abierto</string>
+    <string name="rtc_send">Solo enviar</string>
+    <string name="rtc_receive">Solo recibir</string>
+    <string name="rtc_ice">Candidatos ICE disponibles</string>
+    <string name="rtc_scope">Los dispositivos nuevos se sincronizan tras la verificación. Se excluyen las claves de acceso.</string>
+    <string name="rtc_unavailable">Instala o actualiza el asistente de sincronización de Monica para usar WebRTC.</string>
+</resources>

@@ -9,6 +9,8 @@ use std::{
 
 const NOISE: &str = "Noise_NNpsk0_25519_ChaChaPoly_BLAKE2s";
 const CHUNK: usize = 60 * 1024;
+const FRAME_HEADER: usize = 4;
+const NOISE_TAG: usize = 16;
 const MAX_FRAME: usize = 65_535;
 const SESSION_TTL: Duration = Duration::from_secs(600);
 const IO_TIMEOUT: Duration = Duration::from_secs(30);
@@ -85,14 +87,20 @@ pub(super) fn connect(
     Err(last_failure.0)
 }
 
+mod rtc_session;
+pub(super) use rtc_session::run_session;
+
+trait Wire: Read + Write {}
+impl<T: Read + Write> Wire for T {}
+
 struct Channel<'a> {
-    stream: TcpStream,
+    stream: Box<dyn Wire>,
     noise: snow::TransportState,
     job: &'a Job,
 }
 
 fn read_exact(
-    stream: &mut TcpStream,
+    stream: &mut dyn Wire,
     mut bytes: &mut [u8],
     job: &Job,
     timeout: Duration,
@@ -121,7 +129,7 @@ fn read_exact(
     Ok(())
 }
 
-fn write_all(stream: &mut TcpStream, mut bytes: &[u8], job: &Job) -> Result<()> {
+fn write_all(stream: &mut dyn Wire, mut bytes: &[u8], job: &Job) -> Result<()> {
     let deadline = Instant::now() + IO_TIMEOUT;
     while !bytes.is_empty() {
         job.check()?;
@@ -144,7 +152,7 @@ fn write_all(stream: &mut TcpStream, mut bytes: &[u8], job: &Job) -> Result<()> 
     Ok(())
 }
 
-fn write_frame(stream: &mut TcpStream, bytes: &[u8], job: &Job) -> Result<()> {
+fn write_frame(stream: &mut dyn Wire, bytes: &[u8], job: &Job) -> Result<()> {
     if bytes.len() > MAX_FRAME {
         return Err("invalid_frame");
     }
@@ -152,7 +160,7 @@ fn write_frame(stream: &mut TcpStream, bytes: &[u8], job: &Job) -> Result<()> {
     write_all(stream, bytes, job)
 }
 
-fn read_frame(stream: &mut TcpStream, job: &Job, timeout: Duration) -> Result<Vec<u8>> {
+fn read_frame(stream: &mut dyn Wire, job: &Job, timeout: Duration) -> Result<Vec<u8>> {
     let mut length = [0u8; 4];
     read_exact(stream, &mut length, job, timeout)?;
     let length = u32::from_be_bytes(length) as usize;
@@ -166,7 +174,7 @@ fn read_frame(stream: &mut TcpStream, job: &Job, timeout: Duration) -> Result<Ve
 
 impl<'a> Channel<'a> {
     fn handshake(
-        mut stream: TcpStream,
+        stream: TcpStream,
         key: &[u8; 32],
         initiator: bool,
         job: &'a Job,
@@ -179,7 +187,20 @@ impl<'a> Channel<'a> {
             .set_write_timeout(Some(Duration::from_millis(250)))
             .map_err(|_| "connection_failed")?;
         let _ = stream.set_nodelay(true);
-        let prologue: &[u8] = if protocol == 2 {
+        Self::open(Box::new(stream), key, initiator, job, protocol, None)
+    }
+
+    fn open(
+        mut stream: Box<dyn Wire>,
+        key: &[u8; 32],
+        initiator: bool,
+        job: &'a Job,
+        protocol: u32,
+        check: Option<&mut String>,
+    ) -> Result<Self> {
+        let prologue: &[u8] = if check.is_some() {
+            b"Monica WebRTC device sync v1"
+        } else if protocol == 2 {
             b"Monica device sync v2"
         } else {
             b"Monica LAN sync v1"
@@ -202,11 +223,20 @@ impl<'a> Channel<'a> {
                     .map_err(|_| "pairing_rejected")?;
                 write_frame(&mut stream, &buffer[..length], job)?;
             } else {
-                let message = read_frame(&mut stream, job, Duration::from_secs(3))?;
+                let message = read_frame(
+                    &mut stream,
+                    job,
+                    Duration::from_secs(if check.is_some() { 20 } else { 3 }),
+                )?;
                 noise
                     .read_message(&message, &mut buffer)
                     .map_err(|_| "pairing_rejected")?;
             }
+        }
+        if let Some(digits) = check {
+            let hash = noise.get_handshake_hash();
+            let value = u32::from_be_bytes(hash[..4].try_into().unwrap());
+            *digits = format!("{:06}", value % 1_000_000);
         }
         Ok(Self {
             stream,
@@ -217,17 +247,31 @@ impl<'a> Channel<'a> {
         })
     }
 
+    // Fit header, payload and tag into five 12 KiB RTC messages. Readers
+    // accept any nonempty chunk up to CHUNK, including the older split.
+    fn payload_size(&self) -> usize {
+        if self.job.rtc.active.load(Ordering::Relaxed) {
+            CHUNK - FRAME_HEADER - NOISE_TAG
+        } else {
+            CHUNK
+        }
+    }
+
     fn send(&mut self, bytes: &[u8]) -> Result<()> {
         self.job.check()?;
         if bytes.len() > CHUNK {
             return Err("invalid_frame");
         }
-        let mut buffer = vec![0u8; bytes.len() + 16];
+        let mut buffer = vec![0u8; FRAME_HEADER + bytes.len() + NOISE_TAG];
         let length = self
             .noise
-            .write_message(bytes, &mut buffer)
+            .write_message(bytes, &mut buffer[FRAME_HEADER..])
             .map_err(|_| "authentication_failed")?;
-        write_frame(&mut self.stream, &buffer[..length], self.job)
+        if length > MAX_FRAME {
+            return Err("invalid_frame");
+        }
+        buffer[..FRAME_HEADER].copy_from_slice(&(length as u32).to_be_bytes());
+        write_all(&mut self.stream, &buffer[..FRAME_HEADER + length], self.job)
     }
 
     fn receive(&mut self) -> Result<Vec<u8>> {
@@ -422,6 +466,17 @@ fn exchange(
                 .is_some_and(|expected| expected != device.device_id)
         {
             return Err("different_device");
+        }
+        if job.rtc.active.load(Ordering::Acquire) {
+            let enrollment = prepared.expected_device.is_none();
+            if (device.revision == "pairing-only-v1") != enrollment
+                || !enrollment
+                    && prepared.device.as_ref().map(|d| &d.pair_id) != Some(&device.pair_id)
+                || needs_bootstrap
+                || remote_needs_bootstrap
+            {
+                return Err("different_device");
+            }
         }
         let mut outgoing = prepared.secrets.clone();
         if !flow.send {
@@ -675,7 +730,7 @@ fn send_control(channel: &mut Channel<'_>, bytes: &[u8]) -> Result<()> {
     }
     let deadline = Instant::now() + Duration::from_secs(60);
     channel.send(&(bytes.len() as u64).to_le_bytes())?;
-    for chunk in bytes.chunks(CHUNK) {
+    for chunk in bytes.chunks(channel.payload_size()) {
         if Instant::now() >= deadline {
             return Err("transfer_timeout");
         }
@@ -755,7 +810,7 @@ fn send_files(
         remaining -= offset;
         while remaining > 0 {
             job.check()?;
-            let maximum = remaining.min(CHUNK as u64) as usize;
+            let maximum = remaining.min(channel.payload_size() as u64) as usize;
             let length = file
                 .read(&mut buffer[..maximum])
                 .map_err(|_| "storage_read_failed")?;

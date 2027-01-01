@@ -1,0 +1,13 @@
+<resources>
+    <string name="rtc_title">Đồng bộ thiết bị · WebRTC</string>
+    <string name="rtc_check">Kiểm tra sáu chữ số trên cả hai thiết bị trùng khớp trước khi đồng bộ.</string>
+    <string name="rtc_match">Mã trùng khớp</string>
+    <string name="rtc_answer">Mã phản hồi</string>
+    <string name="rtc_relay">Chỉ dùng chuyển tiếp</string>
+    <string name="rtc_continuous">Tiếp tục đồng bộ khi đang mở</string>
+    <string name="rtc_send">Chỉ gửi</string>
+    <string name="rtc_receive">Chỉ nhận</string>
+    <string name="rtc_ice">Đã thu thập ứng viên ICE</string>
+    <string name="rtc_scope">Thiết bị mới đồng bộ ngay sau khi xác minh. Không bao gồm khoá truy cập.</string>
+    <string name="rtc_unavailable">Cài đặt hoặc cập nhật trợ lý đồng bộ Monica để dùng WebRTC.</string>
+</resources>

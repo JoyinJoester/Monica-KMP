@@ -71,6 +71,7 @@ interface QrScanner {
     val isAvailable: Boolean
     suspend fun scan(): String?
     suspend fun scanBarcode(): ScannedBarcode? = scan()?.let { ScannedBarcode(it, "QR_CODE") }
+    suspend fun scanRtcCode(): String? = scan()
     suspend fun scanBoardingPass(): ScannedBarcode? = scanBarcode()?.takeIf { it.isSupportedBoardingPass() }
 }
 

@@ -99,6 +99,7 @@ class SecureVaultService(
     private val attachmentStorage: AttachmentBlobStorage = UnavailableAttachmentBlobStorage,
     private val workerContext: CoroutineContext = EmptyCoroutineContext,
 ) {
+    internal val rtcWriter = Mutex()
     private val mutex = Mutex()
     private val json = Json {
         ignoreUnknownKeys = true
@@ -1767,14 +1768,20 @@ class SecureVaultService(
 
     internal suspend fun automaticDevices(generation: Long) = withVaultLock {
         if (!isUnlocked || generation != sessionGeneration) return@withVaultLock emptyList<String>()
-        pairedDevices().filter { it.automatic }.map { it.pairId }
+        pairedDevices().filter { !it.rtc && it.automatic }.map { it.pairId }
+    }
+
+    internal suspend fun rtcDevices(generation: Long) = withVaultLock {
+        requireUnlocked()
+        check(generation == sessionGeneration)
+        pairedDevices().filter { it.rtc }
     }
 
     internal suspend fun nearbySnapshot(generation: Long, pairId: String? = null, database: NearbyDatabase? = null): NearbySnapshot {
         val peer = withVaultLock {
             requireUnlocked()
             check(generation == sessionGeneration)
-            if (pairId == null) pairedDevices().firstOrNull() else pairedDevices().single { it.pairId == pairId }
+            if (pairId == null) pairedDevices().firstOrNull { !it.rtc } else pairedDevices().single { it.pairId == pairId }
         }
         val external = if (peer?.database != null && peer.database == database?.identity) {
             try { database.records() }
@@ -1784,7 +1791,7 @@ class SecureVaultService(
         return withVaultLock {
             requireUnlocked()
             check(generation == sessionGeneration)
-            val devices = pairedDevices()
+            val devices = pairedDevices().filter { it.rtc == (peer?.rtc == true) }
             if (peer != null) checkPeer(generation, peer)
             if (peer?.database != null && external == null) {
                 return@withVaultLock NearbySnapshot(peer, emptyList(), devices = devices, unavailable = true)
@@ -1855,7 +1862,8 @@ class SecureVaultService(
         removeNearbyBlobs(peer.reviews.values.flatMap { row -> row.files.map { it.id } })
     }
 
-    internal suspend fun saveNearbyPeer(generation: Long, expected: NearbyPeer?, next: NearbyPeer?) = withVaultLock {
+    internal suspend fun saveNearbyPeer(generation: Long, expected: NearbyPeer?, next: NearbyPeer?,
+        checkAccess: suspend () -> Unit = {}) = withVaultLock {
         requireUnlocked()
         check(generation == sessionGeneration)
         val devices = pairedDevices()
@@ -1864,17 +1872,18 @@ class SecureVaultService(
         val updated = when {
             next == null -> devices - checkNotNull(expected)
             expected == null -> {
-                check(devices.size < MAX_NEARBY_DEVICES && devices.none { it.pairId == next.pairId || it.remoteId == next.remoteId })
+                check(devices.size < MAX_NEARBY_DEVICES && devices.none { it.pairId == next.pairId || it.rtc == next.rtc && it.remoteId == next.remoteId })
                 listOf(next) + devices
             }
             else -> {
-                check(next.pairId == expected.pairId && next.remoteId == expected.remoteId)
+                check(next.pairId == expected.pairId && next.remoteId == expected.remoteId && next.rtc == expected.rtc)
                 devices.map { if (it == expected) next else it }
             }
         }
         if (expected != null && next != null && (expected.database != next.database || expected.fullVault != next.fullVault)) {
             check(expected.reviews.isEmpty() && !next.automatic && next.checkpoint == null)
         }
+        checkAccess()
         persist(snapshot.withDevices(updated))
         if (next == null) discardReviewed(checkNotNull(expected))
     }
@@ -1882,7 +1891,8 @@ class SecureVaultService(
     internal suspend fun confirmNearby(generation: Long, peer: NearbyPeer, sent: List<VaultEntry>) =
         confirmNearbyRecords(generation, peer, sent.map { NearbyRecord(login = it) })
 
-    internal suspend fun confirmNearbyRecords(generation: Long, peer: NearbyPeer, sent: List<NearbyRecord>) = withVaultLock {
+    internal suspend fun confirmNearbyRecords(generation: Long, peer: NearbyPeer, sent: List<NearbyRecord>,
+        checkAccess: suspend () -> Unit = {}) = withVaultLock {
         checkPeer(generation, peer)
         if (sent.isEmpty() && peer.checkpoint == null) return@withVaultLock peer
         val baseline = peer.received.toMutableMap()
@@ -1898,6 +1908,7 @@ class SecureVaultService(
             remote.remove(row.id)
         }
         val next = peer.copy(received = baseline, remoteDigests = remote, checkpoint = null, nativeSent = nativeSent)
+        checkAccess()
         if (next != peer) persist(snapshot.withPeer(next))
         next
     }
@@ -1935,11 +1946,11 @@ class SecureVaultService(
     }
 
     internal suspend fun receiveNearby(generation: Long, peer: NearbyPeer, incoming: NearbyReceived,
-        database: NearbyDatabase? = null): NearbyReview {
+        database: NearbyDatabase? = null, checkAccess: suspend () -> Unit = {}): NearbyReview {
         val external = if (peer.database != null) checkNotNull(database).also { check(it.identity == peer.database) }.records() else null
         return withVaultLock {
             checkPeer(generation, peer)
-            if (incoming.records.isEmpty()) return@withVaultLock NearbyReview(peer, 0, incoming.skipped, emptyList())
+            if (incoming.records.isEmpty() && incoming.deferredVersions.isEmpty()) return@withVaultLock NearbyReview(peer, 0, incoming.skipped, emptyList())
             val eligible = (external ?: nearbyRows(peer.fullVault)).associateBy { it.id }
             val ids = (snapshot.entries.map { it.id } + snapshot.secureItems.map { it.id } + snapshot.categories.map { it.id }).toHashSet()
             fun identity(entry: VaultEntry) = Triple(entry.title.trim().lowercase(), entry.username, entry.website.trim())
@@ -1953,10 +1964,19 @@ class SecureVaultService(
             val clocks = peer.clocks.toMutableMap()
             val remoteDigests = peer.remoteDigests.toMutableMap()
             val versions = peer.wireVersions.toMutableMap()
-            fun rememberVersion(row: NearbyRecord) {
+            val deferred = peer.deferredVersions.toMutableMap()
+            val extras = peer.wireExtras.toMutableMap()
+            deferred.putAll(incoming.deferredVersions)
+            require(deferred.size <= 50_000)
+            fun rememberVersion(row: NearbyRecord, id: String) {
                 val version = incoming.wireVersions[row.id] ?: return
                 // Reserve room for attachment hashes and the envelope in the 8 MiB helper frame.
                 val global = row.id.removePrefix("nearby-")
+                deferred.remove(global)
+                if (peer.rtc) {
+                    val extra = incoming.extras[row.id]
+                    if (extra == null) extras.remove(id) else extras[id] = extra
+                }
                 if (versions.size < 50_000 || global in versions) versions[global] = version
             }
             val created = mutableListOf<String>()
@@ -1971,7 +1991,7 @@ class SecureVaultService(
                     val clock = incoming.clocks[row.id]
                     if (observed != null && clock != null && observed.covers(clock) &&
                         (observed != clock || id !in pending)) {
-                        if (observed == clock && id in received) rememberVersion(row)
+                        if (observed == clock && id in received) rememberVersion(row, id)
                         continue
                     }
                     val local = eligible[id]
@@ -2007,17 +2027,18 @@ class SecureVaultService(
                         received[installed.id] = nearbyDigest(installed)
                     } else continue
                     if (clock != null) clocks[id] = clock
-                    rememberVersion(row)
+                    rememberVersion(row, id)
                 }
                 val next = peer.copy(received = received, pending = emptyMap(), queued = pending, clocks = clocks,
-                    remoteDigests = remoteDigests, wireVersions = versions)
+                    remoteDigests = remoteDigests, wireVersions = versions, deferredVersions = deferred, wireExtras = extras)
                 if (added.isNotEmpty() || next != peer) {
+                    checkAccess()
                     writing = true
                     persist(snapshot.copy(entries = snapshot.entries + added.mapNotNull { it.login },
                         secureItems = snapshot.secureItems + added.mapNotNull { it.secure }, categories = folders.values.values.toList()).withPeer(next))
                     discardReviewed(peer)
                 }
-                NearbyReview(next, added.size, incoming.skipped + incoming.records.size - added.size - changes.size, changes)
+                NearbyReview(next, added.size, incoming.skipped + incoming.records.size - added.size - changes.size, changes, added)
             } catch (failure: Throwable) {
                 // A write may fail after atomic replacement. Only the reconciled snapshot
                 // can tell us which staged files are safe to release after a write attempt.

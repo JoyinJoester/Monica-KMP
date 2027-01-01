@@ -26,7 +26,7 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () -> Unit) {
+internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, startRtc: Boolean = false, dismiss: () -> Unit) {
     val generation = remember { state.nearbyGeneration }
     val scope = rememberCoroutineScope()
     val uiContext = scope.coroutineContext.minusKey(Job)
@@ -40,10 +40,14 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
     var forget by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf<NearbyMode?>(null) }
     var review by remember { mutableStateOf<NearbyReview?>(null) }
-    var selected by remember { mutableStateOf(emptySet<String>()) }
     DisposableEffect(state) {
         state.nearbyDialogOpen = true
         onDispose { state.nearbyDialogOpen = false }
+    }
+    var rtc by remember { mutableStateOf(startRtc) }
+    if (rtc) {
+        RtcDialog(state, sync, generation, dismiss)
+        return
     }
     LaunchedEffect(generation) {
         try { snapshot = state.nearbySnapshot(generation) }
@@ -54,7 +58,7 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
         job?.cancel()
         dismiss()
     }
-    fun start(mode: NearbyMode?, pending: NearbyReview? = null) {
+    fun start(mode: NearbyMode?, pending: NearbyReview? = null, accepted: Set<String> = emptySet()) {
         val current = snapshot ?: return
         if (job != null || pending !== review || (mode == null && pending == null && !forget)) return
         retryMode = mode
@@ -64,9 +68,7 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
         val link = invitation
         invitation = ""
         status = Res.string.nearby_status_connecting
-        val accepted = selected
         review = null
-        selected = emptySet()
         job = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 if (pending != null) {
@@ -123,6 +125,9 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (!startRtc && job == null && review == null && sending == null && !forget) {
+                    FilledTonalButton({ rtc = true }, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.rtc_title)) }
+                }
                 val current = snapshot
                 val peer = current?.peer
                 val pending = review
@@ -143,29 +148,7 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, dismiss: () ->
                     job != null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                     current == null -> Unit
                     pending != null -> {
-                        Text(stringResource(Res.string.kmp_sync_conflict), style = MaterialTheme.typography.titleSmall)
-                        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 240.dp)) {
-                            items(pending.changes, key = { it.local.id }) { change ->
-                                val id = change.local.id
-                                val checked = id in selected
-                                Row(Modifier.fillMaxWidth().toggleable(checked) { value ->
-                                    selected = if (value) selected + id else selected - id
-                                }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(checked, onCheckedChange = null)
-                                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                                        Text(if (change.local.title == change.remote.title) change.local.title
-                                            else change.local.title + " → " + change.remote.title, maxLines = 2)
-                                        Text(changeDescription(change), style = MaterialTheme.typography.bodySmall)
-                                    }
-                                }
-                            }
-                        }
-                        Button({ start(null, pending) }, Modifier.fillMaxWidth(), enabled = selected.isNotEmpty()) {
-                            Text(stringResource(Res.string.kmp_sync_apply) + " · " + selected.size)
-                        }
-                        TextButton({ start(null, pending) }, enabled = selected.isEmpty()) {
-                            Text(stringResource(Res.string.nearby_keep_all))
-                        }
+                        NearbyDecisions(pending) { start(null, pending, it) }
                     }
                     peer == null -> {
                         current.devices.firstOrNull()?.let { device ->
@@ -331,4 +314,32 @@ private fun changeDescription(change: NearbyChange): String {
         fields += stringResource(Res.string.kmp_sync_field_other)
     }
     return fields.joinToString(" · ")
+}
+
+@Composable
+internal fun NearbyDecisions(pending: NearbyReview, apply: (Set<String>) -> Unit) {
+    var selected by remember(pending) { mutableStateOf(emptySet<String>()) }
+    Text(stringResource(Res.string.kmp_sync_conflict), style = MaterialTheme.typography.titleSmall)
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 240.dp)) {
+        items(pending.changes, key = { it.local.id }) { change ->
+            val id = change.local.id
+            val checked = id in selected
+            Row(Modifier.fillMaxWidth().toggleable(checked) { value ->
+                selected = if (value) selected + id else selected - id
+            }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked, onCheckedChange = null)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(if (change.local.title == change.remote.title) change.local.title
+                        else change.local.title + " → " + change.remote.title, maxLines = 2)
+                    Text(changeDescription(change), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+    Button({ apply(selected) }, Modifier.fillMaxWidth(), enabled = selected.isNotEmpty()) {
+        Text(stringResource(Res.string.kmp_sync_apply) + " · " + selected.size)
+    }
+    TextButton({ apply(selected) }, enabled = selected.isEmpty()) {
+        Text(stringResource(Res.string.nearby_keep_all))
+    }
 }

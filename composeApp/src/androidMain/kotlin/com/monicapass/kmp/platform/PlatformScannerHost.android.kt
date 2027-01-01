@@ -44,18 +44,18 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal actual fun PlatformScannerHost(scanner: QrScanner) {
     val native = scanner as? AndroidQrScanner ?: return
-    val request = native.boardingRequest ?: return
+    val request = native.embeddedRequest ?: return
     key(request) {
-        val finish = { value: ScannedBarcode? -> native.completeBoardingScan(request, value) }
+        val finish = { value: ScannedBarcode? -> native.completeEmbeddedScan(request, value) }
         DisposableEffect(request) { onDispose { finish(null) } }
         Dialog(onDismissRequest = { finish(null) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            BoardingScanContent(native, onResult = finish, onBack = { finish(null) })
+            EmbeddedScanContent(native, onResult = finish, onBack = { finish(null) })
         }
     }
 }
 
 @Composable
-private fun BoardingScanContent(scanner: AndroidQrScanner, onResult: (ScannedBarcode?) -> Unit, onBack: () -> Unit) {
+private fun EmbeddedScanContent(scanner: AndroidQrScanner, onResult: (ScannedBarcode?) -> Unit, onBack: () -> Unit) {
     val activity = scanner.activity
     var permission by remember { mutableStateOf(activity.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permission = it }
@@ -85,7 +85,7 @@ private fun BoardingScanContent(scanner: AndroidQrScanner, onResult: (ScannedBar
     val currentResult by rememberUpdatedState(onResult)
     val accept: (ScannedBarcode?) -> Unit = { candidate ->
         if (!consumed) {
-            if (candidate != null && candidate.isSupportedBoardingPass()) {
+            if (candidate != null && scanner.accepts(candidate)) {
                 consumed = true
                 currentResult(candidate)
             } else invalid = true
@@ -94,7 +94,7 @@ private fun BoardingScanContent(scanner: AndroidQrScanner, onResult: (ScannedBar
     val currentAccept by rememberUpdatedState(accept)
     val camera = remember(activity) {
         BarcodeView(activity).apply {
-            decoderFactory = DefaultDecoderFactory(boardingPassFormats.map(BarcodeFormat::valueOf))
+            decoderFactory = DefaultDecoderFactory(if (scanner.rtcScan) listOf(BarcodeFormat.QR_CODE) else boardingPassFormats.map(BarcodeFormat::valueOf))
             decodeContinuous(object : BarcodeCallback {
                 override fun barcodeResult(result: BarcodeResult) {
                     if (!galleryBusy && !consumed && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
@@ -128,9 +128,9 @@ private fun BoardingScanContent(scanner: AndroidQrScanner, onResult: (ScannedBar
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack) { Icon(MonicaIcons.Navigation.back, stringResource(Res.string.go_back)) }
                     Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                        Text(stringResource(Res.string.wallet_pass_scan_boarding_pass), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text(stringResource(Res.string.wallet_pass_scan_boarding_pass_hint), style = MaterialTheme.typography.bodySmall)
-                        if (invalid) Text(stringResource(Res.string.wallet_pass_boarding_pass_invalid), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(if (scanner.rtcScan) Res.string.rtc_title else Res.string.wallet_pass_scan_boarding_pass), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(if (scanner.rtcScan) Res.string.scan_qr_code else Res.string.wallet_pass_scan_boarding_pass_hint), style = MaterialTheme.typography.bodySmall)
+                        if (invalid) Text(stringResource(if (scanner.rtcScan) Res.string.qr_not_found else Res.string.wallet_pass_boarding_pass_invalid), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     }
                 }
             }

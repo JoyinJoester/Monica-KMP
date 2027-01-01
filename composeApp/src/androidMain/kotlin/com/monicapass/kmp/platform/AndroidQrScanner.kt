@@ -16,7 +16,7 @@ class AndroidQrScanner(
     internal val activity: ComponentActivity,
     internal val fileGateway: ExchangeFileGateway,
 ) : QrScanner {
-    internal var boardingRequest by mutableStateOf<CancellableContinuation<ScannedBarcode?>?>(null)
+    internal var embeddedRequest by mutableStateOf<CancellableContinuation<ScannedBarcode?>?>(null)
         private set
     private var pending: CancellableContinuation<ScannedBarcode?>? = null
     private val launcher = activity.registerForActivityResult(ScanContract()) { result ->
@@ -31,7 +31,7 @@ class AndroidQrScanner(
     override suspend fun scan(): String? = scanBarcode()?.rawValue
 
     override suspend fun scanBarcode(): ScannedBarcode? = suspendCancellableCoroutine { continuation ->
-        check(pending == null && boardingRequest == null) { "A QR scan is already active" }
+        check(pending == null && embeddedRequest == null) { "A QR scan is already active" }
         pending = continuation
         // Retain this launcher reservation until its result returns; a late result
         // must never be delivered to a newer scan request.
@@ -44,18 +44,29 @@ class AndroidQrScanner(
         )
     }
 
-    override suspend fun scanBoardingPass(): ScannedBarcode? = suspendCancellableCoroutine { continuation ->
-        check(pending == null && boardingRequest == null) { "A QR scan is already active" }
-        boardingRequest = continuation
+    // A separate capture activity would background the app and revoke the active handshake.
+    internal var rtcScan = false
+        private set
+    override suspend fun scanRtcCode() = embeddedScan(rtc = true)?.rawValue
+    override suspend fun scanBoardingPass() = embeddedScan(rtc = false)
+
+    internal fun accepts(value: ScannedBarcode) = if (rtcScan) {
+        value.format == "QR_CODE" && value.rawValue.startsWith("MRTC1:") && value.rawValue.length <= 32768
+    } else value.isSupportedBoardingPass()
+
+    private suspend fun embeddedScan(rtc: Boolean): ScannedBarcode? = suspendCancellableCoroutine { continuation ->
+        check(pending == null && embeddedRequest == null) { "A QR scan is already active" }
+        rtcScan = rtc
+        embeddedRequest = continuation
         continuation.invokeOnCancellation {
-            activity.runOnUiThread { if (boardingRequest === continuation) boardingRequest = null }
+            activity.runOnUiThread { if (embeddedRequest === continuation) embeddedRequest = null }
         }
     }
 
-    internal fun completeBoardingScan(request: CancellableContinuation<ScannedBarcode?>, value: ScannedBarcode?) {
-        if (boardingRequest !== request) return
-        if (value != null && !value.isSupportedBoardingPass()) return
-        boardingRequest = null
+    internal fun completeEmbeddedScan(request: CancellableContinuation<ScannedBarcode?>, value: ScannedBarcode?) {
+        if (embeddedRequest !== request) return
+        if (value != null && !accepts(value)) return
+        embeddedRequest = null
         if (request.isActive) request.resume(value)
     }
 }

@@ -1,0 +1,13 @@
+<resources>
+    <string name="rtc_title">مزامنة الأجهزة · WebRTC</string>
+    <string name="rtc_check">تأكد من تطابق الأرقام الستة على الجهازين قبل المزامنة.</string>
+    <string name="rtc_match">الرمزان متطابقان</string>
+    <string name="rtc_answer">رمز الرد</string>
+    <string name="rtc_relay">الترحيل فقط</string>
+    <string name="rtc_continuous">متابعة المزامنة ما دامت النافذة مفتوحة</string>
+    <string name="rtc_send">إرسال فقط</string>
+    <string name="rtc_receive">استقبال فقط</string>
+    <string name="rtc_ice">تم جمع مرشحي ICE</string>
+    <string name="rtc_scope">تبدأ المزامنة فور التحقق من الجهاز الجديد. تستثنى مفاتيح المرور.</string>
+    <string name="rtc_unavailable">ثبّت مساعد مزامنة Monica أو حدّثه لاستخدام WebRTC.</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="rtc_title">Cihaz eşitleme · WebRTC</string>
+    <string name="rtc_check">Eşitlemeden önce iki cihazdaki altı rakamın aynı olduğunu kontrol edin.</string>
+    <string name="rtc_match">Kodlar aynı</string>
+    <string name="rtc_answer">Yanıt kodu</string>
+    <string name="rtc_relay">Yalnızca aktarıcı</string>
+    <string name="rtc_continuous">Açıkken eşitlemeye devam et</string>
+    <string name="rtc_send">Yalnızca gönder</string>
+    <string name="rtc_receive">Yalnızca al</string>
+    <string name="rtc_ice">ICE adayları hazır</string>
+    <string name="rtc_scope">Yeni cihazlar doğrulama sonrası hemen eşitlenir. Geçiş anahtarları hariçtir.</string>
+    <string name="rtc_unavailable">WebRTC için Monica eşitleme yardımcısını yükleyin veya güncelleyin.</string>
+</resources>

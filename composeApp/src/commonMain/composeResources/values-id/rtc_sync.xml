@@ -1,0 +1,13 @@
+<resources>
+    <string name="rtc_title">Sinkronisasi perangkat · WebRTC</string>
+    <string name="rtc_check">Pastikan keenam digit di kedua perangkat sama sebelum menyinkronkan.</string>
+    <string name="rtc_match">Kode cocok</string>
+    <string name="rtc_answer">Kode balasan</string>
+    <string name="rtc_relay">Hanya relai</string>
+    <string name="rtc_continuous">Terus sinkronkan selama terbuka</string>
+    <string name="rtc_send">Hanya kirim</string>
+    <string name="rtc_receive">Hanya terima</string>
+    <string name="rtc_ice">Kandidat ICE siap</string>
+    <string name="rtc_scope">Perangkat baru langsung disinkronkan setelah verifikasi. Kunci sandi dikecualikan.</string>
+    <string name="rtc_unavailable">Pasang atau perbarui asisten sinkronisasi Monica untuk menggunakan WebRTC.</string>
+</resources>

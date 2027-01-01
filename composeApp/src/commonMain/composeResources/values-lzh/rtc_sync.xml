@@ -1,0 +1,13 @@
+<resources>
+    <string name="rtc_title">裝置同步 · WebRTC</string>
+    <string name="rtc_check">兩端所示六數皆同，乃可同步。</string>
+    <string name="rtc_match">數同</string>
+    <string name="rtc_answer">回碼</string>
+    <string name="rtc_relay">惟用中繼</string>
+    <string name="rtc_continuous">開啟時續同步</string>
+    <string name="rtc_send">惟傳</string>
+    <string name="rtc_receive">惟收</string>
+    <string name="rtc_ice">已得 ICE 候選</string>
+    <string name="rtc_scope">新端驗畢即同步，通行密鑰除外。</string>
+    <string name="rtc_unavailable">請先裝或更新 Monica 同步助手，乃可用 WebRTC。</string>
+</resources>

@@ -13,7 +13,7 @@ data class SyncKey(val value: String) {
     override fun toString(): String = value
 }
 
-enum class SyncTargetKind { BITWARDEN, KEEPASS_DATABASE, KEEPASS_COMPATIBILITY_INDEX, MDBX_VAULT, BACKUP, AUTOFILL_SAVE }
+enum class SyncTargetKind { WEBRTC_DEVICE, BITWARDEN, KEEPASS_DATABASE, KEEPASS_COMPATIBILITY_INDEX, MDBX_VAULT, BACKUP, AUTOFILL_SAVE }
 enum class SyncItemKind { PASSWORD, TOTP, NOTE, BANK_CARD, DOCUMENT, PASSKEY, QR_CODE }
 enum class SyncBackupProvider { WEBDAV, ONEDRIVE, LOCAL_FILE }
 enum class SyncAutofillDestination { MONICA_LOCAL, MDBX, KEEPASS, BITWARDEN }
@@ -21,6 +21,10 @@ enum class SyncAutofillDestination { MONICA_LOCAL, MDBX, KEEPASS, BITWARDEN }
 sealed class SyncTarget(val kind: SyncTargetKind) {
     abstract val stableKey: SyncKey
     open val defaultDedupeKey: SyncKey get() = stableKey
+
+    data class WebRtcDevice(val source: String, val device: String) : SyncTarget(SyncTargetKind.WEBRTC_DEVICE) {
+        override val stableKey = SyncKey("rtc:$source:$device")
+    }
 
     data class BitwardenVault(val vaultId: Long) : SyncTarget(SyncTargetKind.BITWARDEN) {
         override val stableKey = SyncKey("bitwarden:$vaultId")

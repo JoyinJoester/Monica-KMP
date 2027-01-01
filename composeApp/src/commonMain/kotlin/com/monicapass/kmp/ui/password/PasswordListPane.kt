@@ -99,9 +99,15 @@ internal fun PasswordMoreButton(
     val sidebar = hasDatabaseSidebar
     var actionsMenuExpanded by remember { mutableStateOf(false) }
     val nearby = remember { com.monicapass.kmp.nearby.nearbySync() }
+    var rtcOpen by remember(state.desktopSessionVersion) { mutableStateOf(false) }
     var nearbyOpen by remember(state.desktopSessionVersion) { mutableStateOf(false) }
+    if (nearbyOpen && nearby == null && state.isUnlocked) {
+        androidx.compose.material3.AlertDialog(onDismissRequest = { nearbyOpen = false },
+            text = { Text(stringResource(Res.string.rtc_unavailable)) },
+            confirmButton = { TextButton({ nearbyOpen = false }) { Text(stringResource(Res.string.close)) } })
+    }
     if (nearbyOpen && nearby != null && state.isUnlocked) {
-        if (state.steamForeground) NearbyDialog(state, nearby) { nearbyOpen = false }
+        if (state.steamForeground) NearbyDialog(state, nearby, rtcOpen) { nearbyOpen = false }
         else LaunchedEffect(Unit) { nearbyOpen = false }
     }
     var tokenReview by remember { mutableStateOf(false) }
@@ -123,7 +129,11 @@ internal fun PasswordMoreButton(
                 leadingIcon = { Icon(MonicaIcons.Field.account, null) })
             if (nearby != null) MonicaDropdownMenuItem(
                 text = { Text(stringResource(Res.string.nearby_menu_sync)) },
-                onClick = { actionsMenuExpanded = false; nearbyOpen = true },
+                onClick = { actionsMenuExpanded = false; rtcOpen = false; nearbyOpen = true },
+                leadingIcon = { Icon(MonicaIcons.Action.sync, null) })
+            if (nearby != null || isDesktopUi) MonicaDropdownMenuItem(
+                text = { Text(stringResource(Res.string.rtc_title)) },
+                onClick = { actionsMenuExpanded = false; rtcOpen = true; nearbyOpen = true },
                 leadingIcon = { Icon(MonicaIcons.Action.sync, null) })
             if (isDesktopUi) MonicaDropdownMenuItem(
                 text = { Text(stringResource(Res.string.import_data) + " · " + stringResource(Res.string.mdbx_token_collection)) },

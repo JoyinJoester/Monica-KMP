@@ -1209,6 +1209,16 @@ class VaultAppState(
 
     internal val nearbyGeneration get() = vault.sessionGeneration
     internal var nearbyDialogOpen by mutableStateOf(false)
+    internal suspend fun rtcDevices(generation: Long) = vault.rtcDevices(generation)
+    internal suspend fun scanRtcCode() = qrScanner.scanRtcCode()
+
+    internal suspend fun syncRtc(generation: Long, sync: NearbySync, peer: NearbyPeer?, options: RtcOptions,
+        ui: RtcInteraction, current: () -> Boolean) {
+        val session = RtcSession(options, ui, vault, generation, peer, providers.mdbx.nearbyDatabase(),
+            authorized = { isUnlocked && steamForeground && current() }, refresh = { refreshNearby(generation) })
+        RtcExecutor(sync, session, ::currentEpochMillis).run()
+    }
+
     internal suspend fun nearbySnapshot(generation: Long, pairId: String? = null) =
         vault.nearbySnapshot(generation, pairId, providers.mdbx.nearbyDatabase())
 

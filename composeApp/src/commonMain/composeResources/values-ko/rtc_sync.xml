@@ -1,0 +1,13 @@
+<resources>
+    <string name="rtc_title">기기 동기화 · WebRTC</string>
+    <string name="rtc_check">동기화 전에 두 기기의 6자리 숫자가 같은지 확인하세요.</string>
+    <string name="rtc_match">숫자 일치</string>
+    <string name="rtc_answer">응답 코드</string>
+    <string name="rtc_relay">릴레이만 사용</string>
+    <string name="rtc_continuous">열려 있는 동안 계속 동기화</string>
+    <string name="rtc_send">보내기만</string>
+    <string name="rtc_receive">받기만</string>
+    <string name="rtc_ice">ICE 후보 수집 완료</string>
+    <string name="rtc_scope">새 기기는 확인 직후 동기화됩니다. 패스키는 제외됩니다.</string>
+    <string name="rtc_unavailable">WebRTC를 사용하려면 Monica 동기화 도우미를 설치하거나 업데이트하세요.</string>
+</resources>

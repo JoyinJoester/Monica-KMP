@@ -1,6 +1,11 @@
 package com.monicapass.kmp.nearby
 
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.graphics.toArgb
+import java.awt.image.BufferedImage
+import java.io.File
+import javax.imageio.ImageIO
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.*
 import com.monicapass.kmp.domain.VaultEntry
@@ -19,6 +24,58 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class NearbyDialogInteractionTest {
+    @Test fun rtcKeepsLeadingZeroesAndHidesUnconfirmedDigitsOnBackground() {
+        val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
+        var confirmed = false
+        val sync = object : NearbySync {
+            override suspend fun webRtc(session: RtcSession) {
+                confirmed = session.ui.verify("012345")
+            }
+            override suspend fun transfer(mode: NearbyMode, snapshot: NearbySnapshot, invitation: String,
+                showCode: suspend (String) -> Unit, savePeer: suspend (NearbyPeer) -> Unit,
+                receive: suspend (NearbyReceived) -> Unit): Boolean = fail("Unexpected LAN request")
+        }
+        val locale = Locale.getDefault()
+        try {
+            runDesktopComposeUiTest(width = 810, height = 780) {
+                lateinit var state: VaultAppState
+                setContent {
+                    val scope = rememberCoroutineScope()
+                    state = remember { VaultAppState(vault, scope, { 50L }) }
+                    if (state.isUnlocked) MonicaResourceProvider(VaultLanguage.CHINESE) {
+                        MonicaTheme(themeMode = VaultThemeMode.LIGHT) { NearbyDialog(state, sync, startRtc = true) {} }
+                    }
+                }
+                runOnIdle { state.initialize() }
+                waitForIdle()
+                runOnIdle { state.createVault("test-vault", "test-vault") }
+                fun awaitLabel(label: String) = waitUntil(timeoutMillis = 10000) {
+                    onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
+                }
+                awaitLabel("手动")
+                onNodeWithText("WebDAV").performClick()
+                onNodeWithText("WSS").performClick()
+                onNodeWithText("手动").performClick()
+                System.getProperty("monica.kmp.uiEvidenceDir")?.let { base ->
+                    val image = onNode(isDialog()).captureToImage()
+                    val pixels = image.toPixelMap()
+                    val output = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)
+                    for (y in 0 until image.height) for (x in 0 until image.width) output.setRGB(x, y, pixels[x, y].toArgb())
+                    ImageIO.write(output, "png", File(File(base).apply { mkdirs() }, "rtc.png"))
+                }
+                onNodeWithText("连接另一台设备").performClick()
+                awaitLabel("012 345")
+                onNodeWithText("数字一致").assertIsEnabled()
+                runOnIdle { state.updateSteamForeground(false) }
+                onNodeWithText("012 345").assertDoesNotExist()
+                assertFalse(confirmed)
+            }
+        } finally {
+            Locale.setDefault(locale)
+            vault.close()
+        }
+    }
+
     @Test fun automaticSyncAppliesOrdinaryChangesButLeavesTrashForReview() = runTest {
         val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
         val state = VaultAppState(vault, backgroundScope, { 50L })

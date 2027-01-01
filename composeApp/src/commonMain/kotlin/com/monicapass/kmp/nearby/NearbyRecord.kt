@@ -16,6 +16,8 @@ internal data class NearbyHistory(
     val remoteDigests: Map<String, String> = emptyMap(),
     val nativeSent: Set<String> = emptySet(),
     val clocks: Map<String, kotlinx.serialization.json.JsonObject> = emptyMap(),
+    val deferredVersions: Map<String, String> = emptyMap(),
+    val wireExtras: Map<String, kotlinx.serialization.json.JsonObject> = emptyMap(),
 ) {
     override fun toString() = "NearbyHistory(redacted)"
 }

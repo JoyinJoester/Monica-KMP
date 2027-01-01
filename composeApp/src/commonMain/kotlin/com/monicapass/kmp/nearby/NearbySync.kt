@@ -24,6 +24,10 @@ internal data class NearbyPeer(
     val clocks: Map<String, JsonObject> = emptyMap(),
     val pending: Map<String, VaultEntry> = emptyMap(),
     val automatic: Boolean = false,
+    val rtc: Boolean = false,
+    val intervalSeconds: Int = 0,
+    val settingsVersion: Long = 0,
+    val settingsWriter: String = "",
     val fullVault: Boolean = false,
     val database: String? = null,
     val nativeSent: Set<String> = emptySet(),
@@ -32,13 +36,17 @@ internal data class NearbyPeer(
     val otherDatabases: Map<String, NearbyHistory> = emptyMap(),
     // Exact wire versions retained for this device, database and permission scope only.
     val wireVersions: Map<String, String> = emptyMap(),
+    // Retain unsupported wire IDs for retry, without importing their secret payloads.
+    val deferredVersions: Map<String, String> = emptyMap(),
+    val wireExtras: Map<String, JsonObject> = emptyMap(),
 ) {
     fun selectDatabase(identity: String?): NearbyPeer {
         if (identity == database) return this
         require(reviews.isEmpty())
-        val previous = NearbyHistory(journal, journalKey, received, remoteDigests, nativeSent, clocks)
+        val previous = NearbyHistory(journal, journalKey, received, remoteDigests, nativeSent, clocks, deferredVersions, wireExtras)
         val target = otherDatabases[identity.orEmpty()] ?: NearbyHistory()
         return copy(database = identity, automatic = false, checkpoint = null, fullVault = identity != null, wireVersions = emptyMap(),
+            deferredVersions = target.deferredVersions, wireExtras = target.wireExtras,
             journal = target.journal, journalKey = target.journalKey, received = target.received,
             remoteDigests = target.remoteDigests, clocks = target.clocks, nativeSent = target.nativeSent,
             otherDatabases = otherDatabases - identity.orEmpty() + (database.orEmpty() to previous))
@@ -80,14 +88,18 @@ internal class NearbyReceived(
     val records: List<NearbyRecord> = entries.map { NearbyRecord(login = it) },
     val wireVersions: Map<String, String> = emptyMap(),
     val localAssets: Map<String, VaultAttachment> = emptyMap(),
+    val deferredVersions: Map<String, String> = emptyMap(),
+    val extras: Map<String, JsonObject> = emptyMap(),
     val readAsset: suspend (VaultAttachment) -> ByteArray = { error("Missing asset") },
 )
 internal class NearbyChange(val local: NearbyRecord, val remote: NearbyRecord, val conflict: Boolean = false,
     val addition: Boolean = false)
-internal class NearbyReview(val peer: NearbyPeer, val added: Int, val skipped: Int, val changes: List<NearbyChange>)
+internal class NearbyReview(val peer: NearbyPeer, val added: Int, val skipped: Int, val changes: List<NearbyChange>,
+    val installed: List<NearbyRecord> = emptyList())
 internal enum class NearbyMode { PAIR, SEND, RECEIVE, BOTH }
 
 internal interface NearbySync {
+    suspend fun webRtc(session: RtcSession): Unit = error("RTC unavailable")
     suspend fun revoke(peer: NearbyPeer) {}
     suspend fun transfer(
         mode: NearbyMode,

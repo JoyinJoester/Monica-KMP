@@ -1,0 +1,13 @@
+<resources>
+    <string name="rtc_title">端末同期 · WebRTC</string>
+    <string name="rtc_check">同期する前に、両方の端末の6桁の数字が一致することを確認してください。</string>
+    <string name="rtc_match">数字が一致</string>
+    <string name="rtc_answer">応答コード</string>
+    <string name="rtc_relay">リレーのみ</string>
+    <string name="rtc_continuous">開いている間は同期を継続</string>
+    <string name="rtc_send">送信のみ</string>
+    <string name="rtc_receive">受信のみ</string>
+    <string name="rtc_ice">ICE 候補を取得しました</string>
+    <string name="rtc_scope">新しい端末は確認後すぐに同期します。パスキーは対象外です。</string>
+    <string name="rtc_unavailable">WebRTC を使うには Monica 同期ヘルパーのインストールまたは更新が必要です。</string>
+</resources>

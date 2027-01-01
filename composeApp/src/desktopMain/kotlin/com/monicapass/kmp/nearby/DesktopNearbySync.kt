@@ -50,51 +50,58 @@ internal class DesktopNearbySync(private val binary: File, private val loopback:
         val cache = snapshot.peer?.let { NearbyCache(it, com.monicapass.kmp.platform.desktopAppDirectory()) }
         val root = cache?.transferDirectory() ?: Files.createTempDirectory("monica-transfer-").toFile()
         try {
-            val process = ProcessBuilder(binary.absolutePath).directory(root).redirectError(ProcessBuilder.Redirect.DISCARD).start()
-            val input = DataInputStream(process.inputStream)
-            val output = DataOutputStream(process.outputStream)
-            try {
-                return withTimeout(180_000L) {
-                    val guard = launch(start = CoroutineStart.UNDISPATCHED) {
-                        try { awaitCancellation() } finally { process.destroyForcibly() }
-                    }
-                    val presence = snapshot.peer?.takeUnless { loopback }?.let { peer ->
-                        launch { announcePresence(peer) }
-                    }
-                    try {
-                        NearbyTransfer({ requestBytes ->
-                            output.writeInt(requestBytes.size)
-                            output.write(requestBytes)
-                            output.flush()
-                            val replyLength = input.readInt()
-                            require(replyLength in 1..8 * 1024 * 1024)
-                            val replyBytes = ByteArray(replyLength)
-                            try {
-                                input.readFully(replyBytes)
-                                replyBytes.decodeToString(throwOnInvalidSequence = true)
-                            } finally { replyBytes.fill(0) }
-                        }, root, loopback, cache, onResumed, "Monica Desktop")
-                            .run(mode, snapshot, invitation, showCode, savePeer, receive)
-                    } catch (error: java.io.IOException) {
-                        // Cancellation terminates the helper and can interrupt a blocking pipe read.
-                        currentCoroutineContext().ensureActive()
-                        throw error
-                    } finally {
-                        presence?.cancel()
-                        guard.cancel()
-                    }
-                }
-            } finally {
-                process.destroyForcibly().waitFor()
-                process.inputStream.close()
+            return withTimeout(180_000L) {
+                val presence = snapshot.peer?.takeUnless { loopback }?.let { launch { announcePresence(it) } }
                 try {
-                    process.outputStream.close()
-                } catch (_: java.io.IOException) {
-                    // Windows may flush an interrupted request to the already terminated helper.
-                }
+                    withHelper(root) { request ->
+                        NearbyTransfer(request, root, loopback, cache, onResumed, "Monica Desktop")
+                            .run(mode, snapshot, invitation, showCode, savePeer, receive)
+                    }
+                } finally { presence?.cancel() }
             }
         } finally {
-            Files.walk(root.toPath()).use { files -> files.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
+            Files.walk(root.toPath()).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
+        }
+    }
+
+    override suspend fun webRtc(session: RtcSession) = withContext(Dispatchers.IO) {
+        val storage = com.monicapass.kmp.platform.desktopAppDirectory()
+        Files.createDirectories(storage.toPath())
+        withHelper(storage) { request ->
+            runRtcTransfer(request, storage, running, session, "Monica Desktop")
+        }
+    }
+
+    private suspend fun <T> withHelper(root: File, block: suspend ((ByteArray) -> String) -> T): T = coroutineScope {
+        val process = ProcessBuilder(binary.absolutePath).directory(root).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        val input = DataInputStream(process.inputStream)
+        val output = DataOutputStream(process.outputStream)
+        val guard = launch(start = CoroutineStart.UNDISPATCHED) {
+            try { awaitCancellation() } finally { process.destroyForcibly() }
+        }
+        try {
+            block { requestBytes ->
+                output.writeInt(requestBytes.size)
+                output.write(requestBytes)
+                output.flush()
+                val replyLength = input.readInt()
+                require(replyLength in 1..8 * 1024 * 1024)
+                val replyBytes = ByteArray(replyLength)
+                try {
+                    input.readFully(replyBytes)
+                    replyBytes.decodeToString(throwOnInvalidSequence = true)
+                } finally { replyBytes.fill(0) }
+            }
+        } catch (error: java.io.IOException) {
+            currentCoroutineContext().ensureActive()
+            throw error
+        } finally {
+            guard.cancel()
+            process.destroyForcibly().waitFor()
+            process.inputStream.close()
+            try { process.outputStream.close() } catch (_: java.io.IOException) {
+                // Windows may flush an interrupted request after the process has exited.
+            }
         }
     }
 }

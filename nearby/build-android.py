@@ -1,4 +1,4 @@
-"""Build the authenticated LAN dispatcher for Android ABIs."""
+"""Build the LAN and WebRTC dispatcher for Android ABIs."""
 import argparse
 import hashlib
 import json
@@ -34,7 +34,7 @@ def main():
         env['CC_' + normalized] = linker
         env['AR_' + normalized] = str(tools / ('llvm-ar.exe' if suffix else 'llvm-ar'))
         env['CARGO_TARGET_' + normalized.upper() + '_RUSTFLAGS'] = '-C link-arg=-Wl,-z,max-page-size=16384'
-        subprocess.run(['cargo', 'build', '--lib', '--locked', '--release', '--manifest-path',
+        subprocess.run(['cargo', '+1.97.0', 'build', '--lib', '--locked', '--release', '--manifest-path',
                         str(root / 'Cargo.toml'), '--target', triple, '--jobs', '1',
                         '--target-dir', str(args.target_dir)], env=env, check=True)
         library = args.target_dir / triple / 'release/libmonica_lan_sync.so'

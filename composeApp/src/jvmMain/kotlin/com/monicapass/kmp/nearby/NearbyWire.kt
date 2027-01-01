@@ -4,6 +4,40 @@ import com.monicapass.kmp.domain.*
 import java.util.UUID
 import kotlinx.serialization.json.*
 
+private val commonFields = setOf("entry_type", "title", "folder", "folder_path", "assets", "trashed")
+private val loginFields = commonFields + setOf("login_type", "password_history", "username", "password_plain", "website",
+    "notes", "app_package_name", "app_name", "email", "phone", "address_line", "city", "state", "zip_code", "country",
+    "authenticator_key", "ssh_key_data", "wifi_metadata", "credit_card_number_plain", "credit_card_holder",
+    "credit_card_expiry", "credit_card_cvv_plain", "sso_provider", "is_archived", "archived_at", "custom_fields", "extensions")
+
+// Preserve unknown JSON (including unsigned integers) on edits returned to the
+// originating peer. Never promote these fields into another peer's snapshot.
+internal fun JsonObject.wireExtras(): JsonObject? {
+    val data = getValue("data").jsonObject
+    val login = data.string("entry_type") == "login"
+    val extra = data.filterKeys { if (login) it !in loginFields else it !in commonFields && it != "payload" }.toMutableMap()
+    if (login) {
+        val extensions = data.getValue("extensions").jsonObject - "is_favorite"
+        if (extensions.isNotEmpty()) extra["extensions"] = JsonObject(extensions)
+    }
+    return JsonObject(extra).takeIf { it.isNotEmpty() }
+}
+
+internal fun NearbyRecord.wireFor(peer: NearbyPeer): JsonObject {
+    val row = wire(peer.clocks[id], peer.fullVault)
+    val extra = peer.wireExtras[id] ?: return row
+    if (trash != null || !peer.rtc) return row
+    val data = row.getValue("data").jsonObject
+    val merged = buildJsonObject {
+        extra.forEach { (key, value) -> put(key, value) }
+        data.forEach { (key, value) -> put(key, value) }
+        if (login != null && "extensions" in extra) {
+            put("extensions", JsonObject(extra.getValue("extensions").jsonObject + data.getValue("extensions").jsonObject))
+        }
+    }
+    return JsonObject(row + ("data" to merged))
+}
+
 internal fun NearbyRecord.wire(clock: JsonObject?, fullVault: Boolean = false): JsonObject {
     if (trash != null) return buildJsonObject {
         if (clock != null) put("observed_clock", clock)
@@ -60,6 +94,7 @@ private val hashPattern = Regex("[a-f0-9]{64}")
 internal fun JsonObject.toNearbyRecord(fullVault: Boolean): NearbyRecord? {
     val data = getValue("data").jsonObject
     val type = data.string("entry_type")
+    if (data["relations"]?.let { it != JsonNull && it != JsonArray(emptyList()) && it != JsonObject(emptyMap()) } == true) return null
     if (type != "login" && type != "folder" && type !in nearbyTypes.values) return null
     if (!fullVault && (type != "login" || data["assets"]?.jsonArray?.isNotEmpty() == true ||
         data["custom_fields"]?.jsonArray?.isNotEmpty() == true)) return null

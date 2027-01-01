@@ -56,6 +56,10 @@ private class AndroidNearbySync(private val context: Context) : NearbySync {
         NearbyCache(peer, root).revoke()
     }
 
+    override suspend fun webRtc(session: RtcSession) = withContext(Dispatchers.IO) {
+        runRtcTransfer(::request, root, running, session, "Monica Android")
+    }
+
     override suspend fun transfer(
         mode: NearbyMode,
         snapshot: NearbySnapshot,

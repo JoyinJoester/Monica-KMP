@@ -1,5 +1,5 @@
-# Protocol and replica sources from JoyinJoester/Monica, Monica for Android/rust-lan-sync
-# 90f4c16a3dc62ef42c3bc3b1e28e6d5ebb221368 (MIT). main.rs is the desktop pipe bridge.
+# Android upstream Monica-Pass/Monica 0574a5152c1c331af71b8f155b3a336303c633d6 (MIT).
+# KMP retains the framed desktop bridge, Android C ABI and reviewed-delta journal.
 [package]
 name = "monica-lan-sync"
 version = "0.1.0"
@@ -25,3 +25,10 @@ sha2 = "0.10"
 snow = "0.9"
 socket2 = "0.5"
 zeroize = "1"
+webrtc = "0.14"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"] }
+flate2 = "=1.1.9"
+hkdf = "0.12"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots"] }
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+futures-util = { version = "0.3", features = ["sink"] }
