@@ -1,14 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="612" height="636" viewBox="120 -7 612 636">
+<svg xmlns="http://www.w3.org/2000/svg" width="752" height="752" viewBox="-10.5 -73 752 752">
   <title>Monica</title>
-  <!-- Lock and key from JoyinJoester/monica-ico. Match the extension's Material theme. -->
+  <!-- Center the frame (x=365.5, y=303), leaving room for the offset key.
+       Role assignments follow JoyinJoester/monica-ico's Material theme editor. -->
   <style>
-    svg { --primary: #6750a4; --on-primary: #fff; --tertiary: #7d5260; --container: #eaddff; }
-    @media (prefers-color-scheme: dark) {
-      svg { --primary: #d0bcff; --on-primary: #371e68; --tertiary: #efb8c8; --container: #4f378b; }
+    svg {
+      --primary: #6750a4;
+      --secondary: #006b60;
+      --tertiary: #99461c;
+      --surface-container-highest: #e6e0e9;
     }
-    #shackle, #frame, #body { fill: var(--primary); }
-    #eyeLeft, #eyeRight, #smile { fill: var(--on-primary); }
-    #key { fill: var(--tertiary); stroke: var(--container); stroke-width: 32; paint-order: stroke; }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --primary: #d0bcff;
+        --secondary: #78d9c6;
+        --tertiary: #ffb68c;
+        --surface-container-highest: #36343b;
+      }
+    }
+    #frame { fill: var(--primary); }
+    #shackle, #eyeLeft, #eyeRight, #smile { fill: var(--secondary); }
+    #body { fill: var(--surface-container-highest); }
+    #key { fill: var(--tertiary); }
   </style>
   <path id="shackle" d="M213 214 L213 156 C213 69.8 283 0 369.5 0 C456 0 526 69.8 526 156 L526 214 L462 214 L462 156 C462 105 420.5 64 369.5 64 C318.5 64 277 105 277 156 L277 214 Z"/>
   <path id="body" d="M226 237 L504 237 C548 237 580 266 580 305 L580 428 L569 466 L569 539 C569 578 554 601.5 508 601.5 L231 601.5 C195 601.5 169 573 169 534 L169 299 C169 264 193 237 226 237 Z"/>

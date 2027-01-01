@@ -63,7 +63,7 @@ function createHintControls(root, locale, label, closeLabel) {
     }
     [dir=rtl] .action { border-radius: 6px 17px 17px 6px }
     [dir=rtl] .close { border-radius: 17px 6px 6px 17px }
-    img { display: block; width: 24px; height: 24px; object-fit: contain; flex: none; transition: transform 220ms cubic-bezier(.2,0,0,1) }
+    img { display: block; width: 28px; height: 28px; object-fit: contain; flex: none; transition: transform 220ms cubic-bezier(.2,0,0,1) }
     .close svg { width: 23px; height: 23px }
     .group button:hover { background: var(--hover); border-radius: 16px }
     .action:hover img { transform: scale(1.06) }
@@ -82,7 +82,7 @@ function createHintControls(root, locale, label, closeLabel) {
       transition-property: background-color;
     }
     .compact .close, .compact span { display: none }
-    .compact img { width: 22px; height: 22px }
+    .compact img { width: 26px; height: 26px }
     .compact .action:hover { background: var(--hover) }
     .compact .action:active img { transform: scale(.95) }
     @media (prefers-color-scheme: dark) {
