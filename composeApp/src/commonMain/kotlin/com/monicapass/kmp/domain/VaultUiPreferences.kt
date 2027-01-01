@@ -447,4 +447,5 @@ data class VaultUiPreferences(
     val steamOperations: com.monicapass.kmp.steam.SteamOperationJournal = com.monicapass.kmp.steam.SteamOperationJournal(),
     val steamEnrollments: List<com.monicapass.kmp.steam.SteamEnrollment> = emptyList(),
     val agentReadPolicy: AgentReadPolicy = AgentReadPolicy(),
+    val paletteAdjustments: Map<String, String> = emptyMap(),
 )

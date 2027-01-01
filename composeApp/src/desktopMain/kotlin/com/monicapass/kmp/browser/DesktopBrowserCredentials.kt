@@ -151,8 +151,7 @@ internal class DesktopBrowserCredentials(
             MonicaResourceProvider(app?.language ?: VaultLanguage.SYSTEM) {
                 val base = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(base.density * (app?.interfaceScalePercent ?: 100) / 100f, base.fontScale)) {
-                    MonicaTheme(app?.themeMode ?: VaultThemeMode.SYSTEM, app?.colorScheme ?: VaultColorScheme.DEFAULT,
-                        app?.customColorSeeds ?: com.monicapass.kmp.domain.CustomColorSeeds(), app?.oledPureBlackEnabled ?: false) {
+                    MonicaTheme(app?.appearance ?: VaultAppearance(), reduceAnimations = app?.reduceAnimations == true) {
                         val color = MaterialTheme.colorScheme.surface
                         val textColor = MaterialTheme.colorScheme.onSurface
                         SideEffect {

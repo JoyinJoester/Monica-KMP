@@ -13,6 +13,7 @@ import com.monicapass.kmp.domain.generateVaultOtp
 import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.platform.globalfill.*
 import com.monicapass.kmp.presentation.VaultAppState
+import com.monicapass.kmp.presentation.VaultAppearance
 import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.ui.MonicaResourceProvider
 import com.monicapass.kmp.ui.MonicaTheme
@@ -339,10 +340,7 @@ class DesktopGlobalFillController internal constructor(
                 val base = LocalDensity.current
                 val density = Density(base.density * (state?.interfaceScalePercent ?: 100) / 100f, base.fontScale)
                 CompositionLocalProvider(LocalDensity provides density) {
-                    MonicaTheme(state?.themeMode ?: com.monicapass.kmp.presentation.VaultThemeMode.SYSTEM,
-                        state?.colorScheme ?: com.monicapass.kmp.presentation.VaultColorScheme.DEFAULT,
-                        state?.customColorSeeds ?: com.monicapass.kmp.domain.CustomColorSeeds(), state?.oledPureBlackEnabled ?: false,
-                        reduceAnimations = state?.reduceAnimations == true) {
+                    MonicaTheme(state?.appearance ?: VaultAppearance(), reduceAnimations = state?.reduceAnimations == true) {
                         val popupColor = MaterialTheme.colorScheme.surfaceContainer
                         val popupText = MaterialTheme.colorScheme.onSurface
                         SideEffect {
@@ -447,9 +445,7 @@ class DesktopGlobalFillController internal constructor(
                 val base = LocalDensity.current
                 val density = Density(base.density * (state?.interfaceScalePercent ?: 100) / 100f, base.fontScale)
                 CompositionLocalProvider(LocalDensity provides density) {
-                    MonicaTheme(state?.themeMode ?: com.monicapass.kmp.presentation.VaultThemeMode.SYSTEM,
-                        state?.colorScheme ?: com.monicapass.kmp.presentation.VaultColorScheme.DEFAULT,
-                        state?.customColorSeeds ?: com.monicapass.kmp.domain.CustomColorSeeds(), state?.oledPureBlackEnabled ?: false) {
+                    MonicaTheme(state?.appearance ?: VaultAppearance(), reduceAnimations = state?.reduceAnimations == true) {
                         val popupColor = MaterialTheme.colorScheme.surfaceContainer
                         val popupText = MaterialTheme.colorScheme.onSurface
                         SideEffect {

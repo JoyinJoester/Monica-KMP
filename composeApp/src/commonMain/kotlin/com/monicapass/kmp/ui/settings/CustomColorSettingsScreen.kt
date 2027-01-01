@@ -12,7 +12,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.monicapass.kmp.ui.components.connectedRowShape
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,8 +67,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.CustomColorSeeds
 import com.monicapass.kmp.presentation.VaultAppState
-import com.monicapass.kmp.presentation.VaultThemeMode
-import com.monicapass.kmp.ui.generateCustomMaterialColorScheme
+import com.monicapass.kmp.presentation.VaultColorScheme
+import com.monicapass.kmp.ui.isDark
+import com.monicapass.kmp.ui.rememberBasePalette
+import com.monicapass.kmp.ui.theme.tunePalette
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -133,15 +134,10 @@ fun CustomColorSettingsScreen(
     var draft by remember(state.customColorSeeds) { mutableStateOf(state.customColorSeeds.normalized()) }
     var pickerTarget by remember { mutableStateOf<SeedTarget?>(null) }
     var pickerInitialArgb by remember { mutableStateOf<Long?>(null) }
-    val systemDarkTheme = isSystemInDarkTheme()
-    val previewDarkTheme = when (state.themeMode) {
-        VaultThemeMode.SYSTEM -> systemDarkTheme
-        VaultThemeMode.LIGHT -> false
-        VaultThemeMode.DARK -> true
-    }
-    val previewScheme = remember(draft, previewDarkTheme) {
-        generateCustomMaterialColorScheme(previewDarkTheme, draft)
-    }
+    val previewDarkTheme = state.themeMode.isDark()
+    val base = rememberBasePalette(previewDarkTheme, VaultColorScheme.CUSTOM, draft, state.oledPureBlackEnabled)
+    val tuning = state.tuningFor(VaultColorScheme.CUSTOM)
+    val previewScheme = remember(base, tuning) { tunePalette(base, tuning) }
 
     fun currentSeed(target: SeedTarget): Long = when (target) {
         SeedTarget.PRIMARY -> draft.primary
@@ -443,7 +439,7 @@ private fun PreviewLabel(
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ColorPickerDialog(
+internal fun ColorPickerDialog(
     initialArgb: Long,
     onColorChanged: (Long) -> Unit,
     onColorSelected: (Long) -> Unit,

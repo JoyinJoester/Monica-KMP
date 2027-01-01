@@ -1,17 +1,19 @@
 package com.monicapass.kmp.ui
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.*
 import com.monicapass.kmp.App
 import com.monicapass.kmp.domain.CustomColorSeeds
+import com.monicapass.kmp.domain.PaletteStyle
+import com.monicapass.kmp.domain.PaletteTuning
 import com.monicapass.kmp.domain.VaultUiPreferences
 import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.platform.DesktopWorkspacePreferences
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.sync.UnavailableRemoteTransportFactory
 import com.monicapass.kmp.ui.theme.monicaPalette
+import com.monicapass.kmp.ui.theme.tunePalette
 import com.monicapass.kmp.vault.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -31,6 +33,11 @@ class DesktopAppearanceInteractionTest {
             CustomColorSeeds(primary = 0xFF1565C0L, neutral = 0xFF345678L), true),
     )
 
+    @Test fun tunedMonetMatchesAcrossColdStartUnlockAndLock() = verifyAppearance(
+        VaultAppearance(VaultThemeMode.DARK, VaultColorScheme.WATER_LILIES,
+            tuning = PaletteTuning(PaletteStyle.VIVID, 30, invert = true, primary = 0xFFEB5810.toInt())),
+    )
+
     @Test fun changingOnlyAppearanceUpdatesTheNextLockAndColdStart() {
         val initial = VaultAppearance(VaultThemeMode.LIGHT, VaultColorScheme.OCEAN_BLUE)
         val changed = initial.copy(themeMode = VaultThemeMode.DARK, colorScheme = VaultColorScheme.FOREST_GREEN)
@@ -38,10 +45,13 @@ class DesktopAppearanceInteractionTest {
             launch(fixture) { state ->
                 assertFalse(fixture.metadata.exists())
                 unlock(state)
+                var previousWrite = 0L
                 fun awaitCache(expected: VaultAppearance) {
-                    waitUntil(timeoutMillis = 10_000) {
-                        fixture.metadata.isFile && DesktopWorkspacePreferences(fixture.metadata).use { it.appearance() == expected }
-                    }
+                    waitForIdle()
+                    // Let Windows replace the file atomically before opening a reader for the new revision.
+                    waitUntil(timeoutMillis = 10_000) { fixture.metadata.lastModified() > previousWrite }
+                    previousWrite = fixture.metadata.lastModified()
+                    DesktopWorkspacePreferences(fixture.metadata).use { assertEquals(expected, it.appearance()) }
                 }
                 awaitCache(initial)
                 runOnIdle { state().updateThemeMode(changed.themeMode) }
@@ -118,8 +128,9 @@ class DesktopAppearanceInteractionTest {
 
     private fun ComposeUiTest.assertLockSurface(appearance: VaultAppearance) {
         onNodeWithText("Enter your master password").assertExists()
-        val expected = if (appearance.oledPureBlackEnabled && appearance.themeMode == VaultThemeMode.DARK) Color.Black
-            else monicaPalette(appearance.themeMode == VaultThemeMode.DARK, appearance.colorScheme, appearance.customColorSeeds).surface
+        val base = monicaPalette(appearance.themeMode == VaultThemeMode.DARK, appearance.colorScheme,
+            appearance.customColorSeeds, appearance.oledPureBlackEnabled)
+        val expected = tunePalette(base, appearance.tuning).surface
         val pixels = onRoot().captureToImage().toPixelMap()
         assertEquals(expected.toArgb(), pixels[2, pixels.height / 2].toArgb())
         assertEquals(expected.toArgb(), pixels[pixels.width - 3, pixels.height / 2].toArgb())
@@ -158,6 +169,8 @@ class DesktopAppearanceInteractionTest {
                     assertIs<VaultCreateResult.Success>(service.create(MASTER))
                     service.saveUiPreferences(VaultUiPreferences(quickSetupCompleted = true,
                         themeMode = appearance.themeMode.name, colorScheme = appearance.colorScheme.name,
+                        paletteAdjustments = if (appearance.tuning == PaletteTuning.Default) emptyMap()
+                            else mapOf(appearance.colorScheme.name to appearance.tuning.encode()),
                         customColorSeeds = appearance.customColorSeeds, oledPureBlackEnabled = appearance.oledPureBlackEnabled))
                 } finally { service.close() }
             }

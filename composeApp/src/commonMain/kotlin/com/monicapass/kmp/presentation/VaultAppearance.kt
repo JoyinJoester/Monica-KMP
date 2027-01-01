@@ -1,6 +1,7 @@
 package com.monicapass.kmp.presentation
 
 import com.monicapass.kmp.domain.CustomColorSeeds
+import com.monicapass.kmp.domain.PaletteTuning
 import com.monicapass.kmp.domain.VaultUiPreferences
 
 /** Non-sensitive appearance shared by startup, authentication and the unlocked workspace. */
@@ -9,6 +10,7 @@ data class VaultAppearance(
     val colorScheme: VaultColorScheme = VaultColorScheme.DEFAULT,
     val customColorSeeds: CustomColorSeeds = CustomColorSeeds(),
     val oledPureBlackEnabled: Boolean = false,
+    val tuning: PaletteTuning = PaletteTuning.Default,
 )
 
 internal fun VaultUiPreferences.toAppearance() = VaultAppearance(
@@ -16,4 +18,5 @@ internal fun VaultUiPreferences.toAppearance() = VaultAppearance(
     colorScheme = VaultColorScheme.entries.firstOrNull { it.name == colorScheme } ?: VaultColorScheme.DEFAULT,
     customColorSeeds = customColorSeeds.normalized(),
     oledPureBlackEnabled = oledPureBlackEnabled,
+    tuning = PaletteTuning.decode(paletteAdjustments[colorScheme]),
 )

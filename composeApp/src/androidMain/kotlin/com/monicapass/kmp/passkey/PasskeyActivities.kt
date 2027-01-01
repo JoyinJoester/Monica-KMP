@@ -22,8 +22,7 @@ import androidx.credentials.provider.PendingIntentHandler
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.monicapass.kmp.platform.AndroidVaultRuntime
-import com.monicapass.kmp.presentation.VaultColorScheme
-import com.monicapass.kmp.presentation.VaultThemeMode
+import com.monicapass.kmp.presentation.toAppearance
 import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.ui.MonicaTheme
 import com.monicapass.kmp.ui.MonicaResourceProvider
@@ -106,12 +105,7 @@ abstract class PasskeyRequestActivity internal constructor(private val kind: Pas
                     MonicaResourceProvider(VaultLanguage.fromPreference(preferences.language)) {
                     val base = LocalDensity.current
                     CompositionLocalProvider(LocalDensity provides Density(base.density * preferences.interfaceScalePercent.coerceIn(80, 120) / 100f, base.fontScale)) {
-                    MonicaTheme(
-                        themeMode = runCatching { VaultThemeMode.valueOf(preferences.themeMode) }.getOrDefault(VaultThemeMode.SYSTEM),
-                        selectedColorScheme = runCatching { VaultColorScheme.valueOf(preferences.colorScheme) }.getOrDefault(VaultColorScheme.DEFAULT),
-                        customColorSeeds = preferences.customColorSeeds.normalized(),
-                        oledPureBlackEnabled = preferences.oledPureBlackEnabled,
-                    ) {
+                    MonicaTheme(preferences.toAppearance(), preferences.reduceAnimations) {
                         BackHandler { abort() }
                         CredentialConfirmation(confirmation, onDismiss = ::abort)
                     }

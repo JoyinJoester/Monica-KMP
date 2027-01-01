@@ -10,6 +10,7 @@ import javax.swing.JFrame
 import javax.swing.SwingUtilities
 import kotlin.test.*
 import com.monicapass.kmp.domain.CustomColorSeeds
+import com.monicapass.kmp.domain.PaletteTuning
 import com.monicapass.kmp.presentation.VaultAppearance
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.presentation.VaultColorScheme
@@ -31,20 +32,20 @@ class DesktopWorkspacePreferencesTest {
     @Test fun appearanceSurvivesReopenAndStoresOnlyTheAppearanceAllowlist() = withDirectory { root ->
         val file = root.resolve("desktop-ui.properties").toFile()
         val appearance = VaultAppearance(VaultThemeMode.DARK, VaultColorScheme.CUSTOM,
-            CustomColorSeeds(primary = 0x00123456L, neutral = 0x00876543L), true)
+            CustomColorSeeds(primary = 0x00123456L, neutral = 0x00876543L), true, PaletteTuning(contrast = 42, invert = true))
         DesktopWorkspacePreferences(file).use { it.rememberAppearance(appearance) }
         DesktopWorkspacePreferences(file).use {
             assertEquals(appearance.copy(customColorSeeds = appearance.customColorSeeds.normalized()), it.appearance())
         }
         val saved = Properties().apply { file.reader(Charsets.UTF_8).use(::load) }
-        assertEquals(setOf("appearance.mode", "appearance.palette", "appearance.oled", "appearance.seed.primary",
+        assertEquals(setOf("appearance.mode", "appearance.palette", "appearance.oled", "appearance.tuning", "appearance.seed.primary",
             "appearance.seed.secondary", "appearance.seed.tertiary", "appearance.seed.neutral", "appearance.seed.neutralVariant"),
             saved.stringPropertyNames())
     }
 
     @Test fun malformedAppearanceFallsBackWithoutRewritingMetadataOnRead() = withDirectory { root ->
         val file = root.resolve("desktop-ui.properties").toFile()
-        val text = "appearance.mode=invalid\nappearance.palette=unknown\nappearance.oled=anything\n" +
+        val text = "appearance.mode=invalid\nappearance.palette=unknown\nappearance.tuning=invalid\nappearance.oled=anything\n" +
             "appearance.seed.primary=-1\nappearance.seed.secondary=4294967296\nappearance.seed.neutral=invalid\n"
         file.writeText(text)
         DesktopWorkspacePreferences(file).use { assertEquals(VaultAppearance(), it.appearance()) }

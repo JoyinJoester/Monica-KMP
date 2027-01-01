@@ -7,15 +7,20 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.monicapass.kmp.domain.CustomColorSeeds
+import com.monicapass.kmp.presentation.VaultAppearance
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.presentation.VaultColorScheme
+import com.monicapass.kmp.ui.theme.animatedPalette
 import com.monicapass.kmp.ui.theme.monicaPalette
+import com.monicapass.kmp.ui.theme.tunePalette
+import com.monicapass.kmp.ui.theme.withPureBlackSurfaces
 
 // Exact original Type.kt typography; do not globally remove Material letter spacing.
 private val MonicaTypography = platformTypography(Typography(bodyLarge = TextStyle(
@@ -24,7 +29,6 @@ private val MonicaTypography = platformTypography(Typography(bodyLarge = TextSty
 )))
 
 @Composable
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun MonicaTheme(
     themeMode: VaultThemeMode = VaultThemeMode.SYSTEM,
     selectedColorScheme: VaultColorScheme = VaultColorScheme.DEFAULT,
@@ -33,42 +37,42 @@ fun MonicaTheme(
     reduceAnimations: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    configurePlatformDialogPolicy()
-    val dark = when (themeMode) {
-        VaultThemeMode.SYSTEM -> isSystemInDarkTheme()
-        VaultThemeMode.LIGHT -> false
-        VaultThemeMode.DARK -> true
+    MonicaTheme(VaultAppearance(themeMode, selectedColorScheme, customColorSeeds, oledPureBlackEnabled), reduceAnimations, content)
+}
+
+@Composable
+internal fun VaultThemeMode.isDark(): Boolean = when (this) {
+    VaultThemeMode.SYSTEM -> isSystemInDarkTheme()
+    VaultThemeMode.LIGHT -> false
+    VaultThemeMode.DARK -> true
+}
+
+@Composable
+internal fun rememberBasePalette(dark: Boolean, scheme: VaultColorScheme, seeds: CustomColorSeeds, oled: Boolean): ColorScheme {
+    val dynamic = if (scheme == VaultColorScheme.DEFAULT) platformDynamicColorScheme(dark) else null
+    return remember(dark, scheme, seeds, oled, dynamic) {
+        when {
+            dynamic == null -> monicaPalette(dark, scheme, seeds, oled)
+            dark && oled -> dynamic.withPureBlackSurfaces()
+            else -> dynamic
+        }
     }
-    val colors = (if (selectedColorScheme == VaultColorScheme.DEFAULT) platformDynamicColorScheme(dark) else null)
-        ?: monicaPalette(dark, selectedColorScheme, customColorSeeds)
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+internal fun MonicaTheme(appearance: VaultAppearance, reduceAnimations: Boolean, content: @Composable () -> Unit) {
+    configurePlatformDialogPolicy()
+    val dark = appearance.themeMode.isDark()
+    val base = rememberBasePalette(dark, appearance.colorScheme, appearance.customColorSeeds, appearance.oledPureBlackEnabled)
+    val target = remember(base, appearance.tuning) { tunePalette(base, appearance.tuning) }
     platformSystemBarAppearance(dark)
     CompositionLocalProvider(LocalMaterialMotionEnabled provides !reduceAnimations) {
         MaterialExpressiveTheme(
-            colorScheme = if (dark && oledPureBlackEnabled) colors.withPureBlackSurfaces() else colors,
+            colorScheme = animatedPalette(target, materialMotionEnabled()),
             typography = MonicaTypography,
             motionScheme = if (reduceAnimations) ReducedMaterialMotion else MotionScheme.expressive(),
             content = content,
         )
     }
-}
-
-// Preserve a readable tonal ladder above pure black so cards, rail and popovers stay distinct in OLED mode.
-private fun androidx.compose.material3.ColorScheme.withPureBlackSurfaces(): androidx.compose.material3.ColorScheme {
-    val pureBlack = Color(0xFF000000)
-    return copy(
-        background = pureBlack,
-        surface = pureBlack,
-        surfaceDim = pureBlack,
-        surfaceContainerLowest = Color(0xFF09090B),
-        surfaceContainerLow = Color(0xFF101014),
-        surfaceContainer = Color(0xFF15151A),
-        surfaceContainerHigh = Color(0xFF1C1C22),
-        surfaceContainerHighest = Color(0xFF24242C),
-        surfaceBright = Color(0xFF2A2A33),
-        surfaceVariant = Color(0xFF1C1C22),
-        inverseSurface = Color(0xFFF2F2F2),
-        outline = Color(0xFF5A5A66),
-        outlineVariant = Color(0xFF2C2C35),
-        scrim = pureBlack,
-    )
 }

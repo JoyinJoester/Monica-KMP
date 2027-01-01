@@ -19,6 +19,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import com.monicapass.kmp.domain.CustomColorSeeds
+import com.monicapass.kmp.domain.PaletteTuning
 import com.monicapass.kmp.presentation.VaultAppearance
 import com.monicapass.kmp.presentation.VaultThemeMode
 import com.monicapass.kmp.presentation.VaultColorScheme
@@ -99,6 +100,7 @@ class DesktopWorkspacePreferences(private val file: File) : AutoCloseable {
                 seed("tertiary", defaults.tertiary), seed("neutral", defaults.neutral),
                 seed("neutralVariant", defaults.neutralVariant)).normalized(),
             oledPureBlackEnabled = values.getProperty("appearance.oled") == "true",
+            tuning = PaletteTuning.decode(values.getProperty("appearance.tuning")),
         )
     }
 
@@ -106,6 +108,7 @@ class DesktopWorkspacePreferences(private val file: File) : AutoCloseable {
         val seeds = appearance.customColorSeeds.normalized()
         update(mapOf("appearance.mode" to appearance.themeMode.name, "appearance.palette" to appearance.colorScheme.name,
             "appearance.oled" to appearance.oledPureBlackEnabled.toString(),
+            "appearance.tuning" to appearance.tuning.encode(),
             "appearance.seed.primary" to seeds.primary.toString(), "appearance.seed.secondary" to seeds.secondary.toString(),
             "appearance.seed.tertiary" to seeds.tertiary.toString(), "appearance.seed.neutral" to seeds.neutral.toString(),
             "appearance.seed.neutralVariant" to seeds.neutralVariant.toString()))
@@ -191,7 +194,7 @@ class DesktopWorkspacePreferences(private val file: File) : AutoCloseable {
         const val MAX_FILE_BYTES = 32 * 1024L
         const val MAX_PATH_CHARS = 4096
         val ALLOWED_KEYS = setOf("mcp.requests", "directory.open", "directory.save", "window.x", "window.y", "window.width", "window.height", "window.maximized",
-            "appearance.mode", "appearance.palette", "appearance.oled", "appearance.seed.primary", "appearance.seed.secondary",
+            "appearance.mode", "appearance.palette", "appearance.oled", "appearance.tuning", "appearance.seed.primary", "appearance.seed.secondary",
             "appearance.seed.tertiary", "appearance.seed.neutral", "appearance.seed.neutralVariant", "fill.hints", "fill.placement", "fill.x", "fill.y")
     }
 }

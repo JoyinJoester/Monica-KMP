@@ -39,7 +39,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -93,12 +92,9 @@ import androidx.compose.ui.platform.LocalUriHandler
 import com.monicapass.kmp.exchange.PortableImportMode
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultDestination
-import com.monicapass.kmp.presentation.VaultThemeMode
-import com.monicapass.kmp.presentation.VaultColorScheme
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
 import com.monicapass.kmp.ui.components.connectedRowShape
 import com.monicapass.kmp.ui.desktop.DesktopInlineBanner
-import com.monicapass.kmp.ui.generateCustomMaterialColorScheme
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.providers.ProviderWorkspaceScreen
 import com.monicapass.kmp.ui.secondary.formatEpochDate
@@ -588,37 +584,7 @@ private fun SettingsScreenContent(
 
                 if (page == SettingsPage.COLOR_SCHEME) {
                     if (!isDesktopUi) Text(stringResource(Res.string.color_scheme), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        stringResource(Res.string.kmp_ui_the_selection_is_applied_immediately_and_stored_encrypted_in_the_current_va),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    val systemDarkTheme = isSystemInDarkTheme()
-                    val previewDarkTheme = when (state.themeMode) {
-                        VaultThemeMode.SYSTEM -> systemDarkTheme
-                        VaultThemeMode.LIGHT -> false
-                        VaultThemeMode.DARK -> true
-                    }
-                    val customPreview = remember(state.customColorSeeds, previewDarkTheme) {
-                        generateCustomMaterialColorScheme(previewDarkTheme, state.customColorSeeds)
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(if (isDesktopUi) 2.dp else 12.dp)) {
-                        VaultColorScheme.entries.forEach { scheme ->
-                            ColorSchemeOptionCard(
-                                scheme = scheme,
-                                selected = state.colorScheme == scheme,
-                                customColorSeeds = state.customColorSeeds,
-                                customPreview = customPreview.takeIf { scheme == VaultColorScheme.CUSTOM },
-                                onClick = {
-                                    if (scheme == VaultColorScheme.CUSTOM) {
-                                        navigateToSettingsPage(SettingsPage.CUSTOM_COLOR)
-                                    } else {
-                                        state.updateColorScheme(scheme)
-                                    }
-                                },
-                            )
-                        }
-                    }
+                    PaletteGallery(state) { navigateToSettingsPage(SettingsPage.CUSTOM_COLOR) }
                 }
 
                 if (page == SettingsPage.LANGUAGE) {

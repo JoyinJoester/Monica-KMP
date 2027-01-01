@@ -231,8 +231,7 @@ fun App(
             if (state.isUnlocked) {
                 LaunchedEffect(appearance) { onAppearanceChanged(appearance) }
             }
-            MonicaTheme(appearance.themeMode, appearance.colorScheme, appearance.customColorSeeds,
-                appearance.oledPureBlackEnabled, reduceAnimations = state.reduceAnimations) {
+            MonicaTheme(appearance, reduceAnimations = state.reduceAnimations) {
                 val colors = androidx.compose.material3.MaterialTheme.colorScheme
                 SideEffect {
                     onThemeSurfaceChanged(colors.surface.toArgb(), colors.onSurface.toArgb(), colors.surface.luminance() < 0.5f)

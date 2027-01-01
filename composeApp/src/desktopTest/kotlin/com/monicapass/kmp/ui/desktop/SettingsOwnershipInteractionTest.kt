@@ -13,6 +13,8 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.App
+import com.monicapass.kmp.domain.PaletteStyle
+import com.monicapass.kmp.domain.PaletteTuning
 import com.monicapass.kmp.domain.PasswordEntryDraft
 import com.monicapass.kmp.domain.VaultUiPreferences
 import com.monicapass.kmp.exchange.*
@@ -209,6 +211,55 @@ class SettingsOwnershipInteractionTest {
         onNodeWithText("Password bindings").assertIsDisplayed()
         onNodeWithTag("passkey_metadata_close").performClick()
         onNodeWithTag("passkey_page").assertIsDisplayed()
+    }
+
+    @Test fun paletteEditorSavesOnlyTheSelectedSchemeAndCanCancelOrReset() = withUi { app, storage, width ->
+        runOnIdle {
+            app.updateThemeMode(VaultThemeMode.LIGHT)
+            app.openSettingsPage("COLOR_SCHEME")
+        }
+        await(hasTestTag("palette_gallery"))
+        val lilies = onNodeWithTag("palette_WATER_LILIES")
+        lilies.performScrollTo().performClick().assertIsSelected()
+        onNodeWithTag("palette_editor").assertDoesNotExist()
+        capture("palette-gallery")
+        lilies.performClick()
+        onNodeWithTag("palette_style_VIVID").performClick()
+        onNodeWithTag("palette_invert").performClick()
+        onNodeWithTag("palette_contrast").performSemanticsAction(SemanticsActions.SetProgress) { it(65f) }
+        onNodeWithTag("palette_primary").performClick()
+        onNodeWithContentDescription("#E65100").performScrollTo().performClick()
+        onNode(hasText("Save") and hasAnyAncestor(isDialog()) and !hasTestTag("palette_save")).performClick()
+        assertEquals(PaletteTuning.Default, app.appearance.tuning)
+        capture("palette-editor", "palette_editor")
+        onNodeWithTag("palette_save").performClick()
+        val expected = PaletteTuning(PaletteStyle.VIVID, 65, true, 0xFFE65100.toInt())
+        waitUntil(timeoutMillis = 10_000) { runBlocking {
+            val cold = SecureVaultService(storage, JvmVaultCrypto(10_000))
+            try {
+                cold.unlock(MASTER)
+                cold.getUiPreferences().toAppearance().tuning == expected
+            } finally { cold.close() }
+        } }
+        onNodeWithTag("palette_OCEAN_BLUE").performScrollTo().performClick().assertIsSelected()
+        assertEquals(PaletteTuning.Default, app.appearance.tuning)
+        runOnIdle {
+            width.value = 420
+            app.updateThemeMode(VaultThemeMode.DARK)
+            app.updateLanguage(VaultLanguage.CHINESE)
+        }
+        lilies.performScrollTo().performClick().assertIsSelected()
+        assertEquals(expected, app.appearance.tuning)
+        capture("palette-compact-dark")
+        lilies.performClick()
+        onNodeWithTag("palette_reset").performClick()
+        onNodeWithTag("palette_cancel").performClick()
+        assertEquals(expected, app.appearance.tuning)
+        lilies.performClick()
+        onNodeWithTag("palette_invert").assertIsOn()
+        onNodeWithTag("palette_reset").performClick()
+        onNodeWithTag("palette_save").performClick()
+        waitUntil { app.appearance.tuning == PaletteTuning.Default }
     }
 
     @Test fun colorPickerCancellationRestoresDraftAndOnlyApplyChangesTheme() = withUi { app, _, width ->
