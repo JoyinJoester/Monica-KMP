@@ -24,6 +24,16 @@ struct Request {
 
 #[derive(Subcommand)]
 enum Command {
+    DesktopSetup {
+        #[arg(long)]
+        target: crate::install::Client,
+        #[arg(long)]
+        descriptor: PathBuf,
+        #[arg(long)]
+        action: crate::install::desktop::Action,
+        #[arg(long)]
+        expected: Option<String>,
+    },
     SourceServe { directory: PathBuf, channel: PathBuf },
     LegacyInspect { source: PathBuf },
     LegacyImport { source: PathBuf, destination: PathBuf },
@@ -140,6 +150,12 @@ pub(crate) fn reply(command: &str, data: Value) -> Result<()> {
 
 async fn run(request: Request) -> Result<()> {
     use Command::*;
+    if let DesktopSetup { target, descriptor, action, expected } = &request.command {
+        if !request.json || request.config.is_some() || request.secrets_stdin {
+            return Err(E::InvalidRequest);
+        }
+        return reply("desktop-setup", crate::install::desktop::setup(*target, descriptor, *action, expected.as_deref())?);
+    }
     if let Desktop { client, command } = &request.command {
         if !client.is_absolute()
             || request.config.is_some()

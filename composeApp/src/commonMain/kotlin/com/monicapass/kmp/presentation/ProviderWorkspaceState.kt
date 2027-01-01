@@ -754,23 +754,28 @@ class ProviderWorkspaceState(
     }
 
     internal data class DesktopLoginRow(val id: String, val title: String, val folderId: String?,
-        val websites: List<String> = emptyList()) {
+        val websites: List<String> = emptyList(), val username: String = "", val expiresAt: Long? = null,
+        val ungrouped: Boolean = folderId == null) {
         override fun toString() = "DesktopLoginRow(<redacted>)"
     }
 
-    internal suspend fun desktopLoginRows(source: NativeLoginSource): List<DesktopLoginRow> {
+    internal suspend fun desktopLoginRows(source: NativeLoginSource, report: Boolean = false): List<DesktopLoginRow> {
         check(source.current())
         val rows = when (source.kind) {
             ProviderSearchKind.KEEPASS -> {
                 val ws = checkNotNull(keepassWorkspace)
                 checkNotNull(keepass).validateRevision(ws.revision)
-                ws.entries.filter { it.plainLoginTitle && it.fillEligible && !it.recycled }
-                    .map { DesktopLoginRow(it.id, it.rawTitle, it.groupId, listOf(it.url)) }
+                ws.entries.filter { item ->
+                    !item.recycled && item.plainLoginTitle && (if (report) item.reportEligible else item.fillEligible)
+                }.map { item ->
+                    DesktopLoginRow(item.id, item.rawTitle, item.groupId, if (item.plainLoginUrl) listOf(item.url) else emptyList(),
+                        item.userName.takeIf { item.plainLoginUsername }.orEmpty(), item.expiresAt, item.groupId == ws.rootGroupId)
+                }
             }
             ProviderSearchKind.BITWARDEN -> checkNotNull(bitwardenView).ciphers
                 .filter { it.type == 1 && searchableBitwardenCipher(it) }.map { cipher ->
                     val urls = cipher.uris.filter { it.match == null || it.match == 0 || it.match == 1 }.map { it.uri }
-                    DesktopLoginRow(cipher.id, cipher.name, cipher.folderId, urls)
+                    DesktopLoginRow(cipher.id, cipher.name, cipher.folderId, urls, cipher.values["username"].orEmpty())
                 }
             else -> error("Unsupported source")
         }

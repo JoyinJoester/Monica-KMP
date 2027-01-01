@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">Состояние хранилища</string>
+    <string name="ai_report_scope">Один раз будут переданы только эти числа. Выберите число для локального просмотра записей.</string>
+    <string name="ai_duplicates">Возможные дубликаты аккаунтов</string>
+    <string name="ai_due">Истекает в течение 30 дней</string>
+    <string name="ai_repair">Исправить</string>
+    <string name="ai_detected">Папка профиля найдена</string>
+    <string name="ai_received">Запрос получен</string>
+    <string name="ai_waiting">Ожидает разрешения</string>
+    <string name="ai_restart">Перезапустите клиент и попробуйте команду.</string>
+    <string name="ai_example_login">Дай мне выбрать и открыть мою запись GitHub локально в Monica.</string>
+    <string name="ai_example_report">Проверь хранилище в Monica и предложи, что исправить сначала.</string>
+    <string name="ai_remove">Удалить настройку и отозвать доступ к этому хранилищу?</string>
+    <string name="ai_test_ok">Локальная проверка пройдена</string>
+    <string name="ai_manual">Проверьте файл или скопируйте настройки вручную.</string>
+    <string name="ai_group">Сгруппируйте записи по сервисам.</string>
+</resources>

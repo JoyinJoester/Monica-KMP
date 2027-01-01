@@ -39,6 +39,7 @@ internal fun Action.label() = when (this) {
     Action.ONCE -> Res.string.ca_allow_once
     Action.GRANT -> Res.string.permission_status_granted
     Action.NAMES -> Res.string.agent_keys
+    Action.REPORT -> Res.string.ai_health_report
     Action.REVOKE -> Res.string.desktop_source_revoke
     Action.PAUSE -> Res.string.agent_pause
     Action.RESUME -> Res.string.agent_resume

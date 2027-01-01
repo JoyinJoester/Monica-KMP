@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">보관함 상태</string>
+    <string name="ai_report_scope">이번에만 아래 숫자를 공유합니다. 숫자를 누르면 기기에서 항목을 확인할 수 있습니다.</string>
+    <string name="ai_duplicates">중복 의심 계정</string>
+    <string name="ai_due">30일 이내 만료</string>
+    <string name="ai_repair">설정 복구</string>
+    <string name="ai_detected">설정 폴더 발견</string>
+    <string name="ai_received">요청 수신됨</string>
+    <string name="ai_waiting">승인 대기</string>
+    <string name="ai_restart">클라이언트를 다시 시작한 후 아래 명령을 시도하세요.</string>
+    <string name="ai_example_login">Monica에서 직접 GitHub 로그인을 선택하고 열게 해 줘.</string>
+    <string name="ai_example_report">Monica에서 보관함을 확인하고 무엇부터 해결할지 알려 줘.</string>
+    <string name="ai_remove">이 설정을 삭제하고 이 보관함에 대한 접근 권한을 취소할까요?</string>
+    <string name="ai_test_ok">로컬 테스트 통과</string>
+    <string name="ai_manual">파일을 확인하거나 설정을 직접 복사하세요.</string>
+    <string name="ai_group">서비스별로 항목을 그룹화하세요.</string>
+</resources>

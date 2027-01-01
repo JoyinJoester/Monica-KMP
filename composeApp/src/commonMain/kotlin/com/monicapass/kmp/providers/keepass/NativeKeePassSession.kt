@@ -74,6 +74,7 @@ data class NativeKeePassEntry(
     val tags: List<String> = emptyList(),
     val expiresAt: Long? = null,
     val searchable: Boolean = true,
+    val reportEligible: Boolean = false,
 )
 data class NativeKeePassEntryDetail(
     val entry: NativeKeePassEntry,

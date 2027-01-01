@@ -16,7 +16,7 @@ internal fun agentSite(value: String): String? {
         (host.equals(ascii, true) || IDN.toUnicode(ascii).equals(host, true)) }
 }
 
-private fun loginSite(value: String): String? {
+internal fun loginSite(value: String): String? {
     val text = value.trim()
     val uri = runCatching { URI(if ("://" in text) text else "https://$text") }.getOrNull() ?: return null
     if (uri.scheme?.lowercase() !in listOf("https", "http")) return null

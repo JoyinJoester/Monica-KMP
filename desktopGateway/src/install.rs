@@ -6,6 +6,8 @@
 //! client expects is refused before anything is written, and a file that is
 //! about to change is copied aside first.
 
+pub(crate) mod desktop;
+
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};

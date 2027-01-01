@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">Estado do cofre</string>
+    <string name="ai_report_scope">Só estes números serão partilhados uma vez. Selecione um para ver os itens localmente.</string>
+    <string name="ai_duplicates">Possíveis contas duplicadas</string>
+    <string name="ai_due">Expira em 30 dias</string>
+    <string name="ai_repair">Reparar</string>
+    <string name="ai_detected">Pasta de perfil encontrada</string>
+    <string name="ai_received">Pedido recebido</string>
+    <string name="ai_waiting">A aguardar aprovação</string>
+    <string name="ai_restart">Reinicie o cliente e experimente uma instrução.</string>
+    <string name="ai_example_login">Deixe-me abrir o meu acesso ao GitHub em privado no Monica.</string>
+    <string name="ai_example_report">Verifique o cofre no Monica e sugira prioridades.</string>
+    <string name="ai_remove">Remover a configuração e revogar o acesso a este cofre?</string>
+    <string name="ai_test_ok">Teste local concluído com êxito</string>
+    <string name="ai_manual">Verifique o ficheiro ou copie a configuração manualmente.</string>
+    <string name="ai_group">Agrupe por serviço.</string>
+</resources>

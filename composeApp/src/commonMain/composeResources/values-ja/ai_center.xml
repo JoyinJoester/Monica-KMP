@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">保管庫の健全性</string>
+    <string name="ai_report_scope">今回共有するのは下の件数のみです。件数を選ぶとこの端末で項目を確認できます。</string>
+    <string name="ai_duplicates">重複の疑いがあるアカウント</string>
+    <string name="ai_due">30 日以内に期限切れ</string>
+    <string name="ai_repair">設定を修復</string>
+    <string name="ai_detected">設定フォルダを検出</string>
+    <string name="ai_received">リクエスト受信済み</string>
+    <string name="ai_waiting">承認待ち</string>
+    <string name="ai_restart">クライアントを再起動し、次の指示を試してください。</string>
+    <string name="ai_example_login">Monica で GitHub のログインを自分で選んで開きたい。</string>
+    <string name="ai_example_report">Monica で保管庫を確認し、対処の優先順位を提案して。</string>
+    <string name="ai_remove">この設定を削除し、この保管庫へのアクセス権を取り消しますか？</string>
+    <string name="ai_test_ok">ローカルテスト成功</string>
+    <string name="ai_manual">ファイルを確認するか手動で設定をコピーしてください。</string>
+    <string name="ai_group">サービス別にグループ分けしましょう。</string>
+</resources>

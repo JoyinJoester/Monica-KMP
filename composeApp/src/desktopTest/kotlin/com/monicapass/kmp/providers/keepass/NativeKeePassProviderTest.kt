@@ -18,6 +18,26 @@ import okio.ByteString.Companion.toByteString
 import kotlin.test.*
 
 class NativeKeePassProviderTest {
+    @Test fun expiredLoginsAreReportableWithoutMakingThemSearchOrFillCandidates() = runTest {
+        for (major in listOf(3, 4)) {
+            val session = open(MemorySource(encode(native(major))))
+            val initial = session.workspace()
+            assertFalse(initial.entries.single().reportEligible) // Custom command URL
+            val expiry = "2025-01-01T00:00:00Z"
+            val updated = session.createEntry(initial.rootGroupId, NativeKeePassEntryPatch(
+                listOf(NativeKeePassField("Title", "Expired", false), NativeKeePassField("URL", "https://example.org", false)),
+                options = NativeKeePassEntryOptions(expires = true, expiryUtc = expiry),
+            ))
+            val login = updated.entries.single { it.rawTitle == "Expired" }
+            assertEquals(Instant.parse(expiry).toEpochMilli(), login.expiresAt)
+            assertTrue(login.reportEligible)
+            assertFalse(login.fillEligible)
+            val changed = session.updateEntry(login.id, NativeKeePassEntryPatch(listOf(NativeKeePassField("MonicaItemType", "NOTE", false))))
+            assertFalse(changed.entries.single { it.id == login.id }.reportEligible)
+            session.lock()
+        }
+    }
+
     @Test fun professionalBatchIsOneRevisionAndProtectsTreeHistoryAndReferences() = runTest {
         for (major in listOf(3, 4)) {
             val source = MemorySource(encode(native(major)))

@@ -39,6 +39,7 @@ internal fun AgentConnectionPanel(
     enabled: Boolean,
     onEnable: (Boolean) -> Unit,
     hasAccess: Boolean = false,
+    setup: (@Composable () -> Unit)? = null,
     copy: (McpClientFormat) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -103,7 +104,8 @@ internal fun AgentConnectionPanel(
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(Res.string.agent_setup), style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant)
-                    AgentAdaptiveRow(
+                    setup?.invoke()
+                    if (setup == null) AgentAdaptiveRow(
                         modifier = Modifier.fillMaxWidth(),
                         wideAt = 620.dp,
                         content = {
@@ -168,7 +170,11 @@ internal fun AgentActionTile(
         if (materialMotionEnabled()) MaterialTheme.motionScheme.fastSpatialSpec() else snap(),
     )
     Surface(onClick, modifier.testTag(tag), interactionSource = interactions, shape = RoundedCornerShape(radius),
-        color = if (active) colors.secondaryContainer else colors.surfaceContainer) {
+        color = when {
+            tag == "agent-audit" -> if (active) colors.surfaceContainerHighest else colors.surfaceContainer
+            active -> colors.tertiary
+            else -> colors.tertiaryContainer
+        }) {
         Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MonicaMorphingMedallion(
@@ -197,7 +203,7 @@ internal fun AgentGrantRow(
     val active = connected && !paused
     val colors = MaterialTheme.colorScheme
     val background by animateColorAsState(
-        if (active) colors.surfaceContainerHigh else colors.surfaceContainer,
+        if (active) colors.secondaryContainer else colors.surfaceContainer,
         if (materialMotionEnabled()) MaterialTheme.motionScheme.defaultEffectsSpec() else snap(),
     )
     Surface(shape = RoundedCornerShape(24.dp), color = background,
@@ -265,7 +271,7 @@ internal fun AgentActivityRow(
         else -> Res.string.sync_status_failed_badge
     }
     val tint = when {
-        event.declined -> colors.tertiary
+        event.declined -> colors.error
         event.success -> colors.primary
         else -> colors.error
     }

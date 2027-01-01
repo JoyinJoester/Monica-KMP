@@ -25,7 +25,7 @@ internal object DesktopLoginSources {
                     val byName = categories.entries.groupBy({ it.value }, { it.key })
                     val rows = app.entries.filter(::searchableLocalEntry).map { entry ->
                         val folder = entry.categoryId ?: byName[entry.category]?.single()
-                        DesktopLoginRow(entry.id, entry.title, folder, entry.hostMatchWebsites)
+                        DesktopLoginRow(entry.id, entry.title, folder, entry.hostMatchWebsites, entry.username)
                     }
                     AgentCatalog(namedFolders(categories), rows)
                 }))
@@ -33,19 +33,20 @@ internal object DesktopLoginSources {
                 val type = src.kind; val identity = src.id
                 // Renew the view of this exact source after writes, never rebind to another open/session.
                 fun native() = if (active()) app.providers.loginSources().singleOrNull { it.kind == type && it.id == identity } else null
+                suspend fun catalog(report: Boolean): AgentCatalog {
+                    val library = checkNotNull(native())
+                    val folders = library.folders()
+                    val hierarchy = if (type == ProviderSearchKind.BITWARDEN)
+                        namedFolders(folders.associate { it.id to it.name }) else folders
+                    return AgentCatalog(hierarchy, app.providers.desktopLoginRows(library, report))
+                }
                 add(DesktopLoginLibrary(if (type == ProviderSearchKind.KEEPASS) "kdbx" else "bitwarden",src.name,::active,
                     { native() != null }, { app.providers.desktopLoginRows(checkNotNull(native())).map { LoginTitle(it.id, it.title) } },
                     { id,title -> app.providers.desktopLoginVersion(checkNotNull(native()),id,title) }, { id,_,title,allowed ->
                         check(active() && !app.desktopWorkspace.hasUnsavedChanges)
                         app.providers.actOnDesktopLogin(checkNotNull(native()),id,title,allowed)
                         if (title == null) bringToFront()
-                    }, sourceId = src.sourceKey, catalog = {
-                        val library = checkNotNull(native())
-                        val folders = library.folders()
-                        val hierarchy = if (type == ProviderSearchKind.BITWARDEN)
-                            namedFolders(folders.associate { it.id to it.name }) else folders
-                        AgentCatalog(hierarchy, app.providers.desktopLoginRows(library))
-                    }))
+                    }, sourceId = src.sourceKey, catalog = { catalog(false) }, reportCatalog = { catalog(true) }))
             }
         }
     }

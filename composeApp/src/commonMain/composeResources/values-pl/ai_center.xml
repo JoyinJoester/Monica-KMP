@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">Stan sejfu</string>
+    <string name="ai_report_scope">Tylko te liczby zostaną udostępnione jednorazowo. Wybierz liczbę, aby zobaczyć wpisy lokalnie.</string>
+    <string name="ai_duplicates">Możliwe duplikaty kont</string>
+    <string name="ai_due">Wygasa w ciągu 30 dni</string>
+    <string name="ai_repair">Napraw</string>
+    <string name="ai_detected">Znaleziono katalog profilu</string>
+    <string name="ai_received">Odebrano żądanie</string>
+    <string name="ai_waiting">Czeka na zgodę</string>
+    <string name="ai_restart">Uruchom klienta ponownie i wypróbuj polecenie.</string>
+    <string name="ai_example_login">Pozwól mi prywatnie otworzyć login GitHub w Monica.</string>
+    <string name="ai_example_report">Sprawdź sejf w Monica i zaproponuj kolejność napraw.</string>
+    <string name="ai_remove">Usunąć konfigurację i cofnąć dostęp do sejfu?</string>
+    <string name="ai_test_ok">Test lokalny udany</string>
+    <string name="ai_manual">Sprawdź plik lub skopiuj konfigurację ręcznie.</string>
+    <string name="ai_group">Pogrupuj wpisy według usług.</string>
+</resources>

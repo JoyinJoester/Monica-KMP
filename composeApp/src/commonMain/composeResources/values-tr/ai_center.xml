@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">Kasa sağlığı</string>
+    <string name="ai_report_scope">Yalnızca bu sayılar bir kez paylaşılır. Kayıtları yerelde görmek için sayıya dokunun.</string>
+    <string name="ai_duplicates">Olası yinelenen hesaplar</string>
+    <string name="ai_due">30 gün içinde sona erecek</string>
+    <string name="ai_repair">Onar</string>
+    <string name="ai_detected">Profil klasörü bulundu</string>
+    <string name="ai_received">İstek alındı</string>
+    <string name="ai_waiting">Onay bekliyor</string>
+    <string name="ai_restart">İstemciyi yeniden başlatıp bir komut deneyin.</string>
+    <string name="ai_example_login">GitHub girişimi Monica içinde özel olarak açmama izin ver.</string>
+    <string name="ai_example_report">Kasamı Monica ile incele ve öncelikleri öner.</string>
+    <string name="ai_remove">Yapılandırma silinsin ve bu kasaya erişim iptal edilsin mi?</string>
+    <string name="ai_test_ok">Yerel test başarılı</string>
+    <string name="ai_manual">Dosyayı denetleyin veya yapılandırmayı elle kopyalayın.</string>
+    <string name="ai_group">Kayıtları hizmete göre gruplayın.</string>
+</resources>

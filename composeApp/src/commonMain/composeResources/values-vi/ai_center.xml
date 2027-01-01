@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">Tình trạng kho</string>
+    <string name="ai_report_scope">Chỉ chia sẻ các số này một lần. Chọn số để xem các mục trên thiết bị.</string>
+    <string name="ai_duplicates">Tài khoản có thể trùng</string>
+    <string name="ai_due">Hết hạn trong 30 ngày</string>
+    <string name="ai_repair">Sửa cấu hình</string>
+    <string name="ai_detected">Đã tìm thấy thư mục hồ sơ</string>
+    <string name="ai_received">Đã nhận yêu cầu</string>
+    <string name="ai_waiting">Chờ duyệt</string>
+    <string name="ai_restart">Khởi động lại ứng dụng khách rồi thử một lệnh.</string>
+    <string name="ai_example_login">Hãy để tôi tự chọn và mở thông tin đăng nhập GitHub trong Monica.</string>
+    <string name="ai_example_report">Kiểm tra kho bằng Monica và gợi ý vấn đề cần xử lý trước.</string>
+    <string name="ai_remove">Xóa cấu hình và thu hồi quyền truy cập kho này?</string>
+    <string name="ai_test_ok">Kiểm tra cục bộ thành công</string>
+    <string name="ai_manual">Kiểm tra tệp hoặc sao chép cấu hình thủ công.</string>
+    <string name="ai_group">Nhóm các mục theo dịch vụ.</string>
+</resources>

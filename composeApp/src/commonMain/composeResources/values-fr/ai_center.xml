@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">Santé du coffre</string>
+    <string name="ai_report_scope">Seuls ces nombres seront partagés une fois. Sélectionnez un nombre pour voir les entrées en local.</string>
+    <string name="ai_duplicates">Doublons de comptes possibles</string>
+    <string name="ai_due">Expire dans les 30 jours</string>
+    <string name="ai_repair">Réparer</string>
+    <string name="ai_detected">Dossier de profil détecté</string>
+    <string name="ai_received">Demande reçue</string>
+    <string name="ai_waiting">En attente d’accord</string>
+    <string name="ai_restart">Redémarrez le client et essayez une instruction.</string>
+    <string name="ai_example_login">Laisse-moi choisir et ouvrir mon compte GitHub en privé dans Monica.</string>
+    <string name="ai_example_report">Examine mon coffre avec Monica et propose les corrections prioritaires.</string>
+    <string name="ai_remove">Supprimer cette configuration et révoquer son accès à ce coffre ?</string>
+    <string name="ai_test_ok">Test local réussi</string>
+    <string name="ai_manual">Vérifiez le fichier ou copiez la configuration manuellement.</string>
+    <string name="ai_group">Regroupez ces entrées par service.</string>
+</resources>

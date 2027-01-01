@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">Kesehatan brankas</string>
+    <string name="ai_report_scope">Hanya angka ini yang dibagikan sekali. Pilih angka untuk meninjau entri di perangkat.</string>
+    <string name="ai_duplicates">Kemungkinan akun ganda</string>
+    <string name="ai_due">Kedaluwarsa dalam 30 hari</string>
+    <string name="ai_repair">Perbaiki</string>
+    <string name="ai_detected">Folder profil ditemukan</string>
+    <string name="ai_received">Permintaan diterima</string>
+    <string name="ai_waiting">Menunggu izin</string>
+    <string name="ai_restart">Mulai ulang klien dan coba perintah berikut.</string>
+    <string name="ai_example_login">Izinkan saya memilih dan membuka login GitHub secara privat di Monica.</string>
+    <string name="ai_example_report">Periksa brankas dengan Monica dan sarankan prioritas perbaikan.</string>
+    <string name="ai_remove">Hapus konfigurasi dan cabut aksesnya ke brankas ini?</string>
+    <string name="ai_test_ok">Uji lokal berhasil</string>
+    <string name="ai_manual">Periksa berkas atau salin konfigurasi secara manual.</string>
+    <string name="ai_group">Kelompokkan entri menurut layanan.</string>
+</resources>

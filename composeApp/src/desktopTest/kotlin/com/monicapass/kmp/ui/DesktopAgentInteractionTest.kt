@@ -46,7 +46,7 @@ class DesktopAgentInteractionTest {
                 MonicaResourceProvider(VaultLanguage.CHINESE) {
                     MonicaTheme(VaultThemeMode.DARK, reduceAnimations = reduced) {
                         Column {
-                            AgentConnectionPanel(enabled, { enabled = it }) { copied = it }
+                            AgentConnectionPanel(enabled, { enabled = it }, setup = null) { copied = it }
                         }
                     }
                 }
@@ -188,6 +188,7 @@ class DesktopAgentInteractionTest {
                             prompt()
                             onNodeWithTag("agent-approve").assertIsNotEnabled()
                             onNodeWithTag("agent-source-local").performScrollTo().performClick()
+                            onNodeWithTag("agent-advanced").performScrollTo().performClick()
                             onNodeWithTag("agent-titles-only").assertIsSelected()
                             onNodeWithTag("agent-allow-open").performScrollTo().performClick()
                             onNodeWithTag("agent-limit").performScrollTo().performClick()
@@ -216,17 +217,33 @@ class DesktopAgentInteractionTest {
                         client.call(review, buildJsonObject { put("query", "Login"); put("reason", "a\nb") }).denied()
                         client.call(search, buildJsonObject { put("reason", "x".repeat(161)) }).denied()
                         assertNull(agents.pending)
+                        val report = "monica_review_vault"
+                        val reason = buildJsonObject { put("reason", "Prioritize improvements") }
+                        client.call(report).denied()
+                        client.call(report, request).denied()
+                        val summary = client.call(report, reason)
+                        prompt()
+                        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("agent-metric-WEAK").fetchSemanticsNodes().isNotEmpty() }
+                        onNodeWithTag("agent-prompt").capturePageDesign("agent-report")
+                        onNodeWithTag("agent-metric-REUSED").performScrollTo().performClick()
+                        onAllNodesWithText("f•••e", substring = true).assertCountEquals(2)
+                        onNodeWithTag("agent-approve").performClick()
+                        val counts = summary.data()
+                        assertEquals(setOf("total", "weak", "reused", "possibleDuplicateAccounts", "insecureHttp", "ungrouped"), counts.keys)
+                        assertTrue(counts.values.all { !it.jsonPrimitive.isString && it.jsonPrimitive.int >= 0 })
+                        assertEquals(JsonPrimitive(2), counts["reused"])
+                        assertTrue(agents.active.isEmpty())
                         val once = client.call(search, request)
                         prompt()
-                        onNodeWithTag("agent-minutes--1").assertIsNotEnabled()
-                        val durations = listOf(0, 1, 5, 10, -1).map {
-                            onNodeWithTag("agent-minutes-$it").getUnclippedBoundsInRoot()
-                        }
-                        assertEquals(1, durations.map { it.top }.distinct().size)
-                        onNodeWithTag("agent-limit").assertIsDisplayed()
+                        onNodeWithTag("agent-minutes--1").assertDoesNotExist()
+                        onNodeWithTag("agent-minutes-5").assertIsSelected()
+                        onNodeWithTag("agent-minutes-0").assertIsDisplayed()
+                        onNodeWithTag("agent-limit").assertDoesNotExist()
                         onNodeWithTag("agent-query").assertTextContains("Login", substring = true)
                         onNodeWithTag("agent-reason").assertTextEquals("Review the team account before deployment")
                         onNodeWithTag("agent-prompt").capturePageDesign("agent-initial-request")
+                        onNodeWithTag("agent-advanced").performClick()
+                        onNodeWithTag("agent-minutes--1").assertIsNotEnabled()
                         onNodeWithTag("agent-source-local").performScrollTo().performClick()
                         onNodeWithTag("agent-minutes-0").performScrollTo().performClick()
                         onNodeWithTag("agent-approve").performClick()
@@ -236,6 +253,13 @@ class DesktopAgentInteractionTest {
                         assertTrue(page.getValue("items").jsonArray.all { it.jsonObject.keys == setOf("title") })
                         assertTrue(agents.active.isEmpty())
                         assertEquals(DesktopAgentConnections.Action.ONCE, agents.recent[1].action)
+                        val expiredPreview = client.call(report, reason)
+                        prompt()
+                        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("agent-metric-REUSED").fetchSemanticsNodes().isNotEmpty() }
+                        runOnIdle { state.saveEntry("other-id", "Other/Login", "fixture-private", "different", "", "", "Work") }
+                        waitUntil(timeoutMillis = 10_000) { state.entries.any { it.id == "other-id" && it.password == "different" } && !state.editorSaveBusy }
+                        onNodeWithTag("agent-approve").performClick()
+                        expiredPreview.denied()
                         val cancelled = client.call(review, request)
                         prompt()
                         waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("agent-match-1").fetchSemanticsNodes().isNotEmpty() }
@@ -284,6 +308,7 @@ class DesktopAgentInteractionTest {
                             val restricted = second.call(search, request)
                             prompt()
                             onNodeWithTag("agent-source-local").performScrollTo().performClick()
+                            onNodeWithTag("agent-advanced").performScrollTo().performClick()
                             onNodeWithTag("agent-allow-open").performScrollTo().performClick()
                             onNodeWithTag("agent-minutes-0").performScrollTo().performClick()
                             onNodeWithTag("agent-minutes-1").performScrollTo().performClick()
@@ -408,11 +433,21 @@ class DesktopAgentInteractionTest {
                         onNodeWithTag("agent-source-local").performScrollTo().performClick()
                         onNodeWithTag("agent-approve").performClick()
                         assertEquals(JsonPrimitive("Team/Login"), narrowed.data().getValue("items").jsonArray.single().jsonObject["title"])
+                        val scopedReport = client.call(report, reason)
+                        prompt()
+                        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("agent-metric-TOTAL").fetchSemanticsNodes().isNotEmpty() }
+                        onNodeWithTag("agent-approve").performClick()
+                        assertEquals(JsonPrimitive(1), scopedReport.data()["total"])
+                        val deniedReport = client.call(report, reason)
+                        prompt()
+                        onNodeWithTag("agent-deny").performClick()
+                        deniedReport.denied()
                         val privateReview = client.call(review, request)
                         prompt()
                         waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("agent-match-0").fetchSemanticsNodes().isNotEmpty() }
                         onNodeWithTag("agent-match-1").assertDoesNotExist()
-                        onNodeWithTag("agent-match-0").assertTextContains("Team/Login").performClick()
+                        onNodeWithTag("agent-match-0").assertTextContains("Team/Login")
+                            .assertTextContains("f•••e", substring = true).assertTextContains("login.example.org", substring = true).performClick()
                         onNodeWithTag("agent-prompt").capturePageDesign("agent-private-review")
                         onNodeWithTag("agent-approve").performClick()
                         val response = privateReview.result()
@@ -452,6 +487,7 @@ class DesktopAgentInteractionTest {
                         client.call(open, buildJsonObject { put("handle", previous.getValue("handle")) }).denied()
                         client.call(names).denied()
                         client.call(review, request).denied()
+                        client.call(report, reason).denied()
                         assertNull(agents.pending)
                         val filtered = client.call(search)
                         prompt()
@@ -494,6 +530,42 @@ class DesktopAgentInteractionTest {
         }
     }
 
+    private fun isolatedSetup(binary: File, root: File) = AgentClientSetup(binary, mapOf(
+        "HOME" to root.absolutePath, "USERPROFILE" to root.absolutePath, "CODEX_HOME" to File(root, ".codex").absolutePath,
+        "APPDATA" to root.absolutePath, "XDG_CONFIG_HOME" to root.absolutePath,
+    ))
+
+    @Test fun setupPreservesOtherServersAndRejectsStaleOrUnrecognizedFiles() = runBlocking {
+        MigrationInteractionFixture().use { f ->
+            val setup = isolatedSetup(packagedProxyForTest(), f.directory)
+            val file = File(f.directory, "mcp-on-demand.json")
+            for (client in AgentClient.entries) {
+                val empty = setup.inspect(file, client)
+                val path = empty.path
+                assertTrue(path.toPath().startsWith(f.directory.absoluteFile.toPath()))
+                path.parentFile.mkdirs()
+                val original = if (client == AgentClient.CODEX) "[mcp_servers.other]\ncommand = \"other\"" else """{"other":{}}"""
+                path.writeText(original)
+                assertFails { setup.change(file, empty, true) }
+                assertEquals(original, path.readText())
+                val installed = setup.change(file, setup.inspect(file, client), true)
+                assertNotNull(installed.profile)
+                assertFalse(installed.repair)
+                assertEquals(installed.revision, setup.change(file, installed, true).revision)
+                path.writeText(path.readText().replace("monica-desktop-access", "old/monica-desktop-access"))
+                val stale = setup.inspect(file, client)
+                assertTrue(stale.repair)
+                val repaired = setup.change(file, stale, true)
+                assertEquals(installed.profile, repaired.profile)
+                assertNull(setup.change(file, repaired, false).profile)
+                assertTrue("other" in path.readText() && "monica-desktop" !in path.readText())
+                path.writeText("invalid [")
+                assertFails { setup.inspect(file, client) }
+                assertEquals("invalid [", path.readText())
+            }
+        }
+    }
+
     @Test fun persistentAccessFollowsOnlyTheApprovedConfiguration() {
         MigrationInteractionFixture().use { f ->
             runBlocking {
@@ -509,7 +581,9 @@ class DesktopAgentInteractionTest {
                     val binary = packagedProxyForTest()
                     setContent {
                         state = f.rememberState()
-                        bridge = remember(state) { DesktopLoginBridge(File(f.directory, "sessions"), { state }, {}, prefs) }
+                        bridge = remember(state) {
+                            DesktopLoginBridge(File(f.directory, "sessions"), { state }, {}, prefs, isolatedSetup(binary, f.directory))
+                        }
                         LaunchedEffect(state.isInitialized) { if (state.isInitialized) state.unlock("fixture-master") }
                         DisposableEffect(bridge) {
                             state.desktopSessionInvalidation = bridge::close
@@ -534,7 +608,19 @@ class DesktopAgentInteractionTest {
                     val agents = bridge.agents
                     assertFalse(agents.file.exists())
                     onNodeWithTag("agent-switch").performClick()
-                    val profile = UUID.randomUUID()
+                    fun awaitTag(tag: String) = waitUntil(timeoutMillis = 15_000) {
+                        onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+                    }
+                    awaitTag("agent-connect")
+                    onNodeWithTag("agent-connect").performScrollTo().performClick()
+                    awaitTag("agent-test")
+                    onNodeWithTag("agent-test").performScrollTo().performClick()
+                    awaitTag("agent-test-ok")
+                    onRoot().capturePageDesign("agent-setup-zh")
+                    assertNull(agents.pending)
+                    val codex = File(f.directory, ".codex/config.toml")
+                    val profile = UUID.fromString(codex.readText().substringAfter("MONICA_MCP_PROFILE").substringAfter('"').substringBefore('"'))
+                    assertFalse(agents.received(profileFingerprint(profile)))
                     val search = "monica_search_login_titles"
                     val multi = buildJsonObject { put("query", "LOGIN team"); put("allWords", true) }
                     fun CompletableFuture<JsonObject>.data(): JsonObject {
@@ -552,19 +638,28 @@ class DesktopAgentInteractionTest {
                     }
                     val handle = Client(binary, agents.file, profile).use { client ->
                         assertEquals("approval_required", client.access())
+                        assertTrue(agents.received(profileFingerprint(profile)))
                         val initial = client.call(search, multi)
                         waitUntil(timeoutMillis = 10_000) { agents.pending != null }
                         onNodeWithTag("agent-source-local").performScrollTo().performClick()
+                        onNodeWithTag("agent-advanced").performScrollTo().performClick()
                         onNodeWithTag("agent-minutes--1").performScrollTo().performClick()
                         onNodeWithTag("agent-allow-open").performScrollTo().performClick()
                         onNodeWithTag("agent-limit").performScrollTo().performClick()
                         onNodeWithTag("agent-prefix").performScrollTo().performTextReplacement("Team/")
                         onNodeWithTag("agent-query").assertIsDisplayed()
                         onNodeWithTag("agent-approve").assertTextContains("直到手动撤销", substring = true)
+                        onNodeWithText("本机 MCP 请求 · Codex", substring = true).assertExists()
                         onNodeWithTag("agent-prompt").capturePageDesign("agent-persistent-request")
                         onNodeWithTag("agent-approve").performClick()
                         val item = initial.data().getValue("items").jsonArray.single().jsonObject
                         assertEquals(JsonPrimitive("Team/Login"), item["title"])
+                        assertEquals("until_revoked", client.access())
+                        val auditRequest = client.call("monica_review_vault", buildJsonObject { put("reason", "Check vault health") })
+                        awaitTag("agent-metric-TOTAL")
+                        onNodeWithTag("agent-prompt").capturePageDesign("agent-report-zh")
+                        onNodeWithTag("agent-deny").performClick()
+                        assertEquals(JsonPrimitive("approval_denied"), auditRequest.data().getValue("error").jsonObject["code"])
                         assertEquals("until_revoked", client.access())
                         assertEquals(JsonPrimitive(false), client.call("monica_end_task").data()["released"])
                         onNodeWithTag("agent-pair").performScrollTo().capturePageDesign("agent-persistent-access")
@@ -618,6 +713,7 @@ class DesktopAgentInteractionTest {
                         val renewed = client.call(search)
                         waitUntil(timeoutMillis = 10_000) { agents.pending != null }
                         onNodeWithTag("agent-source-local").performScrollTo().performClick()
+                        onNodeWithTag("agent-advanced").performScrollTo().performClick()
                         onNodeWithTag("agent-minutes--1").performScrollTo().performClick()
                         onNodeWithTag("agent-approve").performClick()
                         assertTrue(renewed.data().getValue("items").jsonArray.all { it.jsonObject.keys == setOf("title") })
@@ -627,6 +723,11 @@ class DesktopAgentInteractionTest {
                         waitUntil(timeoutMillis = 10_000) { state.agentReadPolicy.pairingScope == null && !bridge.updatingRules }
                         relock()
                         assertEquals("approval_required", client.access())
+                        awaitTag("agent-disconnect")
+                        onNodeWithTag("agent-disconnect").performScrollTo().performClick()
+                        onNodeWithTag("agent-confirm-disconnect").performClick()
+                        awaitTag("agent-connect")
+                        assertFalse("monica-desktop" in codex.readText())
                     }
                 }
             }
@@ -666,7 +767,7 @@ class DesktopAgentInteractionTest {
                     send("""{"jsonrpc":"2.0","method":"notifications/initialized"}""")
                     send("""{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}""")
                     assertEquals(setOf("monica_environment_keys", "monica_search_login_titles", "monica_open_login", "monica_request_login_review",
-                        "monica_access_status", "monica_end_task", "monica_check_environment"),
+                        "monica_access_status", "monica_end_task", "monica_check_environment", "monica_review_vault"),
                         read()["tools"]!!.jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }.toSet())
                 }.get(10, TimeUnit.SECONDS)
             } catch (e: Exception) { close(); throw e }

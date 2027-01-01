@@ -34,6 +34,8 @@ import com.monicapass.kmp.ui.desktop.DesktopSectionHeader
 import com.monicapass.kmp.ui.desktop.desktopFilledTextFieldColors
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.domain.AgentOperation
+import com.monicapass.kmp.domain.VaultEntry
+import com.monicapass.kmp.ui.icons.EntryIconContent
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -53,10 +55,33 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
         var allowOpen by remember { mutableStateOf(false) }
         var prefix by remember { mutableStateOf("") }
         var limited by remember { mutableStateOf(false) }
+        val report = prompt.action == Action.REPORT
+        var preview by remember { mutableStateOf<Decision.Report?>(null) }
+        var clientName by remember {
+            mutableStateOf(prompt.profile?.let { bridge.setup?.matchingClient(it)?.label })
+        }
+        var seconds by remember { mutableLongStateOf(prompt.secondsLeft) }
+        LaunchedEffect(prompt) {
+            while (seconds > 0) {
+                delay(500)
+                seconds = prompt.secondsLeft
+            }
+        }
+        LaunchedEffect(prompt.profile) {
+            val setup = bridge.setup ?: return@LaunchedEffect
+            val profile = prompt.profile ?: return@LaunchedEffect
+            val matches = AgentClient.entries.filter { client ->
+                try { setup.inspect(agents.file, client).profile == profile }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) { false }
+            }
+            clientName = matches.singleOrNull()?.label
+        }
         val review = prompt.action == Action.REVIEW
         var choice by remember { mutableStateOf<Decision.Review?>(null) }
         val environments = if (prompt.namesOnly) agents.environments() else emptyList()
         val allowed = when {
+            report -> preview?.source?.current() == true
             review -> choice?.source?.current() == true
             prompt.namesOnly -> environment != null && environment in environments
             else -> selected.isNotEmpty() && selected.all { it.current() } && (!limited || isValidTitlePrefix(prefix))
@@ -84,7 +109,8 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                     )
                     Text(
                         stringResource(Res.string.agent_request,
-                            if (minutes == UNTIL_REVOKED) checkNotNull(prompt.profile).take(8) else prompt.client.toString().take(8)),
+                            clientName?.let { "$it · " }.orEmpty() +
+                                (prompt.profile?.take(8) ?: prompt.client.toString().take(8))),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -95,13 +121,13 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(MonicaIcons.Settings.info, null, Modifier.size(18.dp), tint = colors.primary)
-                        Text(stringResource(Res.string.agent_identity_hint, prompt.timeoutSeconds),
+                        Text(stringResource(Res.string.agent_identity_hint, seconds.toInt()),
                             style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     }
                     if (!prompt.namesOnly || prompt.reason != null) {
                         Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerHighest) {
                             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                if (!prompt.namesOnly) {
+                                if (!prompt.namesOnly && !report) {
                                     val query = prompt.query.ifEmpty { stringResource(Res.string.ai_all_titles) }
                                     val page = if (prompt.offset == 0) "" else " · +${prompt.offset}"
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -122,6 +148,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                     }
                     Text(
                         stringResource(when {
+                            report -> Res.string.ai_report_scope
                             review -> Res.string.agent_review_scope
                             prompt.requiredKeys.isNotEmpty() -> Res.string.agent_compare
                             prompt.namesOnly -> Res.string.agent_share_names
@@ -132,7 +159,9 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant,
                     )
-                    if (review) {
+                    if (report) {
+                        AgentReportPicker(agents, prompt) { preview = it }
+                    } else if (review) {
                         PrivateLoginPicker(agents, prompt) { choice = it }
                     } else if (prompt.namesOnly) {
                         if (prompt.requiredKeys.isNotEmpty()) {
@@ -190,15 +219,18 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                         }
                         Text(stringResource(Res.string.field_expiry), style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold, color = colors.primary)
-                        val durations = listOf(0, 1, 5, 10, UNTIL_REVOKED)
+                        var advanced by remember { mutableStateOf(false) }
+                        val durations = if (advanced) listOf(0, 1, 5, 10, UNTIL_REVOKED) else listOf(0, 5)
                         ConnectedChoiceGroup(
-                            labels = listOf(
-                                stringResource(Res.string.ca_allow_once),
-                                stringResource(Res.string.auto_lock_1_minute),
-                                stringResource(Res.string.auto_lock_5_minutes),
-                                stringResource(Res.string.auto_lock_10_minutes),
-                                stringResource(Res.string.agent_until_revoked),
-                            ),
+                            labels = durations.map { duration ->
+                                stringResource(when (duration) {
+                                    0 -> Res.string.ca_allow_once
+                                    1 -> Res.string.auto_lock_1_minute
+                                    5 -> Res.string.auto_lock_5_minutes
+                                    10 -> Res.string.auto_lock_10_minutes
+                                    else -> Res.string.agent_until_revoked
+                                })
+                            },
                             selectedIndex = durations.indexOf(minutes),
                             compact = true,
                             enabled = { durations[it] != UNTIL_REVOKED || prompt.profile != null },
@@ -207,47 +239,55 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                             minutes = durations[it]
                             if (minutes == 0) allowOpen = false
                         }
-                        if (prompt.profile == null) {
-                            Text(stringResource(Res.string.agent_update_config), style = MaterialTheme.typography.bodySmall)
-                        } else if (minutes == UNTIL_REVOKED) {
-                            Surface(shape = RoundedCornerShape(18.dp), color = colors.tertiaryContainer) {
-                                Text(stringResource(Res.string.agent_pair_help), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                                    style = MaterialTheme.typography.bodyMedium)
+                        if (!advanced) {
+                            TextButton({ advanced = true }, modifier = Modifier.testTag("agent-advanced")) {
+                                Text(stringResource(Res.string.advanced_options))
+                                Icon(MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
                             }
-                        }
-                        Text(stringResource(Res.string.developer_scopes), style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold, color = colors.primary)
-                        if (minutes != 0) {
+                        } else {
+                            if (prompt.profile == null) {
+                                Text(stringResource(Res.string.agent_update_config), style = MaterialTheme.typography.bodySmall)
+                            } else if (minutes == UNTIL_REVOKED) {
+                                Surface(shape = RoundedCornerShape(18.dp), color = colors.tertiaryContainer) {
+                                    Text(stringResource(Res.string.agent_pair_help), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                        style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                            Text(stringResource(Res.string.developer_scopes), style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold, color = colors.primary)
+                            if (minutes != 0) {
+                                ConnectedChoiceGroup(
+                                    labels = listOf(stringResource(Res.string.agent_titles_only), stringResource(Res.string.agent_search_open)),
+                                    selectedIndex = if (allowOpen) 1 else 0,
+                                    enabled = { it == 0 || bridge.state()?.agentReadPolicy?.allows(AgentOperation.OPEN) == true },
+                                    itemModifier = { Modifier.testTag(if (it == 0) "agent-titles-only" else "agent-allow-open") },
+                                ) { allowOpen = it == 1 }
+                            }
                             ConnectedChoiceGroup(
-                                labels = listOf(stringResource(Res.string.agent_titles_only), stringResource(Res.string.agent_search_open)),
-                                selectedIndex = if (allowOpen) 1 else 0,
-                                enabled = { it == 0 || bridge.state()?.agentReadPolicy?.allows(AgentOperation.OPEN) == true },
-                                itemModifier = { Modifier.testTag(if (it == 0) "agent-titles-only" else "agent-allow-open") },
-                            ) { allowOpen = it == 1 }
+                                labels = listOf(stringResource(Res.string.ai_all_titles), stringResource(Res.string.ai_prefix_only)),
+                                selectedIndex = if (limited) 1 else 0,
+                                itemModifier = { if (it == 1) Modifier.testTag("agent-limit") else Modifier },
+                            ) { limited = it == 1 }
+                            if (limited) TextField(
+                                value = prefix,
+                                onValueChange = { prefix = it },
+                                singleLine = true,
+                                label = { Text(stringResource(Res.string.ai_prefix_label)) },
+                                shape = DesktopExpressive.field,
+                                colors = desktopFilledTextFieldColors(colors.surfaceContainerHigh),
+                                modifier = Modifier.fillMaxWidth().testTag("agent-prefix"),
+                                isError = prefix.isNotEmpty() && !isValidTitlePrefix(prefix),
+                            )
                         }
-                        ConnectedChoiceGroup(
-                            labels = listOf(stringResource(Res.string.ai_all_titles), stringResource(Res.string.ai_prefix_only)),
-                            selectedIndex = if (limited) 1 else 0,
-                            itemModifier = { if (it == 1) Modifier.testTag("agent-limit") else Modifier },
-                        ) { limited = it == 1 }
-                        if (limited) TextField(
-                            value = prefix,
-                            onValueChange = { prefix = it },
-                            singleLine = true,
-                            label = { Text(stringResource(Res.string.ai_prefix_label)) },
-                            shape = DesktopExpressive.field,
-                            colors = desktopFilledTextFieldColors(colors.surfaceContainerHigh),
-                            modifier = Modifier.fillMaxWidth().testTag("agent-prefix"),
-                            isError = prefix.isNotEmpty() && !isValidTitlePrefix(prefix),
-                        )
                     }
                 }
             },
-            dismissButton = { TextButton(::decline, Modifier.testTag("agent-deny")) { Text(stringResource(Res.string.ca_deny)) } },
+            dismissButton = { TextButton(::decline, Modifier.testTag("agent-deny")) { Text(stringResource(Res.string.ca_deny), color = colors.error) } },
             confirmButton = {
                 Button({
                     if (agents.pending === prompt && allowed) prompt.answer.complete(
                         when {
+                            report -> checkNotNull(preview)
                             review -> checkNotNull(choice)
                             prompt.namesOnly -> Decision.Names(checkNotNull(environment))
                             else -> Decision.Login(selected.toList(), minutes, prefix.takeIf { limited }, allowOpen)
@@ -256,7 +296,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                 }, enabled = allowed, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("agent-approve")) {
                     val action = stringResource(when {
                         review -> Res.string.agent_review_open
-                        prompt.namesOnly || minutes == 0 -> Res.string.ca_allow_once
+                        report || prompt.namesOnly || minutes == 0 -> Res.string.ca_allow_once
                         !allowOpen -> Res.string.agent_titles_only
                         else -> Res.string.desktop_source_read
                     })
@@ -306,13 +346,13 @@ private fun PrivateLoginPicker(
             failed -> Text(stringResource(Res.string.kmp_ui_operation_failed), color = MaterialTheme.colorScheme.error)
             result == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
             else -> {
-                if (result.titles.isEmpty()) Text(stringResource(Res.string.no_results))
+                if (result.items.isEmpty()) Text(stringResource(Res.string.no_results))
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    result.titles.forEachIndexed { index, title ->
+                    result.items.forEachIndexed { index, item ->
                         val selected = index == selection
                         val interactions = remember { MutableInteractionSource() }
                         Surface(
-                            shape = rememberConnectedRowShape(index, result.titles.size, interactions, selected),
+                            shape = rememberConnectedRowShape(index, result.items.size, interactions, selected),
                             color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                         ) {
                             Row(
@@ -324,7 +364,13 @@ private fun PrivateLoginPicker(
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 RadioButton(selected, onClick = null)
-                                Text(title, style = MaterialTheme.typography.titleSmall)
+                                EntryIconContent(VaultEntry.ICON_TYPE_NONE, null, website = item.site.orEmpty(), title = item.title)
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.title, style = MaterialTheme.typography.titleSmall)
+                                    val details = listOfNotNull(item.account, item.site, item.folder)
+                                    if (details.isNotEmpty()) Text(details.joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                         }
                     }
@@ -362,10 +408,14 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
     val active = agents.active
     val hasAccess = pairs.entries.isNotEmpty() || active.isNotEmpty() || agents.paused.isNotEmpty()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        AgentConnectionPanel(agents.enabled, agents::setEnabled, hasAccess) { format ->
+        val setup = bridge.setup
+        fun copyConfig(format: McpClientFormat) {
             val args = listOf("desktop", "--client", agents.file.absolutePath, "mcp")
             clipboard.setText(AnnotatedString(format.render("monica-desktop", binary, args, java.util.UUID.randomUUID())))
         }
+        AgentConnectionPanel(agents.enabled, agents::setEnabled, hasAccess,
+            setup = if (setup == null) null else { { AgentSetupPanel(agents, setup, ::copyConfig) } },
+            copy = ::copyConfig)
         if (agents.failed) {
             DesktopInlineBanner(
                 icon = MonicaIcons.Field.warning,

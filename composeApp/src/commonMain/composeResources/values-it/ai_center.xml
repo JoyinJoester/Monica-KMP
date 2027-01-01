@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">Stato della cassaforte</string>
+    <string name="ai_report_scope">Solo questi conteggi saranno condivisi una volta. Selezionane uno per vedere le voci in locale.</string>
+    <string name="ai_duplicates">Possibili account duplicati</string>
+    <string name="ai_due">Scade entro 30 giorni</string>
+    <string name="ai_repair">Ripara</string>
+    <string name="ai_detected">Cartella del profilo trovata</string>
+    <string name="ai_received">Richiesta ricevuta</string>
+    <string name="ai_waiting">In attesa di consenso</string>
+    <string name="ai_restart">Riavvia il client e prova un comando.</string>
+    <string name="ai_example_login">Fammi aprire in privato il mio accesso GitHub in Monica.</string>
+    <string name="ai_example_report">Controlla la cassaforte con Monica e suggerisci le priorità.</string>
+    <string name="ai_remove">Rimuovere la configurazione e revocare il suo accesso alla cassaforte?</string>
+    <string name="ai_test_ok">Test locale superato</string>
+    <string name="ai_manual">Controlla il file o copia la configurazione a mano.</string>
+    <string name="ai_group">Raggruppa queste voci per servizio.</string>
+</resources>

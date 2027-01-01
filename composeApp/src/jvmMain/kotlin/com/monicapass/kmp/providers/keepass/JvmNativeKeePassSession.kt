@@ -737,6 +737,9 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                     (entry.fields["MonicaItemType"] as? EntryValue.Plain)?.content?.trim()?.uppercase()?.takeIf {
                         it in setOf("NOTE","TOTP","BANK_CARD","DOCUMENT","BILLING_ADDRESS","PAYMENT_ACCOUNT","PASSKEY","STEAM_MAFILE")
                     } else null
+                val simpleLogin = groupFill && plain && entry.overrideUrl.isBlank() &&
+                    (policy == null || policy.enabled && policy.defaultSequence.isNullOrBlank() &&
+                        policy.items.isEmpty() && policy.obfuscation == app.keemobile.kotpass.constants.AutoTypeObfuscation.None)
                 summary(entry, group, recycled, writable, projection).copy(catalogType = type, searchable = catalog,
                     passwordListEligible = catalog && entry.fields["MonicaItemType"]?.content?.uppercase() !in
                         setOf("NOTE", "TOTP", "BANK_CARD", "DOCUMENT", "BILLING_ADDRESS", "PAYMENT_ACCOUNT", "PASSKEY", "STEAM_MAFILE") &&
@@ -750,9 +753,10 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                     favorite = entry.tags.any { it.equals("favorite", true) } || hasPasswordFavoriteFlag { name ->
                         if (entry.fields.containsKey(name)) projection.value(entry, name) else null
                     },
-                    fillEligible = groupFill && plain && entry.overrideUrl.isBlank() &&
-                    entry.times?.expires != true && (policy == null || policy.enabled && policy.defaultSequence.isNullOrBlank() &&
-                    policy.items.isEmpty() && policy.obfuscation == app.keemobile.kotpass.constants.AutoTypeObfuscation.None))
+                    fillEligible = simpleLogin && entry.times?.expires != true,
+                    reportEligible = simpleLogin && catalog && plainField("Title") &&
+                        entry.fields.keys.none { it.equals("MonicaItemType", true) || it.equals("_etm_template", true) } &&
+                        entry.fields["MonicaIsArchived"]?.content?.lowercase() !in setOf("true", "1"))
             }
             group.groups.forEach { walk(it, group.uuid, recycled, groupFill, catalog) }
         }

@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">Estado de la bóveda</string>
+    <string name="ai_report_scope">Solo se compartirán estas cifras una vez. Elige una para revisar las entradas en local.</string>
+    <string name="ai_duplicates">Posibles cuentas duplicadas</string>
+    <string name="ai_due">Caduca en 30 días</string>
+    <string name="ai_repair">Reparar</string>
+    <string name="ai_detected">Carpeta de perfil detectada</string>
+    <string name="ai_received">Solicitud recibida</string>
+    <string name="ai_waiting">Pendiente de aprobación</string>
+    <string name="ai_restart">Reinicia el cliente y prueba una instrucción.</string>
+    <string name="ai_example_login">Déjame elegir y abrir mi acceso a GitHub en privado en Monica.</string>
+    <string name="ai_example_report">Revisa mi bóveda con Monica y sugiere qué resolver primero.</string>
+    <string name="ai_remove">¿Eliminar la configuración y revocar su acceso a esta bóveda?</string>
+    <string name="ai_test_ok">Prueba local correcta</string>
+    <string name="ai_manual">Revisa el archivo o copia la configuración manualmente.</string>
+    <string name="ai_group">Agrupa estas entradas por servicio.</string>
+</resources>

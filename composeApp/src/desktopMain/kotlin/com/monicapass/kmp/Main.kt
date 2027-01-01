@@ -4,6 +4,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import monica_kmp.composeapp.generated.resources.Res
+import monica_kmp.composeapp.generated.resources.ai_waiting
+import monica_kmp.composeapp.generated.resources.desktop_ai_connections
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -193,7 +197,8 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
                 onExit = { openMain(); appState?.requestDesktopClose(::exitApplication) ?: exitApplication() })
         }
         val loginBridge = remember(window) {
-            com.monicapass.kmp.platform.DesktopLoginBridge(File(defaultAppDirectory(),"cli-sessions"), { appState }, ::openMain, preferences)
+            com.monicapass.kmp.platform.DesktopLoginBridge(File(defaultAppDirectory(),"cli-sessions"), { appState }, ::openMain, preferences,
+                com.monicapass.kmp.platform.DesktopCredentialGateway.executable()?.let { com.monicapass.kmp.platform.AgentClientSetup(it) })
         }
         val proxy = remember(window) { com.monicapass.kmp.platform.DesktopCredentialGateway.executable()?.let {
             com.monicapass.kmp.platform.DesktopProxyManager(it, File(defaultAppDirectory(), "cli-proxy")) { appState?.isUnlocked == true }
@@ -316,7 +321,16 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
                 com.monicapass.kmp.send.receiver.DesktopSendReceiverFactory(fileGateway, File(defaultAppDirectory(), "send-receiver-staging"))
             },
             desktopSearchHost = { fillController.QuickSearchHost(it) },
-            desktopRequestHost = { com.monicapass.kmp.ui.settings.AgentRequestHost(loginBridge) },
+            desktopRequestHost = {
+                com.monicapass.kmp.ui.settings.AgentRequestHost(loginBridge)
+                loginBridge.agents.pending?.let { prompt ->
+                    val message = stringResource(Res.string.desktop_ai_connections) + " · " + stringResource(Res.string.ai_waiting)
+                    LaunchedEffect(prompt) {
+                        kotlinx.coroutines.delay(600)
+                        if (!window.isFocused && loginBridge.agents.pending === prompt) fillController.notifyAgentApproval(message)
+                    }
+                }
+            },
             privacyShieldVisible = shield,
             appResumed = !shield,
             sshKeyGenerator = remember { JvmSshKeyGenerator() },

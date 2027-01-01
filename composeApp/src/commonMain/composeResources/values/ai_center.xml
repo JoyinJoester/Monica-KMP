@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">Vault health</string>
+    <string name="ai_report_scope">Only the counts below will be shared once. Select a count to review entries locally.</string>
+    <string name="ai_duplicates">Possible duplicate accounts</string>
+    <string name="ai_due">Expires within 30 days</string>
+    <string name="ai_repair">Repair</string>
+    <string name="ai_detected">Profile folder found</string>
+    <string name="ai_received">Request received</string>
+    <string name="ai_waiting">Awaiting approval</string>
+    <string name="ai_restart">Restart the client, then try a prompt.</string>
+    <string name="ai_example_login">Open my GitHub login privately in Monica.</string>
+    <string name="ai_example_report">Review my vault in Monica and suggest what to fix first.</string>
+    <string name="ai_remove">Remove this configuration and revoke its access to this vault?</string>
+    <string name="ai_test_ok">Local test passed</string>
+    <string name="ai_manual">Check the file or copy the configuration manually.</string>
+    <string name="ai_group">Group these entries by service.</string>
+</resources>

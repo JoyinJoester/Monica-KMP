@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">密碼庫健康檢查</string>
+    <string name="ai_report_scope">本次僅分享下列數字。點選數字可在本機查看項目。</string>
+    <string name="ai_duplicates">疑似重複帳號</string>
+    <string name="ai_due">30 天內到期</string>
+    <string name="ai_repair">修復設定</string>
+    <string name="ai_detected">已找到設定目錄</string>
+    <string name="ai_received">已收到請求</string>
+    <string name="ai_waiting">待授權</string>
+    <string name="ai_restart">重新啟動用戶端，再試試下列指令。</string>
+    <string name="ai_example_login">請讓我在 Monica 本機選擇並開啟 GitHub 登入項目。</string>
+    <string name="ai_example_report">請用 Monica 檢查密碼庫，建議我先處理哪些問題。</string>
+    <string name="ai_remove">移除此設定並撤銷它對此密碼庫的授權？</string>
+    <string name="ai_test_ok">本機測試通過</string>
+    <string name="ai_manual">請檢查檔案或手動複製設定。</string>
+    <string name="ai_group">建議依服務將這些項目分組。</string>
+</resources>

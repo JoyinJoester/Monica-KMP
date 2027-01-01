@@ -24,6 +24,7 @@ internal class DesktopLoginLibrary(
     val catalog: (suspend () -> AgentCatalog)? = null,
     private val advertiseOpen: Boolean = true,
     private val recheck: (suspend (String) -> Unit)? = null,
+    val reportCatalog: (suspend () -> AgentCatalog)? = catalog,
 ) {
     companion object {
         /** One client sees one paged list. Source indexes stay private to this grant. */
@@ -68,6 +69,28 @@ internal class DesktopLoginLibrary(
                     val row = catalog.rows.single { it.id == id(key) }
                     check(current() && catalog.matches(row, library.sourceId, policy, openOperation))
                 })
+        }
+    }
+
+    // Private review details never enter the JSON catalog or its single-use handles.
+    suspend fun privateCandidates(query: String, offset: Int, policy: AgentReadPolicy, allowed: () -> Boolean): List<LocalCandidate> {
+        check(current() && allowed() && policy.allows(AgentOperation.REVIEW))
+        val index = checkNotNull(catalog).invoke()
+        check(current() && allowed())
+        return index.rows.asSequence().filter { row ->
+            row.title.isNotBlank() && row.title.length <= 256 && row.title.none(Char::isISOControl) &&
+                row.title.contains(query, ignoreCase = true) && index.matches(row, sourceId, policy, AgentOperation.REVIEW)
+        }.drop(offset).take(26).toList().map { row ->
+            val stamp = revision(row.id, row.title)
+            LocalCandidate(row.title, index.folderNames[row.folderId], row.websites.firstNotNullOfOrNull(::loginSite),
+                maskedAccount(row.username)) {
+                check(current() && allowed())
+                val fresh = checkNotNull(catalog).invoke()
+                val same = fresh.rows.single { it.id == row.id }
+                check(same == row && fresh.matches(same, sourceId, policy, AgentOperation.REVIEW))
+                check(revision(row.id, row.title) == stamp && current() && allowed())
+                act(row.id, stamp, null, allowed)
+            }
         }
     }
 

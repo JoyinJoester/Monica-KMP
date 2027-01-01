@@ -132,6 +132,12 @@ impl ServerHandler for Catalog {
                 empty.as_object().unwrap().clone(),
             ).with_annotations(ToolAnnotations::new().read_only(false).destructive(false).open_world(false)));
             tools.push(Tool::new(
+                "monica_review_vault",
+                "Ask the person to select one library and review a local report. Only approved counts are returned. No item data, identifiers or changes. Never include secrets in the reason.",
+                json!({"type":"object","additionalProperties":false,"required":["reason"],"properties":{"reason":reason}})
+                    .as_object().unwrap().clone(),
+            ).with_annotations(ToolAnnotations::new().read_only(true).destructive(false).open_world(false)));
+            tools.push(Tool::new(
                 "monica_check_environment",
                 "Compare required names from a project template with a human-selected name list. Only submit variable identifiers, never values or files. A listed name does not imply a working value.",
                 json!({"type":"object","additionalProperties":false,"required":["requiredKeys","reason"],"properties":{
@@ -151,7 +157,7 @@ impl ServerHandler for Catalog {
             return Ok(CallToolResult::structured_error(E::InvalidRequest.response()).into());
         }
         let interactive = matches!(self, Self::Interactive { .. });
-        let reason = if interactive && matches!(&*p.name, "monica_check_environment" | "monica_environment_keys" | "monica_search_login_titles" | "monica_request_login_review") {
+        let reason = if interactive && matches!(&*p.name, "monica_review_vault" | "monica_check_environment" | "monica_environment_keys" | "monica_search_login_titles" | "monica_request_login_review") {
             a.remove("reason")
         } else {
             None
@@ -159,6 +165,7 @@ impl ServerHandler for Catalog {
         let mut request = match &*p.name {
             "monica_access_status" if interactive && a.is_empty() => json!({"op":"accessStatus"}),
             "monica_end_task" if interactive && a.is_empty() => json!({"op":"endTask"}),
+            "monica_review_vault" if interactive && a.is_empty() && reason.as_ref().is_some_and(Value::is_string) => json!({"op":"reviewVault"}),
             "monica_check_environment" if interactive && reason.is_some() && a.len() == 1 && a.get("requiredKeys").is_some_and(Value::is_array) => {
                 json!({"op":"environmentKeys","requiredKeys":a["requiredKeys"]})
             }

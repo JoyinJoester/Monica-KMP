@@ -103,6 +103,11 @@ class DesktopFillTray internal constructor(
         }.getOrElse { menuItems.clear(); false }
     }
 
+    internal fun notifyApproval(message: String) = onEdt {
+        if (isStarted) runCatching { icon?.displayMessage("Monica", message, TrayIcon.MessageType.INFO) }
+        Unit
+    }
+
     fun updateLabels(value: DesktopFillTrayLabels) {
         if (closed.get()) return
         labels = value

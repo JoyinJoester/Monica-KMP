@@ -189,6 +189,7 @@ class DesktopGlobalFillController internal constructor(
     private fun updateFillHint() {
         fillHint.setActive(com.sun.jna.Platform.isWindows() && started.get() && !closed.get() && fillHintsEnabled && session.unlocked)
     }
+    internal fun notifyAgentApproval(message: String) = tray.notifyApproval(message)
     val isTrayAvailable: Boolean get() = tray.isStarted && !closed.get()
     val hotkeyTermination: CompletableFuture<Unit> get() = hotkey.termination
 

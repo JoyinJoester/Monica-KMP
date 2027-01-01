@@ -37,7 +37,7 @@ data class AgentReadPolicy(
 }
 
 @Serializable
-enum class AgentOperation { SEARCH, OPEN, REVIEW, NAMES }
+enum class AgentOperation { SEARCH, OPEN, REVIEW, NAMES, REPORT }
 
 @Serializable
 data class AgentLocation(val source: String, val kind: Kind = Kind.VAULT, val id: String = "") {

@@ -26,6 +26,24 @@ class AgentReadPolicyTest {
     private fun search(offset: Int = 0) = buildJsonObject { put("op", "catalogSearch"); put("query", ""); put("offset", offset) }
     private fun open(item: JsonElement) = buildJsonObject { put("op", "catalogOpen"); put("handle", item.jsonObject.getValue("handle")) }
 
+    @Test fun reportCountsRespectSitesAndKeepPrivateMetadataOffTheWire() {
+        val now = 1_800_000_000_000L
+        val month = 30L * 86_400_000
+        val login = DesktopLoginRow("secret-id", "private-title", "child", listOf("http://example.org"), "private-user", now)
+        val rows = listOf(login, login.copy(id = "two", expiresAt = now + month, ungrouped = true),
+            login.copy(id = "three", username = "", expiresAt = now + month + 1),
+            login.copy(id = "four", websites = listOf("https://blocked.example.org")))
+        val catalog = AgentCatalog(tree, rows)
+        val policy = AgentReadPolicy(restrictSites = true, sites = mapOf("example.org" to setOf(REPORT)))
+        assertFalse(policy.allows(SEARCH))
+        val visible = rows.filter { catalog.matches(it, "vault", policy, REPORT) }
+        val counts = analyzeAgentReport(visible, null, true, now).counts()
+        assertEquals(Json.parseToJsonElement("""{"total":3,"expired":1,"expiresWithin30Days":1,"possibleDuplicateAccounts":2,"ungrouped":1,"insecureHttp":3}"""), counts)
+        assertEquals("•••", maskedAccount("abc@domain.test"))
+        assertEquals("p•••r", maskedAccount("private-user@domain.test"))
+        assertNull(maskedAccount(""))
+    }
+
     @Test fun oldPoliciesAndExactHostsRespectOperationBoundaries() {
         val legacy = Json.decodeFromString<AgentReadPolicy>("""{"allowOnly":true,"allow":[{"source":"a"}]}""")
         assertEquals(AgentReadPolicy(true, setOf(AgentLocation("a"))), legacy)

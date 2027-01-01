@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">صحة الخزنة</string>
+    <string name="ai_report_scope">ستُشارك هذه الأعداد فقط لمرة واحدة. اختر عدداً لعرض العناصر محلياً.</string>
+    <string name="ai_duplicates">حسابات مكررة محتملة</string>
+    <string name="ai_due">تنتهي خلال 30 يوماً</string>
+    <string name="ai_repair">إصلاح</string>
+    <string name="ai_detected">تم العثور على مجلد الإعدادات</string>
+    <string name="ai_received">تم استلام الطلب</string>
+    <string name="ai_waiting">بانتظار الموافقة</string>
+    <string name="ai_restart">أعد تشغيل العميل ثم جرب أحد الأوامر.</string>
+    <string name="ai_example_login">دعني أختار حساب GitHub وأفتحه بخصوصية في Monica.</string>
+    <string name="ai_example_report">افحص خزنتي في Monica واقترح ما يجب إصلاحه أولاً.</string>
+    <string name="ai_remove">إزالة الإعدادات وإلغاء الوصول إلى هذه الخزنة؟</string>
+    <string name="ai_test_ok">نجح الاختبار المحلي</string>
+    <string name="ai_manual">تحقق من الملف أو انسخ الإعدادات يدوياً.</string>
+    <string name="ai_group">جمّع العناصر حسب الخدمة.</string>
+</resources>

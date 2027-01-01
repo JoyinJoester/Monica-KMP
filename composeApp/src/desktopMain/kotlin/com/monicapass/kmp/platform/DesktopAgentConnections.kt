@@ -41,6 +41,7 @@ internal class DesktopAgentConnections(
 
     enum class Action(val operation: AgentOperation? = null) {
         SEARCH(AgentOperation.SEARCH), OPEN(AgentOperation.OPEN), REVIEW(AgentOperation.REVIEW), NAMES(AgentOperation.NAMES),
+        REPORT(AgentOperation.REPORT),
         REVOKE, ONCE, GRANT, PAUSE, RESUME
     }
     @Serializable
@@ -51,15 +52,18 @@ internal class DesktopAgentConnections(
         val query: String, val reason: String?, val offset: Int,
         val profile: String?, val timeoutSeconds: Int, val requiredKeys: List<String>, val allWords: Boolean,
     ) {
+        private val deadline = System.nanoTime() + timeoutSeconds * 1_000_000_000L
+        val secondsLeft get() = ((deadline - System.nanoTime()).coerceAtLeast(0) + 999_999_999L) / 1_000_000_000L
         val namesOnly get() = action == Action.NAMES
         val answer = CompletableDeferred<Decision?>()
         fun decline() { answer.completeExceptionally(Declined()) }
     }
-    class ReviewPage(val titles: List<String>, val next: Int?, val select: (Int) -> Decision.Review)
+    class ReviewPage(val items: List<LocalCandidate>, val next: Int?, val select: (Int) -> Decision.Review)
     sealed interface Decision {
         class Login(val sources: List<DesktopLoginLibrary>, val minutes: Int, val prefix: String?, val allowOpen: Boolean = false) : Decision {
             constructor(source: DesktopLoginLibrary, minutes: Int, prefix: String?) : this(listOf(source), minutes, prefix)
         }
+        class Report(val prompt: Prompt, val source: DesktopLoginLibrary, val preview: AgentReport) : Decision
         class Names(val environment: AgentEnvironment) : Decision
         class Review(val prompt: Prompt, val source: DesktopLoginLibrary, val open: suspend () -> Unit) : Decision
     }
@@ -181,23 +185,51 @@ internal class DesktopAgentConnections(
         if (bridge.state()?.agentReadPolicy?.keepHistory == true) audit.append(event)
         if (events.size > 8) events.removeAt(events.lastIndex)
     }
-    // Handles stay inside the dialog. Reuse the same policy, revision and single-use checks as catalogOpen.
     suspend fun reviewPage(prompt: Prompt, source: DesktopLoginLibrary, offset: Int): ReviewPage {
-        require(prompt.action == Action.REVIEW && source in prompt.sources && pending === prompt)
+        require(prompt.action == Action.REVIEW && source in prompt.sources && pending === prompt && offset in 0..100000)
         val server = checkNotNull(endpoint)
-        val request = bridge.scoped(listOf(source), review = true).newSession(false, null) {
-            endpoint === server && server.live() && pending === prompt
+        val policy = checkNotNull(bridge.state()).agentReadPolicy
+        fun allowed() = pending === prompt && endpoint === server && server.live() &&
+            bridge.state()?.agentReadPolicy == policy && !bridge.updatingRules
+        val items = source.privateCandidates(prompt.query, offset, policy, ::allowed)
+        check(allowed() && source.current())
+        return ReviewPage(items.take(25), if (items.size > 25 && offset < 100000) offset + 25 else null) { index ->
+            Decision.Review(prompt, source, items[index].open)
         }
-        val result = request(buildJsonObject {
-            put("op", "catalogSearch"); put("query", prompt.query); put("offset", offset)
-        })
-        val items = result.getValue("items").jsonArray
-        return ReviewPage(items.map { it.jsonObject.getValue("title").jsonPrimitive.content },
-            result["nextOffset"]?.jsonPrimitive?.int) { index ->
-            val handle = items[index].jsonObject.getValue("handle")
-            Decision.Review(prompt, source) {
-                request(buildJsonObject { put("op", "catalogOpen"); put("handle", handle) })
-            }
+    }
+
+    suspend fun report(prompt: Prompt, source: DesktopLoginLibrary): AgentReport {
+        require(prompt.action == Action.REPORT && source in prompt.sources)
+        val server = checkNotNull(endpoint)
+        val app = checkNotNull(bridge.state())
+        val policy = app.agentReadPolicy
+        fun validate() = check(pending === prompt && endpoint === server && server.live() &&
+            bridge.state() === app && app.isUnlocked && source.current() && !bridge.updatingRules &&
+            app.agentReadPolicy == policy && policy.allows(AgentOperation.REPORT) && policy.permitsSource(source.sourceId))
+        validate()
+        val catalog = checkNotNull(source.reportCatalog).invoke()
+        validate()
+        val rows = catalog.rows.filter { catalog.matches(it, source.sourceId, policy, AgentOperation.REPORT) }
+        val entries = if (source.kind == "local") app.entries else null
+        return analyzeAgentReport(rows, entries, source.kind == "kdbx", System.currentTimeMillis()).also { validate() }
+    }
+
+    private val seen = mutableStateListOf<String>()
+    private val disconnecting = mutableSetOf<String>()
+    fun received(profile: String) = profile in seen
+
+    suspend fun disconnect(profile: String, remove: suspend () -> Unit) {
+        check(disconnecting.add(profile))
+        try {
+            if (pending?.profile == profile) cancelPending()
+            leases.values.filter { it.profile == profile }.forEach(::revoke)
+            pairings.load()
+            pairings.entries.singleOrNull { it.fingerprint == profile }?.let { changePair(it, null) }
+            check(enabled && bridge.state()?.isUnlocked == true)
+            remove()
+            seen.remove(profile)
+        } finally {
+            disconnecting.remove(profile)
         }
     }
 
@@ -223,6 +255,10 @@ internal class DesktopAgentConnections(
                     answer.sources.all { it in prompt.sources && it.current() } &&
                     (!answer.allowOpen || bridge.state()?.agentReadPolicy?.allows(AgentOperation.OPEN) == true) &&
                     (answer.minutes in listOf(0, 1, 5, 10) || answer.minutes == UNTIL_REVOKED && profile != null) && (answer.prefix == null || isValidTitlePrefix(answer.prefix)))
+                is Decision.Report -> {
+                    require(action == Action.REPORT && answer.prompt === prompt)
+                    check(report(prompt, answer.source).groups == answer.preview.groups)
+                }
                 is Decision.Names -> require(action == Action.NAMES && answer.environment in environments())
                 is Decision.Review -> {
                     require(action == Action.REVIEW && answer.prompt === prompt && answer.source in sources && answer.source.current())
@@ -248,6 +284,13 @@ internal class DesktopAgentConnections(
         val server = checkNotNull(endpoint)
         if (profile != null) pairings.load()
         check(endpoint === server && server.live() && !bridge.updatingRules)
+        if (profile != null) {
+            check(profile !in disconnecting)
+            if (profile !in seen) {
+                if (seen.size == 32) seen.removeAt(0)
+                seen.add(profile)
+            }
+        }
         val pair = pairings.entries.singleOrNull { it.fingerprint == profile }
         val lease = leases[client]?.takeIf { it.profile == profile && it.pair == pair }
         val paused = client in pausedClients || pair?.paused == true
@@ -285,6 +328,10 @@ internal class DesktopAgentConnections(
                 require(!offset.isString && offset.int in 0..100000)
                 Action.SEARCH
             }
+            JsonPrimitive("reviewVault") -> {
+                require(reason != null && input.keys == setOf("op"))
+                Action.REPORT
+            }
             JsonPrimitive("reviewLogin") -> {
                 require(reason != null && input.keys == setOf("op", "query"))
                 require(displayText(input.getValue("query"), 128).isNotBlank())
@@ -319,6 +366,10 @@ internal class DesktopAgentConnections(
                             putJsonArray("missing") { requiredKeys.filterNot { it in env.keys }.forEach { add(it) } }
                         }
                     }
+                }
+                Action.REPORT -> {
+                    val answer = ask(client, action, input, reason, profile) as Decision.Report
+                    answer.preview.counts()
                 }
                 Action.REVIEW -> {
                     ask(client, action, input, reason, profile)
@@ -402,6 +453,7 @@ internal class DesktopAgentConnections(
         leases.clear()
         pairings.reset()
         pausedClients.clear()
+        seen.clear()
         events.clear()
         endpoint?.close()
         endpoint = null

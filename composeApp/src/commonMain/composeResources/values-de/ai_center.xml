@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">Tresorzustand</string>
+    <string name="ai_report_scope">Nur diese Zahlen einmalig teilen. Zahl wählen, um Einträge lokal zu prüfen.</string>
+    <string name="ai_duplicates">Mögliche Kontoduplikate</string>
+    <string name="ai_due">Ablauf in 30 Tagen</string>
+    <string name="ai_repair">Reparieren</string>
+    <string name="ai_detected">Profilordner gefunden</string>
+    <string name="ai_received">Anfrage erhalten</string>
+    <string name="ai_waiting">Freigabe ausstehend</string>
+    <string name="ai_restart">Client neu starten und eine Anweisung testen.</string>
+    <string name="ai_example_login">Lass mich meinen GitHub-Login lokal in Monica öffnen.</string>
+    <string name="ai_example_report">Prüfe meinen Tresor mit Monica und schlage Prioritäten vor.</string>
+    <string name="ai_remove">Konfiguration entfernen und Zugriff auf diesen Tresor widerrufen?</string>
+    <string name="ai_test_ok">Lokaler Test bestanden</string>
+    <string name="ai_manual">Datei prüfen oder Konfiguration manuell kopieren.</string>
+    <string name="ai_group">Nach Dienst gruppieren.</string>
+</resources>

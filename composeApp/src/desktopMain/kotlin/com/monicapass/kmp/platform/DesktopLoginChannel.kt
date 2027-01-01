@@ -27,7 +27,7 @@ internal object DesktopCliUiDispatcher : CoroutineDispatcher() {
 
 internal val LocalLoginBridge = staticCompositionLocalOf<DesktopLoginBridge?> { null }
 internal class DesktopLoginBridge(val directory: File, val state: () -> VaultAppState?, val raise: () -> Unit,
-    preferences: DesktopWorkspacePreferences? = null) : AutoCloseable {
+    preferences: DesktopWorkspacePreferences? = null, val setup: AgentClientSetup? = null) : AutoCloseable {
     val agents = DesktopAgentConnections(this, preferences)
     var grant by mutableStateOf<DesktopLoginGrant?>(null)
         private set

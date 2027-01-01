@@ -1,0 +1,17 @@
+<resources>
+    <string name="ai_health_report">檢密庫</string>
+    <string name="ai_report_scope">惟此番示下列數。按數可於本機閱其目。</string>
+    <string name="ai_duplicates">帳疑有重</string>
+    <string name="ai_due">三十日內將期滿</string>
+    <string name="ai_repair">修配置</string>
+    <string name="ai_detected">已得配置目錄</string>
+    <string name="ai_received">請求已至</string>
+    <string name="ai_waiting">待允</string>
+    <string name="ai_restart">重啟客端，試下令。</string>
+    <string name="ai_example_login">請容我於本機以 Monica 擇啟 GitHub 登入項。</string>
+    <string name="ai_example_report">請以 Monica 檢密庫，告我何者當先理。</string>
+    <string name="ai_remove">去此配置並撤其訪庫之權乎？</string>
+    <string name="ai_test_ok">本機驗通</string>
+    <string name="ai_manual">請核其檔，或手錄配置。</string>
+    <string name="ai_group">宜依所用服務分組。</string>
+</resources>
