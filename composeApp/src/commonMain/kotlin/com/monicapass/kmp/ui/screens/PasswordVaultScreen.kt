@@ -12,6 +12,7 @@ import com.monicapass.kmp.ui.platform.rememberDesktopLeave
 import com.monicapass.kmp.ui.desktop.DesktopCommand
 import com.monicapass.kmp.ui.desktop.RegisterDesktopCommand
 import com.monicapass.kmp.ui.desktop.isDesktopUi
+import com.monicapass.kmp.ui.desktop.rememberDesktopPaneWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.heightIn
@@ -408,17 +409,14 @@ fun PasswordVaultScreen(state: VaultAppState) {
     val passwordMotion = rememberCurrentPageMotion(passwordRouteKey, enabled = !state.reduceAnimations)
     if (isDesktopUi) com.monicapass.kmp.ui.providers.MonicaDatabaseUnlockDialog(state)
     val destinationMotion = com.monicapass.kmp.ui.desktop.rememberDesktopEntrance(navigationDestination, !state.reduceAnimations)
-    var listWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
-    var aggregateListWidth by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(420f) }
+    val passwordPane = rememberDesktopPaneWidth(420.dp, reserve = 10.dp)
+    val aggregatePane = rememberDesktopPaneWidth(420.dp, reserve = 10.dp)
     var sidebarCollapsed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // Measure viewport constraints synchronously so shell chrome (DesktopDock vs bottom bar)
     // and nested master-detail panes switch in the exact same frame, while keeping secondary,
     // list and editor subtrees in stable composition slots so resize never tears down or
     // reparents live content.
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val viewportWidth = maxWidth
-        val expanded = viewportWidth >= com.monicapass.kmp.ui.desktop.DESKTOP_SHELL_EXPANDED_WIDTH
-        val canExpandSidebar = viewportWidth >= com.monicapass.kmp.ui.navigation.DESKTOP_SIDEBAR_EXPAND_MIN_VIEWPORT
+    VaultShellBreakpoints { expanded, canExpandSidebar ->
         val passwordEditorOpen = currentDestination == VaultDestination.PASSWORDS && state.isAddDialogOpen
         val nativeDetail = state.currentNativeRecord
         val nativeDetailOpen = nativeDetail != null && (aggregate || currentDestination == VaultDestination.PASSWORDS)
@@ -481,18 +479,14 @@ fun PasswordVaultScreen(state: VaultAppState) {
                             VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f))
                         }
                     }
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                        val contentWidth = maxWidth
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
                         if (aggregate || currentDestination == VaultDestination.PASSWORDS) {
                             val compactShowingAggregateSecondary = !expanded && state.returnToUnifiedVault &&
                                 currentDestination != VaultDestination.PASSWORDS && currentDestination != VaultDestination.VAULT_V2
                             val showMaster = expanded || (!nativeDetailOpen && !passwordEditorOpen && !passwordDetailOpen && !compactShowingAggregateSecondary)
                             val showDetail = expanded || nativeDetailOpen || passwordEditorOpen || passwordDetailOpen || compactShowingAggregateSecondary
                             val showSplit = showMaster && showDetail
-                            val available = (contentWidth - 10.dp).coerceAtLeast(0.dp)
-                            val splitWidth = if (com.monicapass.kmp.ui.desktop.isDesktopUi) {
-                                com.monicapass.kmp.ui.desktop.desktopSplitWidth((if (aggregate) aggregateListWidth else listWidth).dp, available)
-                            } else 420.dp
+                            val pane = if (aggregate) aggregatePane else passwordPane
                             val paneColors = MaterialTheme.colorScheme
                             val actions = remember(state.desktopSessionVersion, aggregate, showMaster) { PasswordListActions() }
                             val moreButton: @Composable () -> Unit = {
@@ -524,7 +518,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                             }) {
                                 if (showMaster) {
                                     val masterModifier = if (showSplit) {
-                                        Modifier.width(splitWidth).fillMaxHeight()
+                                        (if (isDesktopUi) pane.modifier else Modifier.width(420.dp)).fillMaxHeight()
                                             .background(paneColors.surface)
                                             .clipToBounds()
                                             .testTag(if (aggregate) "vault-master-pane" else "password-master-pane")
@@ -563,11 +557,7 @@ fun PasswordVaultScreen(state: VaultAppState) {
                                     }
                                 }
                                 if (showSplit) {
-                                    com.monicapass.kmp.ui.desktop.DesktopSplitHandle(
-                                        splitWidth,
-                                        available,
-                                        { if (aggregate) aggregateListWidth = it.value else listWidth = it.value },
-                                    )
+                                    if (isDesktopUi) pane.Handle() else VerticalDivider()
                                 }
                                 if (showDetail) {
                                     val detailBg = if (showSplit) paneColors.surfaceContainerLowest else paneColors.surface
@@ -658,6 +648,17 @@ fun PasswordVaultScreen(state: VaultAppState) {
         }
     }
     VaultShellDialogs(state)
+}
+
+// Keep pixel-by-pixel changes out of the navigation, toolbar and editor composition.
+@Composable
+private fun VaultShellBreakpoints(content: @Composable (expanded: Boolean, canExpandSidebar: Boolean) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        content(
+            maxWidth >= com.monicapass.kmp.ui.desktop.DESKTOP_SHELL_EXPANDED_WIDTH,
+            maxWidth >= com.monicapass.kmp.ui.navigation.DESKTOP_SIDEBAR_EXPAND_MIN_VIEWPORT,
+        )
+    }
 }
 
 @Composable

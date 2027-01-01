@@ -259,23 +259,28 @@ private fun DesktopNoteDocumentPane(document: DesktopNoteDocument, tools: Deskto
 @Composable
 internal fun DesktopNoteSplit(horizontal: Boolean, ratio: Float, onRatio: (Float) -> Unit, tag: String,
     first: @Composable () -> Unit, second: @Composable () -> Unit) {
-    var size by remember { mutableStateOf(IntSize.Zero) }
+    var paneSize by remember { mutableStateOf(IntSize.Zero) }
     val currentRatio by rememberUpdatedState(ratio)
     val currentOnRatio by rememberUpdatedState(onRatio)
-    val divider = Modifier.testTag("${tag}_handle").desktopResizeCursor(horizontal).pointerInput(horizontal, size) {
-        detectDragGestures { change, amount ->
+    val divider = Modifier.testTag("${tag}_handle").desktopResizeCursor(horizontal).pointerInput(horizontal) {
+        var dragRatio = 0f
+        detectDragGestures(onDragStart = { dragRatio = currentRatio }) { change, amount ->
             change.consume()
-            val total = if (horizontal) size.width else size.height
-            if (total > 0) currentOnRatio((currentRatio + (if (horizontal) amount.x else amount.y) / total).coerceIn(.22f, .78f))
+            val available = if (horizontal) paneSize.width - size.width else paneSize.height - size.height
+            if (available > 0) {
+                val delta = if (horizontal) amount.x else amount.y
+                dragRatio = (dragRatio + delta / available).coerceIn(.22f, .78f)
+                currentOnRatio(dragRatio)
+            }
         }
     }
-    if (horizontal) Row(Modifier.fillMaxSize().testTag(tag).onSizeChanged { size = it }) {
+    if (horizontal) Row(Modifier.fillMaxSize().testTag(tag).onSizeChanged { paneSize = it }) {
         Box(Modifier.weight(ratio).fillMaxHeight()) { first() }
         Box(divider.width(8.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
             Box(Modifier.width(4.dp).height(40.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.outlineVariant))
         }
         Box(Modifier.weight(1f-ratio).fillMaxHeight()) { second() }
-    } else Column(Modifier.fillMaxSize().testTag(tag).onSizeChanged { size = it }) {
+    } else Column(Modifier.fillMaxSize().testTag(tag).onSizeChanged { paneSize = it }) {
         Box(Modifier.weight(ratio).fillMaxWidth()) { first() }
         Box(divider.height(8.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(Modifier.height(4.dp).width(40.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.outlineVariant))

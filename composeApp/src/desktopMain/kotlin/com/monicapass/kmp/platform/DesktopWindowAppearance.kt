@@ -22,14 +22,21 @@ import javax.swing.RootPaneContainer
 
 internal const val WINDOWS_D3D_SYNC_LIVE_RESIZE_PROPERTY =
     "skiko.rendering.windows.direct3DSynchronousLiveResize"
+internal const val AWT_DISABLE_MIXING_PROPERTY = "sun.awt.disableMixing"
 
 /**
  * Opt into Skiko's synchronous Windows D3D12 live-resize path before SkikoProperties initializes.
  * Respects any explicit system property override passed on the command line.
  */
 internal fun configureDesktopRenderingDefaults(isWindows: Boolean = Platform.isWindows()) {
-    if (isWindows && System.getProperty(WINDOWS_D3D_SYNC_LIVE_RESIZE_PROPERTY) == null) {
+    if (!isWindows) return
+    if (System.getProperty(WINDOWS_D3D_SYNC_LIVE_RESIZE_PROPERTY) == null) {
         System.setProperty(WINDOWS_D3D_SYNC_LIVE_RESIZE_PROPERTY, "true")
+    }
+    // Monica draws overlays inside Compose or in separate windows. AWT needlessly
+    // rebuilds the heavyweight canvas clip on every resize for overlapping Swing peers.
+    if (System.getProperty(AWT_DISABLE_MIXING_PROPERTY) == null) {
+        System.setProperty(AWT_DISABLE_MIXING_PROPERTY, "true")
     }
 }
 

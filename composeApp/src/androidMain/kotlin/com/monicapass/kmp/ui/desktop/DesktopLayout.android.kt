@@ -20,6 +20,6 @@ actual fun DesktopGridScrollbar(state: LazyGridState, modifier: Modifier) = Unit
 actual fun DesktopContentScrollbar(state: ScrollState, modifier: Modifier) = Unit
 
 @Composable
-actual fun DesktopSplitHandle(width: Dp, availableWidth: Dp, onWidthChange: (Dp) -> Unit, modifier: Modifier) {
+internal actual fun DesktopSplitGrip(width: () -> Dp, availableWidth: () -> Dp, onWidthChange: (Dp) -> Unit, modifier: Modifier) {
     VerticalDivider(modifier)
 }

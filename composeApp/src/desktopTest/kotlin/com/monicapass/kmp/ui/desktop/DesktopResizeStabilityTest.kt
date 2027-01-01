@@ -26,6 +26,7 @@ import com.monicapass.kmp.App
 import com.monicapass.kmp.domain.VaultUiPreferences
 import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.platform.WINDOWS_D3D_SYNC_LIVE_RESIZE_PROPERTY
+import com.monicapass.kmp.platform.AWT_DISABLE_MIXING_PROPERTY
 import com.monicapass.kmp.platform.applyDesktopWindowAppearance
 import com.monicapass.kmp.platform.configureDesktopRenderingDefaults
 import com.monicapass.kmp.platform.opaqueAwtColor
@@ -54,18 +55,26 @@ class DesktopResizeStabilityTest {
 
     @Test fun windowsRenderingDefaultsEnableSynchronousLiveResizeWithoutOverridingCaller() {
         val original = System.getProperty(WINDOWS_D3D_SYNC_LIVE_RESIZE_PROPERTY)
+        val originalMixing = System.getProperty(AWT_DISABLE_MIXING_PROPERTY)
         try {
             System.clearProperty(WINDOWS_D3D_SYNC_LIVE_RESIZE_PROPERTY)
+            System.clearProperty(AWT_DISABLE_MIXING_PROPERTY)
             configureDesktopRenderingDefaults(isWindows = false)
             assertNull(System.getProperty(WINDOWS_D3D_SYNC_LIVE_RESIZE_PROPERTY))
+            assertNull(System.getProperty(AWT_DISABLE_MIXING_PROPERTY))
 
             configureDesktopRenderingDefaults(isWindows = true)
             assertEquals("true", System.getProperty(WINDOWS_D3D_SYNC_LIVE_RESIZE_PROPERTY))
+            assertEquals("true", System.getProperty(AWT_DISABLE_MIXING_PROPERTY))
 
             System.setProperty(WINDOWS_D3D_SYNC_LIVE_RESIZE_PROPERTY, "false")
+            System.setProperty(AWT_DISABLE_MIXING_PROPERTY, "false")
             configureDesktopRenderingDefaults(isWindows = true)
             assertEquals("false", System.getProperty(WINDOWS_D3D_SYNC_LIVE_RESIZE_PROPERTY))
+            assertEquals("false", System.getProperty(AWT_DISABLE_MIXING_PROPERTY))
         } finally {
+            if (originalMixing == null) System.clearProperty(AWT_DISABLE_MIXING_PROPERTY)
+            else System.setProperty(AWT_DISABLE_MIXING_PROPERTY, originalMixing)
             if (original == null) System.clearProperty(WINDOWS_D3D_SYNC_LIVE_RESIZE_PROPERTY)
             else System.setProperty(WINDOWS_D3D_SYNC_LIVE_RESIZE_PROPERTY, original)
         }

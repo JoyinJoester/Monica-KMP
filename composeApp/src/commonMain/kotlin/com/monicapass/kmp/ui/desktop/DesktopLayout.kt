@@ -9,16 +9,17 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -39,7 +40,45 @@ expect fun Modifier.desktopResizeCursor(horizontal: Boolean): Modifier
 fun desktopSplitWidth(requested: Dp, available: Dp): Dp = requested.coerceIn(280.dp, (available - 370.dp).coerceIn(280.dp, 620.dp))
 
 @Composable
-expect fun DesktopSplitHandle(width: Dp, availableWidth: Dp, onWidthChange: (Dp) -> Unit, modifier: Modifier = Modifier)
+fun DesktopSplitHandle(width: Dp, availableWidth: Dp, onWidthChange: (Dp) -> Unit, modifier: Modifier = Modifier) {
+    DesktopSplitGrip({ width }, { availableWidth }, onWidthChange, modifier)
+}
+
+@Composable
+internal expect fun DesktopSplitGrip(width: () -> Dp, availableWidth: () -> Dp, onWidthChange: (Dp) -> Unit, modifier: Modifier = Modifier)
+
+/** The first non-weighted child of a Row sees its full width. Only measurement and
+ * pointer input need that exact value; the rest of the page uses breakpoints. */
+internal class DesktopPaneWidth(
+    private val requested: MutableState<Float?>,
+    private val preferred: Dp?,
+    private val reserve: Dp,
+) {
+    private var available = 0.dp
+
+    private fun width(): Dp {
+        val target = requested.value?.dp ?: preferred ?: (available * .40f).coerceIn(340.dp, 520.dp)
+        return desktopSplitWidth(target, available)
+    }
+
+    val modifier = Modifier.layout { child, constraints ->
+        available = (constraints.maxWidth.toDp() - reserve).coerceAtLeast(0.dp)
+        val pixels = width().roundToPx().coerceIn(constraints.minWidth, constraints.maxWidth)
+        val pane = child.measure(constraints.copy(minWidth = pixels, maxWidth = pixels))
+        layout(pane.width, pane.height) { pane.placeRelative(0, 0) }
+    }
+
+    @Composable
+    fun Handle() {
+        DesktopSplitGrip(::width, { available }, { requested.value = it.value })
+    }
+}
+
+@Composable
+internal fun rememberDesktopPaneWidth(preferred: Dp? = null, reserve: Dp = 0.dp): DesktopPaneWidth {
+    val requested = rememberSaveable { mutableStateOf<Float?>(null) }
+    return remember(preferred, reserve) { DesktopPaneWidth(requested, preferred, reserve) }
+}
 
 internal val LocalDesktopDetailOnly = androidx.compose.runtime.staticCompositionLocalOf { false }
 
@@ -80,12 +119,10 @@ fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifi
     val hasDetail = detail != null
     val hasRightPane = hasDetail || emptyDetail != null
     // Each caller owns its saveable width; a note resize does not change a wallet pane.
-    var requestedWidth by rememberSaveable { mutableStateOf<Float?>(null) }
+    val pane = rememberDesktopPaneWidth(preferredListWidth)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val viewportWidth = maxWidth
         val showSplit = !detailOnly && hasRightPane && isDesktopMasterDetailWide(viewportWidth, shellExpanded)
-        val initialWidth = preferredListWidth ?: (viewportWidth * .40f).coerceIn(340.dp, 520.dp)
-        val splitWidth = desktopSplitWidth(requestedWidth?.dp ?: initialWidth, viewportWidth)
         val showList = showSplit || !hasDetail
         val showDetail = showSplit || hasDetail
         val colors = MaterialTheme.colorScheme
@@ -93,7 +130,7 @@ fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifi
             if (showList) listToolbar?.invoke()
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 if (showList) {
-                    val listPaneModifier = if (showSplit) Modifier.width(splitWidth).fillMaxHeight() else Modifier.fillMaxSize()
+                    val listPaneModifier = if (showSplit) pane.modifier.fillMaxHeight() else Modifier.fillMaxSize()
                     Box(listPaneModifier.background(colors.surface).clipToBounds().testTag("desktop_master_list")) {
                         // In a split view the list stays mounted after selection, so the first
                         // release can open details immediately and the second can still edit.
@@ -106,7 +143,7 @@ fun DesktopMasterDetail(modifier: Modifier = Modifier, list: @Composable (Modifi
                     }
                 }
                 if (showSplit) {
-                    DesktopSplitHandle(splitWidth, viewportWidth, { requestedWidth = it.value })
+                    pane.Handle()
                 }
                 if (showDetail) {
                     val detailBg = if (showSplit) colors.surfaceContainerLowest else colors.surface

@@ -233,7 +233,10 @@ internal fun PasswordListPane(
                     listOf(!sidebar && (state.selectedPasswordSourceKey != null || state.selectedPasswordSource != PasswordSourceFilter.ALL),
                         state.passwordFolderFilter != null || state.selectedCategory != null).count { isDesktopUi && it }
                 FilterMenuButton(count, "password_filter_open") { categoryMenuExpanded = true }
-                PasswordFilterMenu(state, nativeIndex, categoryMenuExpanded, menuWidth) { categoryMenuExpanded = false }
+                // Closed menus keep their dialog state without tracking every divider movement.
+                PasswordFilterMenu(state, nativeIndex, categoryMenuExpanded, if (categoryMenuExpanded) menuWidth else 320.dp) {
+                    categoryMenuExpanded = false
+                }
             }
         }
         if (!isDesktopUi) ExpressiveTopBar(

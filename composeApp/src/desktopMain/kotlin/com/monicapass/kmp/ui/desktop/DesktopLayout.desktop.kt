@@ -58,7 +58,7 @@ private fun materialScrollbarStyle() = LocalScrollbarStyle.current.copy(
 )
 
 @Composable
-actual fun DesktopSplitHandle(width: Dp, availableWidth: Dp, onWidthChange: (Dp) -> Unit, modifier: Modifier) {
+internal actual fun DesktopSplitGrip(width: () -> Dp, availableWidth: () -> Dp, onWidthChange: (Dp) -> Unit, modifier: Modifier) {
     val density = LocalDensity.current
     val currentWidth = rememberUpdatedState(width)
     val currentAvailable = rememberUpdatedState(availableWidth)
@@ -72,13 +72,19 @@ actual fun DesktopSplitHandle(width: Dp, availableWidth: Dp, onWidthChange: (Dp)
         .hoverable(interactions)
         .pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(Cursor.E_RESIZE_CURSOR)))
         .pointerInput(density) {
+            // Several mouse events can arrive before Compose applies the next layout.
+            var dragWidth = 0.dp
             detectHorizontalDragGestures(
-                onDragStart = { dragging = true },
+                onDragStart = {
+                    dragWidth = currentWidth.value()
+                    dragging = true
+                },
                 onDragEnd = { dragging = false },
                 onDragCancel = { dragging = false },
             ) { pointer, delta ->
                 pointer.consume()
-                change.value(desktopSplitWidth(currentWidth.value + with(density) { delta.toDp() }, currentAvailable.value))
+                dragWidth = desktopSplitWidth(dragWidth + with(density) { delta.toDp() }, currentAvailable.value())
+                change.value(dragWidth)
             }
         }, contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxSize().drawBehind {

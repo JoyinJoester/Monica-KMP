@@ -278,7 +278,12 @@ class DesktopNoteWorkspaceInteractionTest {
         source("primary").performTextReplacement("# Keep this draft\n\nsource and live preview")
         onNodeWithTag("note_primary_COMPARE").performClick()
         val before = onNodeWithTag("note_source_canvas").fetchSemanticsNode().boundsInRoot.width
-        onNodeWithTag("note_source_preview_split_handle").performMouseInput { moveTo(center); press(); moveBy(Offset(100f, 0f)); release() }
+        onNodeWithTag("note_source_preview_split_handle").performMouseInput {
+            moveTo(center)
+            press()
+            repeat(10) { moveBy(Offset(10f, 0f), delayMillis = 1) }
+            release()
+        }
         val after = onNodeWithTag("note_source_canvas").fetchSemanticsNode().boundsInRoot.width
         assertTrue(after > before + 70f)
         onNodeWithTag("note_compare_orientation").performClick()
@@ -286,6 +291,14 @@ class DesktopNoteWorkspaceInteractionTest {
         val a = onNodeWithTag("note_source_canvas").fetchSemanticsNode().boundsInRoot
         val b = onNodeWithTag("note_preview_canvas").fetchSemanticsNode().boundsInRoot
         assertTrue(b.top > a.top && kotlin.math.abs(a.width - b.width) < 2)
+        onNodeWithTag("note_source_preview_split_handle").performMouseInput {
+            moveTo(center)
+            press()
+            repeat(10) { moveBy(Offset(0f, -8f), delayMillis = 1) }
+            release()
+        }
+        val resized = onNodeWithTag("note_source_canvas").fetchSemanticsNode().boundsInRoot
+        assertTrue(resized.height < a.height - 60f)
         onNodeWithTag("note_compare_orientation").performClick()
         val left = onNodeWithTag("note_source_canvas").fetchSemanticsNode().boundsInRoot
         val right = onNodeWithTag("note_preview_canvas").fetchSemanticsNode().boundsInRoot

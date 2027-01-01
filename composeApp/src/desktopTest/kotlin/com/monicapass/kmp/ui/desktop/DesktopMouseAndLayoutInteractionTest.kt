@@ -375,6 +375,33 @@ class DesktopMouseAndLayoutInteractionTest {
         }
     }
 
+    @Test fun splitTracksAllMouseEventsBetweenFramesAndReversesAtTheLimit() = runDesktopComposeUiTest(width = 1000, height = 600) {
+        setContent {
+            MaterialTheme {
+                DesktopMasterDetail(list = {}, detail = {}, preferredListWidth = 340.dp)
+            }
+        }
+        val handle = onNodeWithTag("desktop_split_handle")
+        val list = onNodeWithTag("desktop_master_list")
+        list.assertWidthIsEqualTo(340.dp)
+        handle.performMouseInput {
+            moveTo(center)
+            press()
+            repeat(12) { moveBy(Offset(10f, 0f), delayMillis = 1) }
+            release()
+        }
+        val width = list.getUnclippedBoundsInRoot().right
+        assertTrue(width in 450.dp..460.dp, "Lost mouse deltas, width=$width")
+        handle.performMouseInput {
+            moveTo(center)
+            press()
+            moveBy(Offset(250f, 0f))
+            moveBy(Offset(-40f, 0f))
+            release()
+        }
+        list.assertWidthIsEqualTo(580.dp)
+    }
+
     @Test fun desktopSplitPointerDragResizesAndKeepsMinimumDetailSpace() = runDesktopComposeUiTest(width = 1000, height = 600) {
         val width = mutableStateOf(340.dp)
         setContent {
