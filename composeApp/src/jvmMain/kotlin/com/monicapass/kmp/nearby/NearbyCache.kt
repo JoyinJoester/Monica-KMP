@@ -1,6 +1,5 @@
 package com.monicapass.kmp.nearby
 
-import com.monicapass.kmp.platform.desktopAppDirectory
 import java.io.File
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -15,9 +14,9 @@ private fun File.checkedDirectory(): File {
     return this
 }
 
-internal class NearbyCache(peer: NearbyPeer) {
+internal class NearbyCache(peer: NearbyPeer, root: File) {
     private val namespace = listOf(peer.localId, peer.pairId, peer.database.orEmpty()).joinToString("|").encodeToByteArray().sha256Hex()
-    private val dir = desktopAppDirectory().canonicalFile.resolve("nearby").checkedDirectory().resolve(namespace).checkedDirectory()
+    private val dir = root.canonicalFile.resolve("nearby").checkedDirectory().resolve(namespace).checkedDirectory()
     val outgoing = dir.resolve("out").checkedDirectory()
     val incoming = dir.resolve("partials").checkedDirectory()
 

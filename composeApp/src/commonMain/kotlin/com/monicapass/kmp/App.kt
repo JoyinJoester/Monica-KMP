@@ -150,7 +150,7 @@ fun App(
             state.isUnlocked && vaultService.isUnlocked && session == state.desktopSessionVersion
         }) { state.clipboardClearSeconds * 1_000L }
     }
-    if (desktopWorkspaceEnabled && state.isUnlocked && state.steamForeground && appResumed &&
+    if (state.isUnlocked && state.steamForeground && appResumed &&
         !privacyShieldVisible && !state.nearbyDialogOpen) {
         LaunchedEffect(state, session) {
             com.monicapass.kmp.nearby.nearbySync()?.let { state.automaticNearby(it) }

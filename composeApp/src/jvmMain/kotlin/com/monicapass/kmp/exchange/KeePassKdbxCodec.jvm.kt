@@ -4,12 +4,12 @@ import app.keemobile.kotpass.cryptography.EncryptedValue
 import app.keemobile.kotpass.database.Credentials
 import app.keemobile.kotpass.database.KeePassDatabase
 import app.keemobile.kotpass.database.decode
-import app.keemobile.kotpass.database.encode
 import app.keemobile.kotpass.database.modifiers.binaries
 import app.keemobile.kotpass.database.modifiers.modifyBinaries
 import app.keemobile.kotpass.models.BinaryData
 import app.keemobile.kotpass.models.BinaryReference
 import com.monicapass.kmp.domain.VaultAttachment
+import com.monicapass.kmp.providers.keepass.encodeNative
 import com.monicapass.kmp.providers.keepass.withBoundedBytes
 import java.util.Base64
 import app.keemobile.kotpass.models.Entry
@@ -24,7 +24,6 @@ import com.monicapass.kmp.domain.VaultPasswordHistoryEntry
 import com.monicapass.kmp.domain.VaultSecureItem
 import com.monicapass.kmp.domain.VaultSecureItemType
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.util.UUID
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -220,10 +219,8 @@ actual fun encodeKeePassKdbx(
             group = base.content.group.copy(groups = groups),
         ),
     )
-    return ByteArrayOutputStream().use { output ->
-        database.modifyBinaries { binaries.associateBy { binary -> binary.hash } }.encode(output)
-        output.toByteArray().also { require(it.size <= MAX_KDBX_BYTES) { "KDBX export is too large" } }
-    }
+    return database.modifyBinaries { binaries.associateBy { binary -> binary.hash } }
+        .encodeNative(MAX_KDBX_BYTES)
 }
 
 private const val MAX_ATTACHMENT = 32 * 1024 * 1024

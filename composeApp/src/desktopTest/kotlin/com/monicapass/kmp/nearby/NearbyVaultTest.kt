@@ -162,7 +162,8 @@ class NearbyVaultTest {
 
     @Test fun interruptedBundleRequiresSameScopeContentAndCiphertext() {
         val peer = device.copy(pairId = UUID.randomUUID().toString())
-        val cache = NearbyCache(peer)
+        val cacheRoot = Files.createTempDirectory("nearby-cache-test-").toFile()
+        val cache = NearbyCache(peer, cacheRoot)
         try {
             val file = cache.outgoing.resolve("changes.mdbxsync")
             file.writeText("fixture")
@@ -177,7 +178,12 @@ class NearbyVaultTest {
             assertNull(cache.resume(saved.copy(created = 0), fingerprint))
             file.appendText("changed")
             assertNull(cache.resume(saved, fingerprint))
-        } finally { cache.revoke() }
+        } finally {
+            cache.revoke()
+            Files.walk(cacheRoot.toPath()).use { paths ->
+                paths.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists)
+            }
+        }
     }
 
     @Test fun selectedMdbxWritesToTheReviewedNativeDatabaseOnly() = runBlocking<Unit> {

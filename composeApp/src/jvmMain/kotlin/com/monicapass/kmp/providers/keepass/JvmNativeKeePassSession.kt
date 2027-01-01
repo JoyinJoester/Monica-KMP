@@ -6,8 +6,6 @@ import app.keemobile.kotpass.cryptography.EncryptedValue
 import app.keemobile.kotpass.database.*
 import app.keemobile.kotpass.database.modifiers.binaries
 import app.keemobile.kotpass.database.modifiers.modifyBinaries
-import app.keemobile.kotpass.cryptography.format.BaseCiphers
-import app.keemobile.kotpass.cryptography.format.TwofishCipher
 import app.keemobile.kotpass.models.*
 import com.monicapass.kmp.exchange.KdbxCredentials
 import com.monicapass.kmp.domain.VaultPasswordHistoryEntry
@@ -15,27 +13,22 @@ import com.monicapass.kmp.providers.hasPasswordFavoriteFlag
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.io.ByteArrayOutputStream
 import java.lang.ref.WeakReference
 import java.security.MessageDigest
-import java.util.Collections
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 
 actual fun createNativeKeePassSession(source: KeePassSource): NativeKeePassSession = JvmNativeKeePassSession(source)
 
 class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePassSession {
-    private data class State(val db: KeePassDatabase, val bytes: ByteArray, val revision: String, val reasons: Set<KeePassReadOnlyReason>) {
+    private data class State(val db: KeePassDatabase, val bytes: ByteArray?, val revision: String, val reasons: Set<KeePassReadOnlyReason>) {
         val projection = NativeKeePassFieldProjection(db.content.group, db.content.meta.recycleBinUuid)
         // Share an existing UI snapshot without extending the lifetime of resolved fields.
         var workspace: WeakReference<NativeKeePassWorkspace>? = null
 
-        fun clearSensitive() {
-            bytes.fill(0)
-            workspace = null
-        }
     }
     private val historyPolicy = NativeKeePassHistoryPolicy(::now)
     private val mutex = Mutex()
@@ -43,7 +36,8 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
     private val activeOperations = AtomicLong()
     private val publication = Any()
     private val lifecycle = Any()
-    private val retiredStates = Collections.synchronizedSet(mutableSetOf<State>())
+    // Outstanding comparisons may still need a remote snapshot, never the retired database tree.
+    private val retiredSnapshots = mutableListOf<ByteArray>()
     @Volatile private var state: State? = null
     override fun lock() {
         val retired = synchronized(publication) {
@@ -59,7 +53,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         val compatibility = KeePassCompatibility(snapshot.bytes)
         val db = decode(snapshot.bytes, translate { credentials.toNative() }, compatibility)
         if (!source.writable) compatibility.reasons += KeePassReadOnlyReason.SOURCE_READ_ONLY
-        State(db, if (source is JvmLocalKeePassSource) snapshot.bytes else snapshot.bytes.copyOf(), snapshot.revision, compatibility.reasons.toSet())
+        State(db, if (source is JvmLocalKeePassSource) null else snapshot.bytes.copyOf(), snapshot.revision, compatibility.reasons.toSet())
     }
     internal suspend fun compare(revision: String, name: String, other: KeePassSource,
         otherName: String, credentials: KdbxCredentials): NativeKeePassComparison = withContext(Dispatchers.IO) {
@@ -79,7 +73,13 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         try {
             val rightRevision = snapshot.revision
             val rightHash = MessageDigest.getInstance("SHA-256").digest(snapshot.bytes)
-            val leftDb = translate { KdbxDatabaseCompare.decode(left.bytes, left.db.credentials, active) }
+            val leftDb = if (source is JvmLocalKeePassSource) {
+                val local = source.read()
+                try {
+                    if (local.revision != revision) failure(KeePassFailureCode.CONFLICT)
+                    translate { KdbxDatabaseCompare.decode(local.bytes, left.db.credentials, active) }
+                } finally { local.bytes.fill(0) }
+            } else translate { KdbxDatabaseCompare.decode(checkNotNull(left.bytes), left.db.credentials, active) }
             active()
             val rightDb = translate { KdbxDatabaseCompare.decode(snapshot.bytes, credentials.toNative(), active) }
             val validate: suspend () -> Unit = {
@@ -107,17 +107,15 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         guard()
         val revision = source.create(encoded, guard)
         guard()
-        State(decode(encoded, db.credentials, KeePassCompatibility(encoded)), encoded, revision, emptySet())
+        State(decode(encoded, db.credentials, KeePassCompatibility(encoded)), if (source is JvmLocalKeePassSource) null else encoded, revision, emptySet())
     }
     private suspend fun initialize(block: suspend (() -> Unit) -> State): NativeKeePassWorkspace {
         beginOperation()
         try {
-            val retired = synchronized(publication) {
-                generation.incrementAndGet()
-                state.also { state = null }
+            val (token, retired) = synchronized(publication) {
+                generation.incrementAndGet() to state.also { state = null }
             }
             retire(retired)
-            val token = generation.get()
             return withContext(Dispatchers.IO) {
                 mutex.withLock {
                     val context = currentCoroutineContext()
@@ -140,20 +138,20 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
     }
     private fun endOperation() {
         val pending = synchronized(lifecycle) {
-            if (activeOperations.decrementAndGet() != 0L || retiredStates.isEmpty()) emptyList()
-            else retiredStates.toList().also { retiredStates.clear() }
+            if (activeOperations.decrementAndGet() != 0L || retiredSnapshots.isEmpty()) emptyList()
+            else retiredSnapshots.toList().also { retiredSnapshots.clear() }
         }
-        pending.forEach(State::clearSensitive)
+        pending.forEach { it.fill(0) }
     }
     private fun retire(value: State?) {
-        if (value == null) return
+        val bytes = value?.bytes ?: return
         val clearNow = synchronized(lifecycle) {
             if (activeOperations.get() == 0L) true else {
-                retiredStates += value
+                retiredSnapshots += bytes
                 false
             }
         }
-        if (clearNow) value.clearSensitive()
+        if (clearNow) bytes.fill(0)
     }
     private suspend fun <T> read(block: (State) -> T): T {
         beginOperation()
@@ -199,9 +197,9 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                     }
                     guard()
                     val revision = try {
-                        // Only the final local adapter borrows these buffers synchronously.
-                        if (source is JvmLocalKeePassSource) source.write(old.revision, old.bytes, bytes, guard)
-                        else source.write(old.revision, old.bytes.copyOf(), bytes.copyOf(), guard)
+                        // The local revision includes the ciphertext digest. Stream the verified backup from disk.
+                        if (source is JvmLocalKeePassSource) source.writeRevision(old.revision, bytes, guard)
+                        else source.write(old.revision, checkNotNull(old.bytes).copyOf(), bytes.copyOf(), guard)
                     }
                     catch (error: KeePassProviderException) {
                         if (error.code in setOf(KeePassFailureCode.CONFLICT, KeePassFailureCode.WRITE_UNCERTAIN)) {
@@ -215,7 +213,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
                         }
                         throw error
                     }
-                    val result = State(verified, bytes, revision, emptySet())
+                    val result = State(verified, if (source is JvmLocalKeePassSource) null else bytes, revision, emptySet())
                     val retired = synchronized(publication) {
                         guard()
                         state.also { state = result }
@@ -248,7 +246,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
     private suspend fun validateSource(current: State, expectedRevision: String, guard: () -> Unit) {
         if (current.revision != expectedRevision) failure(KeePassFailureCode.CONFLICT)
         if (source is JvmLocalKeePassSource) {
-            source.validate(expectedRevision, current.bytes)
+            source.validate(expectedRevision)
             guard()
             return
         }
@@ -773,11 +771,7 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
     private fun decode(bytes: ByteArray, credentials: Credentials, compatibility: KeePassCompatibility): KeePassDatabase = translate {
         KeePassDatabase.decode(bytes.inputStream(), credentials, contentParser = NativeKeePassXmlParser(compatibility.reasons), cipherProviders = compatibility.ciphers)
     }
-    private fun encode(db: KeePassDatabase): ByteArray = translate {
-        ByteArrayOutputStream().also { db.encode(it, NativeKeePassXmlParser(mutableSetOf()), BaseCiphers.entries + TwofishCipher) }.toByteArray().also {
-            if (it.size > MAX_NATIVE_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
-        }
-    }
+    private fun encode(db: KeePassDatabase): ByteArray = translate { db.encodeNative() }
     private inline fun <T> translate(block: () -> T): T = try { block() } catch (e: CancellationException) { throw e }
         catch (e: KeePassProviderException) { throw e }
         catch (e: Exception) {

@@ -12,7 +12,7 @@ description = "Bounded, authenticated LAN transport for native Monica vault arti
 [workspace]
 
 [lib]
-crate-type = ["rlib"]
+crate-type = ["rlib", "cdylib"]
 
 [dependencies]
 base64 = "0.22"

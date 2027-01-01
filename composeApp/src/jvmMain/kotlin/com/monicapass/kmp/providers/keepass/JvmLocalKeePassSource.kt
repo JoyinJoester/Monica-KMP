@@ -49,7 +49,13 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
             KeePassSourceSnapshot(bytes, revision(after, bytes))
         }
     }
-    override suspend fun write(expectedRevision: String, previousBytes: ByteArray, newBytes: ByteArray, ensureActive: () -> Unit): String = withContext(Dispatchers.IO) {
+    override suspend fun write(expectedRevision: String, previousBytes: ByteArray, newBytes: ByteArray, ensureActive: () -> Unit): String {
+        if (!writable) failure(KeePassFailureCode.READ_ONLY)
+        if (hash(previousBytes) != expectedRevision.substringAfterLast(':')) failure(KeePassFailureCode.CONFLICT)
+        return writeRevision(expectedRevision, newBytes, ensureActive)
+    }
+
+    internal suspend fun writeRevision(expectedRevision: String, newBytes: ByteArray, ensureActive: () -> Unit): String = withContext(Dispatchers.IO) {
         if (!writable) failure(KeePassFailureCode.READ_ONLY)
         requireSize(newBytes)
         var replaced = false
@@ -61,17 +67,17 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
             FileChannel.open(writerLock, CREATE, READ, WRITE, NOFOLLOW_LINKS).use { coordination ->
                 coordination.lock().use {
                     checkPath(writerLock)
-                    val originalAttributes = verifyOriginal(expectedRevision, previousBytes, parentKey)
-                    createRecovery(previousBytes)
+                    val originalAttributes = verifyOriginal(expectedRevision, parentKey)
+                    createRecovery(expectedRevision.substringAfterLast(':'))
                     temp = Files.createTempFile(parent, ".monica-kdbx-", ".tmp")
                     writeForced(temp!!, newBytes)
                     ensureActive()
                     checkPath(target)
-                    verifyOriginal(expectedRevision, previousBytes, parentKey)
+                    verifyOriginal(expectedRevision, parentKey)
                     ensureActive()
                     // All original read handles are closed before Windows' atomic replace.
                     // Recheck the exact inode and revision after the cancellation/session callback.
-                    val finalAttributes = verifyOriginal(expectedRevision, previousBytes, parentKey)
+                    val finalAttributes = verifyOriginal(expectedRevision, parentKey)
                     if (finalAttributes.fileKey() != originalAttributes.fileKey()) failure(KeePassFailureCode.CONFLICT)
                     currentCoroutineContext().ensureActive()
                     ensureActive()
@@ -113,18 +119,17 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
         catch (e: kotlinx.coroutines.CancellationException) { if (created) failure(KeePassFailureCode.WRITE_UNCERTAIN); throw e }
         catch (_: Exception) { failure(if (created) KeePassFailureCode.WRITE_UNCERTAIN else KeePassFailureCode.IO_ERROR) }
     }
-    private fun createRecovery(bytes: ByteArray) {
+    private fun createRecovery(expectedHash: String) {
         val directory = parent.resolve(".monica-recovery")
         try {
             if (!Files.exists(directory, NOFOLLOW_LINKS)) Files.createDirectory(directory)
             checkPath(directory)
             val backup = directory.resolve("${UUID.randomUUID()}.kdbx")
             FileChannel.open(backup, CREATE_NEW, WRITE, NOFOLLOW_LINKS).use { channel ->
-                val buffer = ByteBuffer.wrap(bytes)
-                while (buffer.hasRemaining()) channel.write(buffer)
+                if (streamHash(target, channel) != expectedHash) failure(KeePassFailureCode.RECOVERY_FAILED)
                 channel.force(true)
             }
-            if (!matches(backup, bytes)) failure(KeePassFailureCode.RECOVERY_FAILED)
+            if (streamHash(backup) != expectedHash) failure(KeePassFailureCode.RECOVERY_FAILED)
         } catch (_: Exception) { failure(KeePassFailureCode.RECOVERY_FAILED) }
     }
     private fun writeForced(path: Path, bytes: ByteArray) {
@@ -134,8 +139,8 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
             channel.force(true)
         }
     }
-    internal fun validate(expectedRevision: String, previousBytes: ByteArray) = translateIO {
-        verifyOriginal(expectedRevision, previousBytes, attributes(parent).fileKey())
+    internal fun validate(expectedRevision: String) = translateIO {
+        verifyOriginal(expectedRevision, attributes(parent).fileKey())
         Unit
     }
 
@@ -152,14 +157,34 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
         }
     }
 
-    private fun verifyOriginal(expectedRevision: String, previousBytes: ByteArray, parentKey: Any?): BasicFileAttributes {
+    private fun streamHash(path: Path, copy: FileChannel? = null): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteBuffer.allocate(64 * 1024)
+        var total = 0L
+        FileChannel.open(path, READ, NOFOLLOW_LINKS).use { input ->
+            while (true) {
+                buffer.clear()
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                if (total > MAX_NATIVE_BYTES) failure(KeePassFailureCode.CONFLICT)
+                digest.update(buffer.array(), 0, count)
+                buffer.flip()
+                if (copy != null) while (buffer.hasRemaining()) copy.write(buffer)
+            }
+        }
+        return digest.digest().toHexString()
+    }
+
+    private fun verifyOriginal(expectedRevision: String, parentKey: Any?): BasicFileAttributes {
         checkPath(target)
         val before = attributes(target)
-        if (before.size() != previousBytes.size.toLong() || !matches(target, previousBytes)) failure(KeePassFailureCode.CONFLICT)
+        if (before.size() > MAX_NATIVE_BYTES) failure(KeePassFailureCode.CONFLICT)
+        val digest = streamHash(target)
         val after = attributes(target)
         if (attributes(parent).fileKey() != parentKey || before.fileKey() != after.fileKey() ||
             before.size() != after.size() || before.lastModifiedTime() != after.lastModifiedTime() ||
-            revision(after, previousBytes) != expectedRevision) failure(KeePassFailureCode.CONFLICT)
+            revision(after, digest) != expectedRevision) failure(KeePassFailureCode.CONFLICT)
         return after
     }
     private fun requireSize(bytes: ByteArray) { if (bytes.size !in 12..MAX_NATIVE_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT) }
@@ -172,8 +197,9 @@ class JvmLocalKeePassSource(path: String, writable: Boolean = true) : KeePassSou
             current = current.parent
         }
     }
-    private fun revision(attributes: BasicFileAttributes, bytes: ByteArray): String {
-        return "${attributes.fileKey()}:${attributes.size()}:${attributes.lastModifiedTime().toMillis()}:${hash(bytes)}"
+    private fun revision(attributes: BasicFileAttributes, bytes: ByteArray) = revision(attributes, hash(bytes))
+    private fun revision(attributes: BasicFileAttributes, digest: String): String {
+        return "${attributes.fileKey()}:${attributes.size()}:${attributes.lastModifiedTime().toMillis()}:${digest}"
     }
     private fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
     private inline fun <T> translateIO(block: () -> T): T = try { block() } catch (e: KeePassProviderException) { throw e }

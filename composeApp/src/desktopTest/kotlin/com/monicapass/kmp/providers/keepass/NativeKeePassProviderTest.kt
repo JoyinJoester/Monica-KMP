@@ -18,6 +18,23 @@ import okio.ByteString.Companion.toByteString
 import kotlin.test.*
 
 class NativeKeePassProviderTest {
+    @Test fun streamingWriterPreservesMultipleBlocksAndBoundsCompressedAttachmentReads() {
+        val bytes = kotlin.random.Random(1).nextBytes(2 * 1024 * 1024 + 17)
+        val binary = BinaryData.Uncompressed(true, bytes)
+        val compressed = binary.toCompressed()
+        assertEquals(bytes.size, compressed.boundedSize(bytes.size))
+        val failure = assertFailsWith<KeePassProviderException> { compressed.boundedSize(bytes.size - 1) }
+        assertEquals(KeePassFailureCode.RESOURCE_LIMIT, failure.code)
+        for (compression in app.keemobile.kotpass.database.header.DatabaseHeader.Compression.entries) {
+            val original = native() as KeePassDatabase.Ver4x
+            val db = original.copy(header = original.header.copy(compression = compression))
+                .modifyBinaries { it + (binary.hash to binary) }
+            val reopened = decode(db.encodeNative())
+            assertContentEquals(bytes, reopened.binaries.getValue(binary.hash).rawContent)
+            assertEquals(firstEntry(original).fields["Password"]?.content, firstEntry(reopened).fields["Password"]?.content)
+        }
+    }
+
     @Test fun unchangedAttachmentReplacementKeepsCiphertextAndHistoryUntouched() = runTest {
         val source = MemorySource(encode(native()))
         val session = open(source)

@@ -15,6 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.MaterialTheme
 import com.monicapass.kmp.ui.providers.MdbxError
 import kotlinx.coroutines.*
+import monica_kmp.composeapp.generated.resources.Res
+import monica_kmp.composeapp.generated.resources.mdbx_operation_saved_refresh
+import org.jetbrains.compose.resources.getString
 import kotlin.test.*
 
 class MdbxDurableWorkspaceStateTest {
@@ -23,9 +26,10 @@ class MdbxDurableWorkspaceStateTest {
         runDesktopComposeUiTest {
             val problem = mutableStateOf<MdbxProblem?>(MdbxProblem.SAVED_REFRESH)
             setContent { MaterialTheme { problem.value?.let { MdbxError(it) } } }
-            val message = "Saved to the vault. The display or confirmation could not finish. Refresh or reopen to check the result; do not repeat this save."
+            val message = runBlocking { getString(Res.string.mdbx_operation_saved_refresh) }
             repeat(3) {
                 runOnIdle { problem.value = null }
+                onNodeWithText(message).assertDoesNotExist()
                 runOnIdle { problem.value = MdbxProblem.SAVED_REFRESH }
                 onNodeWithText(message).assertIsDisplayed()
             }

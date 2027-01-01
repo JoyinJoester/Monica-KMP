@@ -37,7 +37,30 @@ private class LimitedInput(input: InputStream, private var remaining: Int) : Fil
     override fun skip(n: Long): Long = super.skip(minOf(n, remaining + 1L)).also { account(it.toInt()) }
 }
 
-internal fun InputStream.readLimited(limit: Int): ByteArray = LimitedInput(this, limit).readBytes()
+internal fun InputStream.readLimited(limit: Int): ByteArray {
+    val buffer = okio.Buffer()
+    buffer.readFrom(LimitedInput(this, limit))
+    return buffer.readByteArray()
+}
+
+internal fun BinaryData.boundedSize(limit: Int): Int {
+    if (this is BinaryData.Uncompressed) {
+        if (rawContent.size > limit) failure(KeePassFailureCode.RESOURCE_LIMIT)
+        return rawContent.size
+    }
+    val chunk = ByteArray(32 * 1024)
+    try {
+        return LimitedInput(inputStream(), limit).use { input ->
+            var total = 0
+            while (true) {
+                val count = input.read(chunk)
+                if (count < 0) break
+                total += count
+            }
+            total
+        }
+    } finally { chunk.fill(0) }
+}
 
 internal fun BinaryData.readBounded(limit: Int): ByteArray {
     if (this is BinaryData.Uncompressed) {
@@ -289,30 +312,41 @@ internal class NativeKeePassXmlParser(val reasons: MutableSet<KeePassReadOnlyRea
         return DatabaseContent(meta, restoreGroup(group, groupNode), deleted)
     }
     override fun marshalContent(context: XmlContext.Encode, content: DatabaseContent, pretty: Boolean): String {
-        // Kotpass requires a String, but its node tree can be released after each entry.
-        // Share one Encode context and visit subgroups first, in protected-stream order.
-        val output = StringBuilder("<?xml version=\"1.0\" encoding=\"utf-8\"?><KeePassFile>")
+        return buildString { writeContent(context, content) { append(it) } }
+    }
+
+    // Keep protected values in the same salt-stream order as Kotpass's group traversal.
+    internal fun writeContent(context: XmlContext.Encode, content: DatabaseContent, limit: Int = MAX_NATIVE_BYTES, emit: (String) -> Unit) {
         val options = PrintOptions(pretty = false, singleLineTextElements = true)
-        fun render(owner: String, value: Any) {
+        var remaining = limit
+        fun write(text: String) {
+            remaining -= text.length
+            if (remaining < 0) failure(KeePassFailureCode.RESOURCE_LIMIT)
+            emit(text)
+        }
+        fun render(owner: String, value: Any, openGroup: Boolean = false) {
             val node = invokeXml(owner, "marshal", value, context) as Node
+            val output = StringBuilder()
             node.render(output, "", options)
-            if (output.length > MAX_NATIVE_BYTES) failure(KeePassFailureCode.RESOURCE_LIMIT)
+            if (openGroup) {
+                check(output.endsWith("</Group>"))
+                output.setLength(output.length - "</Group>".length)
+            }
+            write(output.toString().replace("\r", "&#13;"))
         }
         fun group(value: Group) {
-            render("GroupKt", value.copy(groups = emptyList(), entries = emptyList()))
-            check(output.endsWith("</Group>"))
-            output.setLength(output.length - "</Group>".length)
+            render("GroupKt", value.copy(groups = emptyList(), entries = emptyList()), openGroup = true)
             value.groups.forEach(::group)
             value.entries.forEach { render("EntryKt", it) }
-            output.append("</Group>")
+            write("</Group>")
         }
+        write("<?xml version=\"1.0\" encoding=\"utf-8\"?><KeePassFile>")
         render("MetaKt", content.meta)
-        output.append("<Root>")
+        write("<Root>")
         group(content.group)
-        output.append("<DeletedObjects>")
+        write("<DeletedObjects>")
         content.deletedObjects.forEach { render("DeletedObjectKt", it) }
-        output.append("</DeletedObjects></Root></KeePassFile>")
-        return output.toString().replace("\r", "&#13;")
+        write("</DeletedObjects></Root></KeePassFile>")
     }
 
     private val xmlMethods = mutableMapOf<String, java.lang.reflect.Method>()

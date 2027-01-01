@@ -7,6 +7,7 @@ import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import com.monicapass.kmp.exchange.readExchangeBytes
+import com.monicapass.kmp.mdbx.MdbxNativeRuntime
 import com.monicapass.kmp.providers.keepass.*
 import kotlinx.coroutines.*
 import java.io.File
@@ -18,7 +19,7 @@ import kotlin.coroutines.resumeWithException
 /** SAF originals cannot promise conditional replacement. Editing is an explicit separate copy. */
 class AndroidLocalKeePassGateway(private val activity: ComponentActivity) : LocalKeePassGateway {
     private val context = activity.applicationContext
-    private val root = File(context.filesDir, "native-keepass")
+    private val root by lazy { MdbxNativeRuntime.privateFilesDirectory(context).resolve("native-keepass").toFile() }
     override val available = true
     override val supportsEditableCopies = true
     private var pending: CancellableContinuation<Uri?>? = null

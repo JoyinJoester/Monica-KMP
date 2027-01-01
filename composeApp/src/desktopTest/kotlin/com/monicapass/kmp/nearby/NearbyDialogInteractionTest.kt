@@ -11,6 +11,7 @@ import com.monicapass.kmp.ui.MonicaResourceProvider
 import com.monicapass.kmp.ui.MonicaTheme
 import com.monicapass.kmp.ui.password.NearbyDialog
 import com.monicapass.kmp.vault.*
+import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -82,6 +83,7 @@ class NearbyDialogInteractionTest {
                 return true
             }
         }
+        val previousLocale = Locale.getDefault()
         try {
             runDesktopComposeUiTest(width = 760, height = 640) {
                 setContent {
@@ -113,6 +115,9 @@ class NearbyDialogInteractionTest {
                 assertEquals("remote-secret", saved.getValue("a").password)
                 assertEquals("second", saved.getValue("b").password)
             }
-        } finally { vault.close() }
+        } finally {
+            Locale.setDefault(previousLocale)
+            vault.close()
+        }
     }
 }

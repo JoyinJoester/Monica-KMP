@@ -61,6 +61,19 @@ val buildAndroidMdbx = tasks.register<Exec>("buildAndroidMdbx") {
         "--output", output.get().asFile.absolutePath,
         "--ndk", providers.gradleProperty("monicaAndroidNdk").orElse("D:/AndroidSDK/ndk/28.2.13676358").get())
 }
+val buildAndroidNearby = tasks.register<Exec>("buildAndroidNearby") {
+    inputs.file(rootProject.file("nearby/build-android.py"))
+    inputs.file(rootProject.file("nearby/Cargo.toml"))
+    inputs.file(rootProject.file("nearby/Cargo.lock"))
+    inputs.dir(rootProject.file("nearby/src"))
+    val output = layout.buildDirectory.dir("generated/androidNearby/runtime")
+    outputs.dir(output)
+    commandLine(if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3",
+        rootProject.file("nearby/build-android.py").absolutePath,
+        "--target-dir", providers.gradleProperty("monicaNearbyTarget").orElse(rootProject.layout.buildDirectory.dir("nearby-android-target").get().asFile.absolutePath).get(),
+        "--output", output.get().asFile.absolutePath,
+        "--ndk", providers.gradleProperty("monicaAndroidNdk").orElse("D:/AndroidSDK/ndk/28.2.13676358").get())
+}
 
 kotlin {
     jvmToolchain(25)
@@ -222,11 +235,13 @@ androidComponents {
     onVariants { variant ->
         variant.sources.jniLibs?.addStaticSourceDirectory(layout.buildDirectory.dir("generated/androidMdbx/runtime/jniLibs").get().asFile.absolutePath)
         variant.sources.assets?.addStaticSourceDirectory(layout.buildDirectory.dir("generated/androidMdbx/runtime/assets").get().asFile.absolutePath)
+        variant.sources.jniLibs?.addStaticSourceDirectory(layout.buildDirectory.dir("generated/androidNearby/runtime/jniLibs").get().asFile.absolutePath)
     }
 }
 tasks.matching { it.name.contains("merge", ignoreCase = true) &&
     (it.name.contains("JniLib") || it.name.contains("Assets")) }.configureEach {
     dependsOn(buildAndroidMdbx)
+    dependsOn(buildAndroidNearby)
 }
 
 val browserLauncherDirectory = layout.buildDirectory.dir("browser-native-launcher")

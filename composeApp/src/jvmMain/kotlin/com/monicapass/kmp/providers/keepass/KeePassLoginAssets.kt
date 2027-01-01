@@ -44,10 +44,7 @@ private fun Entry.passwordVersions(): List<VaultPasswordHistoryEntry>? {
 internal fun Entry.loginAssets(pool: Map<ByteString, BinaryData>): KeePassLoginAssets {
     val files = if (binaries.size > 128 || binaries.distinctBy { it.name }.size != binaries.size) null else binaries.map { ref ->
         val binary = checkNotNull(pool[ref.hash])
-        val size = if (binary is BinaryData.Uncompressed) binary.rawContent.size else {
-            val data = binary.inputStream().use { it.readLimited(MAX_NATIVE_BYTES) }
-            try { data.size } finally { data.fill(0) }
-        }
+        val size = binary.boundedSize(MAX_NATIVE_BYTES)
         VaultAttachment(ref.name, VaultAttachment.SOURCE_KEEPASS, ref.name, customData[ref.mimeKey()]?.value ?: DEFAULT_LOGIN_MIME,
             size.toLong(), keepassBinaryRef = ref.hash.hex(), createdAtEpochMillis = 0, updatedAtEpochMillis = 0)
     }.takeIf { files -> files.all { it.sizeBytes in 1..MAX_ATTACHMENT_BYTES.toLong() && it.fileName.isNotBlank() } }

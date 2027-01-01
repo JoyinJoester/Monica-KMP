@@ -13,6 +13,7 @@ object AndroidVaultRuntime {
     private var instance: SecureVaultService? = null
 
     fun get(context: Context): SecureVaultService = instance ?: synchronized(this) {
+        com.monicapass.kmp.nearby.AndroidNearbyRuntime.initialize(context.applicationContext)
         instance ?: SecureVaultService(
             storage = JvmFileVaultStorage(File(context.applicationContext.filesDir, "monica-vault.mkv")),
             crypto = JvmVaultCrypto(),

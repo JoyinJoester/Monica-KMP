@@ -5,6 +5,7 @@
 mod assets;
 mod discovery;
 mod exact_json;
+mod ffi;
 mod network;
 mod peering;
 mod replica;
