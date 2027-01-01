@@ -1,0 +1,11 @@
+<resources>
+    <string name="workflow_assistant">مساعد الذكاء الاصطناعي</string>
+    <string name="workflow_models">واجهة النماذج</string>
+    <string name="workflow_development">بيئات التطوير</string>
+    <string name="workflow_connected">التطبيقات المتصلة</string>
+    <string name="workflow_organize">اقتراح تنظيم من الذكاء الاصطناعي</string>
+    <string name="workflow_organize_hint">اختر العناصر في المعاينة وأكّد النقل في Monica.</string>
+    <string name="workflow_browser_hint">إعطاء الأولوية في المتصفح لمدة 60 ثانية. لا يزال التحقق مطلوبًا.</string>
+    <string name="workflow_no_destination">لا توجد مجموعة وجهة مناسبة</string>
+    <string name="workflow_moved">تم نقل %1$d من العناصر</string>
+</resources>

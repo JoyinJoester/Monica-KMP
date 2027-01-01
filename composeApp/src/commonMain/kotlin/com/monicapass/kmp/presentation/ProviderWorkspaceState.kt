@@ -783,6 +783,43 @@ class ProviderWorkspaceState(
         return rows
     }
 
+    internal suspend fun desktopPasswordRisks(source: NativeLoginSource, ids: Set<String>): KeePassPasswordRisks {
+        check(source.current() && source.kind == ProviderSearchKind.KEEPASS)
+        val revision = checkNotNull(keepassWorkspace).revision
+        return checkNotNull(keepass).passwordRisks(revision, ids).also { check(source.current()) }
+    }
+
+    internal suspend fun privateLoginMatches(source: NativeLoginSource, ids: Set<String>, query: String, notes: Boolean): Set<String> {
+        check(source.current() && query.isNotBlank())
+        val matches = when (source.kind) {
+            ProviderSearchKind.KEEPASS -> checkNotNull(keepass).privateMatches(checkNotNull(keepassWorkspace).revision, ids, query, notes)
+            ProviderSearchKind.BITWARDEN -> checkNotNull(bitwardenView).ciphers.mapNotNull { cipher ->
+                if (cipher.id !in ids || cipher.type != 1 || !searchableBitwardenCipher(cipher)) return@mapNotNull null
+                val text = if (notes) cipher.notes else cipher.values["username"].orEmpty()
+                cipher.id.takeIf { text.contains(query, true) }
+            }.toSet()
+            else -> error("Unsupported source")
+        }
+        check(source.current())
+        return matches
+    }
+
+    internal suspend fun moveDesktopLogins(revision: String, ids: Set<String>, destination: String, allowed: () -> Boolean) {
+        val ws = checkNotNull(keepassWorkspace)
+        check(ws.revision == revision && ws.writable && ids.isNotEmpty() && !busy && !writeFrozen)
+        check(ws.groups.any { it.id == destination && it.id != ws.rootGroupId && it.acceptsLoginMoves })
+        check(ws.entries.count { it.id in ids && it.groupId == ws.rootGroupId && it.writable &&
+            it.reportEligible && it.plainLoginTitle && !it.recycled } == ids.size)
+        val change = KeePassChange.Transfer(ids.toSet(), emptySet(), destination, copy = false)
+        var saved = false
+        mutateKeePass({ engine ->
+            check(keepassWorkspace === ws && allowed())
+            engine.applyChange(revision, change)
+        }) { saved = true }
+        job?.join()
+        check(saved)
+    }
+
     internal fun desktopLoginVersion(source: NativeLoginSource, id: String, title: String): String {
         check(source.current())
         return when (source.kind) {

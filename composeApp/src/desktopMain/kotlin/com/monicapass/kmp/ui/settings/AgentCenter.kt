@@ -47,6 +47,10 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
     val agents = bridge.agents
+    agents.organization?.let { preview ->
+        if (bridge.state()?.isUnlocked == true) key(preview) { OrganizationDialog(agents, preview) }
+        return
+    }
     val prompt = agents.pending ?: return
     key(prompt) {
         val selected = remember { mutableStateListOf<DesktopLoginLibrary>() }
@@ -55,6 +59,8 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
         var allowOpen by remember { mutableStateOf(false) }
         var prefix by remember { mutableStateOf("") }
         var limited by remember { mutableStateOf(false) }
+        val organize = prompt.action == Action.ORGANIZE
+        var proposal by remember { mutableStateOf<OrganizationPreview?>(null) }
         val report = prompt.action == Action.REPORT
         var preview by remember { mutableStateOf<Decision.Report?>(null) }
         var clientName by remember {
@@ -81,6 +87,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
         var choice by remember { mutableStateOf<Decision.Review?>(null) }
         val environments = if (prompt.namesOnly) agents.environments() else emptyList()
         val allowed = when {
+            organize -> proposal?.let { it.current() && it.source.current() } == true
             report -> preview?.source?.current() == true
             review -> choice?.source?.current() == true
             prompt.namesOnly -> environment != null && environment in environments
@@ -96,6 +103,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MonicaMorphingMedallion(
                         icon = when {
+                            organize -> MonicaIcons.Action.folder
                             review -> MonicaIcons.Field.key
                             report -> MonicaIcons.Field.socialSecurity
                             prompt.namesOnly -> MonicaIcons.Settings.terminal
@@ -110,6 +118,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                             clientName?.let { "$it · " }.orEmpty() + (prompt.profile?.take(8) ?: prompt.client.toString().take(8))),
                             style = MaterialTheme.typography.labelLarge, color = colors.primary)
                         Text(stringResource(when {
+                            organize -> Res.string.workflow_organize
                             review -> Res.string.hardware_key_choose_account
                             report -> Res.string.ai_health_report
                             prompt.namesOnly -> Res.string.agent_keys
@@ -132,7 +141,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                     Text(stringResource(Res.string.agent_identity_hint, seconds.toInt()),
                         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
-                val showQuery = !prompt.namesOnly && !report
+                val showQuery = !prompt.namesOnly && !report && !organize
                 if (showQuery || prompt.reason != null) {
                     Surface(shape = DesktopExpressive.pane, color = colors.surfaceContainerLowest) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
@@ -163,6 +172,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(MonicaIcons.Field.security, null, Modifier.size(20.dp), tint = colors.tertiary)
                     Text(stringResource(when {
+                        organize -> Res.string.workflow_organize_hint
                         report -> Res.string.ai_report_scope
                         review -> Res.string.agent_review_scope
                         prompt.requiredKeys.isNotEmpty() -> Res.string.agent_compare
@@ -172,10 +182,36 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                         else -> Res.string.desktop_ai_scope
                     }), style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
                 }
-                if (report) {
+                if (organize) {
+                    val suggestion = checkNotNull(prompt.proposal)
+                    val source = prompt.sources.single()
+                    var failed by remember { mutableStateOf(false) }
+                    Text(source.displayName(), style = MaterialTheme.typography.titleMedium)
+                    Text(suggestion.site + " → " + suggestion.group, color = colors.primary)
+                    LaunchedEffect(prompt) {
+                        try { proposal = agents.previewOrganization(prompt, source) }
+                        catch (e: CancellationException) { throw e }
+                        catch (_: Exception) { failed = true }
+                    }
+                    if (failed) Text(stringResource(Res.string.kmp_ui_operation_failed), color = colors.error)
+                    else if (proposal == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                } else if (report) {
                     AgentReportPicker(agents, prompt) { preview = it }
                 } else if (review) {
                     PrivateLoginPicker(agents, prompt) { choice = it }
+                    choice?.let { selectedLogin ->
+                        selectedLogin.browser?.let { hint ->
+                            Surface(shape = RoundedCornerShape(20.dp), color = colors.tertiaryContainer) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(hint.origin, style = MaterialTheme.typography.titleSmall)
+                                    Text(stringResource(Res.string.workflow_browser_hint), style = MaterialTheme.typography.bodyMedium)
+                                    FilledTonalButton({
+                                        if (agents.pending === prompt && allowed) prompt.answer.complete(agents.forBrowser(selectedLogin))
+                                    }, Modifier.testTag("agent-browser"), enabled = allowed) { Text(stringResource(Res.string.autofill)) }
+                                }
+                            }
+                        }
+                    }
                 } else if (prompt.namesOnly) {
                     if (prompt.requiredKeys.isNotEmpty()) {
                         Text(prompt.requiredKeys.joinToString(", "), style = MaterialTheme.typography.bodySmall,
@@ -305,6 +341,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                 Button({
                     if (agents.pending === prompt && allowed) prompt.answer.complete(
                         when {
+                            organize -> Decision.Organize(checkNotNull(proposal))
                             report -> checkNotNull(preview)
                             review -> checkNotNull(choice)
                             prompt.namesOnly -> Decision.Names(checkNotNull(environment))
@@ -315,6 +352,7 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                     Icon(if (review) MonicaIcons.Action.login else MonicaIcons.Action.check, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     val action = stringResource(when {
+                        organize -> Res.string.settings_page_preview
                         review -> Res.string.agent_review_open
                         report || prompt.namesOnly || minutes == 0 -> Res.string.ca_allow_once
                         !allowOpen -> Res.string.agent_titles_only
@@ -358,13 +396,40 @@ private fun PrivateLoginPicker(
         }
     }
     val library = source ?: return
-    key(library, offset) {
+    var query by remember { mutableStateOf(prompt.query) }
+    var field by remember { mutableStateOf(PrivateField.TITLE) }
+    TextField(query, { value ->
+        if (value.length <= 128 && value.none(Char::isISOControl)) {
+            changePage(library, 0)
+            query = value
+        }
+    }, Modifier.fillMaxWidth().testTag("agent-private-query"), singleLine = true,
+        label = { Text(stringResource(Res.string.kmp_ui_this_device_only)) }, shape = DesktopExpressive.field,
+        leadingIcon = { Icon(MonicaIcons.Action.search, null) })
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PrivateField.entries.forEach { option ->
+            ExpressiveFilterChip(field == option, onClick = {
+                if (field != option) {
+                    changePage(library, 0)
+                    field = option
+                }
+            }, modifier = Modifier.testTag("agent-private-$option"), selectionRole = Role.RadioButton,
+                label = { Text(stringResource(when (option) {
+                    PrivateField.TITLE -> Res.string.title
+                    PrivateField.USERNAME -> Res.string.username
+                    PrivateField.NOTES -> Res.string.notes
+                })) })
+        }
+    }
+    if (query.isBlank()) return
+    key(library, offset, query, field) {
         var page by remember { mutableStateOf<DesktopAgentConnections.ReviewPage?>(null) }
         var failed by remember { mutableStateOf(false) }
         var selection by remember { mutableIntStateOf(-1) }
         LaunchedEffect(Unit) {
             try {
-                page = agents.reviewPage(prompt, library, offset)
+                if (query != prompt.query || field != PrivateField.TITLE) delay(180)
+                page = agents.reviewPage(prompt, library, offset, query, field)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -431,7 +496,7 @@ private fun PrivateLoginPicker(
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
+internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File, connectionsOnly: Boolean = false) {
     val agents = bridge.agents
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
@@ -454,9 +519,12 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
             val args = listOf("desktop", "--client", agents.file.absolutePath, "mcp")
             clipboard.setText(AnnotatedString(format.render("monica-desktop", binary, args, java.util.UUID.randomUUID())))
         }
-        AgentConnectionPanel(agents.enabled, agents::setEnabled, hasAccess,
-            setup = if (setup == null) null else { { AgentSetupPanel(agents, setup, ::copyConfig) } },
+        if (!connectionsOnly) AgentConnectionPanel(agents.enabled, agents::setEnabled, hasAccess,
+            setup = if (setup == null) null else { { AgentSetupPanel(agents, setup, ::copyConfig, connectedOnly = false) } },
             copy = ::copyConfig)
+        if (connectionsOnly && setup != null && agents.enabled) {
+            AgentSetupPanel(agents, setup, ::copyConfig, connectedOnly = true)
+        }
         if (agents.failed) {
             DesktopInlineBanner(
                 icon = MonicaIcons.Field.warning,
@@ -481,7 +549,7 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
             pairs.entries.forEach { pair -> key(pair.fingerprint) {
                 AgentGrantRow(
                     title = pair.sources.values.joinToString(" · "),
-                    client = pair.fingerprint.take(8),
+                    client = listOfNotNull(setup?.matchingClient(pair.fingerprint)?.label, pair.fingerprint.take(8)).joinToString(" · "),
                     allowOpen = pair.allowOpen,
                     prefix = pair.prefix,
                     paused = pair.paused,
@@ -509,7 +577,7 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                 LaunchedEffect(lease) { while (lease.live()) { seconds = lease.seconds; delay(1000) } }
                 AgentGrantRow(
                     title = lease.scope.sources.map { it.displayName() }.joinToString(" · "),
-                    client = lease.client.toString().take(8),
+                    client = listOfNotNull(lease.profile?.let { setup?.matchingClient(it)?.label }, lease.client.toString().take(8)).joinToString(" · "),
                     allowOpen = lease.scope.allowOpen,
                     prefix = lease.scope.prefix,
                     remaining = "%d:%02d".format(seconds / 60, seconds % 60) + " · " +
@@ -532,6 +600,7 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
                 }
             }
         }
+        if (connectionsOnly) return@Column
         AgentPolicyControls(bridge)
         Column(Modifier.fillMaxWidth().monicaContentSizeMotion(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = { temporary = !temporary }, shapes = ButtonDefaults.shapes()) {
@@ -550,12 +619,11 @@ internal fun AgentCenter(bridge: DesktopLoginBridge, binary: File) {
             }
         }
     }
-    EnvironmentSettings(bridge)
 }
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun EnvironmentSettings(bridge: DesktopLoginBridge) {
+internal fun EnvironmentSettings(bridge: DesktopLoginBridge) {
     val state = bridge.state()?.takeIf { it.isUnlocked } ?: return
     val environments = bridge.agents.environments()
     var editing by remember { mutableStateOf(false) }

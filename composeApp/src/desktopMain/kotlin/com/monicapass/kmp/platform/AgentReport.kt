@@ -2,11 +2,13 @@ package com.monicapass.kmp.platform
 
 import com.monicapass.kmp.domain.*
 import com.monicapass.kmp.presentation.ProviderWorkspaceState.DesktopLoginRow
+import com.monicapass.kmp.providers.keepass.KeePassPasswordRisks
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 internal class LocalCandidate(
-    val title: String, val folder: String?, val site: String?, val account: String?, val open: suspend () -> Unit,
+    val title: String, val folder: String?, val site: String?, val account: String?,
+    val browser: BrowserSelection? = null, val open: suspend () -> Unit,
 )
 
 internal fun maskedAccount(value: String): String? {
@@ -30,6 +32,7 @@ internal class AgentReport(val groups: Map<ReportMetric, List<DesktopLoginRow>>)
 
 internal fun analyzeAgentReport(
     rows: List<DesktopLoginRow>, local: List<VaultEntry>?, keepass: Boolean, now: Long,
+    risks: KeePassPasswordRisks? = null,
 ): AgentReport {
     val accounts = rows.mapNotNull { row ->
         val site = row.websites.firstNotNullOfOrNull(::loginSite) ?: return@mapNotNull null
@@ -44,6 +47,10 @@ internal fun analyzeAgentReport(
             val findings = analyzePasswordSecurity(local.filter { it.id in ids }, now).findings.associate { it.entryId to it.issues }
             put(ReportMetric.WEAK, rows.filter { PasswordSecurityIssue.WEAK in findings[it.id].orEmpty() })
             put(ReportMetric.REUSED, rows.filter { PasswordSecurityIssue.REUSED in findings[it.id].orEmpty() })
+        }
+        if (risks != null) {
+            put(ReportMetric.WEAK, rows.filter { it.id in risks.weak })
+            put(ReportMetric.REUSED, rows.filter { it.id in risks.reused })
         }
         put(ReportMetric.DUPLICATES, rows.filter { it.id in duplicates })
         put(ReportMetric.HTTP, rows.filter { row -> row.websites.any { it.trim().startsWith("http://", true) } })

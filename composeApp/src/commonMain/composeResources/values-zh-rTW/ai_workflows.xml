@@ -1,0 +1,11 @@
+<resources>
+    <string name="workflow_assistant">AI 助手</string>
+    <string name="workflow_models">模型 API</string>
+    <string name="workflow_development">開發環境</string>
+    <string name="workflow_connected">已連線應用程式</string>
+    <string name="workflow_organize">AI 整理建議</string>
+    <string name="workflow_organize_hint">先預覽，再勾選項目並在 Monica 中確認移動。</string>
+    <string name="workflow_browser_hint">60 秒內在瀏覽器中優先顯示此帳號，填入時仍須驗證。</string>
+    <string name="workflow_no_destination">沒有可用的目標群組</string>
+    <string name="workflow_moved">已移動 %1$d 個項目</string>
+</resources>

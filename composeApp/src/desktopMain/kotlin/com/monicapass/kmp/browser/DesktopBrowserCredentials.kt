@@ -48,6 +48,7 @@ internal class DesktopBrowserCredentials(
     private val state: () -> VaultAppState?, private val openMain: () -> Unit,
     private val localDevelopment: Boolean = false,
     secrets: SecureSecretStore = desktopSecureSecretStore(),
+    private val handoff: com.monicapass.kmp.platform.BrowserHandoff? = null,
 ) : AutoCloseable {
     private class Request(val peer: BrowserNativePeer, val id: String, val document: BrowserDocumentIdentity,
         val lease: BrowserDocumentLease, val generation: Long, val sourcesCurrent: () -> Boolean) {
@@ -141,7 +142,7 @@ internal class DesktopBrowserCredentials(
             val sources = state()?.providers?.loginSources(includeBitwarden = false).orEmpty()
             BrowserPasswordConfirmation(vault, scope, request.document,
                 { current(request) && sources.all { it.current() } }, { publish(request, it) }, abort, localDevelopment,
-                nativeSources = { sources }, action = login,
+                nativeSources = { sources }, action = login, handoff = handoff,
                 onSaved = { onEdt { state()?.browserLoginSaved(request.generation) } })
         } else null
         request.controller = fill

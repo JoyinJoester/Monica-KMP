@@ -1,0 +1,11 @@
+<resources>
+    <string name="workflow_assistant">AI assistant</string>
+    <string name="workflow_models">Model API</string>
+    <string name="workflow_development">Development environments</string>
+    <string name="workflow_connected">Connected apps</string>
+    <string name="workflow_organize">AI organization proposal</string>
+    <string name="workflow_organize_hint">Preview only. Choose entries and confirm the move in Monica.</string>
+    <string name="workflow_browser_hint">Prioritize in the browser for 60 seconds. Verification is still required.</string>
+    <string name="workflow_no_destination">No eligible destination group</string>
+    <string name="workflow_moved">Moved %1$d entries</string>
+</resources>

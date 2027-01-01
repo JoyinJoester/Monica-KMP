@@ -1,0 +1,11 @@
+<resources>
+    <string name="workflow_assistant">ИИ-помощник</string>
+    <string name="workflow_models">API моделей</string>
+    <string name="workflow_development">Среды разработки</string>
+    <string name="workflow_connected">Подключённые приложения</string>
+    <string name="workflow_organize">Предложение ИИ по сортировке</string>
+    <string name="workflow_organize_hint">Выберите записи в предпросмотре и подтвердите перемещение в Monica.</string>
+    <string name="workflow_browser_hint">Показывать первым в браузере 60 секунд. Проверка обязательна.</string>
+    <string name="workflow_no_destination">Нет доступных целевых групп</string>
+    <string name="workflow_moved">Перемещено записей: %1$d</string>
+</resources>

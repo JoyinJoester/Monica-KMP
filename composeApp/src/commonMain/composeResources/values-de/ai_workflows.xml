@@ -1,0 +1,11 @@
+<resources>
+    <string name="workflow_assistant">KI-Assistent</string>
+    <string name="workflow_models">Modell-API</string>
+    <string name="workflow_development">Entwicklungsumgebungen</string>
+    <string name="workflow_connected">Verbundene Apps</string>
+    <string name="workflow_organize">KI-Vorschlag zum Sortieren</string>
+    <string name="workflow_organize_hint">Einträge in der Vorschau auswählen und das Verschieben in Monica bestätigen.</string>
+    <string name="workflow_browser_hint">60 Sekunden im Browser bevorzugen. Bestätigung weiterhin erforderlich.</string>
+    <string name="workflow_no_destination">Keine passende Zielgruppe</string>
+    <string name="workflow_moved">%1$d Einträge verschoben</string>
+</resources>

@@ -1,6 +1,8 @@
 package com.monicapass.kmp.browser
 
 import com.monicapass.kmp.domain.*
+import com.monicapass.kmp.platform.BrowserHandoff
+import com.monicapass.kmp.platform.BrowserSelection
 import com.monicapass.kmp.exchange.UnavailableExchangeFileGateway
 import com.monicapass.kmp.presentation.ProviderWorkspaceState
 import com.monicapass.kmp.domain.PasswordUrlRules.Mode
@@ -311,6 +313,37 @@ class BrowserPasswordConfirmationTest {
         try { test(vault, scope) } finally { scope.cancel(); vault.lock() }
     }
     private suspend fun await(c: BrowserPasswordConfirmation, phase: CredentialConfirmationPhase) = withTimeout(10_000) { c.view.first { it.phase == phase } }
+    @Test fun approvedBrowserHintOnlyReordersExistingChoicesOnceAndStillRequiresProof() = runBlocking { fixture { vault, scope ->
+        vault.saveEntry(VaultEntry("other", "Other", "other-user", "other-secret", website = document.origin), 1)
+        var now = 0L
+        val handoff = BrowserHandoff { now }
+        val hint = BrowserSelection(document.origin, "local", "other") {}
+        val client = java.util.UUID.randomUUID()
+        handoff.offer(hint, client) { true }
+        handoff.revoke(client, null)
+        assertNull(handoff.take(document.origin))
+        handoff.offer(BrowserSelection(document.origin, "local", "other") { handoff.revoke(client, null) }, client) { true }
+        assertNull(handoff.take(document.origin))
+        handoff.offer(hint) { true }
+        assertNull(handoff.take(document.origin + ":444"))
+        assertNull(handoff.take(document.origin))
+        handoff.offer(hint) { true }
+        now += 60_000_000_000L
+        assertNull(handoff.take(document.origin))
+        handoff.offer(hint) { false }
+        assertNull(handoff.take(document.origin))
+        handoff.offer(hint) { true }
+        BrowserPasswordConfirmation(vault, scope, document, { true }, { fail() }, {}, handoff = handoff).use { controller ->
+            controller.start()
+            val choices = await(controller, CredentialConfirmationPhase.CHOOSE)
+            assertEquals(listOf("other", "account"), choices.candidates.map { it.id })
+            assertNull(choices.account)
+            assertNull(handoff.take(document.origin))
+            controller.select("other")
+            assertEquals(CredentialConfirmationPhase.VERIFY, controller.view.value.phase)
+        }
+    } }
+
     @Test fun passwordRequiresChosenAccountAndProofAndDeliversOnlyOneAccount() = runBlocking { fixture { vault, scope ->
         vault.saveEntry(VaultEntry("other", "Other", "other-user", "other-secret", website = document.origin), 1)
         var result: JsonObject? = null; var deliveries = 0

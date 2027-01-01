@@ -48,6 +48,7 @@ internal fun Action.label() = when (this) {
     Action.GRANT -> Res.string.permission_status_granted
     Action.NAMES -> Res.string.agent_keys
     Action.REPORT -> Res.string.ai_health_report
+    Action.ORGANIZE -> Res.string.workflow_organize
     Action.REVOKE -> Res.string.desktop_source_revoke
     Action.PAUSE -> Res.string.agent_pause
     Action.RESUME -> Res.string.agent_resume
@@ -119,7 +120,7 @@ private fun OperationChoices(
     selected: Set<AgentOperation>, site: Boolean, enabled: Boolean, change: (Set<AgentOperation>) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val actions = Action.entries.filter { it.operation != null && (!site || it.operation != AgentOperation.NAMES) }
+    val actions = Action.entries.filter { it.operation != null && (!site || it.operation != AgentOperation.NAMES) }.distinctBy { it.operation }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val scale = LocalDensity.current.fontScale
         val columns = when {

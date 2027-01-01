@@ -20,7 +20,12 @@ internal object DesktopLoginSources {
                     check(active() && !app.desktopWorkspace.hasUnsavedChanges)
                     if (title == null) { app.providers.hide(); app.openLocalSearchResult(id); check(app.requestedPasswordDetailId == id); bringToFront() }
                     else app.renameDesktopLogin(id, stamp, title) { active() && allowed() }
-                }, sourceId = "local", catalog = {
+                }, sourceId = "local", privateMatches = { ids, query, notes ->
+                    app.entries.mapNotNull { entry ->
+                        val text = if (notes) entry.notes else entry.username
+                        entry.id.takeIf { it in ids && text.contains(query, true) }
+                    }.toSet()
+                }, catalog = {
                     val categories = app.categoryRecords.associate { it.id to it.name }
                     val byName = categories.entries.groupBy({ it.value }, { it.key })
                     val rows = app.entries.filter(::searchableLocalEntry).map { entry ->
@@ -46,7 +51,11 @@ internal object DesktopLoginSources {
                         check(active() && !app.desktopWorkspace.hasUnsavedChanges)
                         app.providers.actOnDesktopLogin(checkNotNull(native()),id,title,allowed)
                         if (title == null) bringToFront()
-                    }, sourceId = src.sourceKey, catalog = { catalog(false) }, reportCatalog = { catalog(true) }))
+                    }, sourceId = src.sourceKey, catalog = { catalog(false) }, reportCatalog = { catalog(true) },
+                    privateMatches = { ids, query, notes -> app.providers.privateLoginMatches(src, ids, query, notes) },
+                    passwordRisks = if (type == ProviderSearchKind.KEEPASS) {
+                        { ids -> app.providers.desktopPasswordRisks(src, ids) }
+                    } else null))
             }
         }
     }

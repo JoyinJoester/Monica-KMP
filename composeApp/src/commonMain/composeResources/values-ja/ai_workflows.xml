@@ -1,0 +1,11 @@
+<resources>
+    <string name="workflow_assistant">AI アシスタント</string>
+    <string name="workflow_models">モデル API</string>
+    <string name="workflow_development">開発環境</string>
+    <string name="workflow_connected">接続済みアプリ</string>
+    <string name="workflow_organize">AI の整理案</string>
+    <string name="workflow_organize_hint">プレビューで項目を選び、Monica で移動を確定します。</string>
+    <string name="workflow_browser_hint">60 秒間ブラウザーで優先表示します。入力には認証が必要です。</string>
+    <string name="workflow_no_destination">移動先にできるグループがありません</string>
+    <string name="workflow_moved">%1$d 件を移動しました</string>
+</resources>

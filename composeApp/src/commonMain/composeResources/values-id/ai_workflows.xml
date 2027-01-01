@@ -1,0 +1,11 @@
+<resources>
+    <string name="workflow_assistant">Asisten AI</string>
+    <string name="workflow_models">API model</string>
+    <string name="workflow_development">Lingkungan pengembangan</string>
+    <string name="workflow_connected">Aplikasi terhubung</string>
+    <string name="workflow_organize">Saran penataan AI</string>
+    <string name="workflow_organize_hint">Pilih entri di pratinjau dan konfirmasikan pemindahan di Monica.</string>
+    <string name="workflow_browser_hint">Prioritaskan di peramban selama 60 detik. Verifikasi tetap diperlukan.</string>
+    <string name="workflow_no_destination">Tidak ada grup tujuan yang sesuai</string>
+    <string name="workflow_moved">%1$d entri dipindahkan</string>
+</resources>

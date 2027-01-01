@@ -6,6 +6,7 @@ import com.monicapass.kmp.domain.AgentReadPolicy
 import com.monicapass.kmp.domain.AgentOperation.*
 import com.monicapass.kmp.presentation.ProviderWorkspaceState.DesktopLoginRow
 import com.monicapass.kmp.providers.LoginFolder
+import com.monicapass.kmp.providers.keepass.KeePassPasswordRisks
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CompletableDeferred
@@ -37,8 +38,9 @@ class AgentReadPolicyTest {
         val policy = AgentReadPolicy(restrictSites = true, sites = mapOf("example.org" to setOf(REPORT)))
         assertFalse(policy.allows(SEARCH))
         val visible = rows.filter { catalog.matches(it, "vault", policy, REPORT) }
-        val counts = analyzeAgentReport(visible, null, true, now).counts()
-        assertEquals(Json.parseToJsonElement("""{"total":3,"expired":1,"expiresWithin30Days":1,"possibleDuplicateAccounts":2,"ungrouped":1,"insecureHttp":3}"""), counts)
+        val risks = KeePassPasswordRisks(setOf("secret-id", "four"), setOf("two", "three"))
+        val counts = analyzeAgentReport(visible, null, true, now, risks).counts()
+        assertEquals(Json.parseToJsonElement("""{"total":3,"weak":1,"reused":2,"expired":1,"expiresWithin30Days":1,"possibleDuplicateAccounts":2,"ungrouped":1,"insecureHttp":3}"""), counts)
         assertEquals("•••", maskedAccount("abc@domain.test"))
         assertEquals("p•••r", maskedAccount("private-user@domain.test"))
         assertNull(maskedAccount(""))

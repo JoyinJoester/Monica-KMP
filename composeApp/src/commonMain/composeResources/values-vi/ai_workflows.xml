@@ -1,0 +1,11 @@
+<resources>
+    <string name="workflow_assistant">Trợ lý AI</string>
+    <string name="workflow_models">API mô hình</string>
+    <string name="workflow_development">Môi trường phát triển</string>
+    <string name="workflow_connected">Ứng dụng đã kết nối</string>
+    <string name="workflow_organize">Đề xuất sắp xếp của AI</string>
+    <string name="workflow_organize_hint">Chọn mục trong bản xem trước và xác nhận di chuyển trong Monica.</string>
+    <string name="workflow_browser_hint">Ưu tiên trong trình duyệt trong 60 giây. Vẫn cần xác minh.</string>
+    <string name="workflow_no_destination">Không có nhóm đích phù hợp</string>
+    <string name="workflow_moved">Đã di chuyển %1$d mục</string>
+</resources>

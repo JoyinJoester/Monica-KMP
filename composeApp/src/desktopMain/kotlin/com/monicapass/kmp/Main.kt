@@ -234,7 +234,8 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
             if (loginBridge.grant === grant) loginBridge.revokeManual()
         }
         val browserController = remember(window) {
-            com.monicapass.kmp.browser.DesktopBrowserCredentials(window, vaultService, { appState }, ::openMain)
+            com.monicapass.kmp.browser.DesktopBrowserCredentials(window, vaultService, { appState }, ::openMain,
+                handoff = loginBridge.agents.browser)
         }
         DisposableEffect(browserController) {
             browserController?.start()

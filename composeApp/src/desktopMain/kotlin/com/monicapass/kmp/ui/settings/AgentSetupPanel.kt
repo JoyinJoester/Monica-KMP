@@ -41,7 +41,8 @@ private fun ClientIcon(client: AgentClient) {
 }
 
 @Composable
-internal fun AgentSetupPanel(agents: DesktopAgentConnections, setup: AgentClientSetup, copy: (McpClientFormat) -> Unit) {
+internal fun AgentSetupPanel(agents: DesktopAgentConnections, setup: AgentClientSetup, copy: (McpClientFormat) -> Unit,
+    connectedOnly: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     val configs = remember { mutableStateMapOf<AgentClient, AgentConfig?>() }
@@ -72,10 +73,12 @@ internal fun AgentSetupPanel(agents: DesktopAgentConnections, setup: AgentClient
     }
     LaunchedEffect(setup) {
         AgentClient.entries.forEach { scan(it) }
-        if (selected == null) selected = AgentClient.entries.firstOrNull { configs[it]?.detected == true } ?: AgentClient.CODEX
+        if (selected == null && !connectedOnly) selected = AgentClient.entries.firstOrNull { configs[it]?.detected == true } ?: AgentClient.CODEX
     }
+    val clients = AgentClient.entries.filter { !connectedOnly || configs[it]?.profile != null }
+    if (clients.isEmpty()) return
     Column(Modifier.fillMaxWidth().testTag("agent-quick-setup"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        AgentClient.entries.forEachIndexed { index, client ->
+        clients.forEachIndexed { index, client ->
             val config = configs[client]
             val profile = config?.profile
             val status = when {
@@ -92,7 +95,7 @@ internal fun AgentSetupPanel(agents: DesktopAgentConnections, setup: AgentClient
                 selected = client
                 runAction { scan(client) }
             }, enabled = !busy && client in configs, modifier = Modifier.fillMaxWidth().testTag("agent-client-$client"),
-                shape = connectedRowShape(index == 0, false, outer = 22.dp),
+                shape = connectedRowShape(index == 0, selected !in clients && index == clients.lastIndex, outer = 22.dp),
                 color = if (selected == client) colors.primaryContainer else colors.surfaceContainerHigh) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -104,7 +107,7 @@ internal fun AgentSetupPanel(agents: DesktopAgentConnections, setup: AgentClient
                 }
             }
         }
-        val config = configs[selected]
+        val config = configs[selected]?.takeIf { it.client in clients }
         if (config != null) Surface(color = colors.surfaceContainerHigh, shape = connectedRowShape(false, true, outer = 22.dp)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(config.path.path, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
@@ -130,7 +133,7 @@ internal fun AgentSetupPanel(agents: DesktopAgentConnections, setup: AgentClient
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (tested) Text(stringResource(Res.string.ai_test_ok), Modifier.testTag("agent-test-ok"), color = colors.primary)
                 error?.let { Text(stringResource(it), color = colors.error) }
-                if (config.profile != null && !config.repair) {
+                if (!connectedOnly && config.profile != null && !config.repair) {
                     Text(stringResource(Res.string.ai_restart), style = MaterialTheme.typography.labelLarge)
                     ExamplePrompt("monica_request_login_review", stringResource(Res.string.ai_example_login))
                     ExamplePrompt("monica_review_vault", stringResource(Res.string.ai_example_report))
@@ -144,7 +147,7 @@ internal fun AgentSetupPanel(agents: DesktopAgentConnections, setup: AgentClient
         AgentClient.VSCODE -> McpClientFormat.VSCODE
         else -> McpClientFormat.JSON
     }
-    TextButton({ copy(format); copied = true }, enabled = selected != null,
+    if (!connectedOnly) TextButton({ copy(format); copied = true }, enabled = selected != null,
         modifier = Modifier.testTag("agent-config")) {
         Icon(if (copied) MonicaIcons.Action.check else MonicaIcons.Action.copy, null, Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))

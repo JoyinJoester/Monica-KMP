@@ -52,8 +52,7 @@ internal actual fun DesktopGatewaySettings() {
     val binary = remember(manager) { manager?.binary ?: DesktopCredentialGateway.executable() }
     if (binary == null) { SettingsStatusCard(stringResource(Res.string.cli_center_title),stringResource(Res.string.gateway_unavailable),false); return }
     val bridge = LocalLoginBridge.current
-    if (bridge != null) AgentCenter(bridge, binary)
-    ClientAccessDashboard()
+    if (bridge != null) AgentWorkflows(bridge, binary) else ClientAccessDashboard()
     DesktopCliSetup(binary)
     var legacy by remember { mutableStateOf(bridge?.grant?.manage == true) }
     TextButton({ legacy=!legacy }) { Text(stringResource(Res.string.ca_legacy)) }

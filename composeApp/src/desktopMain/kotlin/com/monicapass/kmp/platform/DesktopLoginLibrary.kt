@@ -25,6 +25,8 @@ internal class DesktopLoginLibrary(
     private val advertiseOpen: Boolean = true,
     private val recheck: (suspend (String) -> Unit)? = null,
     val reportCatalog: (suspend () -> AgentCatalog)? = catalog,
+    private val privateMatches: (suspend (Set<String>, String, Boolean) -> Set<String>)? = null,
+    val passwordRisks: (suspend (Set<String>) -> com.monicapass.kmp.providers.keepass.KeePassPasswordRisks)? = null,
 ) {
     companion object {
         /** One client sees one paged list. Source indexes stay private to this grant. */
@@ -73,22 +75,39 @@ internal class DesktopLoginLibrary(
     }
 
     // Private review details never enter the JSON catalog or its single-use handles.
-    suspend fun privateCandidates(query: String, offset: Int, policy: AgentReadPolicy, allowed: () -> Boolean): List<LocalCandidate> {
+    suspend fun privateCandidates(query: String, offset: Int, policy: AgentReadPolicy, field: PrivateField,
+        allowed: () -> Boolean): List<LocalCandidate> {
         check(current() && allowed() && policy.allows(AgentOperation.REVIEW))
         val index = checkNotNull(catalog).invoke()
         check(current() && allowed())
-        return index.rows.asSequence().filter { row ->
+        require(query.isNotBlank() && query.length <= 128)
+        val visible = index.rows.filter { row ->
             row.title.isNotBlank() && row.title.length <= 256 && row.title.none(Char::isISOControl) &&
-                row.title.contains(query, ignoreCase = true) && index.matches(row, sourceId, policy, AgentOperation.REVIEW)
+                index.matches(row, sourceId, policy, AgentOperation.REVIEW)
+        }
+        val matches = if (field == PrivateField.TITLE) null else
+            checkNotNull(privateMatches).invoke(visible.mapTo(hashSetOf()) { it.id }, query, field == PrivateField.NOTES)
+        check(current() && allowed())
+        return visible.asSequence().filter { row ->
+            matches?.contains(row.id) ?: row.title.contains(query, ignoreCase = true)
         }.drop(offset).take(26).toList().map { row ->
             val stamp = revision(row.id, row.title)
-            LocalCandidate(row.title, index.folderNames[row.folderId], row.websites.firstNotNullOfOrNull(::loginSite),
-                maskedAccount(row.username)) {
-                check(current() && allowed())
+            suspend fun validate() {
+                check(current())
                 val fresh = checkNotNull(catalog).invoke()
                 val same = fresh.rows.single { it.id == row.id }
                 check(same == row && fresh.matches(same, sourceId, policy, AgentOperation.REVIEW))
-                check(revision(row.id, row.title) == stamp && current() && allowed())
+                check(revision(row.id, row.title) == stamp && current())
+            }
+            val origin = row.websites.firstNotNullOfOrNull { url ->
+                browserOrigin(url)?.takeIf { !policy.restrictSites || AgentOperation.REVIEW in policy.sites[loginSite(url)].orEmpty() }
+            }
+            val browser = origin?.let { BrowserSelection(it, sourceId, row.id, ::validate) }
+            LocalCandidate(row.title, index.folderNames[row.folderId], row.websites.firstNotNullOfOrNull(::loginSite),
+                maskedAccount(row.username), browser) {
+                check(allowed())
+                validate()
+                check(allowed())
                 act(row.id, stamp, null, allowed)
             }
         }

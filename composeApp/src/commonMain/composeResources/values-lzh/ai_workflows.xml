@@ -1,0 +1,11 @@
+<resources>
+    <string name="workflow_assistant">AI 助手</string>
+    <string name="workflow_models">模型 API</string>
+    <string name="workflow_development">開發環境</string>
+    <string name="workflow_connected">已連之應用</string>
+    <string name="workflow_organize">AI 整理之議</string>
+    <string name="workflow_organize_hint">先覽，勾選其項，於 Monica 確認後乃移。</string>
+    <string name="workflow_browser_hint">六十秒內，瀏覽器優先列此戶，填時仍須驗證。</string>
+    <string name="workflow_no_destination">無可移入之組</string>
+    <string name="workflow_moved">已移 %1$d 項</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="workflow_assistant">Assistente IA</string>
+    <string name="workflow_models">API dei modelli</string>
+    <string name="workflow_development">Ambienti di sviluppo</string>
+    <string name="workflow_connected">App connesse</string>
+    <string name="workflow_organize">Proposta di organizzazione IA</string>
+    <string name="workflow_organize_hint">Seleziona le voci nell’anteprima e conferma lo spostamento in Monica.</string>
+    <string name="workflow_browser_hint">Mostra per primo nel browser per 60 secondi. È richiesta la verifica.</string>
+    <string name="workflow_no_destination">Nessun gruppo di destinazione disponibile</string>
+    <string name="workflow_moved">%1$d voci spostate</string>
+</resources>

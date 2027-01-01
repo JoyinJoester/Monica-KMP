@@ -18,6 +18,37 @@ import okio.ByteString.Companion.toByteString
 import kotlin.test.*
 
 class NativeKeePassProviderTest {
+    @Test fun scopedLoginInspectionNeverFollowsReferencesOrReadsAnotherRevision() = runTest {
+        for (major in listOf(3, 4)) {
+            val source = MemorySource(encode(native(major)))
+            val session = open(source)
+            val initial = session.workspace()
+            val root = initial.rootGroupId
+            suspend fun add(title: String, password: String) = session.createEntry(root, NativeKeePassEntryPatch(listOf(
+                NativeKeePassField("Title", title, false), NativeKeePassField("UserName", "local-$title", true),
+                NativeKeePassField("Password", password, true), NativeKeePassField("Notes", "private-$title", true),
+                NativeKeePassField("URL", "https://example.org", false),
+            )))
+            add("A", "short")
+            add("B", "short")
+            val ws = add("Reference", "{REF:P@T:A}")
+            val ids = ws.entries.filter { it.reportEligible }.associate { it.rawTitle to it.id }
+            assertEquals(setOf("A", "B", "Reference"), ids.keys)
+            val both = setOf(ids.getValue("A"), ids.getValue("B"))
+            val onlyA = setOf(ids.getValue("A"))
+            val risks = session.passwordRisks(ws.revision, ids.values.toSet())
+            assertEquals(both, risks.weak)
+            assertEquals(both, risks.reused)
+            assertTrue(session.passwordRisks(ws.revision, onlyA).reused.isEmpty())
+            assertEquals(onlyA, session.privateMatches(ws.revision, both, "PRIVATE-A", true))
+            assertEquals(onlyA, session.privateMatches(ws.revision, both, "local-a", false))
+            assertTrue(session.privateMatches(ws.revision, onlyA, "private-B", true).isEmpty())
+            code(KeePassFailureCode.CONFLICT) { session.passwordRisks(initial.revision, onlyA) }
+            assertEquals(3, source.recoveries.size)
+            session.lock()
+        }
+    }
+
     @Test fun expiredLoginsAreReportableWithoutMakingThemSearchOrFillCandidates() = runTest {
         for (major in listOf(3, 4)) {
             val session = open(MemorySource(encode(native(major))))

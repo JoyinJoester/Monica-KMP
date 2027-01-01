@@ -4,6 +4,8 @@ import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.domain.generateVaultOtp
 import com.monicapass.kmp.domain.PasswordUrlRules
 import com.monicapass.kmp.passkey.*
+import com.monicapass.kmp.platform.BrowserHandoff
+import com.monicapass.kmp.platform.DesktopCliUiDispatcher
 import com.monicapass.kmp.vault.*
 import com.monicapass.kmp.providers.*
 import com.monicapass.kmp.providers.bitwarden.*
@@ -26,6 +28,7 @@ internal class BrowserPasswordConfirmation(
     private val nativeSources: () -> List<NativeLoginSource> = { emptyList() },
     private val action: BrowserLoginAction = BrowserLoginAction.Read(BrowserLoginAction.Fill.LOGIN),
     private val onSaved: () -> Unit = {},
+    private val handoff: BrowserHandoff? = null,
 ) : AutoCloseable {
     private val monitor = Any()
     private val active = AtomicBoolean(true)
@@ -101,6 +104,16 @@ internal class BrowserPasswordConfirmation(
                         } catch (e: CancellationException) { throw e } catch (_: Exception) { found.removeAll { it.first.native === source } }
                     }
                     found
+                }
+                if (mode == BrowserLoginAction.Fill.LOGIN && handoff != null) {
+                    val hint = withContext(DesktopCliUiDispatcher) {
+                        checkCurrent()
+                        handoff.take(document.origin)
+                    }
+                    if (hint != null) candidates.sortByDescending { (choice, _) ->
+                        val source = choice.native?.sourceKey ?: choice.sourceId?.let { "bitwarden:$it" } ?: "local"
+                        hint.matches(source, choice.entryId)
+                    }
                 }
                 synchronized(monitor) {
                     checkCurrent()

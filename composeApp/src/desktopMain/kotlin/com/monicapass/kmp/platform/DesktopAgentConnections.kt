@@ -20,6 +20,15 @@ internal class DesktopAgentConnections(
     private val preferences: DesktopWorkspacePreferences?,
 ) : AutoCloseable {
     val pairings = AgentPairings(bridge)
+    val browser = BrowserHandoff()
+    var organization by mutableStateOf<OrganizationPreview?>(null)
+        private set
+    fun dismissOrganization() { organization = null }
+    private fun revokeActions(client: UUID? = null, profile: String? = null) {
+        fun matches(request: Prompt) = request.client == client || profile != null && request.profile == profile
+        if (organization?.let { matches(it.prompt) } == true) dismissOrganization()
+        browser.revoke(client, profile)
+    }
     val file = File(bridge.directory, "mcp-on-demand.json")
     private var owner: FileChannel? = null
     private var endpoint by mutableStateOf<DesktopLoginGrant?>(null)
@@ -41,7 +50,7 @@ internal class DesktopAgentConnections(
 
     enum class Action(val operation: AgentOperation? = null) {
         SEARCH(AgentOperation.SEARCH), OPEN(AgentOperation.OPEN), REVIEW(AgentOperation.REVIEW), NAMES(AgentOperation.NAMES),
-        REPORT(AgentOperation.REPORT),
+        REPORT(AgentOperation.REPORT), ORGANIZE(AgentOperation.REPORT),
         REVOKE, ONCE, GRANT, PAUSE, RESUME
     }
     @Serializable
@@ -51,6 +60,7 @@ internal class DesktopAgentConnections(
         val client: UUID, val sources: List<DesktopLoginLibrary>, val action: Action,
         val query: String, val reason: String?, val offset: Int,
         val profile: String?, val timeoutSeconds: Int, val requiredKeys: List<String>, val allWords: Boolean,
+        val proposal: OrganizationRequest? = null,
     ) {
         private val deadline = System.nanoTime() + timeoutSeconds * 1_000_000_000L
         val secondsLeft get() = ((deadline - System.nanoTime()).coerceAtLeast(0) + 999_999_999L) / 1_000_000_000L
@@ -63,9 +73,11 @@ internal class DesktopAgentConnections(
         class Login(val sources: List<DesktopLoginLibrary>, val minutes: Int, val prefix: String?, val allowOpen: Boolean = false) : Decision {
             constructor(source: DesktopLoginLibrary, minutes: Int, prefix: String?) : this(listOf(source), minutes, prefix)
         }
+        class Organize(val preview: OrganizationPreview) : Decision
         class Report(val prompt: Prompt, val source: DesktopLoginLibrary, val preview: AgentReport) : Decision
         class Names(val environment: AgentEnvironment) : Decision
-        class Review(val prompt: Prompt, val source: DesktopLoginLibrary, val open: suspend () -> Unit) : Decision
+        class Review(val prompt: Prompt, val source: DesktopLoginLibrary, val browser: BrowserSelection?,
+            val open: suspend () -> Unit) : Decision
     }
     inner class Lease(val client: UUID, val scope: Decision.Login, val pair: AgentPairing? = null, val profile: String? = pair?.fingerprint) {
         private val until = System.nanoTime() + scope.minutes.coerceAtLeast(0) * 60_000_000_000L
@@ -127,16 +139,22 @@ internal class DesktopAgentConnections(
     }
 
     fun prune() {
+        browser.prune()
+        organization?.let { if (!it.submitted && !it.current()) dismissOrganization() }
         if (endpoint?.live() == false) { close(); failed = true; return }
         leases.values.filterNot { it.live() }.forEach { leases.remove(it.client) }
         pending?.let { if (it.sources.none { source -> source.sameSession() }) it.answer.complete(null) }
     }
     fun cancelPending() {
+        dismissOrganization()
+        browser.clear()
         val prompt = pending ?: return
         pending = null
         prompt.answer.complete(null)
     }
     fun revokeReads() {
+        dismissOrganization()
+        browser.clear()
         pending?.takeUnless { it.namesOnly }?.let { pending = null; it.answer.complete(null) }
         leases.values.toList().forEach(::revoke)
     }
@@ -145,6 +163,7 @@ internal class DesktopAgentConnections(
 
     private fun endLease(lease: Lease, pause: Boolean) {
         if (leases[lease.client] !== lease) return
+        revokeActions(lease.client, lease.profile)
         leases.remove(lease.client)
         if (pause) pausedClients.add(lease.client)
         pending?.takeIf { it.client == lease.client }?.let {
@@ -158,6 +177,7 @@ internal class DesktopAgentConnections(
         if (pausedClients.remove(client)) record(client, Action.RESUME, true)
     }
     suspend fun changePair(pair: AgentPairing, pause: Boolean?) {
+        revokeActions(profile = pair.fingerprint)
         leases.values.filter { it.pair == pair }.forEach { leases.remove(it.client) }
         if (pending?.profile == pair.fingerprint) cancelPending()
         pairings.update { rows ->
@@ -185,16 +205,33 @@ internal class DesktopAgentConnections(
         if (bridge.state()?.agentReadPolicy?.keepHistory == true) audit.append(event)
         if (events.size > 8) events.removeAt(events.lastIndex)
     }
-    suspend fun reviewPage(prompt: Prompt, source: DesktopLoginLibrary, offset: Int): ReviewPage {
+    suspend fun reviewPage(prompt: Prompt, source: DesktopLoginLibrary, offset: Int,
+        query: String = prompt.query, field: PrivateField = PrivateField.TITLE): ReviewPage {
         require(prompt.action == Action.REVIEW && source in prompt.sources && pending === prompt && offset in 0..100000)
         val server = checkNotNull(endpoint)
         val policy = checkNotNull(bridge.state()).agentReadPolicy
         fun allowed() = pending === prompt && endpoint === server && server.live() &&
             bridge.state()?.agentReadPolicy == policy && !bridge.updatingRules
-        val items = source.privateCandidates(prompt.query, offset, policy, ::allowed)
+        val items = source.privateCandidates(query, offset, policy, field, ::allowed)
         check(allowed() && source.current())
         return ReviewPage(items.take(25), if (items.size > 25 && offset < 100000) offset + 25 else null) { index ->
-            Decision.Review(prompt, source, items[index].open)
+            Decision.Review(prompt, source, items[index].browser, items[index].open)
+        }
+    }
+
+    fun forBrowser(choice: Decision.Review): Decision.Review {
+        val selection = checkNotNull(choice.browser)
+        val server = checkNotNull(endpoint)
+        val app = checkNotNull(bridge.state())
+        val validSources = app.providers.browserLoginValidity()
+        val policy = app.agentReadPolicy
+        fun current() = endpoint === server && server.live() && validSources() && bridge.state() === app &&
+            !bridge.updatingRules && app.agentReadPolicy == policy && choice.source.current()
+        return Decision.Review(choice.prompt, choice.source, selection) {
+            check(current())
+            selection.validate()
+            check(pending === choice.prompt && current())
+            browser.offer(selection, choice.prompt.client, choice.prompt.profile, ::current)
         }
     }
 
@@ -211,7 +248,35 @@ internal class DesktopAgentConnections(
         validate()
         val rows = catalog.rows.filter { catalog.matches(it, source.sourceId, policy, AgentOperation.REPORT) }
         val entries = if (source.kind == "local") app.entries else null
-        return analyzeAgentReport(rows, entries, source.kind == "kdbx", System.currentTimeMillis()).also { validate() }
+        val risks = source.passwordRisks?.invoke(rows.mapTo(hashSetOf()) { it.id })
+        return analyzeAgentReport(rows, entries, source.kind == "kdbx", System.currentTimeMillis(), risks).also { validate() }
+    }
+
+    suspend fun previewOrganization(prompt: Prompt, source: DesktopLoginLibrary): OrganizationPreview {
+        check(prompt === pending && prompt.action == Action.ORGANIZE && source in prompt.sources)
+        val app = checkNotNull(bridge.state())
+        val ws = checkNotNull(app.providers.keepassWorkspace)
+        val policy = app.agentReadPolicy
+        val server = checkNotNull(endpoint)
+        val start = System.nanoTime()
+        fun current() = endpoint === server && server.live() && bridge.state() === app && app.isUnlocked &&
+            app.agentReadPolicy == policy && !bridge.updatingRules && source.sameSession() &&
+            ws === app.providers.keepassWorkspace && System.nanoTime() - start < 300_000_000_000L
+        val catalog = checkNotNull(source.reportCatalog).invoke()
+        check(pending === prompt && source.current())
+        return organizationPreview(source, prompt, catalog, ws, policy, ::current)
+    }
+
+    suspend fun moveSelected(preview: OrganizationPreview, ids: Set<String>, target: String) {
+        check(organization === preview && preview.current() && preview.source.current())
+        val app = checkNotNull(bridge.state())
+        check(!app.desktopWorkspace.hasUnsavedChanges && ids.isNotEmpty() && target in preview.targets)
+        check(preview.rows.count { it.id in ids } == ids.size)
+        check(!preview.submitted)
+        preview.submitted = true
+        app.providers.moveDesktopLogins(preview.revision, ids, target) {
+            organization === preview && preview.current() && !app.desktopWorkspace.hasUnsavedChanges
+        }
     }
 
     private val seen = mutableStateListOf<String>()
@@ -220,6 +285,7 @@ internal class DesktopAgentConnections(
 
     suspend fun disconnect(profile: String, remove: suspend () -> Unit) {
         check(disconnecting.add(profile))
+        revokeActions(profile = profile)
         try {
             if (pending?.profile == profile) cancelPending()
             leases.values.filter { it.profile == profile }.forEach(::revoke)
@@ -237,12 +303,18 @@ internal class DesktopAgentConnections(
 
     private suspend fun ask(client: UUID, action: Action, input: JsonObject, reason: String?,
         profile: String?, requiredKeys: List<String> = emptyList()): Decision {
-        val sources = if (action == Action.NAMES) bridge.choices() else bridge.readChoices()
+        val sources = when (action) {
+            Action.NAMES -> bridge.choices()
+            Action.ORGANIZE -> bridge.readChoices().filter { it.kind == "kdbx" }
+            else -> bridge.readChoices()
+        }
+        val proposal = if (action == Action.ORGANIZE) OrganizationRequest(
+            checkNotNull(agentSite(displayText(input.getValue("site"), 253))), displayText(input.getValue("group"), 128)) else null
         val prompt = Prompt(client, sources, action, input["query"]?.jsonPrimitive?.content.orEmpty(), reason,
             input["offset"]?.jsonPrimitive?.int ?: 0, profile,
             approvalSeconds(),
-            requiredKeys, input["allWords"] == JsonPrimitive(true))
-        check(prompt.sources.isNotEmpty() && pending == null)
+            requiredKeys, input["allWords"] == JsonPrimitive(true), proposal)
+        check(prompt.sources.isNotEmpty() && pending == null && organization == null)
         pending = prompt
         try {
             bridge.raise()
@@ -255,6 +327,12 @@ internal class DesktopAgentConnections(
                     answer.sources.all { it in prompt.sources && it.current() } &&
                     (!answer.allowOpen || bridge.state()?.agentReadPolicy?.allows(AgentOperation.OPEN) == true) &&
                     (answer.minutes in listOf(0, 1, 5, 10) || answer.minutes == UNTIL_REVOKED && profile != null) && (answer.prefix == null || isValidTitlePrefix(answer.prefix)))
+                is Decision.Organize -> {
+                    val preview = answer.preview
+                    check(action == Action.ORGANIZE && preview.request === prompt.proposal && preview.source in sources &&
+                        preview.current() && preview.source.current())
+                    organization = preview
+                }
                 is Decision.Report -> {
                     require(action == Action.REPORT && answer.prompt === prompt)
                     check(report(prompt, answer.source).groups == answer.preview.groups)
@@ -328,6 +406,12 @@ internal class DesktopAgentConnections(
                 require(!offset.isString && offset.int in 0..100000)
                 Action.SEARCH
             }
+            JsonPrimitive("suggestOrganization") -> {
+                require(reason != null && input.keys == setOf("op", "site", "group"))
+                require(agentSite(displayText(input.getValue("site"), 253)) != null)
+                require(displayText(input.getValue("group"), 128).isNotBlank())
+                Action.ORGANIZE
+            }
             JsonPrimitive("reviewVault") -> {
                 require(reason != null && input.keys == setOf("op"))
                 Action.REPORT
@@ -371,7 +455,7 @@ internal class DesktopAgentConnections(
                     val answer = ask(client, action, input, reason, profile) as Decision.Report
                     answer.preview.counts()
                 }
-                Action.REVIEW -> {
+                Action.REVIEW, Action.ORGANIZE -> {
                     ask(client, action, input, reason, profile)
                     buildJsonObject { put("status", "opened") }
                 }
@@ -448,6 +532,8 @@ internal class DesktopAgentConnections(
         return text.content
     }
     override fun close() {
+        browser.clear()
+        dismissOrganization()
         pending?.answer?.complete(null)
         pending = null
         leases.clear()

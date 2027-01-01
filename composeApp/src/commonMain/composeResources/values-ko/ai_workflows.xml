@@ -1,0 +1,11 @@
+<resources>
+    <string name="workflow_assistant">AI 도우미</string>
+    <string name="workflow_models">모델 API</string>
+    <string name="workflow_development">개발 환경</string>
+    <string name="workflow_connected">연결된 앱</string>
+    <string name="workflow_organize">AI 정리 제안</string>
+    <string name="workflow_organize_hint">미리 보기에서 항목을 선택하고 Monica에서 이동을 확인하세요.</string>
+    <string name="workflow_browser_hint">60초 동안 브라우저에서 먼저 표시합니다. 자동 완성 시 인증이 필요합니다.</string>
+    <string name="workflow_no_destination">이동할 수 있는 그룹이 없습니다</string>
+    <string name="workflow_moved">항목 %1$d개를 이동했습니다</string>
+</resources>

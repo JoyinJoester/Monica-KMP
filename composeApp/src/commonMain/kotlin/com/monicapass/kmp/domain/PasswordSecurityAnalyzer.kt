@@ -74,7 +74,7 @@ fun analyzePasswordSecurity(
     )
 }
 
-private fun isWeakPassword(password: String): Boolean {
+internal fun isWeakPassword(password: String): Boolean {
     if (password.length < 12) return true
     if (password.lowercase() in COMMON_PASSWORDS) return true
     val groups = listOf(

@@ -1,0 +1,11 @@
+<resources>
+    <string name="workflow_assistant">Yapay zekâ asistanı</string>
+    <string name="workflow_models">Model API’si</string>
+    <string name="workflow_development">Geliştirme ortamları</string>
+    <string name="workflow_connected">Bağlı uygulamalar</string>
+    <string name="workflow_organize">Yapay zekâ düzenleme önerisi</string>
+    <string name="workflow_organize_hint">Ön izlemede kayıtları seçin ve taşımayı Monica’da onaylayın.</string>
+    <string name="workflow_browser_hint">Tarayıcıda 60 saniye öncelik ver. Doğrulama yine gerekir.</string>
+    <string name="workflow_no_destination">Uygun hedef grup yok</string>
+    <string name="workflow_moved">%1$d kayıt taşındı</string>
+</resources>

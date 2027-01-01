@@ -144,7 +144,7 @@ internal fun ClientAccessDashboard() {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ClientAccessForm(manager:DesktopClientAccess,dismiss:()->Unit,done:()->Unit) {
+internal fun ClientAccessForm(manager: DesktopClientAccess, dismiss: () -> Unit, done: () -> Unit, initialService: String = "openai") {
     val sources=remember(manager) { manager.sources() }
     var source by remember { mutableStateOf<ClientCredentialSource?>(null) }
     var entries by remember { mutableStateOf<List<ClientCredentialEntry>>(emptyList()) }
@@ -152,8 +152,8 @@ private fun ClientAccessForm(manager:DesktopClientAccess,dismiss:()->Unit,done:(
     var fields by remember { mutableStateOf<List<ClientCredentialField>>(emptyList()) }
     var field by remember { mutableStateOf<ClientCredentialField?>(null) }
     var name by remember { mutableStateOf("") }
-    var kind by remember { mutableStateOf("openai") }
-    var endpoint by remember { mutableStateOf("https://api.openai.com/v1/") }
+    var kind by remember { mutableStateOf(initialService) }
+    var endpoint by remember { mutableStateOf(serviceEndpoint(initialService)) }
     var repo by remember { mutableStateOf("") }
     var write by remember { mutableStateOf(false) }
     var serviceApi by remember { mutableStateOf(false) }
@@ -181,19 +181,19 @@ private fun ClientAccessForm(manager:DesktopClientAccess,dismiss:()->Unit,done:(
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(Res.string.ca_selection_help), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Choice(stringResource(Res.string.ca_source), source?.id, sources.map { it.id to it.name }, !busy) { id ->
+                ClientChoice(stringResource(Res.string.ca_source), source?.id, sources.map { it.id to it.name }, !busy) { id ->
                     val selected = sources.single { it.id == id }; source = selected; entry = null; field = null; fields = emptyList()
                     action { entries = selected.entries() }
                 }
-                Choice(stringResource(Res.string.ca_entry), entry?.id, entries.map { it.id to it.title }, !busy) { id ->
+                ClientChoice(stringResource(Res.string.ca_entry), entry?.id, entries.map { it.id to it.title }, !busy) { id ->
                     entry = entries.single { it.id == id }; field = null
                     action { fields = checkNotNull(source).fields(id) }
                 }
-                Choice(stringResource(Res.string.ca_field), field?.id, fields.map { it.id to it.label }, !busy) { id -> field = fields.single { it.id == id } }
+                ClientChoice(stringResource(Res.string.ca_field), field?.id, fields.map { it.id to it.label }, !busy) { id -> field = fields.single { it.id == id } }
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(Res.string.ca_name)) }, enabled = !busy, singleLine = true, shape = fieldShape, modifier = Modifier.fillMaxWidth())
-                Choice(stringResource(Res.string.ca_service), kind, listOf("openai" to "OpenAI", "anthropic" to "Anthropic", "github" to "GitHub", "gitlab" to "GitLab"), !busy) {
+                ClientChoice(stringResource(Res.string.ca_service), kind, listOf("openai" to "OpenAI", "anthropic" to "Anthropic", "github" to "GitHub", "gitlab" to "GitLab"), !busy) {
                     kind = it; write = false; serviceApi = false
-                    endpoint = when (it) { "openai" -> "https://api.openai.com/v1/"; "anthropic" -> "https://api.anthropic.com/"; "github" -> "https://api.github.com/"; else -> "https://gitlab.com/api/v4/" }
+                    endpoint = serviceEndpoint(it)
                     approval = if (it in setOf("openai", "anthropic")) "off" else "write"
                 }
                 OutlinedTextField(endpoint, { endpoint = it }, label = { Text(stringResource(Res.string.ca_endpoint)) }, enabled = !busy, singleLine = true, shape = fieldShape, modifier = Modifier.fillMaxWidth())
@@ -213,7 +213,7 @@ private fun ClientAccessForm(manager:DesktopClientAccess,dismiss:()->Unit,done:(
                     OutlinedTextField(rpm, { rpm = it }, label = { Text("RPM") }, enabled = !busy, singleLine = true, shape = fieldShape, modifier = Modifier.weight(1f))
                     OutlinedTextField(calls, { calls = it }, label = { Text(stringResource(Res.string.ca_calls)) }, enabled = !busy, singleLine = true, shape = fieldShape, modifier = Modifier.weight(1f))
                 }
-                Choice(stringResource(Res.string.ca_approval), approval, listOf("off" to stringResource(Res.string.ca_no_approval), "write" to stringResource(Res.string.ca_write_approval), "all" to stringResource(Res.string.ca_all_approval)), !busy) { approval = it }
+                ClientChoice(stringResource(Res.string.ca_approval), approval, listOf("off" to stringResource(Res.string.ca_no_approval), "write" to stringResource(Res.string.ca_write_approval), "all" to stringResource(Res.string.ca_all_approval)), !busy) { approval = it }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (failed) Text(stringResource(Res.string.ca_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
@@ -250,8 +250,16 @@ private fun ClientAccessForm(manager:DesktopClientAccess,dismiss:()->Unit,done:(
     )
 }
 
+private fun serviceEndpoint(kind: String) = when (kind) {
+    "openai" -> "https://api.openai.com/v1/"
+    "anthropic" -> "https://api.anthropic.com/"
+    "github" -> "https://api.github.com/"
+    "gitlab" -> "https://gitlab.com/api/v4/"
+    else -> error("Unknown service")
+}
+
 @Composable
-private fun Choice(label: String, selected: String?, options: List<Pair<String, String>>, enabled: Boolean, onSelect: (String) -> Unit) {
+internal fun ClientChoice(label: String, selected: String?, options: List<Pair<String, String>>, enabled: Boolean, onSelect: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         OutlinedButton({ open = true }, enabled = enabled && options.isNotEmpty(), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {

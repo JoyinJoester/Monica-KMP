@@ -605,6 +605,47 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
             endOperation()
         }
     }
+    // Project only approved IDs. References must never pull a value from outside that set.
+    private suspend fun <T> inspectLogins(revision: String, ids: Set<String>, report: Boolean,
+        inspect: (Sequence<Pair<String, Entry>>) -> T): T {
+        validateRevision(revision)
+        return read { current ->
+            if (current.revision != revision) failure(KeePassFailureCode.CONFLICT)
+            val eligible = snapshot(current).entries.filter { item ->
+                item.id in ids && !item.recycled && item.plainLoginTitle &&
+                    (if (report) item.reportEligible else item.fillEligible)
+            }
+            if (eligible.size != ids.size) failure(KeePassFailureCode.INVALID_OPERATION)
+            inspect(eligible.asSequence().map { it.id to current.projection.entry(uuid(it.id)).second })
+        }
+    }
+
+    override suspend fun passwordRisks(revision: String, ids: Set<String>) = inspectLogins(revision, ids, true) { entries ->
+        val weak = mutableSetOf<String>()
+        val reused = mutableSetOf<String>()
+        val first = hashMapOf<String, String>()
+        for ((id, entry) in entries) {
+            val password = entry.fields["Password"]?.content.orEmpty()
+            if (password.contains("{REF:", ignoreCase = true)) continue
+            if (com.monicapass.kmp.domain.isWeakPassword(password)) weak += id
+            if (password.isNotEmpty()) first.putIfAbsent(password, id)?.let { previous ->
+                reused += previous
+                reused += id
+            }
+        }
+        KeePassPasswordRisks(weak, reused)
+    }
+
+    override suspend fun privateMatches(revision: String, ids: Set<String>, query: String, notes: Boolean) =
+        inspectLogins(revision, ids, false) { entries ->
+            require(query.isNotBlank())
+            val field = if (notes) "Notes" else "UserName"
+            entries.mapNotNull { (id, entry) ->
+                val text = entry.fields[field]?.content.orEmpty()
+                id.takeIf { !text.contains("{REF:", true) && text.contains(query, true) }
+            }.toSet()
+        }
+
     override suspend fun inspect(revision: String): KeePassInspection {
         validateRevision(revision)
         return read { current ->
@@ -717,11 +758,12 @@ class JvmNativeKeePassSession(private val source: KeePassSource) : NativeKeePass
         val entries = mutableListOf<NativeKeePassEntry>()
         fun walk(group: Group, parent: UUID?, deleted: Boolean, allowFill: Boolean, allowCatalog: Boolean) {
             val recycled = deleted || group.uuid == db.content.meta.recycleBinUuid
-            groups += NativeKeePassGroup(group.uuid.toString(), parent?.toString(), group.name, group.notes, recycled, writable, group.options())
             val groupFill = allowFill && !recycled && group.times?.expires != true && group.enableAutoType != app.keemobile.kotpass.constants.GroupOverride.Disabled &&
                 group.enableSearching != app.keemobile.kotpass.constants.GroupOverride.Disabled && group.defaultAutoTypeSequence.isNullOrBlank()
             val catalog = allowCatalog && !recycled && group.uuid != db.content.meta.entryTemplatesGroup &&
                 group.enableSearching != app.keemobile.kotpass.constants.GroupOverride.Disabled
+            groups += NativeKeePassGroup(group.uuid.toString(), parent?.toString(), group.name, group.notes, recycled,
+                writable, group.options(), acceptsLoginMoves = writable && catalog && groupFill)
             entries += group.entries.map { entry ->
                 val policy = entry.autoType
                 fun plainField(name: String): Boolean {

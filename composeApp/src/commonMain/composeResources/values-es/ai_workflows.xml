@@ -1,0 +1,11 @@
+<resources>
+    <string name="workflow_assistant">Asistente de IA</string>
+    <string name="workflow_models">API de modelos</string>
+    <string name="workflow_development">Entornos de desarrollo</string>
+    <string name="workflow_connected">Aplicaciones conectadas</string>
+    <string name="workflow_organize">Propuesta de organización de la IA</string>
+    <string name="workflow_organize_hint">Selecciona entradas en la vista previa y confirma el traslado en Monica.</string>
+    <string name="workflow_browser_hint">Dar prioridad en el navegador durante 60 segundos. Se requiere verificación.</string>
+    <string name="workflow_no_destination">No hay grupos de destino disponibles</string>
+    <string name="workflow_moved">Se movieron %1$d entradas</string>
+</resources>

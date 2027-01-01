@@ -108,7 +108,7 @@ impl ServerHandler for Catalog {
         if interactive {
             tools.push(Tool::new(
                 "monica_request_login_review",
-                "Prefer this when a person needs to review a login. They choose a match privately in Monica for this request. Returns only opened status, never titles, handles or credentials. Does not sign in.",
+                "Prefer this when a person needs to review a login. They can refine results by username or notes locally, then open an entry or prioritize it for the next verified browser fill. Returns only opened status, never titles, handles or credentials. Does not sign in.",
                 json!({"type":"object","additionalProperties":false,"required":["query","reason"],"properties":{"query":{"type":"string","minLength":1,"maxLength":128},"reason":reason}})
                     .as_object().unwrap().clone(),
             ).with_annotations(ToolAnnotations::new().read_only(false).destructive(false).idempotent(false).open_world(false)));
@@ -130,6 +130,14 @@ impl ServerHandler for Catalog {
                 "monica_end_task",
                 "Release this process's timed login grant when a task finishes. Persistent approvals remain under the person's control.",
                 empty.as_object().unwrap().clone(),
+            ).with_annotations(ToolAnnotations::new().read_only(false).destructive(false).open_world(false)));
+            tools.push(Tool::new(
+                "monica_suggest_organization",
+                "Propose moving ungrouped KeePass logins for one DNS host into an existing group. Monica opens a private preview. Only the person can select and move entries. Returns opened status only. Use public labels, never credentials.",
+                json!({"type":"object","additionalProperties":false,"required":["site","group","reason"],"properties":{
+                    "site":{"type":"string","minLength":1,"maxLength":253},
+                    "group":{"type":"string","minLength":1,"maxLength":128},"reason":reason
+                }}).as_object().unwrap().clone(),
             ).with_annotations(ToolAnnotations::new().read_only(false).destructive(false).open_world(false)));
             tools.push(Tool::new(
                 "monica_review_vault",
@@ -157,7 +165,7 @@ impl ServerHandler for Catalog {
             return Ok(CallToolResult::structured_error(E::InvalidRequest.response()).into());
         }
         let interactive = matches!(self, Self::Interactive { .. });
-        let reason = if interactive && matches!(&*p.name, "monica_review_vault" | "monica_check_environment" | "monica_environment_keys" | "monica_search_login_titles" | "monica_request_login_review") {
+        let reason = if interactive && matches!(&*p.name, "monica_suggest_organization" | "monica_review_vault" | "monica_check_environment" | "monica_environment_keys" | "monica_search_login_titles" | "monica_request_login_review") {
             a.remove("reason")
         } else {
             None
@@ -165,6 +173,10 @@ impl ServerHandler for Catalog {
         let mut request = match &*p.name {
             "monica_access_status" if interactive && a.is_empty() => json!({"op":"accessStatus"}),
             "monica_end_task" if interactive && a.is_empty() => json!({"op":"endTask"}),
+            "monica_suggest_organization" if interactive && reason.is_some() && a.len() == 2 &&
+                a.get("site").is_some_and(Value::is_string) && a.get("group").is_some_and(Value::is_string) => {
+                json!({"op":"suggestOrganization","site":a["site"],"group":a["group"]})
+            }
             "monica_review_vault" if interactive && a.is_empty() && reason.as_ref().is_some_and(Value::is_string) => json!({"op":"reviewVault"}),
             "monica_check_environment" if interactive && reason.is_some() && a.len() == 1 && a.get("requiredKeys").is_some_and(Value::is_array) => {
                 json!({"op":"environmentKeys","requiredKeys":a["requiredKeys"]})

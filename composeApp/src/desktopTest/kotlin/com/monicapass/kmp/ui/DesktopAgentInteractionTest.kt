@@ -20,7 +20,9 @@ import com.monicapass.kmp.platform.*
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.presentation.VaultLanguage
 import com.monicapass.kmp.presentation.VaultThemeMode
-import com.monicapass.kmp.ui.settings.AgentCenter
+import com.monicapass.kmp.providers.*
+import com.monicapass.kmp.providers.keepass.*
+import com.monicapass.kmp.ui.settings.AgentWorkflows
 import com.monicapass.kmp.ui.settings.AgentConnectionPanel
 import com.monicapass.kmp.ui.settings.AgentPolicyControls
 import com.monicapass.kmp.ui.settings.AgentRequestHost
@@ -135,11 +137,132 @@ class DesktopAgentInteractionTest {
         assertNull(AgentEnvironment.parse("X\n" + "A".repeat(65)))
     }
 
+    @Test fun suggestedOrganizationRequiresASeparateLocalSelectionAndOneNativeCommit() {
+        MigrationInteractionFixture().use { f ->
+            runBlocking { f.service.create("fixture-master"); f.service.lock() }
+            val path = File(f.directory, "fixture.kdbx").absolutePath
+            val gateway = object : LocalKeePassGateway {
+                override val available = true
+                override suspend fun choose(create: Boolean) = LocalKeePassSelection("fixture.kdbx", path, source(path))
+                override fun source(location: String) = JvmLocalKeePassSource(location)
+            }
+            runDesktopComposeUiTest(width = 850, height = 890) {
+                val binary = packagedProxyForTest()
+                lateinit var state: VaultAppState
+                lateinit var bridge: DesktopLoginBridge
+                setContent {
+                    val scope = rememberCoroutineScope()
+                    state = remember { VaultAppState(f.service, scope, System::currentTimeMillis, localKeePassGateway = gateway) }
+                    bridge = remember { DesktopLoginBridge(File(f.directory, "sessions"), { state }, {}) }
+                    val access = remember { DesktopClientAccess(binary, bridge.directory, { state }, DesktopCommandOwner(bridge.directory) { state }) }
+                    LaunchedEffect(Unit) { state.initialize() }
+                    LaunchedEffect(state.isInitialized) { if (state.isInitialized) state.unlock("fixture-master") }
+                    DisposableEffect(bridge) { onDispose { bridge.close(); access.close() } }
+                    CompositionLocalProvider(LocalClientAccess provides access) {
+                        MonicaResourceProvider(VaultLanguage.CHINESE) {
+                            MonicaTheme(VaultThemeMode.LIGHT) {
+                                if (state.isUnlocked) {
+                                    Column(Modifier.background(MaterialTheme.colorScheme.surface).verticalScroll(rememberScrollState())
+                                        .padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { AgentWorkflows(bridge, binary) }
+                                    AgentRequestHost(bridge)
+                                }
+                            }
+                        }
+                    }
+                }
+                waitUntil(timeoutMillis = 20_000) { state.isUnlocked && !state.isBusy && !state.providers.busy }
+                val provider = state.providers
+                fun change(block: () -> Unit) {
+                    runOnIdle(block)
+                    waitUntil(timeoutMillis = 20_000) { !provider.busy }
+                    assertNull(provider.problem)
+                }
+                change { provider.chooseKeePass(true, "Team", "native-master") }
+                val root = checkNotNull(provider.keepassWorkspace).rootGroupId
+                change { provider.mutateKeePass({ it.createGroup(root, "Engineering") }) }
+                for (name in listOf("Alpha", "Beta", "Gamma")) change {
+                    provider.saveKeePass(null, root, NativeKeePassEntryPatch(listOf(
+                        NativeKeePassField("Title", name, false), NativeKeePassField("UserName", "account-$name", false),
+                        NativeKeePassField("Password", "short", true), NativeKeePassField("Notes", "private-$name", true),
+                        NativeKeePassField("URL", "https://example.org", false))))
+                }
+                val initial = checkNotNull(provider.keepassWorkspace)
+                val group = initial.groups.single { it.name == "Engineering" }.id
+                onRoot().capturePageDesign("agent-workflows")
+                for ((scene, endpoint) in listOf("MODELS" to "https://api.openai.com/v1/", "GITHUB" to "https://api.github.com/")) {
+                    onNodeWithTag("agent-flow-$scene").performClick()
+                    onNodeWithText(endpoint).assertExists()
+                    onNodeWithText("取消").performClick()
+                }
+                onNodeWithTag("agent-flow-ENVIRONMENT").performClick()
+                onNodeWithTag("agent-flow-CONNECTED").performClick()
+                onNodeWithTag("agent-flow-ASSISTANT").performClick()
+                onNodeWithTag("agent-switch").performClick()
+                val agents = bridge.agents
+                Client(binary, agents.file).use { client ->
+                    val health = client.call("monica_review_vault", buildJsonObject { put("reason", "Check this database") })
+                    waitUntil(timeoutMillis = 10_000) { agents.pending != null }
+                    onNode(hasText("fixture.kdbx", substring = true) and hasClickAction()).performClick()
+                    waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("agent-metric-REUSED").fetchSemanticsNodes().isNotEmpty() }
+                    onNodeWithTag("agent-approve").performClick()
+                    waitUntil(timeoutMillis = 10_000) { health.isDone }
+                    val counts = health.get().getValue("structuredContent").jsonObject
+                    assertEquals(JsonPrimitive(3), counts["weak"])
+                    assertEquals(JsonPrimitive(3), counts["reused"])
+                    assertTrue(counts.values.all { it.jsonPrimitive.intOrNull != null })
+                    val propose = "monica_suggest_organization"
+                    val args = buildJsonObject {
+                        put("site", "example.org"); put("group", "Engineering"); put("reason", "Group by service")
+                    }
+                    val invalid = client.call(propose, JsonObject(args + ("apply" to JsonPrimitive(true))))
+                    waitUntil(timeoutMillis = 10_000) { invalid.isDone }
+                    assertEquals(JsonPrimitive(true), invalid.get()["isError"])
+                    fun preview(expected: NativeKeePassWorkspace = initial) {
+                        val response = client.call(propose, args)
+                        waitUntil(timeoutMillis = 10_000) { agents.pending != null }
+                        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasTestTag("agent-approve") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+                        onNodeWithTag("agent-approve").performClick()
+                        waitUntil(timeoutMillis = 10_000) { response.isDone && agents.organization != null }
+                        assertEquals(buildJsonObject { put("status", "opened") }, response.get()["structuredContent"])
+                        assertSame(expected, provider.keepassWorkspace)
+                        onNodeWithTag("agent-move").assertIsNotEnabled()
+                    }
+                    preview()
+                    onNodeWithTag("agent-organize-0").performClick()
+                    onNodeWithText("取消").performClick()
+                    preview()
+                    onNodeWithTag("agent-organize-0").performClick()
+                    onNodeWithTag("agent-organize-1").performClick()
+                    onNodeWithTag("agent-organization").capturePageDesign("agent-organization")
+                    onNodeWithTag("agent-move").performClick()
+                    waitUntil(timeoutMillis = 20_000) { onAllNodesWithTag("agent-moved").fetchSemanticsNodes().isNotEmpty() }
+                    val updated = checkNotNull(provider.keepassWorkspace)
+                    assertNotEquals(initial.revision, updated.revision)
+                    assertEquals(2, updated.entries.count { it.groupId == group })
+                    assertEquals(1, updated.entries.count { it.groupId == root })
+                    assertEquals(initial.entries.map { it.id }.toSet(), updated.entries.map { it.id }.toSet())
+                    onNodeWithText("确定").performClick()
+                    preview(updated)
+                    val stale = checkNotNull(agents.organization)
+                    change { provider.mutateKeePass({ it.createGroup(root, "Later") }) }
+                    assertFalse(stale.current())
+                    assertFailsWith<IllegalStateException> {
+                        runBlocking { agents.moveSelected(stale, stale.rows.mapTo(hashSetOf()) { it.id }, group) }
+                    }
+                    runOnIdle { agents.prune() }
+                    assertNull(agents.organization)
+                    assertEquals(2, provider.keepassWorkspace?.entries?.count { it.groupId == group })
+                }
+                runOnIdle { state.lock() }
+            }
+        }
+    }
+
     @Test fun stableClientNeedsApprovalAgainAfterRevocationAndUnlock() {
         MigrationInteractionFixture().use { f ->
             runBlocking {
                 f.service.create("fixture-master")
-                f.service.upsert(VaultEntry("agent-id", "Team/Login", "fixture-private", "fixture-private", "https://login.example.org"))
+                f.service.upsert(VaultEntry("agent-id", "Team/Login", "fixture-private", "fixture-private", "https://login.example.org", notes = "private-needle"))
                 f.service.upsert(VaultEntry("other-id", "Other/Login", "fixture-private", "fixture-private", "https://other.example.org"))
                 f.service.lock()
             }
@@ -165,7 +288,7 @@ class DesktopAgentInteractionTest {
                                             .verticalScroll(rememberScrollState())
                                             .padding(horizontal = 24.dp, vertical = 12.dp),
                                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    ) { AgentCenter(bridge, binary) }
+                                    ) { AgentWorkflows(bridge, binary) }
                                     AgentRequestHost(bridge)
                                 }
                             }
@@ -260,6 +383,23 @@ class DesktopAgentInteractionTest {
                         waitUntil(timeoutMillis = 10_000) { state.entries.any { it.id == "other-id" && it.password == "different" } && !state.editorSaveBusy }
                         onNodeWithTag("agent-approve").performClick()
                         expiredPreview.denied()
+                        val browserReview = client.call(review, request)
+                        prompt()
+                        onNodeWithTag("agent-private-USERNAME").performScrollTo().performClick()
+                        onNodeWithTag("agent-private-query").performTextReplacement("fixture-private")
+                        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("agent-match-1").fetchSemanticsNodes().isNotEmpty() }
+                        onNodeWithTag("agent-match-0").performScrollTo().performClick()
+                        onNodeWithTag("agent-private-NOTES").performScrollTo().performClick()
+                        onNodeWithTag("agent-approve").assertIsNotEnabled()
+                        onNodeWithTag("agent-private-query").performTextReplacement("private-needle")
+                        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("agent-match-0").fetchSemanticsNodes().isNotEmpty() }
+                        onNodeWithTag("agent-match-1").assertDoesNotExist()
+                        onNodeWithTag("agent-match-0").performScrollTo().performClick()
+                        onNodeWithTag("agent-browser").performScrollTo()
+                        onNodeWithTag("agent-prompt").capturePageDesign("agent-private-search")
+                        onNodeWithTag("agent-browser").performClick()
+                        assertEquals(buildJsonObject { put("status", "opened") }, browserReview.data())
+                        assertNotNull(runBlocking { agents.browser.take("https://login.example.org") })
                         val cancelled = client.call(review, request)
                         prompt()
                         waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("agent-match-1").fetchSemanticsNodes().isNotEmpty() }
@@ -357,6 +497,7 @@ class DesktopAgentInteractionTest {
                         }
                         assertEquals(1, client.call(search).data().getValue("items").jsonArray.size)
                         assertEquals(126, agents.active.single().remaining)
+                        onNodeWithTag("agent-flow-ENVIRONMENT").performScrollTo().performClick()
                         onNodeWithTag("env-add").performScrollTo().performClick()
                         onNodeWithTag("env-name").performTextReplacement("Demo")
                         onNodeWithTag("env-keys").performTextReplacement("API_URL=private")
@@ -368,6 +509,7 @@ class DesktopAgentInteractionTest {
                         onNodeWithTag("env-keys").performTextReplacement("API_URL\nAPP_ID")
                         onNodeWithTag("env-save").performScrollTo().performClick()
                         waitUntil(timeoutMillis = 10_000) { agents.environments().singleOrNull()?.keys?.size == 2 }
+                        onNodeWithTag("agent-flow-ASSISTANT").performScrollTo().performClick()
                         val share = client.call(names)
                         prompt()
                         onNodeWithTag("agent-approve").assertIsNotEnabled()
@@ -608,7 +750,7 @@ class DesktopAgentInteractionTest {
                                             .verticalScroll(rememberScrollState())
                                             .padding(horizontal = 24.dp, vertical = 12.dp),
                                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    ) { AgentCenter(bridge, binary) }
+                                    ) { AgentWorkflows(bridge, binary) }
                                     AgentRequestHost(bridge)
                                 }
                             }
@@ -777,7 +919,7 @@ class DesktopAgentInteractionTest {
                     send("""{"jsonrpc":"2.0","method":"notifications/initialized"}""")
                     send("""{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}""")
                     assertEquals(setOf("monica_environment_keys", "monica_search_login_titles", "monica_open_login", "monica_request_login_review",
-                        "monica_access_status", "monica_end_task", "monica_check_environment", "monica_review_vault"),
+                        "monica_access_status", "monica_end_task", "monica_check_environment", "monica_review_vault", "monica_suggest_organization"),
                         read()["tools"]!!.jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }.toSet())
                 }.get(10, TimeUnit.SECONDS)
             } catch (e: Exception) { close(); throw e }

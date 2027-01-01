@@ -52,6 +52,7 @@ data class NativeKeePassGroup(
     val recycled: Boolean,
     val writable: Boolean,
     val options: NativeKeePassGroupOptions = NativeKeePassGroupOptions(),
+    val acceptsLoginMoves: Boolean = false,
 )
 data class NativeKeePassEntry(
     val id: String,

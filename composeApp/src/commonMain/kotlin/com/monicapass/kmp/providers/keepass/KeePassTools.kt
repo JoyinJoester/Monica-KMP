@@ -45,7 +45,11 @@ interface KeePassAutomation {
     suspend fun trigger(event: KeePassEvent, revision: String, guard: () -> Unit)
 }
 
+class KeePassPasswordRisks(val weak: Set<String>, val reused: Set<String>)
+
 interface KeePassTools {
+    suspend fun passwordRisks(revision: String, ids: Set<String>): KeePassPasswordRisks = unsupported()
+    suspend fun privateMatches(revision: String, ids: Set<String>, query: String, notes: Boolean): Set<String> = unsupported()
     suspend fun inspect(revision: String): KeePassInspection = unsupported()
     suspend fun icon(revision: String, id: String): ByteArray? = unsupported()
     suspend fun applyChange(revision: String, change: KeePassChange): NativeKeePassWorkspace = unsupported()
