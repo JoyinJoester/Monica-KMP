@@ -67,7 +67,14 @@ function createHintControls(root, locale, label, closeLabel) {
     .group button:hover { background: var(--hover); border-radius: 16px }
     .action:hover img { transform: scale(1.06) }
     .group button:active { border-radius: 10px }
-    .compact .action { padding: 0 3px; border-radius: 15px }
+    .group.compact { border-radius: 50% }
+    .group.compact .action {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 50%;
+      transition-property: background-color;
+    }
     .compact .close, .compact span { display: none }
     @media (prefers-color-scheme: dark) {
       .group {
