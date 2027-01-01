@@ -62,12 +62,12 @@ function createHintControls(root, locale, label, closeLabel) {
     }
     [dir=rtl] .action { border-radius: 6px 17px 17px 6px }
     [dir=rtl] .close { border-radius: 17px 6px 6px 17px }
-    img { display: block; width: 28px; height: 28px; object-fit: contain; flex: none; transition: transform 220ms cubic-bezier(.2,0,0,1) }
+    img { display: block; width: 32px; height: 28px; object-fit: contain; flex: none; transition: transform 220ms cubic-bezier(.2,0,0,1) }
     .close svg { width: 23px; height: 23px }
     .group button:hover { background: var(--hover); border-radius: 16px }
     .action:hover img { transform: scale(1.06) }
     .group button:active { border-radius: 10px }
-    .compact .action { padding: 0 5px; border-radius: 15px }
+    .compact .action { padding: 0 3px; border-radius: 15px }
     .compact .close, .compact span { display: none }
     @media (prefers-color-scheme: dark) {
       .group {
@@ -93,7 +93,8 @@ function createHintControls(root, locale, label, closeLabel) {
   const icon = document.createElement('img');
   icon.alt = '';
   icon.draggable = false;
-  icon.src = chrome.runtime.getURL('monica.png');
+  // Original palette from JoyinJoester/monica-ico, exported without a backplate.
+  icon.src = chrome.runtime.getURL('monica-color.svg');
   button.append(icon, text);
   const cancel = document.createElement('button');
   cancel.className = 'close';

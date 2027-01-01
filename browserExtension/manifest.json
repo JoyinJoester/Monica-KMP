@@ -6,7 +6,7 @@
   "icons": { "128": "monica.png" },
   "web_accessible_resources": [
     {
-      "resources": ["monica.png"],
+      "resources": ["monica-color.svg"],
       "matches": ["https://*/*", "http://localhost/*"]
     }
   ],
