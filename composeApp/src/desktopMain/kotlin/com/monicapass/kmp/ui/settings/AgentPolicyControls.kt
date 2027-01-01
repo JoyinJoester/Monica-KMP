@@ -3,29 +3,37 @@ package com.monicapass.kmp.ui.settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.domain.AgentOperation
 import com.monicapass.kmp.domain.AgentReadPolicy
+import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.platform.DesktopAgentConnections
 import com.monicapass.kmp.platform.DesktopAgentConnections.Action
 import com.monicapass.kmp.platform.DesktopAgentConnections.Event
 import com.monicapass.kmp.platform.DesktopLoginBridge
 import com.monicapass.kmp.platform.agentSite
 import com.monicapass.kmp.ui.TrackDesktopModal
-import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
 import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
-import com.monicapass.kmp.ui.components.monicaContentSizeMotion
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
+import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
+import com.monicapass.kmp.ui.components.connectedRowShape
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopSectionHeader
+import com.monicapass.kmp.ui.desktop.desktopFilledTextFieldColors
+import com.monicapass.kmp.ui.icons.EntryIconContent
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -107,21 +115,133 @@ internal fun AgentPolicyControls(bridge: DesktopLoginBridge) {
 }
 
 @Composable
-private fun OperationChips(selected: Set<AgentOperation>, site: Boolean, enabled: Boolean, change: (Set<AgentOperation>) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Action.entries.forEach { action ->
-            val op = action.operation ?: return@forEach
-            if (site && op == AgentOperation.NAMES) return@forEach
-            ExpressiveFilterChip(
-                selected = op in selected,
-                enabled = enabled && (op != AgentOperation.OPEN || AgentOperation.SEARCH in selected),
-                onClick = {
-                    val next = if (op in selected) selected - op else selected + op
-                    change(if (AgentOperation.SEARCH in next) next else next - AgentOperation.OPEN)
-                },
-                label = { Text(stringResource(action.label())) },
-                modifier = Modifier.testTag(if (site) "site-$op" else "global-$op"),
-            )
+private fun OperationChoices(
+    selected: Set<AgentOperation>, site: Boolean, enabled: Boolean, change: (Set<AgentOperation>) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val actions = Action.entries.filter { it.operation != null && (!site || it.operation != AgentOperation.NAMES) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val scale = LocalDensity.current.fontScale
+        val columns = when {
+            maxWidth < 355.dp * scale -> 1
+            !site && maxWidth >= 530.dp * scale -> 3
+            else -> 2
+        }
+        val rows = actions.chunked(columns)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            rows.forEachIndexed { rowIndex, row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    row.forEachIndexed { index, action -> key(action) {
+                        val op = checkNotNull(action.operation)
+                        val checked = op in selected
+                        val available = enabled && (op != AgentOperation.OPEN || AgentOperation.SEARCH in selected)
+                        val accent = if (site) colors.tertiary else colors.primary
+                        val weight = if (columns == 3 && op == AgentOperation.REVIEW) 2f else 1f
+                        val outer = 20.dp
+                        val inner = 5.dp
+                        val shape = RoundedCornerShape(
+                            topStart = if (index == 0 && rowIndex == 0) outer else inner,
+                            topEnd = if (index == row.lastIndex && rowIndex == 0) outer else inner,
+                            bottomStart = if (index == 0 && rowIndex == rows.lastIndex) outer else inner,
+                            bottomEnd = if (index == row.lastIndex && rowIndex == rows.lastIndex) outer else inner,
+                        )
+                        Surface(
+                            modifier = Modifier.weight(weight).fillMaxHeight(), shape = shape,
+                            color = when {
+                                site -> colors.surfaceContainerLowest
+                                checked -> colors.primaryContainer
+                                else -> colors.surfaceContainerHigh
+                            },
+                        ) {
+                            Row(Modifier.fillMaxWidth().heightIn(min = if (site) 38.dp else 46.dp)
+                                .testTag(if (site) "site-$op" else "global-$op")
+                                .toggleable(checked, enabled = available, role = Role.Checkbox) { value ->
+                                    val next = if (value) selected + op else selected - op
+                                    change(if (AgentOperation.SEARCH in next) next else next - AgentOperation.OPEN)
+                                }.padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Checkbox(checked, null, enabled = available, modifier = Modifier.size(20.dp),
+                                    colors = CheckboxDefaults.colors(checkedColor = accent,
+                                        checkmarkColor = if (site) colors.onTertiary else colors.onPrimary))
+                                Text(stringResource(action.label()), style = MaterialTheme.typography.labelLarge,
+                                    color = if (available) LocalContentColor.current else colors.onSurface.copy(alpha = .38f))
+                            }
+                        }
+                    } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PolicySwitch(
+    tag: String, label: String, checked: Boolean, enabled: Boolean, icon: ImageVector,
+    emphasis: Boolean = false, change: (Boolean) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().testTag(tag).toggleable(checked, enabled, Role.Switch, onValueChange = change)
+        .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(icon, null, Modifier.size(22.dp), tint = if (emphasis) colors.tertiary else colors.secondary)
+        Text(label, Modifier.weight(1f), style = if (emphasis) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium)
+        Switch(checked, null, enabled = enabled, colors = SwitchDefaults.colors(
+            checkedTrackColor = if (emphasis) colors.tertiary else colors.secondary,
+            checkedThumbColor = if (emphasis) colors.onTertiary else colors.onSecondary,
+        ))
+    }
+}
+
+@Composable
+private fun ApprovalTimeout(seconds: Int, saving: Boolean, change: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val timeouts = listOf(25, 60, 120)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wide = maxWidth >= 540.dp * LocalDensity.current.fontScale
+        @Composable fun timeoutLabel() {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Outlined.Timer, null, Modifier.size(20.dp), tint = colors.secondary)
+                Text(stringResource(Res.string.agent_wait), style = MaterialTheme.typography.titleSmall)
+            }
+        }
+        @Composable fun timeoutChoices() {
+            ConnectedChoiceGroup(
+                labels = timeouts.map { stringResource(Res.string.settings_security_duration_seconds, it) },
+                selectedIndex = timeouts.indexOf(seconds), compact = true,
+                enabled = { !saving }, itemModifier = { Modifier.testTag("agent-wait-" + timeouts[it]) },
+            ) { change(timeouts[it]) }
+        }
+        if (wide) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.weight(1f)) { timeoutLabel() }
+            Box(Modifier.weight(2f)) { timeoutChoices() }
+        } else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            timeoutLabel()
+            timeoutChoices()
+        }
+    }
+}
+
+@Composable
+private fun SitePermissions(
+    host: String, operations: Set<AgentOperation>, saving: Boolean,
+    remove: () -> Unit, change: (Set<AgentOperation>) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(shape = DesktopExpressive.pane, color = colors.surfaceContainerLowest) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 3.dp)) {
+            Row(Modifier.padding(start = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                EntryIconContent(VaultEntry.ICON_TYPE_NONE, null, website = host,
+                    defaultIcon = MonicaIcons.Field.website, size = 20.dp)
+                Text(host, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                IconButton(remove,
+                    Modifier.testTag("agent-host-remove"), enabled = !saving) {
+                    Icon(MonicaIcons.Action.delete, stringResource(Res.string.remove) + " · " + host,
+                        Modifier.size(19.dp), tint = colors.error)
+                }
+            }
+            HorizontalDivider(color = colors.outlineVariant.copy(alpha = .45f), modifier = Modifier.padding(horizontal = 12.dp))
+            OperationChoices(operations, site = true, enabled = !saving, change = change)
         }
     }
 }
@@ -136,73 +256,87 @@ private fun PolicyEditor(bridge: DesktopLoginBridge, initial: AgentReadPolicy, d
     var error by remember { mutableStateOf(false) }
     val saving = bridge.updatingRules
     val site = agentSite(input)
-    val valid = site != null && site !in draft.sites && draft.sites.size < 128
-    AlertDialog(
-        modifier = Modifier.testTag("agent-policy-dialog"),
-        shape = DesktopExpressive.dialog,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    val duplicate = site != null && site in draft.sites
+    val valid = site != null && !duplicate && draft.sites.size < 128
+    val colors = MaterialTheme.colorScheme
+    AgentDialog(
+        tag = "agent-policy-dialog", width = 656.dp,
         onDismissRequest = { if (!saving) dismiss() },
         title = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                val colors = MaterialTheme.colorScheme
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 MonicaMorphingMedallion(
-                    icon = if (draft.restrictSites) MonicaIcons.Field.website else MonicaIcons.Field.security,
-                    active = draft.restrictSites,
-                    idlePolygon = MaterialShapes.Cookie7Sided,
-                    activePolygon = MaterialShapes.Clover4Leaf,
-                    containerColor = if (draft.restrictSites) colors.primary else colors.primaryContainer,
-                    contentColor = if (draft.restrictSites) colors.onPrimary else colors.onPrimaryContainer,
-                    size = 44.dp,
+                    icon = MonicaIcons.Settings.tune, active = draft != initial,
+                    idlePolygon = MaterialShapes.Cookie9Sided, activePolygon = MaterialShapes.Sunny,
+                    containerColor = colors.primary, contentColor = colors.onPrimary,
+                    size = 52.dp, iconSize = 26.dp, rotationDegrees = 0f,
                 )
-                Text(stringResource(Res.string.agent_policy))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(stringResource(Res.string.agent_policy), style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(Res.string.agent_policy_help), style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant)
+                }
             }
         },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()).monicaContentSizeMotion(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(Res.string.agent_wait), style = MaterialTheme.typography.titleSmall)
-                val timeouts = listOf(25, 60, 120)
-                ConnectedChoiceGroup(
-                    labels = timeouts.map { stringResource(Res.string.settings_security_duration_seconds, it) },
-                    selectedIndex = timeouts.indexOf(draft.approvalSeconds),
-                    enabled = { !saving },
-                    itemModifier = { Modifier.testTag("agent-wait-" + timeouts[it]) },
-                ) { draft = draft.copy(approvalSeconds = timeouts[it]) }
-                Text(stringResource(Res.string.agent_policy_help), style = MaterialTheme.typography.bodySmall)
-                OperationChips(draft.operations, false, !saving) { draft = draft.copy(operations = it) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(Res.string.agent_sites), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                    Switch(draft.restrictSites, { draft = draft.copy(restrictSites = it) }, Modifier.testTag("agent-restrict"), enabled = !saving)
+            ApprovalTimeout(draft.approvalSeconds, saving) { draft = draft.copy(approvalSeconds = it) }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(MonicaIcons.Settings.permissions, null, Modifier.size(20.dp), tint = colors.primary)
+                    Text(stringResource(Res.string.actions), style = MaterialTheme.typography.titleSmall)
                 }
-                if (draft.restrictSites) {
-                    Text(stringResource(Res.string.agent_sites_help), style = MaterialTheme.typography.bodySmall)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(input, { input = it }, Modifier.weight(1f).testTag("agent-host"),
-                            label = { Text(stringResource(Res.string.website)) }, singleLine = true,
-                            enabled = !saving, isError = input.isNotBlank() && !valid, shape = DesktopExpressive.field)
-                        FilledTonalButton({
-                            draft = draft.copy(sites = draft.sites + (checkNotNull(site) to setOf(AgentOperation.SEARCH)))
-                            input = ""
-                        }, Modifier.testTag("agent-host-add"), enabled = valid && !saving) { Text(stringResource(Res.string.add)) }
-                    }
-                    draft.sites.forEach { (host, operations) -> key(host) {
-                        Surface(shape = DesktopExpressive.pane, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-                            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(host, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                                    TextButton({ draft = draft.copy(sites = draft.sites - host) },
-                                        Modifier.testTag("agent-host-remove"), enabled = !saving) { Text(stringResource(Res.string.remove)) }
+                OperationChoices(draft.operations, site = false, enabled = !saving) { draft = draft.copy(operations = it) }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Surface(shape = connectedRowShape(true, false),
+                    color = if (draft.restrictSites) colors.tertiaryContainer else colors.surfaceContainerHigh) {
+                    Column {
+                        PolicySwitch("agent-restrict", stringResource(Res.string.agent_sites), draft.restrictSites,
+                            !saving, MonicaIcons.Field.website, emphasis = true) { draft = draft.copy(restrictSites = it) }
+                        if (draft.restrictSites) {
+                            Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Text(stringResource(Res.string.agent_sites_help), Modifier.padding(horizontal = 3.dp),
+                                    style = MaterialTheme.typography.bodySmall)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextField(input, { input = it }, Modifier.weight(1f).testTag("agent-host"),
+                                        label = { Text(stringResource(if (duplicate) Res.string.duplicate_short else Res.string.website)) },
+                                        singleLine = true,
+                                        trailingIcon = if (input.isNotBlank() && !valid) {
+                                            { Icon(MonicaIcons.Field.warning, null, Modifier.size(20.dp)) }
+                                        } else null,
+                                        enabled = !saving, isError = input.isNotBlank() && !valid, shape = DesktopExpressive.field,
+                                        colors = desktopFilledTextFieldColors(colors.surfaceContainerLowest))
+                                    Button({
+                                        draft = draft.copy(sites = draft.sites + (checkNotNull(site) to setOf(AgentOperation.SEARCH)))
+                                        input = ""
+                                    }, modifier = Modifier.testTag("agent-host-add"), enabled = valid && !saving,
+                                        colors = ButtonDefaults.buttonColors(containerColor = colors.tertiary, contentColor = colors.onTertiary),
+                                        contentPadding = PaddingValues(horizontal = 16.dp), shapes = ButtonDefaults.shapes()) {
+                                        Icon(MonicaIcons.Action.add, null, Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(stringResource(Res.string.add))
+                                    }
                                 }
-                                OperationChips(operations, true, !saving) { draft = draft.copy(sites = draft.sites + (host to it)) }
+                                draft.sites.forEach { (host, operations) ->
+                                    key(host) {
+                                        SitePermissions(host, operations, saving,
+                                            remove = { draft = draft.copy(sites = draft.sites - host) },
+                                            change = { draft = draft.copy(sites = draft.sites + (host to it)) },
+                                        )
+                                    }
+                                }
                             }
                         }
-                    } }
+                    }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(Res.string.agent_keep_history), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Switch(draft.keepHistory, { draft = draft.copy(keepHistory = it) }, Modifier.testTag("agent-keep"), enabled = !saving)
+                Surface(shape = connectedRowShape(false, true), color = colors.surfaceContainerHigh) {
+                    PolicySwitch("agent-keep", stringResource(Res.string.agent_keep_history), draft.keepHistory,
+                        !saving, MonicaIcons.Action.history) { draft = draft.copy(keepHistory = it) }
                 }
-                if (error) Text(stringResource(Res.string.desktop_access_retry), color = MaterialTheme.colorScheme.error)
             }
+            if (error) Text(stringResource(Res.string.desktop_access_retry), color = colors.error)
         },
         dismissButton = { TextButton(dismiss, enabled = !saving) { Text(stringResource(Res.string.cancel)) } },
         confirmButton = {
@@ -214,7 +348,10 @@ private fun PolicyEditor(bridge: DesktopLoginBridge, initial: AgentReadPolicy, d
                     } catch (e: CancellationException) { throw e }
                     catch (_: Exception) { error = true }
                 }
-            }, Modifier.testTag("agent-policy-save"), enabled = draft != initial && !saving && (!draft.restrictSites || input.isBlank())) {
+            }, modifier = Modifier.testTag("agent-policy-save").heightIn(min = 46.dp), shapes = ButtonDefaults.shapes(),
+                enabled = draft != initial && !saving && (!draft.restrictSites || input.isBlank())) {
+                Icon(MonicaIcons.Action.check, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(stringResource(Res.string.save))
             }
         },

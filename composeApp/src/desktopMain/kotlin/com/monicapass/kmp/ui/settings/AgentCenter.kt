@@ -1,11 +1,11 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,6 +17,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.domain.AgentOperation
+import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.platform.*
 import com.monicapass.kmp.platform.DesktopAgentConnections.Action
 import com.monicapass.kmp.platform.DesktopAgentConnections.Decision
@@ -32,14 +34,12 @@ import com.monicapass.kmp.ui.desktop.DesktopInlineBanner
 import com.monicapass.kmp.ui.desktop.DesktopMetaPill
 import com.monicapass.kmp.ui.desktop.DesktopSectionHeader
 import com.monicapass.kmp.ui.desktop.desktopFilledTextFieldColors
-import com.monicapass.kmp.ui.icons.MonicaIcons
-import com.monicapass.kmp.domain.AgentOperation
-import com.monicapass.kmp.domain.VaultEntry
 import com.monicapass.kmp.ui.icons.EntryIconContent
+import com.monicapass.kmp.ui.icons.MonicaIcons
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellationException
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -88,201 +88,219 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
         }
         val colors = MaterialTheme.colorScheme
         fun decline() { prompt.decline() }
-        AlertDialog(
-            modifier = Modifier.testTag("agent-prompt"),
+        AgentDialog(
+            tag = "agent-prompt", width = 584.dp,
             onDismissRequest = ::decline,
-            shape = DesktopExpressive.dialog,
-            containerColor = colors.surfaceContainerLow,
             title = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MonicaMorphingMedallion(
-                        icon = MonicaIcons.Field.security,
-                        active = minutes == UNTIL_REVOKED || choice != null || environment != null,
-                        idlePolygon = MaterialShapes.Cookie9Sided,
-                        activePolygon = MaterialShapes.Clover4Leaf,
-                        containerColor = if (minutes == UNTIL_REVOKED) colors.tertiary else colors.primary,
-                        contentColor = if (minutes == UNTIL_REVOKED) colors.onTertiary else colors.onPrimary,
-                        size = 44.dp,
+                        icon = when {
+                            review -> MonicaIcons.Field.key
+                            report -> MonicaIcons.Field.socialSecurity
+                            prompt.namesOnly -> MonicaIcons.Settings.terminal
+                            else -> MonicaIcons.Settings.permissions
+                        },
+                        active = allowed, idlePolygon = MaterialShapes.Cookie9Sided, activePolygon = MaterialShapes.Sunny,
+                        containerColor = colors.primary, contentColor = colors.onPrimary,
+                        size = 54.dp, iconSize = 26.dp, rotationDegrees = 0f,
                     )
-                    Text(
-                        stringResource(Res.string.agent_request,
-                            clientName?.let { "$it · " }.orEmpty() +
-                                (prompt.profile?.take(8) ?: prompt.client.toString().take(8))),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(Res.string.agent_request,
+                            clientName?.let { "$it · " }.orEmpty() + (prompt.profile?.take(8) ?: prompt.client.toString().take(8))),
+                            style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                        Text(stringResource(when {
+                            review -> Res.string.hardware_key_choose_account
+                            report -> Res.string.ai_health_report
+                            prompt.namesOnly -> Res.string.agent_keys
+                            else -> Res.string.search
+                        }), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    }
+                    val timerColor = if (seconds <= 5) colors.error else colors.tertiary
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp)) {
+                        CircularProgressIndicator(progress = { seconds.toFloat() / prompt.timeoutSeconds },
+                            modifier = Modifier.fillMaxSize(), strokeWidth = 4.dp, color = timerColor,
+                            trackColor = timerColor.copy(alpha = .15f))
+                        Text(seconds.toString(), style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold, color = timerColor)
+                    }
                 }
             },
             text = {
-                Column(Modifier.heightIn(max = 540.dp).verticalScroll(rememberScrollState()).monicaContentSizeMotion(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(MonicaIcons.Settings.info, null, Modifier.size(18.dp), tint = colors.primary)
-                        Text(stringResource(Res.string.agent_identity_hint, seconds.toInt()),
-                            style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                    }
-                    if (!prompt.namesOnly || prompt.reason != null) {
-                        Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerHighest) {
-                            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                if (!prompt.namesOnly && !report) {
-                                    val query = prompt.query.ifEmpty { stringResource(Res.string.ai_all_titles) }
-                                    val page = if (prompt.offset == 0) "" else " · +${prompt.offset}"
-                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        itemVerticalAlignment = Alignment.CenterVertically) {
-                                        Text(stringResource(Res.string.search) + " · " + query + page,
-                                            style = MaterialTheme.typography.titleSmall, modifier = Modifier.testTag("agent-query"))
-                                        if (prompt.allWords) Text(stringResource(Res.string.agent_all_words),
-                                            style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                                    }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Icon(MonicaIcons.Settings.info, null, Modifier.size(17.dp), tint = colors.onSurfaceVariant)
+                    Text(stringResource(Res.string.agent_identity_hint, seconds.toInt()),
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+                val showQuery = !prompt.namesOnly && !report
+                if (showQuery || prompt.reason != null) {
+                    Surface(shape = DesktopExpressive.pane, color = colors.surfaceContainerLowest) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (showQuery) {
+                                val query = prompt.query.ifEmpty { stringResource(Res.string.ai_all_titles) }
+                                val page = if (prompt.offset == 0) "" else " · +" + prompt.offset
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Icon(MonicaIcons.Action.search, null, Modifier.size(21.dp), tint = colors.primary)
+                                    Text(query + page, Modifier.weight(1f).testTag("agent-query"),
+                                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    if (prompt.allWords) Text(stringResource(Res.string.agent_all_words),
+                                        modifier = Modifier.fillMaxWidth(.42f), style = MaterialTheme.typography.labelMedium,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.End, color = colors.onSurfaceVariant)
                                 }
-                                prompt.reason?.let {
+                            }
+                            prompt.reason?.let { reason ->
+                                if (showQuery) HorizontalDivider(color = colors.outlineVariant.copy(alpha = .5f))
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(stringResource(Res.string.agent_client_reason), style = MaterialTheme.typography.labelMedium,
-                                        color = colors.primary)
-                                    Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("agent-reason"))
+                                        color = colors.tertiary)
+                                    Text(reason, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("agent-reason"))
                                 }
                             }
-                        }
-                    }
-                    Text(
-                        stringResource(when {
-                            report -> Res.string.ai_report_scope
-                            review -> Res.string.agent_review_scope
-                            prompt.requiredKeys.isNotEmpty() -> Res.string.agent_compare
-                            prompt.namesOnly -> Res.string.agent_share_names
-                            minutes == 0 -> Res.string.agent_search_once
-                            !allowOpen -> Res.string.agent_titles_scope
-                            else -> Res.string.desktop_ai_scope
-                        }),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                    )
-                    if (report) {
-                        AgentReportPicker(agents, prompt) { preview = it }
-                    } else if (review) {
-                        PrivateLoginPicker(agents, prompt) { choice = it }
-                    } else if (prompt.namesOnly) {
-                        if (prompt.requiredKeys.isNotEmpty()) {
-                            Text(prompt.requiredKeys.joinToString(", "), style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.testTag("agent-required-keys"))
-                        }
-                        if (environments.isEmpty()) {
-                            Text(stringResource(Res.string.agent_empty), color = colors.onSurfaceVariant)
-                        } else {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                environments.forEach { env ->
-                                    ExpressiveFilterChip(
-                                        selected = environment == env,
-                                        onClick = { environment = env },
-                                        selectionRole = Role.RadioButton,
-                                        label = { Text(env.name) },
-                                    )
-                                }
-                            }
-                        }
-                        environment?.let {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                color = colors.surfaceContainerLow,
-                            ) {
-                                Text(
-                                    if (prompt.requiredKeys.isEmpty()) it.keys.joinToString("\n")
-                                    else stringResource(Res.string.agent_missing) + " · " +
-                                        (prompt.requiredKeys - it.keys.toSet()).joinToString(", ").ifEmpty { "0" },
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = colors.onSurface,
-                                )
-                            }
-                        }
-                    } else {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
-                            itemVerticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(Res.string.ca_source), style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold, color = colors.primary)
-                            prompt.sources.forEach { source ->
-                                ExpressiveFilterChip(
-                                    selected = source in selected,
-                                    onClick = { if (!selected.remove(source)) selected.add(source) },
-                                    leadingIcon = { Checkbox(checked = source in selected, onCheckedChange = null,
-                                        enabled = source.current(), modifier = Modifier.size(20.dp)) },
-                                    enabled = source.current(),
-                                    label = { Text(source.displayName()) },
-                                    modifier = Modifier.testTag("agent-source-${source.kind}"),
-                                )
-                            }
-                            AgentRuleSummary(bridge)
-                        }
-                        Text(stringResource(Res.string.field_expiry), style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold, color = colors.primary)
-                        var advanced by remember { mutableStateOf(false) }
-                        val durations = if (advanced) listOf(0, 1, 5, 10, UNTIL_REVOKED) else listOf(0, 5)
-                        ConnectedChoiceGroup(
-                            labels = durations.map { duration ->
-                                stringResource(when (duration) {
-                                    0 -> Res.string.ca_allow_once
-                                    1 -> Res.string.auto_lock_1_minute
-                                    5 -> Res.string.auto_lock_5_minutes
-                                    10 -> Res.string.auto_lock_10_minutes
-                                    else -> Res.string.agent_until_revoked
-                                })
-                            },
-                            selectedIndex = durations.indexOf(minutes),
-                            compact = true,
-                            enabled = { durations[it] != UNTIL_REVOKED || prompt.profile != null },
-                            itemModifier = { Modifier.testTag("agent-minutes-" + durations[it]) },
-                        ) {
-                            minutes = durations[it]
-                            if (minutes == 0) allowOpen = false
-                        }
-                        if (!advanced) {
-                            TextButton({ advanced = true }, modifier = Modifier.testTag("agent-advanced")) {
-                                Text(stringResource(Res.string.advanced_options))
-                                Icon(MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
-                            }
-                        } else {
-                            if (prompt.profile == null) {
-                                Text(stringResource(Res.string.agent_update_config), style = MaterialTheme.typography.bodySmall)
-                            } else if (minutes == UNTIL_REVOKED) {
-                                Surface(shape = RoundedCornerShape(18.dp), color = colors.tertiaryContainer) {
-                                    Text(stringResource(Res.string.agent_pair_help), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                                        style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
-                            Text(stringResource(Res.string.developer_scopes), style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold, color = colors.primary)
-                            if (minutes != 0) {
-                                ConnectedChoiceGroup(
-                                    labels = listOf(stringResource(Res.string.agent_titles_only), stringResource(Res.string.agent_search_open)),
-                                    selectedIndex = if (allowOpen) 1 else 0,
-                                    enabled = { it == 0 || bridge.state()?.agentReadPolicy?.allows(AgentOperation.OPEN) == true },
-                                    itemModifier = { Modifier.testTag(if (it == 0) "agent-titles-only" else "agent-allow-open") },
-                                ) { allowOpen = it == 1 }
-                            }
-                            ConnectedChoiceGroup(
-                                labels = listOf(stringResource(Res.string.ai_all_titles), stringResource(Res.string.ai_prefix_only)),
-                                selectedIndex = if (limited) 1 else 0,
-                                itemModifier = { if (it == 1) Modifier.testTag("agent-limit") else Modifier },
-                            ) { limited = it == 1 }
-                            if (limited) TextField(
-                                value = prefix,
-                                onValueChange = { prefix = it },
-                                singleLine = true,
-                                label = { Text(stringResource(Res.string.ai_prefix_label)) },
-                                shape = DesktopExpressive.field,
-                                colors = desktopFilledTextFieldColors(colors.surfaceContainerHigh),
-                                modifier = Modifier.fillMaxWidth().testTag("agent-prefix"),
-                                isError = prefix.isNotEmpty() && !isValidTitlePrefix(prefix),
-                            )
                         }
                     }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(MonicaIcons.Field.security, null, Modifier.size(20.dp), tint = colors.tertiary)
+                    Text(stringResource(when {
+                        report -> Res.string.ai_report_scope
+                        review -> Res.string.agent_review_scope
+                        prompt.requiredKeys.isNotEmpty() -> Res.string.agent_compare
+                        prompt.namesOnly -> Res.string.agent_share_names
+                        minutes == 0 -> Res.string.agent_search_once
+                        !allowOpen -> Res.string.agent_titles_scope
+                        else -> Res.string.desktop_ai_scope
+                    }), style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                }
+                if (report) {
+                    AgentReportPicker(agents, prompt) { preview = it }
+                } else if (review) {
+                    PrivateLoginPicker(agents, prompt) { choice = it }
+                } else if (prompt.namesOnly) {
+                    if (prompt.requiredKeys.isNotEmpty()) {
+                        Text(prompt.requiredKeys.joinToString(", "), style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("agent-required-keys"))
+                    }
+                    if (environments.isEmpty()) {
+                        Text(stringResource(Res.string.agent_empty), color = colors.onSurfaceVariant)
+                    } else {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            environments.forEach { env ->
+                                ExpressiveFilterChip(
+                                    selected = environment == env,
+                                    onClick = { environment = env },
+                                    selectionRole = Role.RadioButton,
+                                    label = { Text(env.name) },
+                                )
+                            }
+                        }
+                    }
+                    environment?.let {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = colors.surfaceContainerLow,
+                        ) {
+                            Text(
+                                if (prompt.requiredKeys.isEmpty()) it.keys.joinToString("\n")
+                                else stringResource(Res.string.agent_missing) + " · " +
+                                    (prompt.requiredKeys - it.keys.toSet()).joinToString(", ").ifEmpty { "0" },
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = colors.onSurface,
+                            )
+                        }
+                    }
+                } else {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(Res.string.ca_source), style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold, color = colors.primary)
+                        prompt.sources.forEach { source ->
+                            ExpressiveFilterChip(
+                                selected = source in selected,
+                                onClick = { if (!selected.remove(source)) selected.add(source) },
+                                leadingIcon = { Checkbox(checked = source in selected, onCheckedChange = null,
+                                    enabled = source.current(), modifier = Modifier.size(20.dp)) },
+                                enabled = source.current(),
+                                label = { Text(source.displayName()) },
+                                modifier = Modifier.testTag("agent-source-${source.kind}"),
+                            )
+                        }
+                        AgentRuleSummary(bridge)
+                    }
+                    Text(stringResource(Res.string.field_expiry), style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold, color = colors.primary)
+                    var advanced by remember { mutableStateOf(false) }
+                    val durations = if (advanced) listOf(0, 1, 5, 10, UNTIL_REVOKED) else listOf(0, 5)
+                    ConnectedChoiceGroup(
+                        labels = durations.map { duration ->
+                            stringResource(when (duration) {
+                                0 -> Res.string.ca_allow_once
+                                1 -> Res.string.auto_lock_1_minute
+                                5 -> Res.string.auto_lock_5_minutes
+                                10 -> Res.string.auto_lock_10_minutes
+                                else -> Res.string.agent_until_revoked
+                            })
+                        },
+                        selectedIndex = durations.indexOf(minutes),
+                        compact = true,
+                        enabled = { durations[it] != UNTIL_REVOKED || prompt.profile != null },
+                        itemModifier = { Modifier.testTag("agent-minutes-" + durations[it]) },
+                    ) {
+                        minutes = durations[it]
+                        if (minutes == 0) allowOpen = false
+                    }
+                    if (!advanced) {
+                        TextButton({ advanced = true }, modifier = Modifier.testTag("agent-advanced")) {
+                            Text(stringResource(Res.string.advanced_options))
+                            Icon(MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
+                        }
+                    } else {
+                        if (prompt.profile == null) {
+                            Text(stringResource(Res.string.agent_update_config), style = MaterialTheme.typography.bodySmall)
+                        } else if (minutes == UNTIL_REVOKED) {
+                            Surface(shape = RoundedCornerShape(18.dp), color = colors.tertiaryContainer) {
+                                Text(stringResource(Res.string.agent_pair_help), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                    style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                        Text(stringResource(Res.string.developer_scopes), style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold, color = colors.primary)
+                        if (minutes != 0) {
+                            ConnectedChoiceGroup(
+                                labels = listOf(stringResource(Res.string.agent_titles_only), stringResource(Res.string.agent_search_open)),
+                                selectedIndex = if (allowOpen) 1 else 0,
+                                enabled = { it == 0 || bridge.state()?.agentReadPolicy?.allows(AgentOperation.OPEN) == true },
+                                itemModifier = { Modifier.testTag(if (it == 0) "agent-titles-only" else "agent-allow-open") },
+                            ) { allowOpen = it == 1 }
+                        }
+                        ConnectedChoiceGroup(
+                            labels = listOf(stringResource(Res.string.ai_all_titles), stringResource(Res.string.ai_prefix_only)),
+                            selectedIndex = if (limited) 1 else 0,
+                            itemModifier = { if (it == 1) Modifier.testTag("agent-limit") else Modifier },
+                        ) { limited = it == 1 }
+                        if (limited) TextField(
+                            value = prefix,
+                            onValueChange = { prefix = it },
+                            singleLine = true,
+                            label = { Text(stringResource(Res.string.ai_prefix_label)) },
+                            shape = DesktopExpressive.field,
+                            colors = desktopFilledTextFieldColors(colors.surfaceContainerHigh),
+                            modifier = Modifier.fillMaxWidth().testTag("agent-prefix"),
+                            isError = prefix.isNotEmpty() && !isValidTitlePrefix(prefix),
+                        )
+                    }
+                }
             },
-            dismissButton = { TextButton(::decline, Modifier.testTag("agent-deny")) { Text(stringResource(Res.string.ca_deny), color = colors.error) } },
+            dismissButton = {
+                FilledTonalButton(::decline, modifier = Modifier.testTag("agent-deny").heightIn(min = 46.dp),
+                    shapes = ButtonDefaults.shapes(), colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = colors.errorContainer, contentColor = colors.onErrorContainer)) {
+                    Text(stringResource(Res.string.ca_deny))
+                }
+            },
             confirmButton = {
                 Button({
                     if (agents.pending === prompt && allowed) prompt.answer.complete(
@@ -293,7 +311,9 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                             else -> Decision.Login(selected.toList(), minutes, prefix.takeIf { limited }, allowOpen)
                         }
                     )
-                }, enabled = allowed, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("agent-approve")) {
+                }, enabled = allowed, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("agent-approve").heightIn(min = 46.dp)) {
+                    Icon(if (review) MonicaIcons.Action.login else MonicaIcons.Action.check, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
                     val action = stringResource(when {
                         review -> Res.string.agent_review_open
                         report || prompt.namesOnly || minutes == 0 -> Res.string.ca_allow_once
@@ -319,12 +339,22 @@ private fun PrivateLoginPicker(
         source = library
         offset = start
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        prompt.sources.forEach { library ->
-            ExpressiveFilterChip(
-                selected = source === library, enabled = library.current(), selectionRole = Role.RadioButton,
-                onClick = { if (source !== library) changePage(library, 0) }, label = { Text(library.displayName()) },
-            )
+    val colors = MaterialTheme.colorScheme
+    if (prompt.sources.size == 1) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(MonicaIcons.Settings.storage, null, Modifier.size(18.dp), tint = colors.primary)
+            Text(prompt.sources.single().displayName(), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+        }
+    } else {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            prompt.sources.forEach { library ->
+                ExpressiveFilterChip(
+                    selected = source === library, enabled = library.current(), selectionRole = Role.RadioButton,
+                    onClick = { if (source !== library) changePage(library, 0) }, label = { Text(library.displayName()) },
+                    leadingIcon = { Icon(if (source === library) MonicaIcons.Action.check else MonicaIcons.Settings.storage,
+                        null, Modifier.size(18.dp)) },
+                )
+            }
         }
     }
     val library = source ?: return
@@ -353,24 +383,35 @@ private fun PrivateLoginPicker(
                         val interactions = remember { MutableInteractionSource() }
                         Surface(
                             shape = rememberConnectedRowShape(index, result.items.size, interactions, selected),
-                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                            color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
+                            border = if (selected) BorderStroke(1.5.dp, colors.primary) else null,
                         ) {
                             Row(
-                                Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("agent-match-$index")
+                                Modifier.fillMaxWidth().heightIn(min = 72.dp).testTag("agent-match-$index")
                                     .selectable(selected, interactionSource = interactions, indication = ripple(), role = Role.RadioButton, onClick = {
                                         selection = index
                                         onSelect(result.select(index))
                                     }).padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                RadioButton(selected, onClick = null)
-                                EntryIconContent(VaultEntry.ICON_TYPE_NONE, null, website = item.site.orEmpty(), title = item.title)
-                                Column(Modifier.weight(1f)) {
-                                    Text(item.title, style = MaterialTheme.typography.titleSmall)
-                                    val details = listOfNotNull(item.account, item.site, item.folder)
-                                    if (details.isNotEmpty()) Text(details.joinToString(" · "),
-                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Surface(shape = CircleShape, color = colors.surfaceContainerLowest, contentColor = colors.primary) {
+                                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                                        EntryIconContent(VaultEntry.ICON_TYPE_NONE, null, website = item.site.orEmpty(), title = item.title)
+                                    }
                                 }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    val details = listOfNotNull(item.account, item.site)
+                                    if (details.isNotEmpty()) Text(details.joinToString(" · "),
+                                        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                                    item.folder?.let { folder ->
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            Icon(MonicaIcons.Action.folder, null, Modifier.size(14.dp))
+                                            Text(folder, style = MaterialTheme.typography.labelMedium)
+                                        }
+                                    }
+                                }
+                                RadioButton(selected, onClick = null, modifier = Modifier.padding(end = 4.dp))
                             }
                         }
                     }

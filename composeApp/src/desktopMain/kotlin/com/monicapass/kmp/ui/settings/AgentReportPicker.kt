@@ -25,7 +25,6 @@ internal fun AgentReportPicker(
 ) {
     var selected by remember { mutableStateOf(prompt.sources.singleOrNull()) }
     val colors = MaterialTheme.colorScheme
-    Text(stringResource(Res.string.ai_health_report), style = MaterialTheme.typography.titleMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         prompt.sources.forEach { library ->
             ExpressiveFilterChip(selected === library, onClick = {
