@@ -31,6 +31,35 @@ class DesktopAppearanceInteractionTest {
             CustomColorSeeds(primary = 0xFF1565C0L, neutral = 0xFF345678L), true),
     )
 
+    @Test fun changingOnlyAppearanceUpdatesTheNextLockAndColdStart() {
+        val initial = VaultAppearance(VaultThemeMode.LIGHT, VaultColorScheme.OCEAN_BLUE)
+        val changed = initial.copy(themeMode = VaultThemeMode.DARK, colorScheme = VaultColorScheme.FOREST_GREEN)
+        Fixture(initial).use { fixture ->
+            launch(fixture) { state ->
+                assertFalse(fixture.metadata.exists())
+                unlock(state)
+                fun awaitCache(expected: VaultAppearance) {
+                    waitUntil(timeoutMillis = 10_000) {
+                        fixture.metadata.isFile && DesktopWorkspacePreferences(fixture.metadata).use { it.appearance() == expected }
+                    }
+                }
+                awaitCache(initial)
+                runOnIdle { state().updateThemeMode(changed.themeMode) }
+                awaitCache(initial.copy(themeMode = changed.themeMode))
+                runOnIdle { state().updateColorScheme(changed.colorScheme) }
+                awaitCache(changed)
+                runOnIdle { state().lock() }
+                waitUntil(timeoutMillis = 15_000) { !state().isUnlocked && !state().isBusy }
+                assertLockSurface(changed)
+            }
+            launch(fixture) { state ->
+                assertLockSurface(changed)
+                unlock(state)
+                assertEquals(changed, state().appearance)
+            }
+        }
+    }
+
     @Test fun encryptedPreferencesReplaceOldCacheOnlyAfterSuccessfulAuthentication() {
         val saved = VaultAppearance(VaultThemeMode.DARK, VaultColorScheme.OCEAN_BLUE)
         Fixture(saved).use { fixture ->
@@ -91,7 +120,6 @@ class DesktopAppearanceInteractionTest {
         onNodeWithText("Enter your master password").assertExists()
         val expected = if (appearance.oledPureBlackEnabled && appearance.themeMode == VaultThemeMode.DARK) Color.Black
             else monicaPalette(appearance.themeMode == VaultThemeMode.DARK, appearance.colorScheme, appearance.customColorSeeds).surface
-        // The top-start and bottom-end shapes leave both side midpoints uncovered.
         val pixels = onRoot().captureToImage().toPixelMap()
         assertEquals(expected.toArgb(), pixels[2, pixels.height / 2].toArgb())
         assertEquals(expected.toArgb(), pixels[pixels.width - 3, pixels.height / 2].toArgb())

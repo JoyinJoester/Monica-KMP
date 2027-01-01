@@ -216,12 +216,6 @@ tasks.register<JavaExec>("runRemotePreview") {
     args(fixture.absolutePath)
 }
 
-// AWT windows and the tray load this classpath entry before Compose starts.
-val monicaArtwork = layout.projectDirectory.file("src/commonMain/composeResources/drawable/monica.png")
-tasks.named<Copy>("desktopProcessResources") {
-    from(monicaArtwork) { into("icons") }
-}
-
 tasks.withType<org.gradle.api.tasks.testing.Test>().matching { it.name == "desktopTest" }.configureEach {
     maxHeapSize = "768m"
     maxParallelForks = 1
@@ -431,7 +425,7 @@ compose.desktop {
             modules("jdk.httpserver", "java.smartcardio")
             appResourcesRootDir.set(browserApplicationResources)
             windows { iconFile.set(project.file("src/desktopMain/resources/icons/monica.ico")) }
-            linux { iconFile.set(monicaArtwork) }
+            linux { iconFile.set(project.file("src/desktopMain/resources/icons/monica.png")) }
             macOS { bundleID = "com.monicapass.kmp" }
         }
     }

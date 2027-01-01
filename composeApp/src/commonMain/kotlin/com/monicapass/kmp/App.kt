@@ -177,7 +177,6 @@ fun App(
     SideEffect { state.providers.mdbx.updateForeground(appResumed && !privacyShieldVisible,
         retainOwnedSelection = retainMdbxSelectionOnPause && !privacyShieldVisible) }
     SideEffect { state.providers.cloud.updateFocused(appResumed && !privacyShieldVisible) }
-    SideEffect { onAppearanceChanged(state.appearance) }
     DisposableEffect(externalAttachmentGateway) {
         onDispose { externalAttachmentGateway.close() }
     }
@@ -227,7 +226,13 @@ fun App(
             state.desktopWorkspace.takeIf { desktopWorkspaceEnabled },
     ) {
         MonicaResourceProvider(state.language) {
-            MonicaTheme(state.themeMode, state.colorScheme, state.customColorSeeds, state.oledPureBlackEnabled, reduceAnimations = state.reduceAnimations) {
+            // Read in composition so palette-only changes also refresh the next cold start.
+            val appearance = state.appearance
+            if (state.isUnlocked) {
+                LaunchedEffect(appearance) { onAppearanceChanged(appearance) }
+            }
+            MonicaTheme(appearance.themeMode, appearance.colorScheme, appearance.customColorSeeds,
+                appearance.oledPureBlackEnabled, reduceAnimations = state.reduceAnimations) {
                 val colors = androidx.compose.material3.MaterialTheme.colorScheme
                 SideEffect {
                     onThemeSurfaceChanged(colors.surface.toArgb(), colors.onSurface.toArgb(), colors.surface.luminance() < 0.5f)

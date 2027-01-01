@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -17,10 +16,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -32,7 +32,6 @@ import com.monicapass.kmp.ui.components.MonicaSmoothHeightReveal
 import com.monicapass.kmp.ui.components.rememberErrorShakeOffset
 import com.monicapass.kmp.ui.desktop.DesktopBannerTone
 import com.monicapass.kmp.ui.desktop.DesktopInlineBanner
-import com.monicapass.kmp.ui.desktop.desktopHairlineColor
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import com.monicapass.kmp.ui.materialMotionEnabled
 import com.monicapass.kmp.ui.platform.PlatformBackHandler
@@ -107,7 +106,6 @@ fun VaultAccessScreen(
     val desktop = com.monicapass.kmp.ui.desktop.isDesktopUi
     val resumed = com.monicapass.kmp.ui.platform.LocalAppResumed.current
     LaunchedEffect(resumed) { if (desktop && !resumed) visible = false }
-    val desktopUnlock = desktop && vaultExists
     val colors = MaterialTheme.colorScheme
     val motionEnabled = materialMotionEnabled()
     val activeError = localError ?: errorMessage
@@ -118,274 +116,219 @@ fun VaultAccessScreen(
         if (activeError != null) errorShakeCount++
     }
     val shakeOffset by rememberErrorShakeOffset(errorShakeCount)
-    val isDark = colors.surface.luminance() < 0.5f
-    val desktopCardColor = if (isDark) colors.surfaceContainer else colors.surfaceContainerLow
     BoxWithConstraints(Modifier.fillMaxSize().imePadding().testTag("vault_access_screen")) {
-        val availableHeight = maxHeight
-        val compactDesktopHeight = desktop && availableHeight < 420.dp
-        if (desktop && !compactDesktopHeight && maxWidth >= 560.dp) {
-            Box(
-                Modifier
-                    .align(Alignment.TopStart)
-                    .offset(x = (-72).dp, y = (-64).dp)
-                    .size(220.dp)
-                    .clip(MaterialShapes.SoftBurst.toShape())
-                    .background(colors.primaryContainer.copy(alpha = if (isDark) 0.18f else 0.34f)),
+        val compactDesktopHeight = desktop && maxHeight < 420.dp
+        val compact = maxHeight < 540.dp
+        Column(
+            modifier = Modifier.align(Alignment.Center)
+                .widthIn(max = 432.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = if (compact) 16.dp else 32.dp)
+                .testTag("vault_access_form"),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (!compactDesktopHeight) {
+                VaultAccessMark(compact, isBusy, activeError != null, confirming)
+                Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
+            }
+            Text(
+                stringResource(Res.string.app_name),
+                style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                color = colors.onSurface,
             )
-            Box(
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 64.dp, y = 64.dp)
-                    .size(200.dp)
-                    .clip(MaterialShapes.Clover4Leaf.toShape())
-                    .background(colors.tertiaryContainer.copy(alpha = if (isDark) 0.16f else 0.30f)),
+            Text(
+                stringResource(when {
+                    vaultExists -> Res.string.enter_master_password
+                    confirming -> Res.string.confirm_master_password
+                    else -> Res.string.setup_master_password
+                }),
+                modifier = Modifier.padding(top = 6.dp),
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
+            if (!vaultExists && !confirming) {
+                Text(tooShort, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+            }
+            if (!vaultExists && !compactDesktopHeight) SetupSteps(confirming, motionEnabled)
+            Spacer(Modifier.height(if (compact) 16.dp else 32.dp))
+            MasterPasswordInput(
+                value = input,
+                onValueChange = { updated, unsupportedInput ->
+                    if (confirming) confirmationValue = updated else passwordValue = updated
+                    if (updated.text != input.text || unsupportedInput) {
+                        localError = if (unsupportedInput) unsupported else null
+                        onInputChanged()
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer { translationX = if (motionEnabled) shakeOffset.dp.toPx() else 0f }
+                    .testTag("vault_access_password"),
+                label = inputLabel,
+                enabled = !isBusy,
+                visible = visible && (!desktop || resumed),
+                onToggleVisibility = { visible = !visible },
+                onSubmit = ::submit,
+                enterPolicy = enterPolicy,
+                imeAction = if (!vaultExists && !confirming) ImeAction.Next else ImeAction.Done,
+                borderless = desktop,
+            )
+            MonicaSmoothHeightReveal(visible = activeError != null) {
+                val shownError = activeError ?: retainedError
+                val errorModifier = if (activeError != null) Modifier else Modifier.clearAndSetSemantics {}
+                Box(errorModifier.fillMaxWidth()) {
+                    if (desktop && !compactDesktopHeight) {
+                        DesktopInlineBanner(
+                            icon = Icons.Default.ErrorOutline,
+                            message = shownError,
+                            tone = DesktopBannerTone.ERROR,
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    } else {
+                        Text(
+                            shownError,
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            color = colors.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            VaultAccessActions(
+                submitLabel = stringResource(when {
+                    vaultExists -> Res.string.unlock
+                    confirming -> Res.string.confirm
+                    else -> Res.string.set_up_password
+                }),
+                biometricLabel = if (vaultExists && biometricAvailable) {
+                    biometricLabel ?: stringResource(Res.string.use_biometric)
+                } else null,
+                canSubmit = canSubmit,
+                busy = isBusy,
+                showProgress = isBusy && compactDesktopHeight,
+                onSubmit = ::submit,
+                onBiometricUnlock = onBiometricUnlock,
+            )
+            if (desktop && !vaultExists && confirming) {
+                Spacer(Modifier.height(8.dp))
+                TextButton(
+                    onClick = { confirming = false; confirmationValue = TextFieldValue(); localError = null },
+                    enabled = !isBusy,
+                ) {
+                    Icon(MonicaIcons.Navigation.back, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(Res.string.back))
+                }
+            }
+            if (vaultExists && onForgotPassword != null) {
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = onForgotPassword, enabled = !isBusy,
+                    modifier = Modifier.testTag("vault_access_forgot_password")) {
+                    Text(stringResource(Res.string.forgot_password))
+                }
+            }
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier.fillMaxWidth().heightIn(min = availableHeight).padding(if (desktop && !compactDesktopHeight) 32.dp else if (desktop) 12.dp else 0.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                val formContent: @Composable () -> Unit = {
-                    Column(
-                        modifier = Modifier
-                            .widthIn(max = 460.dp)
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal = if (compactDesktopHeight) 20.dp else 36.dp,
-                                vertical = if (compactDesktopHeight) 18.dp else 36.dp,
-                            )
-                            .testTag("vault_access_form"),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        if (!compactDesktopHeight) {
-                            Box(contentAlignment = Alignment.Center) {
-                                if (desktop) {
-                                    Surface(
-                                        modifier = Modifier.size(98.dp),
-                                        shape = MaterialShapes.SoftBurst.toShape(),
-                                        color = when {
-                                            activeError != null -> colors.errorContainer.copy(alpha = 0.45f)
-                                            confirming -> colors.tertiaryContainer.copy(alpha = 0.48f)
-                                            else -> colors.primaryContainer.copy(alpha = 0.42f)
-                                        },
-                                    ) {}
-                                }
-                                MonicaMorphingMedallion(
-                                    icon = if (activeError != null) Icons.Default.ErrorOutline else MonicaIcons.Action.check,
-                                    idleContent = {
-                                        MonicaBrandIcon(Modifier.size(if (desktop) 54.dp else 48.dp).testTag("vault_access_logo"))
-                                    },
-                                    active = activeError != null || confirming,
-                                    containerColor = when {
-                                        activeError != null -> colors.errorContainer
-                                        confirming -> colors.tertiaryContainer
-                                        else -> colors.primaryContainer
-                                    },
-                                    contentColor = when {
-                                        activeError != null -> colors.onErrorContainer
-                                        confirming -> colors.onTertiaryContainer
-                                        else -> colors.onPrimaryContainer
-                                    },
-                                    idlePolygon = if (desktop) MaterialShapes.Cookie9Sided else MaterialShapes.Cookie7Sided,
-                                    activePolygon = if (activeError != null) MaterialShapes.SoftBurst else MaterialShapes.Sunny,
-                                    busy = isBusy,
-                                    size = if (desktop) 72.dp else 64.dp,
-                                    iconSize = 30.dp,
-                                    rotationDegrees = if (activeError != null) -18f else 22f,
-                                )
-                            }
-                            Spacer(Modifier.height(18.dp))
-                        }
-                        Text(
-                            stringResource(Res.string.app_name),
-                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                            color = colors.onSurface,
-                        )
-                        Text(
-                            stringResource(when {
-                                vaultExists -> Res.string.enter_master_password
-                                confirming -> Res.string.confirm_master_password
-                                else -> Res.string.setup_master_password
-                            }),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(
-                                top = 8.dp,
-                                bottom = if (desktopUnlock) 0.dp else 8.dp,
-                            ),
-                        )
-                        if (!vaultExists && !confirming) {
-                            if (desktop && !compactDesktopHeight) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = colors.surfaceContainerHigh,
-                                    contentColor = colors.onSurfaceVariant,
-                                ) {
-                                    Text(
-                                        tooShort,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                                    )
-                                }
-                            } else {
-                                Text(
-                                    tooShort,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-                        }
-                        if (desktop && !vaultExists && !compactDesktopHeight) {
-                            Spacer(Modifier.height(14.dp))
-                            val spatialSpec = if (motionEnabled) MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.Dp>() else snap()
-                            val effectSpec = if (motionEnabled) MaterialTheme.motionScheme.fastEffectsSpec<androidx.compose.ui.graphics.Color>() else snap()
-                            val step1Width by animateDpAsState(if (!confirming) 32.dp else 12.dp, spatialSpec, label = "vaultStep1Width")
-                            val step2Width by animateDpAsState(if (confirming) 32.dp else 12.dp, spatialSpec, label = "vaultStep2Width")
-                            val step1Color by animateColorAsState(
-                                if (!confirming) colors.primary else colors.primary.copy(alpha = 0.45f),
-                                effectSpec,
-                                label = "vaultStep1Color",
-                            )
-                            val step2Color by animateColorAsState(
-                                if (confirming) colors.primary else colors.surfaceContainerHighest,
-                                effectSpec,
-                                label = "vaultStep2Color",
-                            )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(
-                                    Modifier
-                                        .width(if (motionEnabled) step1Width else if (!confirming) 32.dp else 12.dp)
-                                        .height(7.dp)
-                                        .clip(CircleShape)
-                                        .background(if (motionEnabled) step1Color else if (!confirming) colors.primary else colors.primary.copy(alpha = 0.45f)),
-                                )
-                                Box(
-                                    Modifier
-                                        .width(if (motionEnabled) step2Width else if (confirming) 32.dp else 12.dp)
-                                        .height(7.dp)
-                                        .clip(CircleShape)
-                                        .background(if (motionEnabled) step2Color else if (confirming) colors.primary else colors.surfaceContainerHighest),
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(if (compactDesktopHeight) 14.dp else 24.dp))
-                        MasterPasswordInput(
-                            value = input,
-                            onValueChange = { updated, unsupportedInput ->
-                                if (confirming) confirmationValue = updated else passwordValue = updated
-                                if (updated.text != input.text || unsupportedInput) {
-                                    localError = if (unsupportedInput) unsupported else null
-                                    onInputChanged()
-                                }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .graphicsLayer { translationX = if (motionEnabled) shakeOffset.dp.toPx() else 0f }
-                                .testTag("vault_access_password"),
-                            label = inputLabel,
-                            enabled = !isBusy,
-                            visible = visible && (!desktop || resumed),
-                            onToggleVisibility = { visible = !visible },
-                            onSubmit = ::submit,
-                            enterPolicy = enterPolicy,
-                            imeAction = if (!vaultExists && !confirming) ImeAction.Next else ImeAction.Done,
-                            borderless = desktopUnlock,
-                        )
-                        MonicaSmoothHeightReveal(visible = activeError != null) {
-                            val shownError = activeError ?: retainedError
-                            val errorModifier = if (activeError != null) Modifier else Modifier.clearAndSetSemantics {}
-                            Box(errorModifier.fillMaxWidth()) {
-                                if (desktop && !compactDesktopHeight) {
-                                    DesktopInlineBanner(
-                                        icon = Icons.Default.ErrorOutline,
-                                        message = shownError,
-                                        tone = DesktopBannerTone.ERROR,
-                                        modifier = Modifier.padding(top = 12.dp),
-                                    )
-                                } else {
-                                    Text(
-                                        shownError,
-                                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                        color = colors.error,
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(if (compactDesktopHeight) 14.dp else 20.dp))
-                        Button(
-                            onClick = ::submit,
-                            enabled = canSubmit,
-                            shapes = ButtonDefaults.shapes(),
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("vault_access_submit"),
-                        ) {
-                            if (isBusy) MonicaLoadingIndicator(Modifier.size(22.dp), color = colors.onPrimary)
-                            else Text(stringResource(when {
-                                vaultExists -> Res.string.unlock
-                                confirming -> Res.string.confirm
-                                else -> Res.string.set_up_password
-                            }))
-                        }
-                        if (desktop && !vaultExists && confirming) {
-                            Spacer(Modifier.height(8.dp))
-                            TextButton(
-                                onClick = { confirming = false; confirmationValue = TextFieldValue(); localError = null },
-                                enabled = !isBusy,
-                            ) {
-                                Icon(MonicaIcons.Navigation.back, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(Res.string.back))
-                            }
-                        }
-                        if (vaultExists && biometricAvailable) {
-                            Spacer(Modifier.height(10.dp))
-                            FilledTonalButton(
-                                onClick = onBiometricUnlock,
-                                enabled = !isBusy,
-                                shapes = ButtonDefaults.shapes(),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("vault_access_biometric"),
-                            ) {
-                                Icon(MonicaIcons.Field.biometric, null, Modifier.size(20.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(biometricLabel ?: stringResource(Res.string.use_biometric))
-                            }
-                        }
-                        if (vaultExists && onForgotPassword != null) {
-                            if (desktop && !compactDesktopHeight) {
-                                Spacer(Modifier.height(16.dp))
-                                HorizontalDivider(color = desktopHairlineColor())
-                                Spacer(Modifier.height(8.dp))
-                            } else {
-                                Spacer(Modifier.height(10.dp))
-                            }
-                            TextButton(
-                                onClick = onForgotPassword,
-                                enabled = !isBusy,
-                                modifier = Modifier.testTag("vault_access_forgot_password"),
-                            ) {
-                                Text(stringResource(Res.string.forgot_password))
-                            }
-                        }
-                    }
-                }
-                if (desktop && !compactDesktopHeight) {
-                    Surface(
-                        shape = RoundedCornerShape(32.dp),
-                        color = desktopCardColor,
-                    ) {
-                        formContent()
-                    }
-                } else {
-                    formContent()
-                }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun VaultAccessMark(compact: Boolean, busy: Boolean, error: Boolean, confirming: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val height = if (compact) 64.dp else 96.dp
+    Box(Modifier.height(height), contentAlignment = Alignment.Center) {
+        when {
+            busy -> MonicaLoadingIndicator(Modifier.size(height * 0.6f), color = colors.primary)
+            error || confirming -> MonicaMorphingMedallion(
+                icon = if (error) Icons.Default.ErrorOutline else MonicaIcons.Action.check,
+                active = true,
+                containerColor = if (error) colors.errorContainer else colors.tertiaryContainer,
+                contentColor = if (error) colors.onErrorContainer else colors.onTertiaryContainer,
+                activePolygon = if (error) MaterialShapes.SoftBurst else MaterialShapes.Sunny,
+                size = height * 0.9f,
+                iconSize = height * 0.42f,
+                rotationDegrees = 0f,
+            )
+            else -> MonicaBrandIcon(Modifier.height(height).aspectRatio(726f / 622f).testTag("vault_access_logo"))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SetupSteps(confirming: Boolean, motionEnabled: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(2) { step ->
+            val selected = (step == 1) == confirming
+            val width by animateDpAsState(if (selected) 32.dp else 10.dp,
+                if (motionEnabled) motion.fastSpatialSpec() else snap(), label = "setupStepWidth")
+            val color by animateColorAsState(if (selected) colors.primary else colors.surfaceContainerHighest,
+                if (motionEnabled) motion.fastEffectsSpec() else snap(), label = "setupStepColor")
+            Box(Modifier.width(width).height(7.dp).clip(CircleShape).background(color))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun VaultAccessActions(
+    submitLabel: String,
+    biometricLabel: String?,
+    canSubmit: Boolean,
+    busy: Boolean,
+    showProgress: Boolean,
+    onSubmit: () -> Unit,
+    onBiometricUnlock: () -> Unit,
+) {
+    val style = MaterialTheme.typography.titleSmall
+    val padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+    val submit: @Composable (Modifier, ButtonShapes) -> Unit = { modifier, shapes ->
+        Button(onClick = onSubmit, enabled = canSubmit, shapes = shapes, contentPadding = padding,
+            modifier = modifier.heightIn(min = 54.dp).testTag("vault_access_submit")) {
+            Text(submitLabel, style = style, textAlign = TextAlign.Center)
+            Spacer(Modifier.width(8.dp))
+            if (showProgress) MonicaLoadingIndicator(Modifier.size(20.dp))
+            else Icon(MonicaIcons.Navigation.forward, null, Modifier.size(20.dp))
+        }
+    }
+    if (biometricLabel == null) {
+        submit(Modifier.fillMaxWidth(), ButtonDefaults.shapes())
+        return
+    }
+    val biometric: @Composable (Modifier, ButtonShapes) -> Unit = { modifier, shapes ->
+        FilledTonalButton(onClick = onBiometricUnlock, enabled = !busy, shapes = shapes, contentPadding = padding,
+            modifier = modifier.heightIn(min = 54.dp).testTag("vault_access_biometric")) {
+            Icon(MonicaIcons.Field.biometric, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(biometricLabel, style = style, textAlign = TextAlign.Center)
+        }
+    }
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Include both insets, icon, gap and rounding before joining translated labels.
+        val chrome = with(LocalDensity.current) { (16.dp * 2 + 20.dp + 8.dp).roundToPx() + 2 }
+        val primaryWidth = measurer.measure(submitLabel, style, maxLines = 1).size.width + chrome
+        val secondaryWidth = measurer.measure(biometricLabel, style, maxLines = 1).size.width + chrome
+        val gap = ButtonGroupDefaults.ConnectedSpaceBetween
+        val remaining = constraints.maxWidth - with(LocalDensity.current) { gap.roundToPx() } - primaryWidth - secondaryWidth
+        if (remaining >= 0) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                submit(Modifier.weight(primaryWidth + remaining / 2f), ButtonDefaults.shapes(
+                    ButtonGroupDefaults.connectedLeadingButtonShape, ButtonGroupDefaults.connectedLeadingButtonPressShape))
+                biometric(Modifier.weight(secondaryWidth + remaining / 2f), ButtonDefaults.shapes(
+                    ButtonGroupDefaults.connectedTrailingButtonShape, ButtonGroupDefaults.connectedTrailingButtonPressShape))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                submit(Modifier.fillMaxWidth(), ButtonDefaults.shapes())
+                biometric(Modifier.fillMaxWidth(), ButtonDefaults.shapes())
             }
         }
     }

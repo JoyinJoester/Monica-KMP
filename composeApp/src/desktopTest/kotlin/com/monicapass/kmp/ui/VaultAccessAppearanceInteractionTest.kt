@@ -134,7 +134,15 @@ class VaultAccessAppearanceInteractionTest {
         onNodeWithTag("vault_access_submit").assertIsNotEnabled()
         assertEquals(0, biometric)
         onNodeWithText("Use Windows Hello").assertIsDisplayed()
-        onNodeWithTag("vault_access_logo").assertIsDisplayed()
+        val logo = onNodeWithTag("vault_access_logo").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val logoWidth = logo.right - logo.left
+        assertTrue(logoWidth > logo.bottom - logo.top && logoWidth.value >= 100f)
+        val submitBounds = onNodeWithTag("vault_access_submit").getUnclippedBoundsInRoot()
+        val helloBounds = onNodeWithTag("vault_access_biometric").getUnclippedBoundsInRoot()
+        assertEquals(submitBounds.top, helloBounds.top)
+        assertTrue(submitBounds.right <= helloBounds.left)
+        val pixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(pixels[0, 0].toArgb(), pixels[120, 320].toArgb(), "Form should sit directly on the theme surface")
         saveUnlockScreenshot(dark)
         onNodeWithTag("vault_access_biometric").performClick()
         assertEquals(1, biometric)
@@ -142,6 +150,7 @@ class VaultAccessAppearanceInteractionTest {
         assertTrue(inputChanges > 0)
         passwordField().assertTextContains("Master Password")
         passwordField().assertRenderedPassword("\u2022".repeat(PASSWORD.length))
+        saveUnlockScreenshot(dark, suffix = "-ready")
         onNodeWithContentDescription("Show password").performClick()
         onNodeWithContentDescription("Hide password").assertExists()
         passwordField().assertRenderedPassword(PASSWORD)
@@ -223,6 +232,9 @@ class VaultAccessAppearanceInteractionTest {
             } } }
         } }
         onNodeWithTag("vault_access_password").performScrollTo().assertIsDisplayed().performTextInput(PASSWORD)
+        val submit = onNodeWithTag("vault_access_submit").getUnclippedBoundsInRoot()
+        val hello = onNodeWithTag("vault_access_biometric").getUnclippedBoundsInRoot()
+        assertTrue(submit.bottom <= hello.top, "Large labels should stack without clipping")
         onNodeWithText(message).performScrollTo().assertIsDisplayed()
         onNodeWithTag("vault_access_submit").performScrollTo().assertIsDisplayed().performClick()
         onNodeWithTag("vault_access_biometric").performScrollTo().assertIsDisplayed().performClick()
@@ -270,7 +282,7 @@ class VaultAccessAppearanceInteractionTest {
         return fill
     }
 
-    private fun ComposeUiTest.saveUnlockScreenshot(dark: Boolean) {
+    private fun ComposeUiTest.saveUnlockScreenshot(dark: Boolean, suffix: String = "") {
         val evidenceDirectory = System.getProperty("monica.kmp.uiEvidenceDir") ?: return
         val directory = File(evidenceDirectory).apply { check(isDirectory || mkdirs()) }
         val bitmap = onNodeWithTag("vault_access_screen").captureToImage()
@@ -278,7 +290,7 @@ class VaultAccessAppearanceInteractionTest {
         val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
         try {
             for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) image.setRGB(x, y, pixels[x, y].toArgb())
-            check(ImageIO.write(image, "png", File(directory, "vault-access-${if (dark) "dark" else "light"}.png")))
+            check(ImageIO.write(image, "png", File(directory, "vault-access-${if (dark) "dark" else "light"}$suffix.png")))
         } finally { image.flush() }
     }
 

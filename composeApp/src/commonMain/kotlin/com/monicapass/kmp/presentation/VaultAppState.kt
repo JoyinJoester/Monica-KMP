@@ -4719,15 +4719,14 @@ class VaultAppState(
     private fun applyUiPreferences(preferences: VaultUiPreferences) {
         quickSetupCompleted = preferences.quickSetupCompleted
         walletStackLoopEnabled = preferences.walletStackLoopEnabled
-        oledPureBlackEnabled = preferences.oledPureBlackEnabled
+        val savedAppearance = preferences.toAppearance()
+        oledPureBlackEnabled = savedAppearance.oledPureBlackEnabled
         interfaceScalePercent = preferences.interfaceScalePercent.coerceIn(80, 120)
         reduceAnimations = preferences.reduceAnimations
-        themeMode = runCatching { VaultThemeMode.valueOf(preferences.themeMode) }
-            .getOrDefault(VaultThemeMode.SYSTEM)
+        themeMode = savedAppearance.themeMode
         language = VaultLanguage.fromPreference(preferences.language)
-        colorScheme = runCatching { VaultColorScheme.valueOf(preferences.colorScheme) }
-            .getOrDefault(VaultColorScheme.DEFAULT)
-        customColorSeeds = preferences.customColorSeeds.normalized()
+        colorScheme = savedAppearance.colorScheme
+        customColorSeeds = savedAppearance.customColorSeeds
         screenshotProtectionEnabled = preferences.screenshotProtectionEnabled
         val migratedAutoLockSeconds = if (preferences.defaultsVersion < 1 && preferences.autoLockSeconds == 30) {
             300

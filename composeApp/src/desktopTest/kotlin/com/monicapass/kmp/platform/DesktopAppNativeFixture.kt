@@ -5,6 +5,7 @@ import com.monicapass.kmp.exchange.PasswordCsvCodec
 import com.monicapass.kmp.exchange.PasswordCsvRecord
 import com.monicapass.kmp.exchange.PortableImportMode
 import com.monicapass.kmp.exchange.PortableVaultData
+import com.monicapass.kmp.presentation.toAppearance
 import com.monicapass.kmp.vault.*
 import java.io.File
 import java.nio.file.Files
@@ -75,12 +76,16 @@ object DesktopAppNativeFixture {
                 }
                 service.importPortableData(PortableVaultData(exportedAtEpochMillis = TIMESTAMP, entries = passwords,
                     secureItems = notes + cards + authenticators), PortableImportMode.MERGE, TIMESTAMP)
-                service.saveUiPreferences(VaultUiPreferences(
+                val preferences = VaultUiPreferences(
                     defaultsVersion = 2, quickSetupCompleted = true, screenshotProtectionEnabled = false,
                     language = "en", themeMode = "LIGHT", autoLockSeconds = 300,
                     destinationOrder = listOf("PASSWORDS", "AUTHENTICATOR", "NOTES", "WALLET", "GENERATOR", "STEAM"),
                     navigationDestinationOrder = listOf("PASSWORDS", "AUTHENTICATOR", "NOTES", "WALLET", "GENERATOR", "STEAM", "SETTINGS"),
-                ))
+                )
+                service.saveUiPreferences(preferences)
+                DesktopWorkspacePreferences(directory.resolve("desktop-ui.properties").toFile()).use {
+                    it.rememberAppearance(preferences.toAppearance())
+                }
                 val csv = PasswordCsvCodec.encode(listOf(PasswordCsvRecord("Synthetic Drop Import", "drop@example.invalid", "Synthetic-Drop-Only!")))
                 try { Files.write(directory.resolve("synthetic-import.csv"), csv, CREATE_NEW) }
                 finally { csv.fill(0) }
