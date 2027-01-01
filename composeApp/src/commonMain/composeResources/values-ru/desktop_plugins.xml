@@ -43,4 +43,14 @@
     <string name="plugin_no_output">Скрипт не вернул текст.</string>
     <string name="plugin_copy_failed">Ошибка копирования</string>
     <string name="plugin_wallet">Шаблон кошелька</string>
+    <string name="plugin_risk_title">Риски и разрешения</string>
+    <string name="plugin_risk_static">Статические настройки</string>
+    <string name="plugin_risk_script">Локальный скрипт</string>
+    <string name="plugin_risk_preview">Личные данные · Просмотр записи</string>
+    <string name="plugin_risk_wallet">Задаёт поля и вид карты. Не запускает код и не читает сохранённые карты.</string>
+    <string name="plugin_risk_theme">Меняет только вид колеса. Не запускает код и не читает хранилище.</string>
+    <string name="plugin_risk_sandbox">Скрипт получает отправленные данные. У него нет доступа к обзору хранилища, файлам, буферу обмена и сети.</string>
+    <string name="plugin_risk_excluded">При выборе не передаются имена пользователей, пароли, заметки и полные URL.</string>
+    <string name="plugin_risk_new">Запрошено новое разрешение</string>
+    <string name="plugin_risk_shortcut">Добавляет ярлык на колесо. Запуск требует подтверждения.</string>
 </resources>

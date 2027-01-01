@@ -43,4 +43,14 @@
     <string name="plugin_no_output">Le script n’a renvoyé aucun texte.</string>
     <string name="plugin_copy_failed">Échec de la copie</string>
     <string name="plugin_wallet">Modèle de portefeuille</string>
+    <string name="plugin_risk_title">Risques et permissions</string>
+    <string name="plugin_risk_static">Configuration statique</string>
+    <string name="plugin_risk_script">Script local</string>
+    <string name="plugin_risk_preview">Sensible · Aperçu de connexion</string>
+    <string name="plugin_risk_wallet">Définit les champs et l’apparence des cartes. Aucun code exécuté ni accès aux cartes enregistrées.</string>
+    <string name="plugin_risk_theme">Modifie uniquement l’apparence de la roue. Aucun code exécuté ni accès au coffre.</string>
+    <string name="plugin_risk_sandbox">Le script reçoit vos saisies. Il ne peut ni parcourir le coffre ni accéder aux fichiers, au presse-papiers ou au réseau.</string>
+    <string name="plugin_risk_excluded">Le sélecteur ne partage ni identifiants, ni mots de passe, ni notes, ni URL complètes.</string>
+    <string name="plugin_risk_new">Nouvelle permission demandée</string>
+    <string name="plugin_risk_shortcut">Ajoute un raccourci à la roue. L’exécution doit être confirmée.</string>
 </resources>

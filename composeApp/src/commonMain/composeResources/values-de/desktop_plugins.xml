@@ -43,4 +43,14 @@
     <string name="plugin_no_output">Das Skript hat keinen Text zurückgegeben.</string>
     <string name="plugin_copy_failed">Kopieren fehlgeschlagen</string>
     <string name="plugin_wallet">Wallet-Vorlage</string>
+    <string name="plugin_risk_title">Risiken und Rechte</string>
+    <string name="plugin_risk_static">Statische Konfiguration</string>
+    <string name="plugin_risk_script">Lokales Skript</string>
+    <string name="plugin_risk_preview">Sensibel · Login-Vorschau</string>
+    <string name="plugin_risk_wallet">Legt Kartenfelder und Aussehen fest. Führt keinen Code aus und kann gespeicherte Karten nicht lesen.</string>
+    <string name="plugin_risk_theme">Ändert nur das Aussehen des Rads. Führt keinen Code aus und kann den Tresor nicht lesen.</string>
+    <string name="plugin_risk_sandbox">Das Skript erhält übermittelte Eingaben. Kein Zugriff auf Tresorübersicht, Dateien, Zwischenablage oder Netzwerk.</string>
+    <string name="plugin_risk_excluded">Die Auswahl gibt keine Benutzernamen, Passwörter, Notizen oder vollständigen URLs weiter.</string>
+    <string name="plugin_risk_new">Neue Berechtigung angefordert</string>
+    <string name="plugin_risk_shortcut">Fügt dem Rad einen Kurzbefehl hinzu. Die Ausführung muss bestätigt werden.</string>
 </resources>

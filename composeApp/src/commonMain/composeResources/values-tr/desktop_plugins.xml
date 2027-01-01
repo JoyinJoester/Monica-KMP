@@ -43,4 +43,14 @@
     <string name="plugin_no_output">Betik metin döndürmedi.</string>
     <string name="plugin_copy_failed">Kopyalama başarısız</string>
     <string name="plugin_wallet">Cüzdan şablonu</string>
+    <string name="plugin_risk_title">Riskler ve izinler</string>
+    <string name="plugin_risk_static">Statik yapılandırma</string>
+    <string name="plugin_risk_script">Yerel betik</string>
+    <string name="plugin_risk_preview">Hassas · Giriş önizlemesi</string>
+    <string name="plugin_risk_wallet">Kart alanlarını ve görünümünü belirler. Kod çalıştırmaz ve kayıtlı kartları okuyamaz.</string>
+    <string name="plugin_risk_theme">Yalnızca çarkın görünümünü değiştirir. Kod çalıştırmaz ve kasayı okuyamaz.</string>
+    <string name="plugin_risk_sandbox">Betik gönderdiğiniz verileri alır. Kasayı tarayamaz, dosyalara, panoya veya ağa erişemez.</string>
+    <string name="plugin_risk_excluded">Seçici kullanıcı adlarını, parolaları, notları veya tam URL’leri paylaşmaz.</string>
+    <string name="plugin_risk_new">Yeni izin istendi</string>
+    <string name="plugin_risk_shortcut">Çarka kısayol ekler. Çalıştırma için onay gerekir.</string>
 </resources>

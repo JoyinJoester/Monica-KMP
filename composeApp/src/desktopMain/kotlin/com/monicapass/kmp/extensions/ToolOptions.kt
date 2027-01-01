@@ -39,6 +39,7 @@ internal fun ToolOptions(item: LocalExtension, catalog: ExtensionCatalog, close:
                                 Switch(allowed, onCheckedChange = null, enabled = item.enabled && !catalog.busy)
                             }
                             Text(stringResource(Res.string.plugin_entry_access), style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(Res.string.plugin_risk_excluded), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }

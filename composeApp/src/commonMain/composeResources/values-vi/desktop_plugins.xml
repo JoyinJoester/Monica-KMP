@@ -43,4 +43,14 @@
     <string name="plugin_no_output">Tập lệnh không trả về văn bản.</string>
     <string name="plugin_copy_failed">Sao chép thất bại</string>
     <string name="plugin_wallet">Mẫu ví</string>
+    <string name="plugin_risk_title">Rủi ro và quyền</string>
+    <string name="plugin_risk_static">Cấu hình tĩnh</string>
+    <string name="plugin_risk_script">Tập lệnh cục bộ</string>
+    <string name="plugin_risk_preview">Nhạy cảm · Xem trước đăng nhập</string>
+    <string name="plugin_risk_wallet">Đặt trường và giao diện thẻ. Không chạy mã hay đọc thẻ đã lưu.</string>
+    <string name="plugin_risk_theme">Chỉ thay đổi giao diện vòng tròn. Không chạy mã hay đọc kho.</string>
+    <string name="plugin_risk_sandbox">Tập lệnh nhận dữ liệu bạn gửi. Không thể duyệt kho hoặc truy cập tệp, bảng nhớ tạm hay mạng.</string>
+    <string name="plugin_risk_excluded">Bộ chọn không chia sẻ tên người dùng, mật khẩu, ghi chú hay URL đầy đủ.</string>
+    <string name="plugin_risk_new">Yêu cầu quyền mới</string>
+    <string name="plugin_risk_shortcut">Thêm lối tắt vào vòng tròn. Vẫn cần xác nhận để chạy.</string>
 </resources>

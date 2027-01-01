@@ -126,6 +126,8 @@ class ExtensionInteractionTest {
             if (before.isNotEmpty()) onNode(hasText("Included extensions") and hasClickAction()).performClick()
             onNodeWithTag("included_example.$id").performClick()
             awaitText("Confirm")
+            val scope = if (id == "student" || id == "lagoon") "Static configuration" else "Local script"
+            onNode(hasText(scope) and hasAnyAncestor(isDialog())).assertIsDisplayed()
             assertEquals(before, store.read())
             onNodeWithText("Publisher identity is unverified.", substring = true).assertDoesNotExist()
             onNodeWithText("Confirm").performClick()
@@ -169,6 +171,52 @@ class ExtensionInteractionTest {
         onNodeWithText("Student card").assertDoesNotExist()
     }
 
+    @Test fun revokeFromRiskPanelPreservesSettingsAndBlocksExecution() = withVault(width = 600) { vault ->
+        val store = ExtensionStore(temp.root)
+        val base = entryTool("luau")
+        val tool = base.copy(manifest = base.manifest.copy(name = "登录标签", wheel = WheelStyle("生成标签")))
+        store.update(null, tool)
+        val configured = tool.copy(defaults = mapOf("number" to "2"))
+        store.update(tool, configured.copy(allowEntryPicker = true))
+        showSettings(vault, UnavailableExchangeFileGateway, VaultLanguage.CHINESE)
+        awaitText("敏感 · 登录预览 · 已授予")
+        onNodeWithText("风险与权限").performClick()
+        onNodeWithText("entry.preview · 已授予").assertIsDisplayed()
+        onNodeWithText("选择器不会分享用户名、密码、备注或完整网址。").assertIsDisplayed()
+        onRoot().capturePageDesign("extension-risk")
+        onNodeWithText("撤销授权").performClick()
+        awaitText("entry.preview · 未授予")
+        assertEquals(configured, store.read().single())
+        onNodeWithText("撤销授权").assertDoesNotExist()
+        onNodeWithText("生成标签", substring = true).assertDoesNotExist()
+        onNodeWithText("运行").assertIsNotEnabled()
+    }
+
+    @Test fun replacementReportsNewPermissionBeforeSavingAndDoesNotGrantIt() = withVault(width = 680) { vault ->
+        val store = ExtensionStore(temp.root)
+        val previous = parseExtension(scriptPackage("luau", "return input"))
+        store.update(null, previous)
+        val manifest = """{"id":"example.upper","name":"Labels","version":"2","runtime":"luau",
+            "entry":"main.luau","permissions":["entry.preview"]}"""
+        val bytes = archive("manifest.json" to manifest, "main.luau" to "return input")
+        val files = object : ExchangeFileGateway by UnavailableExchangeFileGateway {
+            override suspend fun openBounded(types: List<ExchangeFileType>, maxBytes: Int) =
+                ExchangeFile("labels.monicaplugin", bytes)
+        }
+        showSettings(vault, files, VaultLanguage.ENGLISH)
+        awaitText("Upper case")
+        onNode(hasText("Install extension") and hasClickAction()).performClick()
+        awaitText("New permission requested")
+        onNodeWithText("Local script → Sensitive · Login preview").assertIsDisplayed()
+        onNodeWithText("entry.preview · Not Granted").assertIsDisplayed()
+        onNode(isDialog()).capturePageDesign("extension-risk-update")
+        assertEquals(previous, store.read().single())
+        onNodeWithText("Confirm").performClick()
+        awaitText("Sensitive · Login preview · Not Granted")
+        assertEquals(parseExtension(bytes), store.read().single())
+        onNodeWithText("Run").assertIsNotEnabled()
+    }
+
     @Test fun installRevealsNewExtensionInLongChineseList() = withVault(width = 680) { vault ->
         val store = ExtensionStore(temp.root)
         val theme = parseExtension(lagoon.encodeToByteArray())
@@ -183,17 +231,7 @@ class ExtensionInteractionTest {
         repeat(5) { index ->
             store.update(null, base.copy(enabled = false, manifest = base.manifest.copy(id = "more.$index", name = "备用工具 $index")))
         }
-        val host = DesktopExtensions(temp.root, UnavailableExchangeFileGateway, testRunner())
-        setContent {
-            val scope = rememberCoroutineScope()
-            val state = remember { VaultAppState(vault, scope, System::currentTimeMillis) }
-            LaunchedEffect(state) { state.initialize(); state.unlock(master) }
-            MonicaResourceProvider(VaultLanguage.CHINESE) { MonicaTheme(VaultThemeMode.LIGHT) {
-                Surface(Modifier.fillMaxSize()) {
-                    Column(Modifier.verticalScroll(rememberScrollState())) { host.Settings(state) }
-                }
-            } }
-        }
+        showSettings(vault, UnavailableExchangeFileGateway, VaultLanguage.CHINESE)
         awaitText("整理文本行")
         onNodeWithTag("extensions_filter_true").performClick()
         onRoot().capturePageDesign("extensions-chinese")
@@ -586,6 +624,20 @@ class ExtensionInteractionTest {
         assertEquals("Library", pass.document?.cardFace?.template)
         assertEquals(3, pass.document?.customFields?.size)
         assertEquals("Example University", pass.document?.customFields?.first()?.value)
+    }
+
+    private fun ComposeUiTest.showSettings(vault: SecureVaultService, files: ExchangeFileGateway, language: VaultLanguage) {
+        val host = DesktopExtensions(temp.root, files, testRunner())
+        setContent {
+            val scope = rememberCoroutineScope()
+            val state = remember { VaultAppState(vault, scope, System::currentTimeMillis) }
+            LaunchedEffect(state) { state.initialize(); state.unlock(master) }
+            MonicaResourceProvider(language) { MonicaTheme(VaultThemeMode.LIGHT) {
+                Surface(Modifier.fillMaxSize()) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) { host.Settings(state) }
+                }
+            } }
+        }
     }
 
     private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 10_000) {

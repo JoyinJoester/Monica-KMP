@@ -43,4 +43,14 @@
     <string name="plugin_no_output">O script não retornou texto.</string>
     <string name="plugin_copy_failed">Falha ao copiar</string>
     <string name="plugin_wallet">Modelo de carteira</string>
+    <string name="plugin_risk_title">Riscos e permissões</string>
+    <string name="plugin_risk_static">Configuração estática</string>
+    <string name="plugin_risk_script">Script local</string>
+    <string name="plugin_risk_preview">Sensível · Prévia de login</string>
+    <string name="plugin_risk_wallet">Define os campos e a aparência do cartão. Não executa código nem lê cartões salvos.</string>
+    <string name="plugin_risk_theme">Altera apenas a aparência da roda. Não executa código nem lê o cofre.</string>
+    <string name="plugin_risk_sandbox">O script recebe os dados enviados. Não pode explorar o cofre nem acessar arquivos, a área de transferência ou a rede.</string>
+    <string name="plugin_risk_excluded">O seletor não compartilha nomes de usuário, senhas, notas nem URLs completos.</string>
+    <string name="plugin_risk_new">Nova permissão solicitada</string>
+    <string name="plugin_risk_shortcut">Adiciona um atalho à roda. A execução exige confirmação.</string>
 </resources>

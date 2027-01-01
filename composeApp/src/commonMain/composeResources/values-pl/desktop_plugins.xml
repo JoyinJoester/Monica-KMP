@@ -43,4 +43,14 @@
     <string name="plugin_no_output">Skrypt nie zwrócił tekstu.</string>
     <string name="plugin_copy_failed">Błąd kopiowania</string>
     <string name="plugin_wallet">Szablon portfela</string>
+    <string name="plugin_risk_title">Ryzyko i uprawnienia</string>
+    <string name="plugin_risk_static">Konfiguracja statyczna</string>
+    <string name="plugin_risk_script">Skrypt lokalny</string>
+    <string name="plugin_risk_preview">Poufne · Podgląd wpisu</string>
+    <string name="plugin_risk_wallet">Określa pola i wygląd karty. Nie uruchamia kodu ani nie czyta zapisanych kart.</string>
+    <string name="plugin_risk_theme">Zmienia tylko wygląd koła. Nie uruchamia kodu ani nie czyta sejfu.</string>
+    <string name="plugin_risk_sandbox">Skrypt otrzymuje przesłane dane. Nie może przeglądać sejfu ani korzystać z plików, schowka i sieci.</string>
+    <string name="plugin_risk_excluded">Wybór nie udostępnia nazw użytkowników, haseł, notatek ani pełnych adresów URL.</string>
+    <string name="plugin_risk_new">Żądanie nowego uprawnienia</string>
+    <string name="plugin_risk_shortcut">Dodaje skrót do koła. Uruchomienie wymaga potwierdzenia.</string>
 </resources>

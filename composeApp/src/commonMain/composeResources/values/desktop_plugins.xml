@@ -43,4 +43,14 @@
     <string name="plugin_no_output">The script returned no text.</string>
     <string name="plugin_copy_failed">Copy failed</string>
     <string name="plugin_wallet">Wallet template</string>
+    <string name="plugin_risk_title">Risks and permissions</string>
+    <string name="plugin_risk_static">Static configuration</string>
+    <string name="plugin_risk_script">Local script</string>
+    <string name="plugin_risk_preview">Sensitive · Login preview</string>
+    <string name="plugin_risk_wallet">Defines card fields and appearance. Runs no code and cannot read saved cards.</string>
+    <string name="plugin_risk_theme">Changes the look of the quick wheel only. Runs no code and cannot read vault data.</string>
+    <string name="plugin_risk_sandbox">The script receives submitted inputs. It cannot browse the vault, access files, the clipboard or the network.</string>
+    <string name="plugin_risk_excluded">The picker never shares usernames, passwords, notes or full URLs.</string>
+    <string name="plugin_risk_new">New permission requested</string>
+    <string name="plugin_risk_shortcut">Adds a shortcut to the quick wheel. Running it still requires confirmation.</string>
 </resources>

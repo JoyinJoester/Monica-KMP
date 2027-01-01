@@ -43,4 +43,14 @@
     <string name="plugin_no_output">脚本未返回文本。</string>
     <string name="plugin_copy_failed">复制失败</string>
     <string name="plugin_wallet">卡包模板</string>
+    <string name="plugin_risk_title">风险与权限</string>
+    <string name="plugin_risk_static">静态配置</string>
+    <string name="plugin_risk_script">本地脚本</string>
+    <string name="plugin_risk_preview">敏感 · 登录预览</string>
+    <string name="plugin_risk_wallet">定义卡片字段和外观，不运行代码，无法读取已保存的卡片。</string>
+    <string name="plugin_risk_theme">仅调整快捷轮盘的外观，不运行代码，无法读取保险库。</string>
+    <string name="plugin_risk_sandbox">脚本能读取你提交的输入，无法浏览保险库、读写文件或剪贴板，也无法联网。</string>
+    <string name="plugin_risk_excluded">选择器不会分享用户名、密码、备注或完整网址。</string>
+    <string name="plugin_risk_new">新增权限请求</string>
+    <string name="plugin_risk_shortcut">可在快捷轮盘添加入口，运行仍需确认。</string>
 </resources>

@@ -43,4 +43,14 @@
     <string name="plugin_no_output">El script no devolvió texto.</string>
     <string name="plugin_copy_failed">Error al copiar</string>
     <string name="plugin_wallet">Plantilla de cartera</string>
+    <string name="plugin_risk_title">Riesgos y permisos</string>
+    <string name="plugin_risk_static">Configuración estática</string>
+    <string name="plugin_risk_script">Script local</string>
+    <string name="plugin_risk_preview">Sensible · Vista previa del acceso</string>
+    <string name="plugin_risk_wallet">Define los campos y el aspecto de la tarjeta. No ejecuta código ni lee tarjetas guardadas.</string>
+    <string name="plugin_risk_theme">Solo cambia el aspecto de la rueda. No ejecuta código ni lee la bóveda.</string>
+    <string name="plugin_risk_sandbox">El script recibe los datos enviados. No puede explorar la bóveda ni acceder a archivos, al portapapeles o a la red.</string>
+    <string name="plugin_risk_excluded">El selector no comparte nombres de usuario, contraseñas, notas ni URL completas.</string>
+    <string name="plugin_risk_new">Nuevo permiso solicitado</string>
+    <string name="plugin_risk_shortcut">Añade un acceso directo a la rueda. La ejecución requiere confirmación.</string>
 </resources>

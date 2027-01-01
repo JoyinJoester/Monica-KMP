@@ -43,4 +43,14 @@
     <string name="plugin_no_output">Skrip tidak menghasilkan teks.</string>
     <string name="plugin_copy_failed">Gagal menyalin</string>
     <string name="plugin_wallet">Templat dompet</string>
+    <string name="plugin_risk_title">Risiko dan izin</string>
+    <string name="plugin_risk_static">Konfigurasi statis</string>
+    <string name="plugin_risk_script">Skrip lokal</string>
+    <string name="plugin_risk_preview">Sensitif · Pratinjau login</string>
+    <string name="plugin_risk_wallet">Menentukan kolom dan tampilan kartu. Tidak menjalankan kode atau membaca kartu tersimpan.</string>
+    <string name="plugin_risk_theme">Hanya mengubah tampilan roda. Tidak menjalankan kode atau membaca brankas.</string>
+    <string name="plugin_risk_sandbox">Skrip menerima masukan yang dikirim. Tidak dapat menelusuri brankas atau mengakses berkas, papan klip, maupun jaringan.</string>
+    <string name="plugin_risk_excluded">Pemilih tidak membagikan nama pengguna, kata sandi, catatan, atau URL lengkap.</string>
+    <string name="plugin_risk_new">Permintaan izin baru</string>
+    <string name="plugin_risk_shortcut">Menambahkan pintasan ke roda. Eksekusi tetap memerlukan konfirmasi.</string>
 </resources>

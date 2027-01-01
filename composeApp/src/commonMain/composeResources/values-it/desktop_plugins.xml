@@ -43,4 +43,14 @@
     <string name="plugin_no_output">Lo script non ha restituito testo.</string>
     <string name="plugin_copy_failed">Copia non riuscita</string>
     <string name="plugin_wallet">Modello portafoglio</string>
+    <string name="plugin_risk_title">Rischi e autorizzazioni</string>
+    <string name="plugin_risk_static">Configurazione statica</string>
+    <string name="plugin_risk_script">Script locale</string>
+    <string name="plugin_risk_preview">Sensibile · Anteprima accesso</string>
+    <string name="plugin_risk_wallet">Definisce campi e aspetto delle carte. Non esegue codice né legge le carte salvate.</string>
+    <string name="plugin_risk_theme">Modifica solo l’aspetto della ruota. Non esegue codice né legge la cassaforte.</string>
+    <string name="plugin_risk_sandbox">Lo script riceve i dati inviati. Non può esplorare la cassaforte né accedere a file, appunti o rete.</string>
+    <string name="plugin_risk_excluded">Il selettore non condivide nomi utente, password, note o URL completi.</string>
+    <string name="plugin_risk_new">Nuova autorizzazione richiesta</string>
+    <string name="plugin_risk_shortcut">Aggiunge una scorciatoia alla ruota. L’esecuzione richiede conferma.</string>
 </resources>

@@ -43,4 +43,14 @@
     <string name="plugin_no_output">指令碼未傳回文字。</string>
     <string name="plugin_copy_failed">複製失敗</string>
     <string name="plugin_wallet">卡包範本</string>
+    <string name="plugin_risk_title">風險與權限</string>
+    <string name="plugin_risk_static">靜態設定</string>
+    <string name="plugin_risk_script">本機指令碼</string>
+    <string name="plugin_risk_preview">敏感 · 登入預覽</string>
+    <string name="plugin_risk_wallet">定義卡片欄位和外觀，不執行程式碼，無法讀取已儲存的卡片。</string>
+    <string name="plugin_risk_theme">僅調整快捷輪盤外觀，不執行程式碼，無法讀取保險庫。</string>
+    <string name="plugin_risk_sandbox">指令碼可讀取你送出的內容，無法瀏覽保險庫、讀寫檔案或剪貼簿，也無法連網。</string>
+    <string name="plugin_risk_excluded">選擇器不會分享使用者名稱、密碼、備註或完整網址。</string>
+    <string name="plugin_risk_new">新增權限要求</string>
+    <string name="plugin_risk_shortcut">可在快捷輪盤加入捷徑，執行時仍需確認。</string>
 </resources>

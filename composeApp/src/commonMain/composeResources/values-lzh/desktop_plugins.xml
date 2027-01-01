@@ -43,4 +43,14 @@
     <string name="plugin_no_output">腳本未傳回文字。</string>
     <string name="plugin_copy_failed">複製未成</string>
     <string name="plugin_wallet">卡包範本</string>
+    <string name="plugin_risk_title">風險與權限</string>
+    <string name="plugin_risk_static">靜態設定</string>
+    <string name="plugin_risk_script">本機腳本</string>
+    <string name="plugin_risk_preview">敏感 · 登入預覽</string>
+    <string name="plugin_risk_wallet">定卡之欄位與形貌，無程式執行，不得讀舊卡。</string>
+    <string name="plugin_risk_theme">僅改輪盤之形貌，無程式執行，不得讀密庫。</string>
+    <string name="plugin_risk_sandbox">腳本可讀所呈之文，不得遍覽密庫、讀寫檔案及剪貼簿，亦不得聯網。</string>
+    <string name="plugin_risk_excluded">選取時不傳帳名、密碼、附註及完整網址。</string>
+    <string name="plugin_risk_new">新請權限</string>
+    <string name="plugin_risk_shortcut">可增輪盤捷徑，執行仍須確認。</string>
 </resources>

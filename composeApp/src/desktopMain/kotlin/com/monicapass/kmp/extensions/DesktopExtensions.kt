@@ -292,6 +292,7 @@ internal class DesktopExtensions(
                             },
                             onRun = { tool = item },
                             onOptions = { options = item },
+                            onRevoke = { catalog.update(item, item.copy(allowEntryPicker = false)) },
                             onPreview = { previewTheme = item },
                             onRemove = { removing = item },
                         )
@@ -336,7 +337,12 @@ internal class DesktopExtensions(
                             Text(listOfNotNull(old.name, old.version, old.author).joinToString(" · ") + " →")
                         }
                         Text(candidate.manifest.name, style = MaterialTheme.typography.titleMedium)
-                        Description(candidate.manifest)
+                        val manifest = candidate.manifest
+                        Text(listOfNotNull(manifest.typeLabel(), manifest.version, manifest.author, manifest.id).joinToString(" · "),
+                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        if (installation != null) {
+                            ExtensionPermissions(candidate, installing = true, previous = previous)
+                        }
                         if (pending != null) candidate.manifest.wheelTheme?.let { PointerMenuPreview(it) }
                         if (candidate.manifest.fields.isNotEmpty()) Text(candidate.manifest.fields.joinToString { it.label })
                         if (candidate.manifest.form.isNotEmpty()) Text(candidate.manifest.form.joinToString { it.label })
@@ -373,23 +379,6 @@ internal class DesktopExtensions(
             ToolOptions(item, catalog) { options = null }
         }
         tool?.let { item -> key(item.manifest.id) { RunDialog(state, item) { tool = null } } }
-    }
-
-    @Composable
-    private fun Description(manifest: ExtensionManifest) {
-        val runtime = manifest.typeLabel()
-        Text(listOfNotNull(runtime, manifest.version, manifest.author, manifest.id).joinToString(" · "),
-            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        manifest.wheel?.let { Text(stringResource(Res.string.pointer_menu) + " · " + it.label) }
-        if (manifest.type == "wheel.theme") return
-        if (manifest.wheelTheme != null) Text(stringResource(Res.string.wheel_theme))
-        val access = when {
-            manifest.declarative -> Res.string.plugin_preset
-            manifest.requestsEntry -> Res.string.plugin_entry_access
-            else -> Res.string.plugin_access
-        }
-        Text(stringResource(access),
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
     @Composable

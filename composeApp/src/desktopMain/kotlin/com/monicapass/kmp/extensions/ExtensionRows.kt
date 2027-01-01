@@ -133,6 +133,7 @@ internal fun ExtensionCard(
     onEnabledChange: (Boolean) -> Unit,
     onRun: () -> Unit,
     onOptions: () -> Unit,
+    onRevoke: () -> Unit,
     onPreview: () -> Unit,
     onRemove: () -> Unit,
 ) {
@@ -154,6 +155,10 @@ internal fun ExtensionCard(
                 }
                 Switch(item.enabled, onEnabledChange, enabled = ready,
                     modifier = Modifier.semantics { contentDescription = manifest.name })
+            }
+            if (manifest.requestsEntry) {
+                Text(stringResource(manifest.riskLabel) + " · " + item.pickerStatus(),
+                    style = MaterialTheme.typography.labelLarge, color = colors.tertiary)
             }
             RunBlocker(item, supported)
             if (manifest.type == "wallet.template") Text(stringResource(Res.string.plugin_preset),
@@ -186,7 +191,9 @@ internal fun ExtensionCard(
                         }
                     }
                     TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("extension_details_" + manifest.id)) {
-                        Text(stringResource(Res.string.details))
+                        Icon(MonicaIcons.Settings.shield, null, Modifier.size(17.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(stringResource(Res.string.plugin_risk_title))
                         Icon(if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
                     }
                 }
@@ -195,14 +202,8 @@ internal fun ExtensionCard(
                 }
             }
             if (expanded) {
-                HorizontalDivider()
+                ExtensionPermissions(item, ready = ready, revoke = onRevoke)
                 SelectionContainer { Text(manifest.id, style = MaterialTheme.typography.labelLarge) }
-                if (!manifest.declarative) {
-                    Text(stringResource(if (manifest.requestsEntry) Res.string.plugin_entry_access else Res.string.plugin_access),
-                        style = MaterialTheme.typography.bodyMedium)
-                }
-                if (manifest.requestsEntry) Text(stringResource(Res.string.plugin_allow_picker) + " · " +
-                    stringResource(if (item.allowEntryPicker) Res.string.permission_status_granted else Res.string.permission_status_denied))
                 val fields = manifest.fields.map { it.label } + manifest.form.map { it.label }
                 if (fields.isNotEmpty()) Text(fields.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
             }

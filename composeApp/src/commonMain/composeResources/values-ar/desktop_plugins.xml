@@ -43,4 +43,14 @@
     <string name="plugin_no_output">لم يُرجع البرنامج النصي أي نص.</string>
     <string name="plugin_copy_failed">تعذر النسخ</string>
     <string name="plugin_wallet">قالب المحفظة</string>
+    <string name="plugin_risk_title">المخاطر والأذونات</string>
+    <string name="plugin_risk_static">إعداد ثابت</string>
+    <string name="plugin_risk_script">برنامج نصي محلي</string>
+    <string name="plugin_risk_preview">حساس · معاينة تسجيل الدخول</string>
+    <string name="plugin_risk_wallet">يحدد حقول البطاقة ومظهرها. لا يشغّل تعليمات برمجية ولا يقرأ البطاقات المحفوظة.</string>
+    <string name="plugin_risk_theme">يغيّر مظهر العجلة فقط. لا يشغّل تعليمات برمجية ولا يقرأ الخزنة.</string>
+    <string name="plugin_risk_sandbox">يتلقى البرنامج المدخلات المرسلة. لا يمكنه تصفح الخزنة أو الوصول إلى الملفات أو الحافظة أو الشبكة.</string>
+    <string name="plugin_risk_excluded">لا يشارك المنتقي أسماء المستخدمين أو كلمات المرور أو الملاحظات أو الروابط الكاملة.</string>
+    <string name="plugin_risk_new">طلب إذن جديد</string>
+    <string name="plugin_risk_shortcut">يضيف اختصارًا إلى العجلة. لا يزال التشغيل يتطلب التأكيد.</string>
 </resources>

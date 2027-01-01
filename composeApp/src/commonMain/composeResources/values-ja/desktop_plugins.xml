@@ -43,4 +43,14 @@
     <string name="plugin_no_output">スクリプトの出力は空です。</string>
     <string name="plugin_copy_failed">コピーに失敗しました</string>
     <string name="plugin_wallet">ウォレットのテンプレート</string>
+    <string name="plugin_risk_title">リスクと権限</string>
+    <string name="plugin_risk_static">静的設定</string>
+    <string name="plugin_risk_script">ローカルスクリプト</string>
+    <string name="plugin_risk_preview">機密 · ログインのプレビュー</string>
+    <string name="plugin_risk_wallet">カードの項目と外観を定義します。コードの実行や保存済みカードの読み取りはできません。</string>
+    <string name="plugin_risk_theme">ホイールの外観のみを変更します。コードの実行や保管庫の読み取りはできません。</string>
+    <string name="plugin_risk_sandbox">送信した入力を処理します。保管庫の閲覧、ファイル、クリップボード、ネットワークへのアクセスはできません。</string>
+    <string name="plugin_risk_excluded">選択画面からユーザー名、パスワード、メモ、完全な URL は共有されません。</string>
+    <string name="plugin_risk_new">新たに要求される権限</string>
+    <string name="plugin_risk_shortcut">ホイールにショートカットを追加できます。実行には確認が必要です。</string>
 </resources>
