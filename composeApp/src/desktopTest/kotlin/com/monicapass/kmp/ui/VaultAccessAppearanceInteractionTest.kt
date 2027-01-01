@@ -134,6 +134,7 @@ class VaultAccessAppearanceInteractionTest {
         onNodeWithTag("vault_access_submit").assertIsNotEnabled()
         assertEquals(0, biometric)
         onNodeWithText("Use Windows Hello").assertIsDisplayed()
+        onNodeWithTag("vault_access_logo").assertIsDisplayed()
         saveUnlockScreenshot(dark)
         onNodeWithTag("vault_access_biometric").performClick()
         assertEquals(1, biometric)
@@ -162,6 +163,7 @@ class VaultAccessAppearanceInteractionTest {
         } } } }
         passwordField().performTextInput(PASSWORD)
         runOnIdle { busy.value = true }
+        onNodeWithTag("vault_access_logo").assertDoesNotExist()
         passwordField().assertIsNotEnabled()
         onNodeWithContentDescription("Show password").assertIsNotEnabled()
         onNodeWithTag("vault_access_submit").assertIsNotEnabled()
@@ -185,8 +187,10 @@ class VaultAccessAppearanceInteractionTest {
                 onCreateVault = { first, second -> created += first to second })
         } } } }
         onNodeWithTag("vault_access_submit").assertIsNotEnabled()
+        onNodeWithTag("vault_access_logo").assertIsDisplayed()
         passwordField().performTextInput("ab")
         passwordField().performImeAction()
+        onNodeWithTag("vault_access_logo").assertDoesNotExist()
         confirmationField().performTextInput("ab")
         confirmationField().performKeyInput { pressKey(Key.Enter) }
         passwordField().assertExists()

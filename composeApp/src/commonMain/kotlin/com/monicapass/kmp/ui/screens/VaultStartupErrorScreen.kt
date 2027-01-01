@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.components.MonicaBrandIcon
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
@@ -61,7 +62,7 @@ fun VaultStartupErrorScreen(onRetry: () -> Unit) {
                         contentColor = colors.onErrorContainer,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(MonicaIcons.Field.security, contentDescription = null, modifier = Modifier.size(30.dp))
+                            MonicaBrandIcon(Modifier.size(if (desktop) 54.dp else 48.dp))
                         }
                     }
                 }

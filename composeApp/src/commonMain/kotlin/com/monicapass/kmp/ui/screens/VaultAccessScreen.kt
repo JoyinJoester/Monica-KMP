@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.monicapass.kmp.ui.components.MonicaBrandIcon
 import com.monicapass.kmp.ui.components.MonicaLoadingIndicator
 import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
 import com.monicapass.kmp.ui.components.MonicaSmoothHeightReveal
@@ -172,10 +173,9 @@ fun VaultAccessScreen(
                                     ) {}
                                 }
                                 MonicaMorphingMedallion(
-                                    icon = when {
-                                        activeError != null -> Icons.Default.ErrorOutline
-                                        confirming -> MonicaIcons.Action.check
-                                        else -> MonicaIcons.Field.security
+                                    icon = if (activeError != null) Icons.Default.ErrorOutline else MonicaIcons.Action.check,
+                                    idleContent = {
+                                        MonicaBrandIcon(Modifier.size(if (desktop) 54.dp else 48.dp).testTag("vault_access_logo"))
                                     },
                                     active = activeError != null || confirming,
                                     containerColor = when {

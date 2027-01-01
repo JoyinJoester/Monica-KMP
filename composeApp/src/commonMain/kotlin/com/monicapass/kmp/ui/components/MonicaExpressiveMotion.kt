@@ -347,6 +347,7 @@ internal fun MonicaMorphingMedallion(
     iconSize: Dp = 22.dp,
     rotationDegrees: Float = 16f,
     reduceAnimations: Boolean = false,
+    idleContent: (@Composable () -> Unit)? = null,
 ) {
     val motionEnabled = materialMotionEnabled() && !reduceAnimations
     val motion = MaterialTheme.motionScheme
@@ -392,6 +393,8 @@ internal fun MonicaMorphingMedallion(
                 modifier = Modifier.size(iconSize + 4.dp),
                 color = if (motionEnabled) animatedContent else contentColor,
             )
+        } else if (!active && idleContent != null) {
+            idleContent()
         } else {
             Icon(
                 imageVector = icon,

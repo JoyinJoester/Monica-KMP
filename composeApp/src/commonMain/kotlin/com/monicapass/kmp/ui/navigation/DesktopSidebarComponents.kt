@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.navigation
 
+import com.monicapass.kmp.ui.components.MonicaBrandIcon
 import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -139,7 +140,7 @@ internal fun DesktopSidebarHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    SidebarBrandMark(size = 28.dp, iconSize = 15.dp)
+                    SidebarBrandMark(size = 28.dp)
                     Text(
                         text = appName,
                         modifier = Modifier.weight(1f),
@@ -188,7 +189,7 @@ internal fun DesktopSidebarHeader(
             }
 
             else -> {
-                SidebarBrandMark(size = 32.dp, iconSize = 17.dp)
+                SidebarBrandMark(size = 32.dp)
             }
         }
     }
@@ -196,7 +197,7 @@ internal fun DesktopSidebarHeader(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SidebarBrandMark(size: androidx.compose.ui.unit.Dp, iconSize: androidx.compose.ui.unit.Dp) {
+private fun SidebarBrandMark(size: androidx.compose.ui.unit.Dp) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.size(size),
@@ -205,11 +206,7 @@ private fun SidebarBrandMark(size: androidx.compose.ui.unit.Dp, iconSize: androi
         contentColor = colors.onPrimaryContainer,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = MonicaIcons.Field.security,
-                contentDescription = null,
-                modifier = Modifier.size(iconSize),
-            )
+            MonicaBrandIcon(Modifier.size(size * 0.75f))
         }
     }
 }
