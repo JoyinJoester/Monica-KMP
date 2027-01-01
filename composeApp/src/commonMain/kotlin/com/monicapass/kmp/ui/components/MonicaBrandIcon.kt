@@ -1,10 +1,7 @@
 package com.monicapass.kmp.ui.components
 
 import androidx.compose.foundation.Image
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -12,15 +9,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
-/** Paths and color roles from https://github.com/JoyinJoester/monica-ico/blob/main/monica-m3e.svg */
 @Composable
 internal fun MonicaBrandIcon(modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val vector = remember(colors) { monicaVector(colors) }
-    Image(imageVector = vector, contentDescription = null, modifier = modifier)
+    Image(imageVector = monicaVector, contentDescription = null, modifier = modifier)
 }
 
-private fun monicaVector(colors: ColorScheme): ImageVector {
+/** Paths from https://github.com/JoyinJoester/monica-ico/blob/main/monica-m3e.svg in Monica's original palette. */
+private val monicaVector: ImageVector by lazy {
+    val mint = Color(0xFF97EACE)
+    val blue = Color(0xFF70B2FE)
+    val yellow = Color(0xFFFED53B)
+    val purple = Color(0xFFB28BF6)
     val builder = ImageVector.Builder(
         name = "Monica",
         defaultWidth = 112.dp,
@@ -35,7 +34,7 @@ private fun monicaVector(colors: ColorScheme): ImageVector {
             pathData = PathParser().parsePathString(data).toNodes(),
         )
     }
-    part("sparkTop", colors.tertiary,
+    part("sparkTop", yellow,
         "M 151.67 39.31 " +
         "L 171.97 76.21 " +
         "C 178.7 88.45 174.24 103.83 161.99 110.57 " +
@@ -44,7 +43,7 @@ private fun monicaVector(colors: ColorScheme): ImageVector {
         "C 100.6 51.45 105.06 36.07 117.31 29.33 " +
         "C 129.55 22.6 144.93 27.06 151.67 39.31 Z",
     )
-    part("sparkMiddle", colors.tertiaryFixedDim,
+    part("sparkMiddle", Color(0xFFFEA644),
         "M 63.8 112.2 " +
         "L 101.3 131.2 " +
         "C 113.62 137.44 118.54 152.48 112.3 164.8 " +
@@ -53,7 +52,7 @@ private fun monicaVector(colors: ColorScheme): ImageVector {
         "C 28.88 150.56 23.96 135.52 30.2 123.2 " +
         "C 36.44 110.88 51.48 105.96 63.8 112.2 Z",
     )
-    part("sparkLeft", colors.secondary,
+    part("sparkLeft", mint,
         "M 25.5 214 " +
         "L 63.5 214 " +
         "C 77.58 214 89 225.42 89 239.5 " +
@@ -62,7 +61,7 @@ private fun monicaVector(colors: ColorScheme): ImageVector {
         "C 11.42 265 0 253.58 0 239.5 " +
         "C 0 225.42 11.42 214 25.5 214 Z",
     )
-    part("sparkRight", colors.secondaryFixedDim,
+    part("sparkRight", purple,
         "M 705.27 305.17 " +
         "L 681.27 335.57 " +
         "C 672.78 346.32 657.18 348.15 646.43 339.67 " +
@@ -71,7 +70,7 @@ private fun monicaVector(colors: ColorScheme): ImageVector {
         "C 674.82 263.68 690.42 261.85 701.17 270.33 " +
         "C 711.92 278.82 713.75 294.42 705.27 305.17 Z",
     )
-    part("dotRight", colors.primary,
+    part("dotRight", blue,
         "M 644 173.5 " +
         "L 644 173.5 " +
         "C 658.08 173.5 669.5 184.92 669.5 199 " +
@@ -80,7 +79,7 @@ private fun monicaVector(colors: ColorScheme): ImageVector {
         "C 629.92 224.5 618.5 213.08 618.5 199 " +
         "C 618.5 184.92 629.92 173.5 644 173.5 Z",
     )
-    part("dotLeft", colors.secondaryFixedDim,
+    part("dotLeft", purple,
         "M 65 543.5 " +
         "L 65 543.5 " +
         "C 79.08 543.5 90.5 554.92 90.5 569 " +
@@ -89,7 +88,7 @@ private fun monicaVector(colors: ColorScheme): ImageVector {
         "C 50.92 594.5 39.5 583.08 39.5 569 " +
         "C 39.5 554.92 50.92 543.5 65 543.5 Z",
     )
-    part("shackle", colors.secondary,
+    part("shackle", mint,
         "M213 214 " +
         "L213 156 " +
         "C213 69.8 283 0 369.5 0 " +
@@ -101,7 +100,7 @@ private fun monicaVector(colors: ColorScheme): ImageVector {
         "C318.5 64 277 105 277 156 " +
         "L277 214 Z",
     )
-    part("body", colors.surfaceContainerHighest,
+    part("body", Color(0xFF1E222B),
         "M226 237 " +
         "L504 237 " +
         "C548 237 580 266 580 305 " +
@@ -114,7 +113,7 @@ private fun monicaVector(colors: ColorScheme): ImageVector {
         "L169 299 " +
         "C169 264 193 237 226 237 Z",
     )
-    part("frame", colors.primary,
+    part("frame", blue,
         "M542 371 " +
         "L542 295 " +
         "C542 275 526 259 506 259 " +
@@ -135,7 +134,7 @@ private fun monicaVector(colors: ColorScheme): ImageVector {
         "C603 387.8 589.3 401.5 572.5 401.5 " +
         "C555.7 401.5 542 387.8 542 371 Z",
     )
-    part("eyeLeft", colors.secondary,
+    part("eyeLeft", mint,
         "M 311.7 373.5 " +
         "L 311.7 393.5 " +
         "C 311.7 404.93 302.43 414.2 291 414.2 " +
@@ -144,7 +143,7 @@ private fun monicaVector(colors: ColorScheme): ImageVector {
         "C 270.3 362.07 279.57 352.8 291 352.8 " +
         "C 302.43 352.8 311.7 362.07 311.7 373.5 Z",
     )
-    part("eyeRight", colors.secondary,
+    part("eyeRight", mint,
         "M 459.7 373.5 " +
         "L 459.7 393.5 " +
         "C 459.7 404.93 450.43 414.2 439 414.2 " +
@@ -153,7 +152,7 @@ private fun monicaVector(colors: ColorScheme): ImageVector {
         "C 418.3 362.07 427.57 352.8 439 352.8 " +
         "C 450.43 352.8 459.7 362.07 459.7 373.5 Z",
     )
-    part("smile", colors.secondary,
+    part("smile", mint,
         "M314 457 " +
         "C307.6 449.6 308.8 438.6 316.2 432.6 " +
         "C323.6 426.6 334.6 427.7 341 435 " +
@@ -162,7 +161,7 @@ private fun monicaVector(colors: ColorScheme): ImageVector {
         "C422.2 438.6 423.4 449.6 417 457 " +
         "C392 491.5 339 491.5 314 457 Z",
     )
-    part("key", colors.tertiary,
+    part("key", yellow,
         "M516.5 507.5 " +
         "C517.5 451.5 564 406.5 621 406.5 " +
         "C678.8 406.5 725.5 452.6 725.5 509.5 " +
@@ -186,5 +185,5 @@ private fun monicaVector(colors: ColorScheme): ImageVector {
         "C665 485 645.5 465.5 621 465.5 " +
         "C596.5 465.5 577 485 577 509.5 Z",
     )
-    return builder.build()
+    builder.build()
 }
