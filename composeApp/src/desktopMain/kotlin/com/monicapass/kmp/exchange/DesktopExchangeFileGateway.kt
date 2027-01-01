@@ -9,6 +9,10 @@ import javax.swing.SwingUtilities
 import javax.swing.filechooser.FileNameExtensionFilter
 import java.nio.file.FileAlreadyExistsException
 import com.monicapass.kmp.platform.DesktopWorkspacePreferences
+import com.monicapass.kmp.platform.PickerMode
+import com.monicapass.kmp.platform.WindowsFileDialog
+import com.monicapass.kmp.platform.WindowsPickerSession
+import com.sun.jna.Platform
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +25,7 @@ import kotlin.coroutines.resumeWithException
 class DesktopExchangeFileGateway(
     private val owner: Component,
     private val workspacePreferences: DesktopWorkspacePreferences? = null,
-    private val chooserFactory: () -> JFileChooser = { DesktopExportFileChooser() },
+    private val chooserFactory: (() -> JFileChooser)? = null,
 ) : ExchangeFileGateway {
     private val writer = DesktopExportFileWriter()
     override suspend fun open(types: List<ExchangeFileType>): ExchangeFile? = openFile(types, null)
@@ -71,7 +75,36 @@ class DesktopExchangeFileGateway(
         suggestedName: String?,
         types: List<ExchangeFileType>,
         existsMessage: String? = null,
+    ): File? = choose(if (save) PickerMode.SAVE else PickerMode.OPEN, suggestedName, types, existsMessage)
+
+    internal suspend fun chooseFolder(): File? = choose(PickerMode.FOLDER, null, emptyList(), null)
+
+    private suspend fun choose(
+        mode: PickerMode,
+        suggestedName: String?,
+        types: List<ExchangeFileType>,
+        existsMessage: String?,
+    ): File? {
+        val save = mode == PickerMode.SAVE
+        val preferences = workspacePreferences.takeUnless { mode == PickerMode.FOLDER }
+        val directory = withContext(Dispatchers.IO) { preferences?.directory(save) }
+        if (chooserFactory == null && Platform.isWindows()) {
+            val conflict = if (save) existsMessage ?: getString(Res.string.kmp_export_file_exists) else null
+            val request = WindowsFileDialog(mode, directory, suggestedName, types, conflict)
+            val result = WindowsPickerSession.pick(owner, request) { preferences?.rememberDirectory(save, it) }
+            if (result != null) return result.file
+        }
+        return chooseSwing(mode, directory, suggestedName, types, existsMessage)
+    }
+
+    private suspend fun chooseSwing(
+        mode: PickerMode,
+        directory: File?,
+        suggestedName: String?,
+        types: List<ExchangeFileType>,
+        existsMessage: String?,
     ): File? = suspendCancellableCoroutine { continuation ->
+        val save = mode == PickerMode.SAVE
         val activeChooser = AtomicReference<JFileChooser?>(null)
         continuation.invokeOnCancellation {
             SwingUtilities.invokeLater { activeChooser.get()?.cancelSelection() }
@@ -79,8 +112,9 @@ class DesktopExchangeFileGateway(
         SwingUtilities.invokeLater {
             if (!continuation.isActive) return@invokeLater
             try {
-                val chooser = chooserFactory().apply {
-                    workspacePreferences?.directory(save)?.let { currentDirectory = it }
+                val chooser = (chooserFactory?.invoke() ?: DesktopExportFileChooser()).apply {
+                    if (mode == PickerMode.FOLDER) fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
+                    directory?.let { currentDirectory = it }
                     if (save && this is DesktopExportFileChooser && suggestedName != null && existsMessage != null) {
                         configureExport(suggestedName, existsMessage)
                     }
@@ -96,7 +130,7 @@ class DesktopExchangeFileGateway(
                 if (!continuation.isActive) return@invokeLater
                 val result = if (save) chooser.showSaveDialog(owner) else chooser.showOpenDialog(owner)
                 // Remember the directory even after a user cancels; no file content is read or written.
-                chooser.currentDirectory?.let { workspacePreferences?.rememberDirectory(save, it) }
+                if (mode != PickerMode.FOLDER) chooser.currentDirectory?.let { workspacePreferences?.rememberDirectory(save, it) }
                 if (continuation.isActive) {
                     continuation.resume(chooser.selectedFile.takeIf { result == JFileChooser.APPROVE_OPTION })
                 }

@@ -304,7 +304,9 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
                 com.monicapass.kmp.providers.DesktopMdbxJournalAccess(vaultService)) },
             cloudGateway = remember(vaultService) { com.monicapass.kmp.providers.cloud.DesktopCloudGateway.fromEnvironment(vaultService) },
             backupPayloadStore = remember { com.monicapass.kmp.providers.JvmBackupPayloadStore(File(defaultAppDirectory(), "pending-backups")) },
-            folderBackupGateway = remember { com.monicapass.kmp.providers.backup.DesktopFolderBackupGateway(defaultAppDirectory()) },
+            folderBackupGateway = remember(fileGateway) {
+                com.monicapass.kmp.providers.backup.DesktopFolderBackupGateway(defaultAppDirectory(), fileGateway::chooseFolder)
+            },
             bitwardenVaultService = remember { com.monicapass.kmp.providers.bitwarden.JvmBitwardenVaultService() },
             steamAccountSecurityService = remember { com.monicapass.kmp.steam.JvmSteamAccountSecurityService() },
             steamCommunityService = remember { com.monicapass.kmp.steam.JvmSteamCommunityService() },
@@ -331,6 +333,7 @@ private fun runDesktopApplication(launchRequest: DesktopLaunchRequest, preferenc
                 appState?.desktopSessionInvalidation = null
                 appState = it
                 it?.desktopSessionInvalidation = {
+                    revokeSessionResource { com.monicapass.kmp.platform.WindowsPickerSession.cancel(window) }
                     revokeSessionResource { externalAttachmentGateway.updateSession(unlocked = false, resumed = false) }
                     revokeSessionResource { fillController.updateSession(false, Long.MIN_VALUE) }
                     revokeSessionResource { fillController.revokeQuickSearch() }

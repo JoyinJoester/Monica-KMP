@@ -93,7 +93,8 @@ class FolderBackupServiceTest {
     @Test fun windowsRetentionRejectsChangedBytesAndDeletesOnlyTheVerifiedOpenFile() = runBlocking {
         org.junit.Assume.assumeTrue(com.sun.jna.Platform.isWindows())
         val directory = java.nio.file.Files.createTempDirectory("monica-folder-retention-").toRealPath()
-        val gateway = DesktopFolderBackupGateway(directory.toFile())
+        val gateway = DesktopFolderBackupGateway(directory.toFile()) { directory.toFile() }
+        assertEquals(directory.toRealPath().toString(), gateway.choose()?.location)
         val folder = FolderBackupTarget(directory.toString(), "test")
         val name = "monica-auto-" + "a".repeat(32) + "-" + "b".repeat(32) + ".mkv"
         val original = "synthetic complete version".encodeToByteArray()

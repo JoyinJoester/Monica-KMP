@@ -11,24 +11,19 @@ import com.sun.jna.win32.StdCallLibrary
 import java.io.File
 import java.nio.file.*
 import java.security.MessageDigest
-import javax.swing.JFileChooser
-import javax.swing.SwingUtilities
 import kotlinx.coroutines.*
 
-internal class DesktopFolderBackupGateway(private val appDir: File) : FolderBackupGateway {
+internal class DesktopFolderBackupGateway(
+    private val appDir: File,
+    private val chooseFolder: suspend () -> File?,
+) : FolderBackupGateway {
     override val available = true
     override suspend fun installation() = withContext(Dispatchers.IO) { folderInstallation(appDir) }
-    override suspend fun choose(): FolderBackupTarget? = suspendCancellableCoroutine { continuation ->
-        SwingUtilities.invokeLater {
-            if (!continuation.isActive) return@invokeLater
-            try {
-                val picker = JFileChooser().apply { fileSelectionMode = JFileChooser.DIRECTORIES_ONLY }
-                val selection = if (picker.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
-                    val path = picker.selectedFile.toPath().toRealPath()
-                    FolderBackupTarget(path.toString(), path.toString())
-                } else null
-                if (continuation.isActive) continuation.resumeWith(Result.success(selection))
-            } catch (e: Exception) { if (continuation.isActive) continuation.resumeWith(Result.failure(e)) }
+    override suspend fun choose(): FolderBackupTarget? {
+        val folder = chooseFolder() ?: return null
+        return withContext(Dispatchers.IO) {
+            val path = folder.toPath().toRealPath().toString()
+            FolderBackupTarget(path, path)
         }
     }
     private fun child(target: FolderBackupTarget, name: String): Path {

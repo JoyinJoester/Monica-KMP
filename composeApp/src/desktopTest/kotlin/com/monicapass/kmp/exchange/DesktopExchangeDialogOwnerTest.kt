@@ -24,14 +24,18 @@ class DesktopExchangeDialogOwnerTest {
                         return CANCEL_OPTION
                     } finally { dialog.dispose() }
                 }
-                override fun showOpenDialog(parent: Component?) = inspectDialog(parent)
+                override fun showOpenDialog(parent: Component?): Int {
+                    assertEquals(if (dialogs == 0) FILES_ONLY else DIRECTORIES_ONLY, fileSelectionMode)
+                    return inspectDialog(parent)
+                }
                 override fun showSaveDialog(parent: Component?) = inspectDialog(parent)
             }
         }
         try {
             assertNull(gateway.open(emptyList()))
             assertNull(gateway.save(ExchangeSaveRequest("synthetic.txt", byteArrayOf(1), "text/plain")))
-            assertEquals(2, dialogs)
+            assertNull(gateway.chooseFolder())
+            assertEquals(3, dialogs)
         } finally { SwingUtilities.invokeAndWait { root.dispose() } }
     }
 }

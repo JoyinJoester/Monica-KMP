@@ -20,10 +20,18 @@ internal class DesktopAppFocusObserver(
 ) : AutoCloseable {
     private var attached = false
     private var focused = false
+    private val updateFocus: (Boolean) -> Unit = { next ->
+        if (attached && next != focused) {
+            focused = next
+            onFocused(next)
+        }
+    }
     private val listener = AWTEventListener { event ->
         if (event is WindowEvent) {
-            val next = desktopFocusAfterEvent(event.id, belongsToRoot(event.window), belongsToRoot(event.oppositeWindow), focused)
-            if (next != focused) { focused = next; onFocused(next) }
+            val owned = belongsToRoot(event.window)
+            val oppositeOwned = belongsToRoot(event.oppositeWindow) ||
+                (owned && event.id == WindowEvent.WINDOW_LOST_FOCUS && WindowsPickerSession.trackFocus(root, updateFocus))
+            updateFocus(desktopFocusAfterEvent(event.id, owned, oppositeOwned, focused))
         } else if (focused && event is InputEvent && isDesktopActivity(event.id)) {
             val window = event.component as? Window ?: SwingUtilities.getWindowAncestor(event.component)
             if (belongsToRoot(window)) onActivity?.invoke()
@@ -47,6 +55,7 @@ internal class DesktopAppFocusObserver(
     private fun belongsToRoot(window: Window?): Boolean = generateSequence(window) { it.owner }.any { it === root }
 
     override fun close() {
+        WindowsPickerSession.stopTracking(root, updateFocus)
         if (attached) { attached = false; Toolkit.getDefaultToolkit().removeAWTEventListener(listener) }
     }
 }
