@@ -1,5 +1,12 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.monicaContentSizeMotion
+import com.monicapass.kmp.ui.components.connectedRowShape
+import com.monicapass.kmp.ui.password.passwordFilterLabel
+import com.monicapass.kmp.presentation.PasswordFilterOptions
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.selection.toggleable
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
 import com.monicapass.kmp.ui.components.MonicaDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
@@ -118,7 +125,6 @@ internal fun PageCustomizationOverviewContent(
     )
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun PasswordListCustomizationContent(state: VaultAppState) {
     val preferences = state.uiCustomizationPreferences
@@ -151,18 +157,9 @@ internal fun PasswordListCustomizationContent(state: VaultAppState) {
             },
         )
         })
-        if (preferences.passwordListQuickFiltersEnabled) androidx.compose.foundation.layout.FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            com.monicapass.kmp.presentation.PasswordFilterOptions.QUICK_FILTERS.forEach { id ->
-                val selected = id in preferences.passwordListQuickFilterItems
-                androidx.compose.material3.FilterChip(
-                    shape = RoundedCornerShape(50), selected = selected,
-                    border = null,
-                    colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                    leadingIcon = if (selected) ({ Icon(MonicaIcons.Action.check, null, Modifier.size(16.dp)) }) else null,
-                    onClick = { state.updateUiCustomizationPreferences(preferences.copy(passwordListQuickFilterItems =
-                        if (id in preferences.passwordListQuickFilterItems) preferences.passwordListQuickFilterItems - id else preferences.passwordListQuickFilterItems + id)) },
-                    label = { Text(stringResource(com.monicapass.kmp.ui.password.passwordFilterLabel(id))) })
+        if (preferences.passwordListQuickFiltersEnabled) {
+            QuickFilterItems(preferences.passwordListQuickFilterItems, state.reduceAnimations) { items ->
+                state.updateUiCustomizationPreferences(preferences.copy(passwordListQuickFilterItems = items))
             }
         }
     }
@@ -176,6 +173,39 @@ internal fun PasswordListCustomizationContent(state: VaultAppState) {
         detail = stringResource(Res.string.kmp_ui_recently_opened_and_frequently_opened_shortcuts_are_not_yet_available_in_th),
         icon = MonicaIcons.Navigation.home,
     )
+}
+
+@Composable
+private fun QuickFilterItems(selected: List<String>, reduceAnimations: Boolean, onChange: (List<String>) -> Unit) {
+    val items = PasswordFilterOptions.QUICK_FILTERS
+    var expanded by remember { mutableStateOf(false) }
+    Column(Modifier.monicaContentSizeMotion(reduceAnimations), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        SettingsControlRow(
+            icon = MonicaIcons.Action.filter,
+            title = stringResource(Res.string.password_list_quick_filters_content_title),
+            subtitle = "${items.count { it in selected }} / ${items.size}",
+            onClick = { expanded = !expanded },
+            trailing = { Icon(if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null) },
+        )
+        if (expanded) items.forEachIndexed { index, id ->
+            val checked = id in selected
+            Surface(
+                shape = connectedRowShape(index == 0, index == items.lastIndex),
+                color = if (checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox) { enabled ->
+                        onChange(if (enabled) selected + id else selected - id)
+                    }.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Checkbox(checked, onCheckedChange = null)
+                    Text(stringResource(passwordFilterLabel(id)), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+    }
 }
 
 @Composable

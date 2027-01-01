@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.password
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -155,7 +154,6 @@ internal fun PasswordStackCard(
             modifier = modifier.fillMaxWidth(),
             shape = RoundedCornerShape(if (desktop) 22.dp else 24.dp),
             color = colors.surfaceContainerLow,
-            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f)),
             shadowElevation = if (desktop) 0.dp else 1.dp,
         ) {
             Column(
@@ -183,7 +181,6 @@ internal fun PasswordStackCard(
     val shellCorner = monicaLerp(if (desktop) 18f else 22f, if (desktop) 22f else 24f, clampedProgress).dp
     val shellPadding = monicaLerp(0f, 6f, clampedProgress).dp
     val shellColor = lerp(Color.Transparent, colors.surfaceContainerLow, clampedProgress)
-    val shellBorderAlpha = (0.52f * clampedProgress).coerceIn(0f, 1f)
     val shellElevation = if (desktop) 0.dp else monicaLerp(2f, 1f, clampedProgress).dp
     val peekCorner = RoundedCornerShape(if (desktop) 18.dp else 22.dp)
 
@@ -201,16 +198,12 @@ internal fun PasswordStackCard(
                             val scale = 1f - layer * 0.035f
                             scaleX = scale
                             scaleY = scale
-                            alpha = (0.90f - layer * 0.24f) * deckAlpha
+                            alpha = (1f - layer * 0.16f) * deckAlpha
                             translationY = (layer * layerStep).dp.toPx() * deckAlpha
                             compositingStrategy = CompositingStrategy.ModulateAlpha
                         },
                     shape = peekCorner,
                     color = if (layer == 1) colors.surfaceContainerHigh else colors.surfaceContainerHighest,
-                    border = BorderStroke(
-                        width = 0.75.dp,
-                        color = colors.outlineVariant.copy(alpha = if (layer == 1) 0.48f else 0.34f),
-                    ),
                     shadowElevation = 0.dp,
                 ) {}
             }
@@ -251,11 +244,6 @@ internal fun PasswordStackCard(
                 },
             shape = RoundedCornerShape(shellCorner),
             color = shellColor,
-            border = if (shellBorderAlpha > 0.01f) {
-                BorderStroke(1.dp, colors.outlineVariant.copy(alpha = shellBorderAlpha))
-            } else {
-                null
-            },
             shadowElevation = shellElevation,
         ) {
             Column(modifier = Modifier.padding(shellPadding)) {

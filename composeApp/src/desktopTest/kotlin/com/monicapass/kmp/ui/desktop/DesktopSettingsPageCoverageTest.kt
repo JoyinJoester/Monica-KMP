@@ -168,6 +168,16 @@ class DesktopSettingsPageCoverageTest {
                     val heading = hasText(title) and hasAnyAncestor(hasTestTag("desktop_master_detail"))
                     assertTrue(onAllNodes(heading).fetchSemanticsNodes().any { it.boundsInRoot.height > 0 }, "${page.name}: visible title in detail")
                     capture("${page.name.lowercase()}-${if (dark) "dark" else "light"}-$scale")
+                    if (page == SettingsPage.PASSWORD_LIST_CUSTOMIZATION) {
+                        val filters = onNodeWithText(runBlocking { getString(Res.string.password_list_quick_filters_content_title) })
+                        val favorites = onNode(hasText(runBlocking { getString(Res.string.password_list_quick_filter_favorite) }) and
+                            hasAnyAncestor(hasTestTag("desktop_master_detail")))
+                        favorites.assertDoesNotExist()
+                        filters.performScrollTo().performClick()
+                        favorites.performScrollTo().assertIsDisplayed().assertIsOn()
+                        filters.performScrollTo().performClick()
+                        favorites.assertDoesNotExist()
+                    }
                     runOnIdle { width.value = 860 }
                     waitForIdle()
                     onNodeWithTag("desktop_master_list").assertDoesNotExist()

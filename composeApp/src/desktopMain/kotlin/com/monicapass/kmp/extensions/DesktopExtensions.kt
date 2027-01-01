@@ -245,19 +245,34 @@ internal class DesktopExtensions(
                         }
                     }
                 }
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val enabled = extensions.count { it.enabled }
-                    StatusFilter(null, filter, Res.string.filter_all, extensions.size) { filter = it }
-                    StatusFilter(true, filter, Res.string.notification_validator_enabled, enabled) { filter = it }
-                    StatusFilter(false, filter, Res.string.notification_validator_disabled, extensions.size - enabled) { filter = it }
-                    if (suggestions.isNotEmpty()) {
-                        TextButton(onClick = { showIncluded = !showIncluded }) {
-                            Text(stringResource(Res.string.plugin_included))
-                            Icon(if (showIncluded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null)
+                val enabledCount = extensions.count { it.enabled }
+                val filters: @Composable () -> Unit = {
+                    StatusFilter(extensions.size, enabledCount, filter) { filter = it }
+                }
+                val catalogActions: @Composable () -> Unit = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (suggestions.isNotEmpty()) {
+                            TextButton(onClick = { showIncluded = !showIncluded }, modifier = Modifier.weight(1f, fill = false)) {
+                                Text(stringResource(Res.string.plugin_included), Modifier.weight(1f, fill = false))
+                                Icon(if (showIncluded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null)
+                            }
+                        }
+                        IconButton(onClick = catalog::reload, enabled = ready) {
+                            Icon(MonicaIcons.Action.refresh, stringResource(Res.string.refresh))
                         }
                     }
-                    IconButton(onClick = catalog::reload, enabled = ready) {
-                        Icon(MonicaIcons.Action.refresh, stringResource(Res.string.refresh))
+                }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (maxWidth >= 550.dp * LocalDensity.current.fontScale) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(Modifier.weight(1f)) { filters() }
+                            Box(Modifier.widthIn(max = this@BoxWithConstraints.maxWidth * .36f)) { catalogActions() }
+                        }
+                    } else {
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                            filters()
+                            catalogActions()
+                        }
                     }
                 }
             }

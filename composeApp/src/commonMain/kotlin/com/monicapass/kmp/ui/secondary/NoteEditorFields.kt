@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import com.monicapass.kmp.ui.components.DisclosureIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.remember
@@ -196,14 +197,10 @@ private val noteEditorFieldColors
 
 @Composable
 private fun EditorModeCapsule(previewMode: Boolean, onPreviewModeChange: (Boolean) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = !previewMode, onClick = { onPreviewModeChange(false) },
-            border = FilterChipDefaults.filterChipBorder(enabled = true, selected = !previewMode, borderColor = MaterialTheme.colorScheme.outlineVariant),
-            label = { Text(stringResource(Res.string.migration_notes_note_mode_edit)) })
-        FilterChip(selected = previewMode, onClick = { onPreviewModeChange(true) },
-            border = FilterChipDefaults.filterChipBorder(enabled = true, selected = previewMode, borderColor = MaterialTheme.colorScheme.outlineVariant),
-            label = { Text(stringResource(Res.string.migration_notes_note_mode_preview)) })
-    }
+    ConnectedChoiceGroup(
+        labels = listOf(stringResource(Res.string.migration_notes_note_mode_edit), stringResource(Res.string.migration_notes_note_mode_preview)),
+        selectedIndex = if (previewMode) 1 else 0,
+    ) { onPreviewModeChange(it == 1) }
 }
 
 @Composable

@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
+import com.monicapass.kmp.ui.components.ChoiceMenu
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -120,6 +123,7 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, startRtc: Bool
         job?.start()
     }
     AlertDialog(onDismissRequest = ::close, shape = DesktopExpressive.dialog,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         icon = { Icon(MonicaIcons.Action.sync, null) },
         title = { Text(stringResource(Res.string.nearby_menu_sync)) },
         text = {
@@ -155,20 +159,23 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, startRtc: Bool
                             TextButton({ selectDevice(device) }) { Text(stringResource(Res.string.cancel)) }
                         }
                         Text(stringResource(Res.string.nearby_intro))
-                        OutlinedTextField(invitation, { if (it.length <= 512) invitation = it }, Modifier.fillMaxWidth(),
+                        ExpressiveFormField(invitation, { if (it.length <= 512) invitation = it }, Modifier.fillMaxWidth(),
                             singleLine = true, label = { Text(stringResource(Res.string.nearby_paste_hint)) })
                         Button({ start(NearbyMode.PAIR) }, Modifier.fillMaxWidth()) {
                             Text(stringResource(if (invitation.isBlank()) Res.string.nearby_generate_hint else Res.string.nearby_pair_title))
                         }
                     }
                     else -> {
-                        Text(peer.name, style = MaterialTheme.typography.titleMedium)
                         if (current.devices.size > 1 && !forget && mode == null) {
-                            current.devices.forEach { device ->
-                                FilterChip(selected = device == peer, onClick = { selectDevice(device) }, label = {
-                                    Text(device.name + " · " + device.remoteId.takeLast(6) + if (device.reviews.isEmpty()) "" else " (" + device.reviews.size + ")")
-                                })
-                            }
+                            ChoiceMenu(
+                                labels = current.devices.map { device ->
+                                    val reviews = if (device.reviews.isEmpty()) "" else " (${device.reviews.size})"
+                                    device.name + " · " + device.remoteId.takeLast(6) + reviews
+                                },
+                                selectedIndex = current.devices.indexOfFirst { it.pairId == peer.pairId },
+                            ) { selectDevice(current.devices[it]) }
+                        } else {
+                            Text(peer.name, style = MaterialTheme.typography.titleMedium)
                         }
                         if (forget) {
                             Text(stringResource(Res.string.nearby_forget_body))
@@ -178,13 +185,12 @@ internal fun NearbyDialog(state: VaultAppState, sync: NearbySync, startRtc: Bool
                             val database = state.providers.mdbx.nearbyDatabase()
                             if (mode == null && (database != null || peer.database != null)) {
                                 Text(stringResource(Res.string.v2_select_database), style = MaterialTheme.typography.labelLarge)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(peer.database == null, { selectDevice(peer, peer.selectDatabase(null)) },
-                                        enabled = peer.reviews.isEmpty(), label = { Text(stringResource(Res.string.category_selection_menu_local_database)) })
-                                    if (database != null) FilterChip(peer.database == database.identity,
-                                        { selectDevice(peer, peer.selectDatabase(database.identity)) }, enabled = peer.reviews.isEmpty(),
-                                        label = { Text(state.providers.mdbx.connection?.name.orEmpty(), maxLines = 1) })
-                                }
+                                SyncDatabaseChoices(
+                                    local = peer.database == null,
+                                    current = peer.database != null && peer.database == database?.identity,
+                                    name = database?.let { state.providers.mdbx.connection?.name.orEmpty() },
+                                    enabled = peer.reviews.isEmpty(),
+                                ) { local -> selectDevice(peer, peer.selectDatabase(if (local) null else database?.identity)) }
                             }
                             if (mode == null && peer.database == null) {
                                 Row(Modifier.fillMaxWidth().toggleable(peer.fullVault, enabled = peer.reviews.isEmpty()) {
@@ -342,4 +348,17 @@ internal fun NearbyDecisions(pending: NearbyReview, apply: (Set<String>) -> Unit
     TextButton({ apply(selected) }, enabled = selected.isEmpty()) {
         Text(stringResource(Res.string.nearby_keep_all))
     }
+}
+
+@Composable
+internal fun SyncDatabaseChoices(local: Boolean, current: Boolean, name: String?, enabled: Boolean, selectLocal: (Boolean) -> Unit) {
+    ConnectedChoiceGroup(
+        labels = listOfNotNull(stringResource(Res.string.category_selection_menu_local_database), name),
+        selectedIndex = when {
+            local -> 0
+            current -> 1
+            else -> -1
+        },
+        enabled = { enabled },
+    ) { selectLocal(it == 0) }
 }

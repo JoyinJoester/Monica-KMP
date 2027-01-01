@@ -61,7 +61,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -84,7 +83,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
@@ -3188,10 +3186,8 @@ internal fun AuthenticatorEditor(
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(Res.string.scan_qr_code))
                         }
-                        // Android Material3 1.5.0-alpha16 OutlinedButton tokens; CMP 1.8 defaults are older.
-                        OutlinedButton(onClick = { importError = null; showImportUri = true }, modifier = Modifier.fillMaxWidth().testTag("authenticator_import_uri_open"),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                        FilledTonalButton(onClick = { importError = null; showImportUri = true },
+                            modifier = Modifier.fillMaxWidth().testTag("authenticator_import_uri_open")) {
                             Icon(MonicaIcons.Action.link, null)
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(Res.string.totp_import_uri_action), style = MaterialTheme.typography.labelLarge)

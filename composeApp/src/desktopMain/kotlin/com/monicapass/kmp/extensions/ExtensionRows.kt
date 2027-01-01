@@ -1,5 +1,8 @@
 package com.monicapass.kmp.extensions
 
+import com.monicapass.kmp.ui.components.DesktopConnectedAction
+import com.monicapass.kmp.ui.components.ActionStripItem
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
@@ -21,7 +24,6 @@ import com.monicapass.kmp.ui.components.connectedRowShape
 import com.monicapass.kmp.ui.components.monicaContentSizeMotion
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 internal enum class ExtensionKind { Tools, Script, Wallet, Theme }
@@ -55,12 +57,19 @@ internal fun ExtensionMark(kind: ExtensionKind, active: Boolean) {
 }
 
 @Composable
-internal fun StatusFilter(value: Boolean?, selected: Boolean?, label: StringResource, count: Int, select: (Boolean?) -> Unit) {
-    FilterChip(selected = selected == value, onClick = { select(value) },
-        modifier = Modifier.testTag("extensions_filter_$value"), shape = MaterialTheme.shapes.extraLarge,
-        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimary),
-        label = { Text(stringResource(label) + "  " + count) })
+internal fun StatusFilter(total: Int, enabled: Int, selected: Boolean?, select: (Boolean?) -> Unit) {
+    val filters = listOf(null, true, false)
+    ConnectedChoiceGroup(
+        labels = listOf(
+            stringResource(Res.string.filter_all) + "  " + total,
+            stringResource(Res.string.notification_validator_enabled) + "  " + enabled,
+            stringResource(Res.string.notification_validator_disabled) + "  " + (total - enabled),
+        ),
+        selectedIndex = filters.indexOf(selected),
+        itemModifier = { Modifier.testTag("extensions_filter_${filters[it]}") },
+        compact = true,
+        prominent = true,
+    ) { select(filters[it]) }
 }
 
 @Composable
@@ -174,14 +183,6 @@ internal fun ExtensionCard(
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(Res.string.plugin_run))
                         }
-                        if (manifest.requestsEntry || manifest.form.any { it.configurable }) {
-                            OutlinedButton(onClick = onOptions, enabled = ready, shapes = ButtonDefaults.shapes(),
-                                modifier = Modifier.testTag("tool_options_" + manifest.id)) {
-                                Icon(MonicaIcons.Settings.tune, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(Res.string.settings))
-                            }
-                        }
                     }
                     if (manifest.wheelTheme != null) {
                         FilledTonalButton(onClick = onPreview, enabled = ready, shapes = ButtonDefaults.shapes()) {
@@ -197,9 +198,19 @@ internal fun ExtensionCard(
                         Icon(if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
                     }
                 }
-                IconButton(onClick = onRemove, enabled = ready) {
-                    Icon(MonicaIcons.Action.delete, stringResource(Res.string.remove), tint = colors.onSurfaceVariant)
+                val configurable = manifest.requestsEntry || manifest.form.any { it.configurable }
+                if (configurable) {
+                    DesktopConnectedAction(
+                        ActionStripItem(MonicaIcons.Settings.tune, stringResource(Res.string.settings), onOptions,
+                            enabled = ready, modifier = Modifier.testTag("tool_options_" + manifest.id)),
+                        first = true, last = false, compact = true,
+                    )
+                    Spacer(Modifier.width(2.dp))
                 }
+                DesktopConnectedAction(
+                    ActionStripItem(MonicaIcons.Action.delete, stringResource(Res.string.remove), onRemove, enabled = ready),
+                    first = !configurable, last = true, compact = true,
+                )
             }
             if (expanded) {
                 ExtensionPermissions(item, ready = ready, revoke = onRevoke)

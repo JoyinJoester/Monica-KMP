@@ -98,9 +98,13 @@ internal fun ConnectedChoiceGroup(
     enabled: (Int) -> Boolean = { true },
     itemModifier: (Int) -> Modifier = { Modifier },
     compact: Boolean = false,
+    prominent: Boolean = false,
     onSelect: (Int) -> Unit,
 ) {
+    if (labels.isEmpty()) return
     val colors = MaterialTheme.colorScheme
+    val activeColor = if (prominent) colors.primary else colors.secondaryContainer
+    val activeContent = if (prominent) colors.onPrimary else colors.onSecondaryContainer
     val style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
     val inset = if (compact) 6.dp else 10.dp
     val iconSize = if (compact) 14.dp else 16.dp
@@ -114,7 +118,7 @@ internal fun ConnectedChoiceGroup(
         }
         val widths = labels.map { measurer.measure(it, style, maxLines = 1).size.width + padding }
         val equalWidths = widths.max() * labels.size <= constraints.maxWidth
-        val stacked = widths.sum() > constraints.maxWidth
+        val stacked = labels.size == 1 || widths.sum() > constraints.maxWidth
         fun control(i: Int) = itemModifier(i).focusRequester(focus[i]).onPreviewKeyEvent { event ->
             val step = when (event.key) {
                 Key.DirectionLeft -> if (!stacked) -direction else 0
@@ -139,11 +143,13 @@ internal fun ConnectedChoiceGroup(
                 labels.forEachIndexed { i, label ->
                     val checked = selectedIndex == i
                     val shape = connectedRowShape(i == 0, i == labels.lastIndex)
-                    Surface(shape = shape, color = if (checked) colors.secondaryContainer else colors.surfaceContainerHigh) {
+                    Surface(shape = shape, color = if (checked) activeColor else colors.surfaceContainerHigh,
+                        contentColor = if (checked) activeContent else colors.onSurfaceVariant) {
                         Row(control(i).fillMaxWidth().clip(shape).selectable(checked, enabled(i), Role.RadioButton) { onSelect(i) }
                             .heightIn(min = 44.dp).padding(horizontal = 14.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            RadioButton(checked, onClick = null, enabled = enabled(i))
+                            RadioButton(checked, onClick = null, enabled = enabled(i),
+                                colors = RadioButtonDefaults.colors(selectedColor = activeContent))
                             Text(label, style = style, color = if (enabled(i)) LocalContentColor.current else colors.onSurface.copy(alpha = 0.38f))
                         }
                     }
@@ -161,8 +167,8 @@ internal fun ConnectedChoiceGroup(
                             else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                         },
                         colors = ToggleButtonDefaults.colors(containerColor = colors.surfaceContainerHigh,
-                            contentColor = colors.onSurfaceVariant, checkedContainerColor = colors.secondaryContainer,
-                            checkedContentColor = colors.onSecondaryContainer),
+                            contentColor = colors.onSurfaceVariant, checkedContainerColor = activeColor,
+                            checkedContentColor = activeContent),
                         contentPadding = PaddingValues(horizontal = inset, vertical = 8.dp)) {
                         if (checked) {
                             Icon(MonicaIcons.Action.check, null, Modifier.size(iconSize))

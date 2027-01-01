@@ -80,7 +80,9 @@ class SteamOnlineInteractionTest {
             val imageBytes = java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(image, "png", it) }.toByteArray()
             val service = object : SteamCommunityService by UnavailableSteamCommunityService {
                 override suspend fun fetchItemImage(url: String): ByteArray { imageReads++; return imageBytes.copyOf() }
-                override suspend fun fetchInventoryOverview(session: SteamSession) = SteamInventoryOverview(listOf(SteamInventoryGame(730, "2", "合成游戏", "库存", "", 4)), wallet)
+                override suspend fun fetchInventoryOverview(session: SteamSession) = SteamInventoryOverview(
+                    (1..3).map { SteamInventoryGame(730, it.toString(), "合成游戏", "库存 $it", "", 4) }, wallet,
+                )
                 override suspend fun fetchInventory(session: SteamSession, appId: Int, contextId: String, language: String, startAssetId: String?, count: Int) = SteamInventoryPage(items, null, false, 4)
                 override suspend fun fetchMarketPrice(appId: Int, marketHashName: String, currency: Int) = SteamMarketPrice(if (marketHashName.endsWith("1")) "¥ 1.15" else "¥ 2.30", "¥ 3.45", 1)
                 override suspend fun fetchMarketHistory(session: SteamSession, appId: Int, marketHashName: String, points: Int) = emptyList<SteamMarketHistoryPoint>()
@@ -102,7 +104,8 @@ class SteamOnlineInteractionTest {
             onNodeWithTag("steam_online_menu").performClick(); onNodeWithText("库存").performClick()
             onNodeWithTag("steam_online_refresh").performClick()
             waitUntil(timeoutMillis = 15_000) { state!!.steamInventoryOverview != null }
-            onNodeWithTag("steam_inventory_game_730_2").performClick()
+            onNodeWithTag("steam_inventory_games").performMouseInput { click() }
+            onNodeWithTag("steam_inventory_game_730_2").assertIsDisplayed().performClick()
             waitUntil(timeoutMillis = 15_000) { state!!.steamInventoryPage != null }
             waitUntil(timeoutMillis = 15_000) { imageReads == 2 }
             waitForIdle()
@@ -110,6 +113,12 @@ class SteamOnlineInteractionTest {
             onNodeWithTag("steam_selection_start").performClick(); onNodeWithTag("steam_select_all").performClick()
             onNodeWithTag("steam_inventory_batch_sell").performClick()
             waitUntil(timeoutMillis = 15_000) { state!!.steamBatchQuotes.size == 2 && !state!!.steamNetworkBusy }
+            onNodeWithTag("steam_sale_modes").performScrollTo().performMouseInput { click() }
+            onNodeWithTag("steam_sale_mode_MANUAL").performClick()
+            onNodeWithTag("steam_sale_manual").assertExists()
+            onNodeWithTag("steam_sale_modes").performScrollTo().performMouseInput { click() }
+            onNodeWithTag("steam_sale_mode_LOWEST_LISTING").performClick()
+            onNodeWithTag("steam_sale_manual").assertDoesNotExist()
             onNodeWithTag("steam_sale_override_2").performScrollTo().performTextInput("3.00")
             capture("steam-sale-prices-zh-light")
             onNodeWithTag("steam_sale_review").performClick()

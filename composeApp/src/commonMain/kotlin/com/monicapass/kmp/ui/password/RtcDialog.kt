@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
+import com.monicapass.kmp.ui.components.ChoiceMenu
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -139,6 +142,7 @@ internal fun RtcDialog(state: VaultAppState, sync: NearbySync, generation: Long,
     val valid = !invalidCode && input.validRtcCode(kind)
     fun cancel() { job?.cancel(); close() }
     AlertDialog(onDismissRequest = ::cancel, shape = DesktopExpressive.dialog,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer) {
@@ -171,12 +175,16 @@ internal fun RtcDialog(state: VaultAppState, sync: NearbySync, generation: Long,
                     }
                     devices == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                     else -> {
-                        if (!devices.isNullOrEmpty()) {
-                            for (device in devices.orEmpty()) {
-                                FilterChip(peer == device, { selected = device.pairId; enter(""); status = null },
-                                    label = { Text(device.name + " · " + device.remoteId.takeLast(6)) })
+                        val peers = devices.orEmpty()
+                        if (peers.isNotEmpty()) {
+                            ChoiceMenu(
+                                labels = listOf(stringResource(Res.string.nearby_add_device)) + peers.map { it.name + " · " + it.remoteId.takeLast(6) },
+                                selectedIndex = peers.indexOf(peer) + 1,
+                            ) { index ->
+                                selected = peers.getOrNull(index - 1)?.pairId
+                                enter("")
+                                status = null
                             }
-                            TextButton({ selected = null; enter(""); status = null }) { Text(stringResource(Res.string.nearby_add_device)) }
                         }
                         if (peer != null && peer.reviews.isNotEmpty()) {
                             FilledTonalButton({ execute {
@@ -185,25 +193,27 @@ internal fun RtcDialog(state: VaultAppState, sync: NearbySync, generation: Long,
                                 review = NearbyReview(checkNotNull(fresh.peer), 0, 0, fresh.changes)
                             } }) { Text(stringResource(Res.string.nearby_review) + " · " + peer.reviews.size) }
                         }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            for ((mode, label) in listOf("manual" to stringResource(Res.string.wifi_proxy_manual), "dav" to "WebDAV", "ws" to "WSS")) {
-                                FilterChip(settings.mode == mode, {
-                                    if (mode != settings.mode) {
-                                        settings = settings.iceOnly().copy(mode = mode, poll = 5)
-                                        enter("")
-                                    }
-                                }, label = { Text(label) }, shape = RoundedCornerShape(24.dp),
-                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary))
+                        val modes = listOf("manual", "dav", "ws")
+                        ConnectedChoiceGroup(
+                            labels = listOf(stringResource(Res.string.wifi_proxy_manual), "WebDAV", "WSS"),
+                            selectedIndex = modes.indexOf(settings.mode),
+                            prominent = true,
+                        ) { index ->
+                            val mode = modes[index]
+                            if (mode != settings.mode) {
+                                settings = settings.iceOnly().copy(mode = mode, poll = 5)
+                                enter("")
                             }
                         }
                         RtcNetwork(settings, { settings = it }, { connect(true) })
                         if (database != null || source != null) {
                             Text(stringResource(Res.string.v2_select_database), style = MaterialTheme.typography.labelLarge)
-                            FilterChip(source == null, { source = null }, enabled = peer?.reviews.isNullOrEmpty(),
-                                label = { Text(stringResource(Res.string.category_selection_menu_local_database)) })
-                            if (database != null) FilterChip(source == database.identity, { source = database.identity },
-                                enabled = peer?.reviews.isNullOrEmpty(), label = { Text(state.providers.mdbx.connection?.name.orEmpty()) })
+                            SyncDatabaseChoices(
+                                local = source == null,
+                                current = source != null && source == database?.identity,
+                                name = database?.let { state.providers.mdbx.connection?.name.orEmpty() },
+                                enabled = peer?.reviews.isNullOrEmpty(),
+                            ) { local -> source = if (local) null else database?.identity }
                         }
                         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
                             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
@@ -214,19 +224,16 @@ internal fun RtcDialog(state: VaultAppState, sync: NearbySync, generation: Long,
                                 RtcSwitch(Res.string.rtc_continuous, continuous) { continuous = it }
                             }
                         }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            for ((mode, label) in listOf(NearbyMode.BOTH to Res.string.nearby_both,
-                                NearbyMode.SEND to Res.string.rtc_send, NearbyMode.RECEIVE to Res.string.rtc_receive)) {
-                                FilterChip(direction == mode, { direction = mode }, label = { Text(stringResource(label)) },
-                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer))
-                            }
-                        }
+                        val directions = listOf(NearbyMode.BOTH, NearbyMode.SEND, NearbyMode.RECEIVE)
+                        ConnectedChoiceGroup(
+                            labels = listOf(stringResource(Res.string.nearby_both), stringResource(Res.string.rtc_send), stringResource(Res.string.rtc_receive)),
+                            selectedIndex = directions.indexOf(direction),
+                        ) { direction = directions[it] }
                         Text(stringResource(Res.string.rtc_scope), style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 if (reply != null || !busy && !forget && pending == null && canInvite) {
-                    OutlinedTextField(input, ::enter, Modifier.fillMaxWidth(), maxLines = 2,
+                    ExpressiveFormField(input, ::enter, Modifier.fillMaxWidth(), maxLines = 2,
                         visualTransformation = PasswordVisualTransformation(), isError = invalidCode || input.isNotEmpty() && !valid,
                         label = { Text(stringResource(if (reply == null) Res.string.nearby_paste_hint else Res.string.rtc_answer)) },
                         trailingIcon = { if (invalidCode) IconButton({ enter("") }) {
@@ -336,6 +343,6 @@ private fun RtcNetwork(settings: RtcSettings, change: (RtcSettings) -> Unit, tes
 
 @Composable
 private fun RtcField(label: String, value: String, secret: Boolean = false, change: (String) -> Unit) {
-    OutlinedTextField(value, change, Modifier.fillMaxWidth(), singleLine = true, label = { Text(label) },
+    ExpressiveFormField(value, change, Modifier.fillMaxWidth(), singleLine = true, label = { Text(label) },
         visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None)
 }

@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,7 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -56,35 +56,22 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val activeGrant = bridge.grant?.takeIf { it.manage == management }
         if (!management && activeGrant == null && sources.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(1 to Res.string.auto_lock_1_minute, 5 to Res.string.auto_lock_5_minutes,
-                    10 to Res.string.auto_lock_10_minutes).forEach { (duration, label) ->
-                    ExpressiveFilterChip(
-                        selected = minutes == duration,
-                        onClick = { minutes = duration },
-                        selectionRole = Role.RadioButton,
-                        modifier = Modifier.testTag("ai-duration-$duration"),
-                        label = { Text(stringResource(label)) },
-                    )
-                }
-            }
+            Text(stringResource(Res.string.field_expiry), style = MaterialTheme.typography.titleSmall, color = colors.primary)
+            val durations = listOf(1, 5, 10)
+            ConnectedChoiceGroup(
+                labels = listOf(stringResource(Res.string.auto_lock_1_minute), stringResource(Res.string.auto_lock_5_minutes),
+                    stringResource(Res.string.auto_lock_10_minutes)),
+                selectedIndex = durations.indexOf(minutes),
+                itemModifier = { Modifier.testTag("ai-duration-" + durations[it]) },
+            ) { minutes = durations[it] }
+            Text(stringResource(Res.string.steam_client_label), style = MaterialTheme.typography.titleSmall, color = colors.primary)
             McpClientPicker(format) { format = it }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                ExpressiveFilterChip(
-                    selected = !restricted,
-                    onClick = { restricted = false },
-                    selectionRole = Role.RadioButton,
-                    modifier = Modifier.testTag("ai-all-titles"),
-                    label = { Text(stringResource(Res.string.ai_all_titles)) },
-                )
-                ExpressiveFilterChip(
-                    selected = restricted,
-                    onClick = { restricted = true },
-                    selectionRole = Role.RadioButton,
-                    modifier = Modifier.testTag("ai-prefix-only"),
-                    label = { Text(stringResource(Res.string.ai_prefix_only)) },
-                )
-            }
+            Text(stringResource(Res.string.agent_rules_scope), style = MaterialTheme.typography.titleSmall, color = colors.primary)
+            ConnectedChoiceGroup(
+                labels = listOf(stringResource(Res.string.ai_all_titles), stringResource(Res.string.ai_prefix_only)),
+                selectedIndex = if (restricted) 1 else 0,
+                itemModifier = { Modifier.testTag(if (it == 0) "ai-all-titles" else "ai-prefix-only") },
+            ) { restricted = it == 1 }
             if (restricted) TextField(
                 value = prefix,
                 onValueChange = { prefix = it },

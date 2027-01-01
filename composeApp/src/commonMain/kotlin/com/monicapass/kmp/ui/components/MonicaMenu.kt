@@ -1,5 +1,14 @@
 package com.monicapass.kmp.ui.components
 
+import monica_kmp.composeapp.generated.resources.select
+import androidx.compose.ui.text.style.TextOverflow
+import com.monicapass.kmp.ui.desktop.DesktopTooltip
+import org.jetbrains.compose.resources.stringResource
+import monica_kmp.composeapp.generated.resources.more_options
+import monica_kmp.composeapp.generated.resources.Res
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.ScrollState
@@ -25,6 +34,72 @@ import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
+
+/** Keep secondary actions anchored to their owner, including in scrolling lists. */
+@Composable
+internal fun MoreActionsButton(actions: List<ActionStripItem>, modifier: Modifier = Modifier) {
+    if (actions.isEmpty()) return
+    var expanded by remember { mutableStateOf(false) }
+    val label = stringResource(Res.string.more_options)
+    Box {
+        DesktopTooltip(label) {
+            FilledTonalIconButton(onClick = { expanded = true }, modifier = modifier) {
+                Icon(MonicaIcons.Action.more, label)
+            }
+        }
+        MonicaDropdownMenu(expanded, { expanded = false }) {
+            actions.forEach { action ->
+                MonicaDropdownMenuItem(
+                    text = { Text(action.contentDescription) },
+                    leadingIcon = { Icon(action.icon, null) },
+                    enabled = action.enabled,
+                    destructive = action.tint == MaterialTheme.colorScheme.error,
+                    modifier = action.modifier,
+                    onClick = {
+                        expanded = false
+                        action.onClick()
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** One visible selection for long or variable lists. The popup owns scrolling and keyboard focus. */
+@Composable
+internal fun ChoiceMenu(
+    labels: List<String>,
+    selectedIndex: Int,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    placeholder: String = stringResource(Res.string.select),
+    itemModifier: (Int) -> Modifier = { Modifier },
+    onSelect: (Int) -> Unit,
+) {
+    val available = enabled && labels.isNotEmpty()
+    var expanded by remember(available) { mutableStateOf(false) }
+    Box(modifier) {
+        FilledTonalButton(onClick = { expanded = true }, enabled = available) {
+            Text(labels.getOrNull(selectedIndex) ?: placeholder, Modifier.weight(1f, fill = false),
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.width(8.dp))
+            Icon(if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null, Modifier.size(18.dp))
+        }
+        MonicaDropdownMenu(expanded, { expanded = false }, style = MonicaMenuStyle.CHOICE) {
+            labels.forEachIndexed { index, label ->
+                MonicaDropdownMenuItem(
+                    text = { Text(label) },
+                    selected = index == selectedIndex,
+                    modifier = itemModifier(index),
+                    onClick = {
+                        expanded = false
+                        onSelect(index)
+                    },
+                )
+            }
+        }
+    }
+}
 
 enum class MonicaMenuStyle { ACTION, EDITOR, CHOICE }
 

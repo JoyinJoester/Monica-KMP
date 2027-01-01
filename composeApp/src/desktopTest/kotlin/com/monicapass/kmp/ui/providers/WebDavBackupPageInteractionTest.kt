@@ -121,6 +121,11 @@ class WebDavBackupPageInteractionTest {
                     waitUntil(timeoutMillis = 20_000) { !state.providers.busy && state.providers.activeWebDavAccount != null }
                     onNodeWithTag("auto-backup-panel").assertIsDisplayed()
                     snapshot(variant, "02-workspace")
+                    onNodeWithTag("webdav-more").performScrollToIfNeeded().performClick()
+                    onNodeWithText(label(Res.string.providers_create_keepass)).assertIsDisplayed()
+                    onNodeWithText(label(Res.string.providers_new_folder)).performClick()
+                    onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).assertIsDisplayed()
+                    onNode(hasText(label(Res.string.providers_cancel)) and hasAnyAncestor(isDialog())).performClick()
                     val configure = onNodeWithTag("auto-backup-settings").performScrollToIfNeeded()
                     configure.assertIsEnabled().performMouseInput { click() }
                     onNodeWithTag("auto-backup-hours").assertIsDisplayed()

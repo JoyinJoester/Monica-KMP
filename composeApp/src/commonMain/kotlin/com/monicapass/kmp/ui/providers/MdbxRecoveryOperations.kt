@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.providers
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -46,7 +45,6 @@ internal fun MdbxRecoveryOperations(state: MdbxWorkspaceState) {
         shape = RoundedCornerShape(18.dp),
         color = colors.tertiaryContainer,
         contentColor = colors.onTertiaryContainer,
-        border = if (isDesktopUi) BorderStroke(1.dp, colors.tertiary.copy(alpha = 0.28f)) else null,
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

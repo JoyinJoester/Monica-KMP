@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import com.monicapass.kmp.ui.components.monicaContentSizeMotion
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -180,10 +181,10 @@ internal fun MdbxSnapshotsScreen(state: MdbxWorkspaceState, reduceAnimations: Bo
                     } else {
                         var current by remember(preview.id) { mutableStateOf(false) }
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(current, { current = true }, label = { Text(stringResource(Res.string.mdbx_pc_snapshot_current)) })
-                                FilterChip(!current, { current = false }, label = { Text(stringResource(Res.string.mdbx_pc_snapshot_saved)) })
-                            }
+                            ConnectedChoiceGroup(
+                                labels = listOf(stringResource(Res.string.mdbx_pc_snapshot_current), stringResource(Res.string.mdbx_pc_snapshot_saved)),
+                                selectedIndex = if (current) 0 else 1,
+                            ) { current = it == 0 }
                             SnapshotPane(if (current) preview.current else preview.saved, current, Modifier.weight(1f), reduceAnimations)
                         }
                     }

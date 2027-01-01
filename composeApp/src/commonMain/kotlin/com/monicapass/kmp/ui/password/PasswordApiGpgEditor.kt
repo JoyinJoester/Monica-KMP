@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -75,13 +76,16 @@ internal fun PasswordKeyTools(kind: PasswordContentBlocks.Kind, values: Map<Stri
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PasswordCredentialField(name, { name = it }, stringResource(Res.string.migration_gpg_name))
                 PasswordCredentialField(email, { email = it }, stringResource(Res.string.migration_gpg_email))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(3072, 4096).forEach { value -> FilterChip(bits == value, onClick = { bits = value }, shape = CircleShape, label = { Text("RSA $value") }) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0, 365, 730).forEach { value -> FilterChip(days == value, onClick = { days = value }, shape = CircleShape,
-                        label = { Text(if (value == 0) stringResource(Res.string.migration_gpg_no_expiry) else stringResource(Res.string.migration_gpg_days, value)) }) }
-                }
+                val sizes = listOf(3072, 4096)
+                ConnectedChoiceGroup(sizes.map { "RSA $it" }, sizes.indexOf(bits)) { bits = sizes[it] }
+                val durations = listOf(0, 365, 730)
+                ConnectedChoiceGroup(
+                    labels = durations.map { value ->
+                        if (value == 0) stringResource(Res.string.migration_gpg_no_expiry)
+                        else stringResource(Res.string.migration_gpg_days, value)
+                    },
+                    selectedIndex = durations.indexOf(days),
+                ) { days = durations[it] }
                 PasswordTemplateSecret(passphrase, { passphrase = it }, stringResource(Res.string.migration_gpg_passphrase))
                 FilledTonalButton(enabled = !busy && name.isNotBlank(), shape = CircleShape, onClick = {
                     val request = PasswordGpgRequest(name, email, bits, days, passphrase)

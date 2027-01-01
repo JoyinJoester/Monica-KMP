@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.settings
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,7 +41,6 @@ internal fun AgentDialog(
                     .then(rememberDesktopEntrance(tag, modal = true)).testTag(tag),
                 color = colors.surfaceContainerLow,
                 shape = RoundedCornerShape(32.dp),
-                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .38f)),
                 shadowElevation = 14.dp,
             ) {
                 Column {

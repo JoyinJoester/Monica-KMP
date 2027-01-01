@@ -1,5 +1,11 @@
 package com.monicapass.kmp.ui.providers
 
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import androidx.compose.material.icons.rounded.LayersClear
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.Icons
+import com.monicapass.kmp.ui.components.DesktopConnectedAction
+import com.monicapass.kmp.ui.components.ActionStripItem
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -205,24 +211,43 @@ internal fun MdbxApiTokenCollection(state: MdbxWorkspaceState, modifier: Modifie
             tonalElevation = 4.dp,
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("mdbx-token-selection"),
         ) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(Res.string.mdbx_token_selected, state.tokenSelection.size), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(state::clearTokenSelection, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-selection-exit")) { Text(stringResource(Res.string.mdbx_token_exit_selection)) }
-                    TextButton(state::selectAllTokens, enabled = !state.busy && tokens.any(state::canSelectToken), modifier = Modifier.testTag("mdbx-token-select-all")) { Text(stringResource(Res.string.mdbx_token_select_all)) }
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(Res.string.mdbx_token_selected, state.tokenSelection.size),
+                        Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    DesktopConnectedAction(ActionStripItem(MonicaIcons.Action.checklist, stringResource(Res.string.mdbx_token_select_all),
+                        state::selectAllTokens, enabled = !state.busy && tokens.any(state::canSelectToken),
+                        modifier = Modifier.testTag("mdbx-token-select-all")), first = true, last = false)
+                    Spacer(Modifier.width(2.dp))
+                    DesktopConnectedAction(ActionStripItem(MonicaIcons.Action.clear, stringResource(Res.string.mdbx_token_exit_selection),
+                        state::clearTokenSelection, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-selection-exit")),
+                        first = false, last = true)
+                }
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (!state.trash) {
-                        TextButton(state::favoriteTokens, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-batch-favorite")) { Text(stringResource(Res.string.favorite)) }
-                        TextButton({ state.stackTokens() }, enabled = state.tokenSelection.size >= 2 && !state.busy,
-                            modifier = Modifier.testTag("mdbx-token-stack")) { Text(stringResource(Res.string.mdbx_token_stack)) }
-                        TextButton({ state.stackTokens(true) }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-ungroup")) { Text(stringResource(Res.string.mdbx_token_ungroup)) }
-                        TextButton(state::reviewTokenMove, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-batch-move")) { Text(stringResource(Res.string.move)) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            DesktopConnectedAction(ActionStripItem(MonicaIcons.Action.favorite, stringResource(Res.string.favorite),
+                                state::favoriteTokens, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-batch-favorite")),
+                                first = true, last = false)
+                            DesktopConnectedAction(ActionStripItem(Icons.AutoMirrored.Rounded.DriveFileMove, stringResource(Res.string.move),
+                                state::reviewTokenMove, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-batch-move")),
+                                first = false, last = true)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            DesktopConnectedAction(ActionStripItem(Icons.Rounded.Layers, stringResource(Res.string.mdbx_token_stack),
+                                { state.stackTokens() }, enabled = state.tokenSelection.size >= 2 && !state.busy,
+                                modifier = Modifier.testTag("mdbx-token-stack")), first = true, last = false)
+                            DesktopConnectedAction(ActionStripItem(Icons.Rounded.LayersClear, stringResource(Res.string.mdbx_token_ungroup),
+                                { state.stackTokens(true) }, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-ungroup")),
+                                first = false, last = true)
+                        }
                     }
-                    TextButton(state::reviewTokenDeletion, enabled = !state.busy, modifier = Modifier.testTag("mdbx-token-batch-trash")) {
-                        Text(
-                            stringResource(if (state.trash) Res.string.providers_restore else Res.string.delete),
-                            color = if (state.trash) colors.primary else colors.error,
-                        )
-                    }
+                    DesktopConnectedAction(ActionStripItem(
+                        if (state.trash) MonicaIcons.Action.history else MonicaIcons.Action.delete,
+                        stringResource(if (state.trash) Res.string.providers_restore else Res.string.delete),
+                        state::reviewTokenDeletion, enabled = !state.busy, tint = if (state.trash) colors.primary else colors.error,
+                        modifier = Modifier.testTag("mdbx-token-batch-trash")), first = true, last = true)
                 }
             }
         }

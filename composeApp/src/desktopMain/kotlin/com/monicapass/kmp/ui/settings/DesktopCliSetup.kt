@@ -1,8 +1,10 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.components.MoreActionsButton
+import com.monicapass.kmp.ui.components.ActionStripItem
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -125,19 +127,39 @@ internal fun DesktopCliSetup(binary: File, installation: DesktopCliInstallation?
                 }
             }
         }
-        FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            val install: () -> Unit = { operation { installed=manager.install(); complete=true } }
-            if (migrationAvailable) TextButton(install,enabled=!busy,modifier=Modifier.testTag("cli-install")) {
-                Text(stringResource(if(installed==null) Res.string.cs_install_only else Res.string.cs_update))
-            } else Button(install,enabled=!busy,shapes=ButtonDefaults.shapes(),modifier=Modifier.testTag("cli-install")) {
-                Text(stringResource(if(installed==null) Res.string.cs_install else Res.string.cs_update))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val install: () -> Unit = { operation { installed = manager.install(); complete = true } }
+            Box(Modifier.weight(1f)) {
+                if (migrationAvailable) {
+                    FilledTonalButton(install, enabled = !busy, modifier = Modifier.testTag("cli-install")) {
+                        Text(stringResource(if (installed == null) Res.string.cs_install_only else Res.string.cs_update))
+                    }
+                } else {
+                    Button(install, enabled = !busy, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("cli-install")) {
+                        Text(stringResource(if (installed == null) Res.string.cs_install else Res.string.cs_update))
+                    }
+                }
             }
-            OutlinedButton({ operation {
-                val file=picker?.chooseFile(false,null,listOf(ExchangeFileType("CLI / JSON",listOf("exe","json"))))
-                if(file!=null) { val selected=manager.selected(file); preview=manager.preview(selected) }
-            } },enabled=!busy && picker!=null, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cs_choose)) }
-            if (installations?.isNotEmpty() == true) TextButton({ skipped=!skipped },enabled=!busy) { Text(stringResource(if(skipped) Res.string.cs_show else Res.string.cs_skip)) }
-            TextButton({ operation { installations=manager.discover(); installed=manager.installed(); skipped=false } },enabled=!busy,modifier=Modifier.testTag("cli-refresh")) { Text(stringResource(Res.string.refresh)) }
+            MoreActionsButton(buildList {
+                add(ActionStripItem(MonicaIcons.Action.folder, stringResource(Res.string.cs_choose), {
+                    operation {
+                        val file = picker?.chooseFile(false, null, listOf(ExchangeFileType("CLI / JSON", listOf("exe", "json"))))
+                        if (file != null) preview = manager.preview(manager.selected(file))
+                    }
+                }, enabled = !busy && picker != null))
+                if (!installations.isNullOrEmpty()) {
+                    add(ActionStripItem(if (skipped) MonicaIcons.Action.visibility else MonicaIcons.Action.visibilityOff,
+                        stringResource(if (skipped) Res.string.cs_show else Res.string.cs_skip), { skipped = !skipped }, enabled = !busy))
+                }
+                add(ActionStripItem(MonicaIcons.Action.refresh, stringResource(Res.string.refresh), {
+                    operation {
+                        installations = manager.discover()
+                        installed = manager.installed()
+                        skipped = false
+                    }
+                }, enabled = !busy, modifier = Modifier.testTag("cli-refresh")))
+            }, Modifier.testTag("cli-more"))
         }
     }
     preview?.let { value ->

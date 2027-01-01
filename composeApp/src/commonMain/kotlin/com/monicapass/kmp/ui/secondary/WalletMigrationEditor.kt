@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.ChoiceMenu
 import com.monicapass.kmp.ui.components.DesktopDetailToolbar
 import com.monicapass.kmp.ui.AdaptiveModalPanel
 
@@ -19,7 +20,6 @@ import com.monicapass.kmp.ui.desktop.isDesktopUi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -349,8 +349,11 @@ internal fun MigratedWalletDraftEditor(initial: VaultSecureItem, ownerId: String
                     }
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(Res.string.migration_wallet_section_basic_info), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (kind.type == VaultSecureItemType.DOCUMENT && kind.template == null) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(VaultDocumentType.entries) { value -> FilterChip(doc.documentType == value, onClick = { doc = doc.copy(documentType = value) }, label = { Text(walletDocumentTypeText(value)) }) }
+                    if (kind.type == VaultSecureItemType.DOCUMENT && kind.template == null) {
+                        val types = VaultDocumentType.entries
+                        ChoiceMenu(types.map { walletDocumentTypeText(it) }, types.indexOf(doc.documentType)) {
+                            doc = doc.copy(documentType = types[it])
+                        }
                     }
                     if (kind.type == VaultSecureItemType.BANK_CARD) WalletBankPrimaryFields(bank, { bank = it }, state)
                     else if (kind.template != null) WalletPassEditor(kind.template!!, doc, state, { updated -> if (title.isBlank() && updated.boardingPassBarcode != doc.boardingPassBarcode) title = "${updated.walletFields["origin"].orEmpty()} → ${updated.walletFields["destination"].orEmpty()}"; doc = updated })

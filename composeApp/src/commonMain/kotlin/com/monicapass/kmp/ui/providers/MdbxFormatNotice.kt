@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.providers
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -39,13 +38,11 @@ internal fun MdbxFormatNotice(
     val badgeBg = if (warning) colors.tertiaryContainer else if (path != null) colors.secondaryContainer else colors.primaryContainer
     val badgeFg = if (warning) colors.onTertiaryContainer else if (path != null) colors.onSecondaryContainer else colors.onPrimaryContainer
     val icon = if (warning) MonicaIcons.Field.warning else if (path != null) MonicaIcons.Action.check else MonicaIcons.Settings.storage
-    val outerBorder = if (warning) colors.tertiary.copy(alpha = 0.45f) else colors.outlineVariant.copy(alpha = 0.6f)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = DesktopExpressive.banner,
         color = colors.surfaceContainerLow,
         contentColor = colors.onSurface,
-        border = BorderStroke(1.dp, outerBorder),
     ) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -65,8 +62,7 @@ internal fun MdbxFormatNotice(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = DesktopExpressive.field,
-                    color = colors.surfaceContainer,
-                    border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f)),
+                    color = colors.surfaceContainerHigh,
                 ) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp)) {
                         Icon(MonicaIcons.Action.folder, null, Modifier.padding(top = 2.dp).size(18.dp), tint = colors.primary)
@@ -78,13 +74,11 @@ internal fun MdbxFormatNotice(
             }
             if (onApproval != null) {
                 val interactions = remember { MutableInteractionSource() }
-                val checkBorder = if (approved) colors.primary.copy(alpha = 0.5f) else colors.outlineVariant.copy(alpha = 0.55f)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = DesktopExpressive.field,
-                    color = if (approved) colors.secondaryContainer else colors.surfaceContainer,
+                    color = if (approved) colors.secondaryContainer else colors.surfaceContainerHigh,
                     contentColor = if (approved) colors.onSecondaryContainer else colors.onSurface,
-                    border = BorderStroke(1.dp, checkBorder),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).rowMarker(interactions).testTag("mdbx-upgrade-copy")

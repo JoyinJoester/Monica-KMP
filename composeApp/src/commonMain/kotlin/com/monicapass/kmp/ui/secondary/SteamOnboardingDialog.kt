@@ -1,7 +1,7 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.ChoiceMenu
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -47,9 +47,13 @@ internal fun SteamOnboardingDialog(state: VaultAppState, mode: SteamAuthenticati
         title = { Text(stringResource(Res.string.pc_steam_enroll_title), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
         text = {
             SteamDialogBody(Modifier.fillMaxWidth(), maxHeight = 520.dp, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (resume && state.steamEnrollments.size > 1) state.steamEnrollments.forEach { record ->
-                    FilterChip(selected = pending?.id == record.id, enabled = !state.steamAuthBusy && unsaved == null,
-                        onClick = { selectedId = record.id; exportReview = false }, label = { Text(record.session.accountName) })
+                if (resume && state.steamEnrollments.size > 1) {
+                    val records = state.steamEnrollments
+                    ChoiceMenu(records.map { it.session.accountName }, records.indexOfFirst { it.id == pending?.id },
+                        enabled = !state.steamAuthBusy && unsaved == null) {
+                        selectedId = records[it].id
+                        exportReview = false
+                    }
                 }
                 val account = pending?.session ?: session
                 account?.let {

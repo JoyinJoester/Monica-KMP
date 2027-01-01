@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.ChoiceMenu
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -92,15 +93,13 @@ internal fun MdbxFolderReviewDialog(state: MdbxWorkspaceState, review: MdbxWorks
                     MdbxFolderAction.MOVE, MdbxFolderAction.RESTORE -> {
                         Text(stringResource(Res.string.move_folder_destination_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         val folderIndex = remember(review) { MdbxFolderIndex(review.options) }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterChip(parent == null, { parent = null }, enabled = !state.busy, label = { Text(stringResource(Res.string.move_folder_database_root_target)) })
-                            for (target in review.options) FilterChip(
-                                selected = parent == target.id,
-                                onClick = { parent = target.id },
-                                enabled = !state.busy,
-                                label = { Text(folderIndex.ancestors(target.id).joinToString(" / ") { it.title }) },
-                            )
-                        }
+                        ChoiceMenu(
+                            labels = listOf(stringResource(Res.string.move_folder_database_root_target)) + review.options.map { target ->
+                                folderIndex.ancestors(target.id).joinToString(" / ") { it.title }
+                            },
+                            selectedIndex = review.options.indexOfFirst { it.id == parent } + 1,
+                            enabled = !state.busy,
+                        ) { index -> parent = review.options.getOrNull(index - 1)?.id }
                     }
                 }
             }

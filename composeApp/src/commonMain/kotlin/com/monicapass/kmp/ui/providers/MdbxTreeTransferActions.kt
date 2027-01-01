@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.ChoiceMenu
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -76,8 +78,8 @@ internal fun MdbxTreeTransferActions(state: MdbxWorkspaceState) {
             title = { Text(stringResource(Res.string.move_folder_destination_hint)) },
             text = {
                 Column(Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (option in options) FilterChip(target == option, { target = option }, enabled = !state.busy, label = { Text(option.name) })
+                    if (options.isNotEmpty()) {
+                        ChoiceMenu(options.map { it.name }, options.indexOf(target), enabled = !state.busy) { target = options[it] }
                     }
                     OutlinedTextField(
                         value = password,
@@ -93,10 +95,11 @@ internal fun MdbxTreeTransferActions(state: MdbxWorkspaceState) {
                         Text(stringResource(if (key == null) Res.string.providers_key_file else Res.string.mdbx_pc_key_selected))
                     }
                     if (pending == null) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterChip(!move, { move = false }, enabled = !state.busy, label = { Text(stringResource(Res.string.providers_copy)) })
-                            FilterChip(move, { move = true }, enabled = !state.busy, label = { Text(stringResource(Res.string.move)) })
-                        }
+                        ConnectedChoiceGroup(
+                            labels = listOf(stringResource(Res.string.providers_copy), stringResource(Res.string.move)),
+                            selectedIndex = if (move) 1 else 0,
+                            enabled = { !state.busy },
+                        ) { move = it == 1 }
                     }
                     state.problem?.let { MdbxError(it) }
                 }

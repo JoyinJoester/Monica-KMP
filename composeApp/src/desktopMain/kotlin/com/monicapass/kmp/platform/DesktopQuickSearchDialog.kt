@@ -325,7 +325,6 @@ internal fun DesktopQuickSearchDialog(
                     },
                 shape = DesktopExpressive.dialog,
                 color = palette.dialogContainer,
-                border = BorderStroke(1.dp, palette.dialogBorder),
                 tonalElevation = 0.dp,
                 shadowElevation = if (palette.isLight) 10.dp else 16.dp,
             ) {
@@ -512,7 +511,6 @@ internal fun DesktopQuickSearchDialog(
                                             source = source,
                                             localLabel = localLabel,
                                             compactLayout = compactLayout,
-                                            palette = palette,
                                         )
                                     }
                                 }
@@ -541,12 +539,9 @@ internal fun DesktopQuickSearchDialog(
 private data class QuickSearchPalette(
     val isLight: Boolean,
     val dialogContainer: Color,
-    val dialogBorder: Color,
     val searchContainer: Color,
     val searchFocusedContainer: Color,
-    val searchIdleBorder: Color,
     val cardContainer: Color,
-    val subtleBorder: Color,
 )
 
 @Composable
@@ -561,13 +556,6 @@ private fun rememberQuickSearchPalette(): QuickSearchPalette {
             isOled -> colors.surfaceContainerLow
             else -> colors.surfaceContainerHigh
         },
-        dialogBorder = colors.outlineVariant.copy(
-            alpha = when {
-                isOled -> 0.40f
-                isLight -> 0.24f
-                else -> 0.30f
-            },
-        ),
         searchContainer = when {
             isLight -> colors.surfaceContainer
             isOled -> colors.surfaceContainerHigh
@@ -577,24 +565,10 @@ private fun rememberQuickSearchPalette(): QuickSearchPalette {
             isLight -> colors.surfaceContainerHigh
             else -> colors.surfaceContainerHighest
         },
-        searchIdleBorder = colors.outlineVariant.copy(
-            alpha = when {
-                isOled -> 0.44f
-                isLight -> 0.32f
-                else -> 0.36f
-            },
-        ),
         cardContainer = when {
             isLight -> colors.surfaceContainerLow
             else -> colors.surfaceContainer
         },
-        subtleBorder = colors.outlineVariant.copy(
-            alpha = when {
-                isOled -> 0.32f
-                isLight -> 0.20f
-                else -> 0.24f
-            },
-        ),
     )
 }
 
@@ -864,7 +838,6 @@ private fun QuickSearchShortcutEditor(
             .testTag("desktop_quick_shortcut_panel"),
         shape = DesktopExpressive.banner,
         color = palette.cardContainer,
-        border = BorderStroke(1.dp, palette.subtleBorder),
     ) {
         Column(
             modifier = Modifier
@@ -1003,18 +976,13 @@ private fun QuickSearchQueryField(
         animationSpec = colorSpec,
         label = "quickSearchFieldBg",
     )
-    val border by animateColorAsState(
-        targetValue = if (focused) colors.primary else palette.searchIdleBorder,
-        animationSpec = colorSpec,
-        label = "quickSearchFieldBorder",
-    )
 
     val fieldShape = RoundedCornerShape(radius.coerceAtLeast(0.dp))
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = fieldShape,
         color = container,
-        border = BorderStroke(if (focused) 1.5.dp else 1.dp, border),
+        border = if (focused) BorderStroke(1.5.dp, colors.primary) else null,
     ) {
         TextField(
             value = query,
@@ -1357,7 +1325,6 @@ private fun QuickSearchSourceIssueRow(
     source: ProviderSearchSource,
     localLabel: String,
     compactLayout: Boolean,
-    palette: QuickSearchPalette,
 ) {
     val visual = rememberSourceIssueVisual(source.issue)
     val displayName = resolveSourceName(source.kind, source.name, localLabel)
@@ -1371,7 +1338,6 @@ private fun QuickSearchSourceIssueRow(
         shape = RoundedCornerShape(16.dp),
         color = visual.containerColor,
         contentColor = visual.contentColor,
-        border = BorderStroke(1.dp, palette.subtleBorder),
     ) {
         Row(
             modifier = Modifier

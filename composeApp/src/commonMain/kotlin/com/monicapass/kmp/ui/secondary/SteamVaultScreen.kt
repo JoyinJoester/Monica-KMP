@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.DesktopConnectedAction
+import com.monicapass.kmp.ui.components.ActionStripItem
+import com.monicapass.kmp.ui.components.connectedRowShape
 import com.monicapass.kmp.ui.components.rowMarker
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
@@ -690,14 +693,13 @@ private fun SteamNativeSourceCard(state: VaultAppState, source: com.monicapass.k
                 modifier = Modifier.testTag("steam_bitwarden_source_scope"), style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant)
             if (failed) Text(stringResource(Res.string.pc_steam_failed), color = colors.error)
-            if (!compact && accounts.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                accounts.forEach { account ->
+            if (accounts.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                accounts.forEachIndexed { index, account ->
                     val isSelected = account.id == selectedId
                     Surface(
                         onClick = { state.selectSteamNetworkItem(account.id) },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = connectedRowShape(index == 0, index == accounts.lastIndex),
                         color = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLowest,
-                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary) else null,
                         modifier = Modifier.fillMaxWidth().testTag("steam_native_account_${account.id.substringAfterLast(':')}"),
                     ) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -708,31 +710,32 @@ private fun SteamNativeSourceCard(state: VaultAppState, source: com.monicapass.k
                 }
             }
             if (selectedId != null && current && !compact && (!bitwarden || source.requiresSessionReview)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(
-                        onClick = { state.refreshSteamSession(selectedId) },
-                        enabled = !busy && state.canRefreshNativeSteamSession(selectedId),
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.testTag("steam_native_refresh_session"),
-                    ) { Text(stringResource(Res.string.pc_steam_native_refresh_session)) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically) {
                     if (state.canCompleteNativeSteamIdentity(selectedId)) Button(
                         onClick = { authenticationId = selectedId; completeIdentity = true; authenticationMode = SteamAuthenticationMode.CREDENTIALS },
                         enabled = !state.steamNetworkBusy && !state.steamAuthBusy,
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.testTag("steam_native_complete_identity"),
                     ) { Text(stringResource(Res.string.steam_steamid_completion_login_button)) }
-                    OutlinedButton(
-                        onClick = { authenticationId = selectedId; completeIdentity = false; authenticationMode = SteamAuthenticationMode.CREDENTIALS },
-                        enabled = !busy && state.canUpdateNativeSteamSession(selectedId),
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.testTag("steam_native_login"),
-                    ) { Text(stringResource(Res.string.steam_add_method_login)) }
-                    OutlinedButton(
-                        onClick = { authenticationId = selectedId; completeIdentity = false; authenticationMode = SteamAuthenticationMode.QR; state.beginSteamQrLogin(selectedId) },
-                        enabled = !busy && state.canUpdateNativeSteamSession(selectedId),
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(Res.string.steam_add_method_qr_login)) }
-                }
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        DesktopConnectedAction(ActionStripItem(MonicaIcons.Action.refresh, stringResource(Res.string.pc_steam_native_refresh_session),
+                            { state.refreshSteamSession(selectedId) }, enabled = !busy && state.canRefreshNativeSteamSession(selectedId),
+                            modifier = Modifier.testTag("steam_native_refresh_session")), first = true, last = false)
+                        val canSignIn = !busy && state.canUpdateNativeSteamSession(selectedId)
+                        DesktopConnectedAction(ActionStripItem(MonicaIcons.Action.login, stringResource(Res.string.steam_add_method_login), {
+                            authenticationId = selectedId
+                            completeIdentity = false
+                            authenticationMode = SteamAuthenticationMode.CREDENTIALS
+                        }, enabled = canSignIn, modifier = Modifier.testTag("steam_native_login")), first = false, last = false)
+                        DesktopConnectedAction(ActionStripItem(MonicaIcons.Action.scan, stringResource(Res.string.steam_add_method_qr_login), {
+                            authenticationId = selectedId
+                            completeIdentity = false
+                            authenticationMode = SteamAuthenticationMode.QR
+                            state.beginSteamQrLogin(selectedId)
+                        }, enabled = canSignIn), first = false, last = true)
+                    }
+                    }
                 if (!state.canUpdateNativeSteamSession(selectedId) && !state.canCompleteNativeSteamIdentity(selectedId)) Text(stringResource(Res.string.pc_steam_native_readonly),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
@@ -1170,17 +1173,15 @@ private fun SteamGuardDetailPage(
                         ),
                     )
                 }
-                OutlinedButton(onClick = { scope.launch { clipboard.copySensitive(code) } }, shapes = ButtonDefaults.shapes()) {
+                TextButton(onClick = { scope.launch { clipboard.copySensitive(code) } }) {
                     Icon(MonicaIcons.Action.copy, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(Res.string.copy_verification_code))
                 }
                 if (data.steamRefreshToken.isNotBlank() && state.steamAuthenticationAvailable) {
-                    OutlinedButton(enabled = !state.steamAuthBusy && !state.steamNetworkBusy,
-                        shapes = ButtonDefaults.shapes(),
-                        onClick = { state.refreshSteamSession(item.id) }, modifier = Modifier.testTag("steam_session_refresh")) {
-                        Text(stringResource(Res.string.pc_steam_refresh_session))
-                    }
+                    DesktopConnectedAction(ActionStripItem(MonicaIcons.Action.refresh, stringResource(Res.string.pc_steam_refresh_session),
+                        { state.refreshSteamSession(item.id) }, enabled = !state.steamAuthBusy && !state.steamNetworkBusy,
+                        modifier = Modifier.testTag("steam_session_refresh")), first = true, last = true)
                 }
             }
             if (data.steamRefreshToken.isNotBlank() && state.steamAuthenticationAvailable && state.steamAuthTargetItemId == item.id && state.steamAuthError != null) {
@@ -1258,7 +1259,7 @@ private fun SteamSessionBindingCard(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(Res.string.steam_add_method_login))
                 }
-                OutlinedButton(onClick = onQrLogin, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+                FilledTonalButton(onClick = onQrLogin, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
                     Icon(MonicaIcons.Action.scan, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(Res.string.steam_add_method_qr_login))

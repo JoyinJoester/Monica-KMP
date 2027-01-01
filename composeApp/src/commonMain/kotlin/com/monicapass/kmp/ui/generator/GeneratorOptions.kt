@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.generator
 
+import com.monicapass.kmp.ui.components.ExpressiveFilterChip
 import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import com.monicapass.kmp.ui.components.ExpressiveFormField
 import com.monicapass.kmp.ui.components.FormFieldGroup
@@ -15,7 +16,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.monicapass.kmp.ui.components.MonicaExposedDropdownMenu
 import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -137,11 +137,10 @@ internal fun GeneratorOptions(form: GeneratorForm, busy: Boolean, reduceAnimatio
                                     }
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         GeneratorForm.DEFAULT_SYMBOLS.forEach { symbol ->
-                                            FilterChip(
+                                            ExpressiveFilterChip(
                                                 selected = symbol in excludedSymbols,
                                                 onClick = { excludedSymbols = if (symbol in excludedSymbols) excludedSymbols.replace(symbol.toString(), "") else excludedSymbols + symbol },
                                                 enabled = symbols,
-                                                shape = CircleShape,
                                                 label = { Text(symbol.toString()) },
                                             )
                                         }

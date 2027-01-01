@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.providers
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.*
 import androidx.compose.runtime.mutableStateOf
 import java.nio.file.Files
@@ -69,7 +71,12 @@ class KeePassComparisonInteractionTest {
                 onNodeWithTag("kp-advanced").performClick()
                 onNodeWithTag("kp-query").performTextInput("Port")
                 waitUntil(timeoutMillis = 15_000) { onAllNodesWithText("Portal").fetchSemanticsNodes().isNotEmpty() }
+                onNodeWithTag("kp-batch-copy").assertDoesNotExist()
                 onNode(isDialog()).capturePageDesign("kp-organize")
+                onNodeWithTag("kp-pick-$id").performClick()
+                onNodeWithTag("kp-batch-copy").assertIsDisplayed()
+                onNodeWithTag("kp-pick-$id").performClick()
+                onNodeWithTag("kp-batch-copy").assertDoesNotExist()
                 val from = onNodeWithTag("kp-drag-$id", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
                 val to = onNodeWithTag("kp-group-$group").fetchSemanticsNode().boundsInRoot.center
                 onNode(isDialog()).performMouseInput {
@@ -95,9 +102,11 @@ class KeePassComparisonInteractionTest {
                 onNodeWithTag("kp-tools-BACKUP").performClick()
                 onNodeWithTag("kp-backup-folder").performClick()
                 waitUntil(timeoutMillis = 30_000) { !state.busy }
-                onAllNodes(isToggleable())[0].performClick()
+                val backupSwitches = onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+                backupSwitches.assertCountEquals(2)
+                backupSwitches[0].performClick()
                 waitUntil(timeoutMillis = 30_000) { !state.busy }
-                onAllNodes(isToggleable())[1].performClick()
+                backupSwitches[1].performClick()
                 waitUntil(timeoutMillis = 30_000) { !state.busy }
                 onNode(isDialog()).capturePageDesign("kp-backup")
                 onNodeWithTag("kp-backup-now").performClick()

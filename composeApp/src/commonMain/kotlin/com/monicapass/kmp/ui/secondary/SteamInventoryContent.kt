@@ -1,10 +1,11 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
+import com.monicapass.kmp.ui.components.ChoiceMenu
 import com.monicapass.kmp.ui.components.rowMarker
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -40,13 +41,24 @@ internal fun SteamInventoryContent(state: VaultAppState, selectedItemId: String?
             stringResource(Res.string.refresh), onRefresh)
         return
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        overview.games.forEach { game -> FilterChip(selected = state.steamInventoryPage?.items?.firstOrNull()?.let { it.appId == game.appId && it.contextId == game.contextId } == true,
-            enabled = enabled, onClick = { selected = emptySet(); anchor = null; selectedItemId?.let { state.loadSteamInventory(it, game.appId, game.contextId) } },
-            modifier = Modifier.testTag("steam_inventory_game_${game.appId}_${game.contextId}"),
-            label = { Text("${game.name} · ${game.contextName} (${game.itemCount})") }) }
-    }
     val page = state.steamInventoryPage
+    val games = overview.games
+    val active = page?.items?.firstOrNull()
+    val gameIndex = games.indexOfFirst { active != null && it.appId == active.appId && it.contextId == active.contextId }
+    val labels = games.map { "${it.name} · ${it.contextName} (${it.itemCount})" }
+    fun gameTag(index: Int) = Modifier.testTag("steam_inventory_game_${games[index].appId}_${games[index].contextId}")
+    fun loadGame(index: Int) {
+        val game = games[index]
+        selected = emptySet()
+        anchor = null
+        selectedItemId?.let { state.loadSteamInventory(it, game.appId, game.contextId) }
+    }
+    if (games.size > 2) {
+        ChoiceMenu(labels, gameIndex, Modifier.testTag("steam_inventory_games"), enabled = enabled, placeholder = stringResource(Res.string.kmp_steam_inventory_contexts),
+            itemModifier = ::gameTag, onSelect = ::loadGame)
+    } else if (games.isNotEmpty()) {
+        ConnectedChoiceGroup(labels, gameIndex, enabled = { enabled }, itemModifier = ::gameTag, onSelect = ::loadGame)
+    }
     val rows = page?.items.orEmpty().filter { state.searchQuery.isBlank() || it.name.contains(state.searchQuery, true) || it.type.contains(state.searchQuery, true) }
     val selectedRows = rows.filter { it in selected }
     val selectableRows = rows.filter { it.marketable && it.tradable }
@@ -175,16 +187,21 @@ internal fun SteamBatchSellDialog(state: VaultAppState, itemId: String, items: L
         shape = RoundedCornerShape(28.dp), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = { Text(stringResource(Res.string.steam_market_batch_title)) },
         text = { SteamDialogBody(Modifier, maxHeight = 480.dp, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SteamBatchPriceMode.entries.forEach { candidate -> FilterChip(mode == candidate, onClick = { mode = candidate },
-                    modifier = Modifier.testTag("steam_sale_mode_${candidate.name}"), label = { Text(stringResource(when(candidate) {
+            val modes = SteamBatchPriceMode.entries
+            ChoiceMenu(
+                labels = modes.map { candidate ->
+                    stringResource(when (candidate) {
                         SteamBatchPriceMode.LOWEST_LISTING -> Res.string.steam_market_price_mode_lowest
                         SteamBatchPriceMode.MEDIAN -> Res.string.steam_market_price_mode_median
                         SteamBatchPriceMode.RECENT_HIGH -> Res.string.steam_market_price_mode_recent_high
                         SteamBatchPriceMode.RECENT_LOW -> Res.string.steam_market_price_mode_recent_low
                         SteamBatchPriceMode.MANUAL -> Res.string.steam_market_price_mode_manual
-                    })) }) }
-            }
+                    })
+                },
+                selectedIndex = mode.ordinal,
+                modifier = Modifier.testTag("steam_sale_modes"),
+                itemModifier = { Modifier.testTag("steam_sale_mode_${modes[it].name}") },
+            ) { mode = modes[it] }
             Text(stringResource(Res.string.steam_market_batch_each_one), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(Res.string.steam_market_batch_fee_note), style = MaterialTheme.typography.bodySmall)
             if (mode == SteamBatchPriceMode.MANUAL) OutlinedTextField(manual, { manual = it }, singleLine = true,

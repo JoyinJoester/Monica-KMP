@@ -52,6 +52,10 @@ class DesktopCliSetupInteractionTest {
                     ImageIO.write(onNode(isDialog()).captureToImage().toAwtImage(),"png",output)
                     onNodeWithText("Cancel").performClick()
                     assertEquals(0,f.activation.calls)
+                    onNodeWithTag("cli-refresh").assertDoesNotExist()
+                    onNodeWithTag("cli-more").performClick()
+                    onNodeWithTag("cli-refresh").assertIsDisplayed().performClick()
+                    waitUntil(timeoutMillis = 15_000) { onAllNodes(hasTestTag("cli-install") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
                     onNodeWithTag("cli-install").performClick()
                     waitUntil(timeoutMillis=30_000) {onAllNodesWithText("KMP command line installed").fetchSemanticsNodes().isNotEmpty()}
                     assertEquals(1,f.activation.calls)

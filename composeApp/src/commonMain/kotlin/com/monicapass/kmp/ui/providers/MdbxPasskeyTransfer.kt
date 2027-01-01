@@ -1,6 +1,7 @@
 package com.monicapass.kmp.ui.providers
 
-import androidx.compose.foundation.BorderStroke
+import com.monicapass.kmp.ui.components.ExpressiveFilterChip
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,17 +38,18 @@ internal fun MdbxPasskeyPicker(state: MdbxWorkspaceState, sources: List<VaultPas
                 )
                 if (sources.isEmpty()) Text(stringResource(Res.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (key in sources) FilterChip(
+                    for (key in sources) ExpressiveFilterChip(
                         selected = selected == key,
                         onClick = { selected = key },
                         enabled = !state.busy,
                         label = { Text(listOf(key.displayTitle(), key.rpId, key.userName).distinct().joinToString(" · ")) },
                     )
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(!move, { move = false }, enabled = !state.busy, label = { Text(stringResource(Res.string.providers_copy)) })
-                    FilterChip(move, { move = true }, enabled = !state.busy, label = { Text(stringResource(Res.string.move)) })
-                }
+                ConnectedChoiceGroup(
+                    labels = listOf(stringResource(Res.string.providers_copy), stringResource(Res.string.move)),
+                    selectedIndex = if (move) 1 else 0,
+                    enabled = { !state.busy },
+                ) { move = it == 1 }
                 state.problem?.let { MdbxError(it) }
             }
         },
@@ -73,7 +75,6 @@ internal fun MdbxPasskeyRecovery(state: MdbxWorkspaceState) {
         shape = RoundedCornerShape(18.dp),
         color = colors.tertiaryContainer,
         contentColor = colors.onTertiaryContainer,
-        border = if (isDesktopUi) BorderStroke(1.dp, colors.tertiary.copy(alpha = 0.28f)) else null,
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -337,16 +337,23 @@ class ProviderWorkspaceInteractionTest {
     @Test fun savedDatabaseShowsDetailsAndCanBeMadeDefault() = fixture { fixture ->
         fixture.native(); fixture.app.providers.home()
         render(fixture, dark = true) {
+            fun openActions() = onNodeWithContentDescription("Actions").performClick()
+            openActions()
             onNodeWithText("Set as default").assertIsDisplayed().performClick()
             waitUntil(timeoutMillis = 10_000) { fixture.app.providers.connections.defaultLoginSource != null }
-            onNodeWithText("Clear default").assertIsDisplayed()
             save(onRoot().captureToImage(), "connections-saved-dark")
+            openActions()
+            onNodeWithText("Clear default").assertIsDisplayed()
             onNodeWithText("Lock").assertIsDisplayed().performClick()
             waitUntil { fixture.app.providers.sourceTiles().none { it.open } }
             assertTrue(fixture.app.providers.uiLoginSources().isEmpty())
+            openActions()
             onNodeWithText("Forget local connection").performClick()
             onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
             assertEquals(1, fixture.app.providers.connections.localKeePass.size)
+            onNodeWithTag("provider-connect").performClick()
+            onNodeWithText("Bitwarden / Vaultwarden").assertIsDisplayed().performClick()
+            onNodeWithText("https://vault.bitwarden.com").assertExists()
         }
     }
 

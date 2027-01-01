@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.ChoiceMenu
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -220,15 +221,14 @@ internal fun AgentRequestHost(bridge: DesktopLoginBridge) {
                     if (environments.isEmpty()) {
                         Text(stringResource(Res.string.agent_empty), color = colors.onSurfaceVariant)
                     } else {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            environments.forEach { env ->
-                                ExpressiveFilterChip(
-                                    selected = environment == env,
-                                    onClick = { environment = env },
-                                    selectionRole = Role.RadioButton,
-                                    label = { Text(env.name) },
-                                )
+                        val names = environments.map { it.name }
+                        val selectedIndex = environments.indexOf(environment)
+                        if (names.size > 3) {
+                            ChoiceMenu(names, selectedIndex, placeholder = stringResource(Res.string.agent_environments)) {
+                                environment = environments[it]
                             }
+                        } else {
+                            ConnectedChoiceGroup(names, selectedIndex) { environment = environments[it] }
                         }
                     }
                     environment?.let {
@@ -406,19 +406,21 @@ private fun PrivateLoginPicker(
     }, Modifier.fillMaxWidth().testTag("agent-private-query"), singleLine = true,
         label = { Text(stringResource(Res.string.kmp_ui_this_device_only)) }, shape = DesktopExpressive.field,
         leadingIcon = { Icon(MonicaIcons.Action.search, null) })
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PrivateField.entries.forEach { option ->
-            ExpressiveFilterChip(field == option, onClick = {
-                if (field != option) {
-                    changePage(library, 0)
-                    field = option
-                }
-            }, modifier = Modifier.testTag("agent-private-$option"), selectionRole = Role.RadioButton,
-                label = { Text(stringResource(when (option) {
-                    PrivateField.TITLE -> Res.string.title
-                    PrivateField.USERNAME -> Res.string.username
-                    PrivateField.NOTES -> Res.string.notes
-                })) })
+    ConnectedChoiceGroup(
+        labels = PrivateField.entries.map { option ->
+            stringResource(when (option) {
+                PrivateField.TITLE -> Res.string.title
+                PrivateField.USERNAME -> Res.string.username
+                PrivateField.NOTES -> Res.string.notes
+            })
+        },
+        selectedIndex = field.ordinal,
+        itemModifier = { Modifier.testTag("agent-private-${PrivateField.entries[it]}") },
+    ) { index ->
+        val option = PrivateField.entries[index]
+        if (field != option) {
+            changePage(library, 0)
+            field = option
         }
     }
     if (query.isBlank()) return

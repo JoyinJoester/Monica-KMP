@@ -323,13 +323,9 @@ internal fun MonicaActionConfirmationDialog(
 @Immutable
 internal data class VerificationDialogPalette(
     val isLight: Boolean,
-    val isOled: Boolean,
     val dialogContainer: Color,
-    val dialogBorder: Color,
     val panelContainer: Color,
-    val subtleBorder: Color,
     val fieldFocusedContainer: Color,
-    val fieldIdleBorder: Color,
     val cancelContainer: Color,
 )
 
@@ -340,43 +336,21 @@ private fun rememberVerificationDialogPalette(): VerificationDialogPalette {
     val isOled = !isLight && colors.background.luminance() < 0.01f
     return VerificationDialogPalette(
         isLight = isLight,
-        isOled = isOled,
         dialogContainer = when {
             isLight -> colors.surfaceContainerLowest
             isOled -> colors.surfaceContainerLow
             else -> colors.surfaceContainerHigh
         },
-        dialogBorder = colors.outlineVariant.copy(
-            alpha = when {
-                isOled -> 0.38f
-                isLight -> 0.24f
-                else -> 0.28f
-            },
-        ),
         panelContainer = when {
             isLight -> colors.surfaceContainer
             isOled -> colors.surfaceContainerHigh
             else -> colors.surfaceContainer
         },
-        subtleBorder = colors.outlineVariant.copy(
-            alpha = when {
-                isOled -> 0.28f
-                isLight -> 0.20f
-                else -> 0.22f
-            },
-        ),
         fieldFocusedContainer = when {
             isLight -> colors.surfaceContainerHigh
             isOled -> colors.surfaceContainerHigh
             else -> colors.surfaceContainerHighest
         },
-        fieldIdleBorder = colors.outlineVariant.copy(
-            alpha = when {
-                isOled -> 0.42f
-                isLight -> 0.34f
-                else -> 0.36f
-            },
-        ),
         cancelContainer = when {
             isLight -> colors.surfaceContainerHigh
             isOled -> colors.surfaceContainerHigh
@@ -470,7 +444,6 @@ internal fun MonicaVerificationDialogShell(
                         },
                     shape = RoundedCornerShape(30.dp),
                     color = palette.dialogContainer,
-                    border = BorderStroke(1.dp, palette.dialogBorder),
                     tonalElevation = 0.dp,
                     shadowElevation = if (palette.isLight) 10.dp else 16.dp,
                 ) {
@@ -832,15 +805,9 @@ private fun PasswordVerificationSection(
         focused -> palette.fieldFocusedContainer
         else -> palette.panelContainer
     }
-    val targetBorderColor = when {
-        hasError -> colors.error
-        focused -> colors.primary
-        else -> palette.fieldIdleBorder
-    }
-    val targetBorderWidth = if (hasError || focused) 1.5.dp else 1.dp
+    val borderColor = if (hasError) colors.error else colors.primary
 
     val containerColor by animateColorAsState(targetContainer, colorSpec, label = "verificationFieldBg")
-    val borderColor by animateColorAsState(targetBorderColor, colorSpec, label = "verificationFieldBorder")
 
     // Trigger damped horizontal error shake whenever errorMessage newly appears or errorTrigger bumps.
     var shakeCount by remember { mutableIntStateOf(0) }
@@ -878,10 +845,7 @@ private fun PasswordVerificationSection(
                 },
             shape = fieldShape,
             color = if (motionEnabled) containerColor else targetContainer,
-            border = BorderStroke(
-                width = targetBorderWidth,
-                color = if (motionEnabled) borderColor else targetBorderColor,
-            ),
+            border = if (hasError || focused) BorderStroke(1.5.dp, borderColor) else null,
         ) {
             TextField(
                 value = password,

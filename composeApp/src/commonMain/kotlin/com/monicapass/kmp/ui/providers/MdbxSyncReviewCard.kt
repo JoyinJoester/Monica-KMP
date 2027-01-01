@@ -1,6 +1,5 @@
 package com.monicapass.kmp.ui.providers
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -34,13 +33,11 @@ internal fun MdbxSyncReviewCard(
     val accountLabel = accountName?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.keepass_webdav_not_configured)
     val badgeBg = if (attention) colors.tertiaryContainer else colors.primaryContainer
     val badgeFg = if (attention) colors.onTertiaryContainer else colors.onPrimaryContainer
-    val outerBorder = if (attention) colors.tertiary.copy(alpha = 0.45f) else colors.outlineVariant.copy(alpha = 0.55f)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = DesktopExpressive.banner,
         color = colors.surfaceContainerLow,
         contentColor = colors.onSurface,
-        border = BorderStroke(1.dp, outerBorder),
     ) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.Top) {
@@ -69,8 +66,7 @@ internal fun MdbxSyncReviewCard(
                 Surface(
                     Modifier.fillMaxWidth(),
                     shape = DesktopExpressive.field,
-                    color = colors.surfaceContainer,
-                    border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f)),
+                    color = colors.surfaceContainerHigh,
                 ) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(Res.string.keepass_remote_path), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)

@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.MoreActionsButton
 import com.monicapass.kmp.ui.components.DesktopDetailToolbar
 import com.monicapass.kmp.ui.components.ExpressiveFormField
 import com.monicapass.kmp.ui.components.FormFieldGroup
@@ -1843,39 +1844,20 @@ private fun SendItemCard(
                             SendMetaTag(MonicaIcons.Field.document, send.fileSize)
                         }
                     }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = onCopyLink,
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            Icon(MonicaIcons.Action.copy, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Button(onClick = onCopyLink, modifier = Modifier.weight(1f, fill = false)) {
+                            Icon(MonicaIcons.Action.copy, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text(stringResource(Res.string.send_copy_link), maxLines = 1)
+                            Text(stringResource(Res.string.send_copy_link))
                         }
-                        OutlinedButton(
-                            onClick = onOpenLink,
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            Icon(MonicaIcons.Action.link, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(Res.string.open_link), maxLines = 1)
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = onDelete,
-                        enabled = mutable,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) {
-                        Icon(MonicaIcons.Action.delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.delete))
-                    }
-                    OutlinedButton(onClick = onEdit, enabled = mutable && send.encryptedJson.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth().testTag("send-edit-${send.id}")) {
-                        Text(stringResource(Res.string.pc_send_edit))
+                        MoreActionsButton(listOf(
+                            ActionStripItem(MonicaIcons.Action.link, stringResource(Res.string.open_link), onOpenLink),
+                            ActionStripItem(MonicaIcons.Action.edit, stringResource(Res.string.pc_send_edit), onEdit,
+                                enabled = mutable && send.encryptedJson.isNotBlank(), modifier = Modifier.testTag("send-edit-${send.id}")),
+                            ActionStripItem(MonicaIcons.Action.delete, stringResource(Res.string.delete), onDelete,
+                                enabled = mutable, tint = MaterialTheme.colorScheme.error),
+                        ))
                     }
                 }
             }

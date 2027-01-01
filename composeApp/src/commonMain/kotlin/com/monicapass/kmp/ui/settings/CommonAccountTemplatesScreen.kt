@@ -1,8 +1,8 @@
 package com.monicapass.kmp.ui.settings
 
+import com.monicapass.kmp.ui.components.ChoiceMenu
 import com.monicapass.kmp.ui.AdaptiveModalPanel
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -84,7 +84,7 @@ internal fun CommonAccountTemplatesScreen(state: VaultAppState, onBack: () -> Un
             }
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            if (state.commonAccountTemplates.isNotEmpty()) ExtendedFloatingActionButton(
                 onClick = { editing = null; showEditor = true },
                 shape = if (desktop) RoundedCornerShape(18.dp) else FloatingActionButtonDefaults.extendedFabShape,
                 icon = { Icon(MonicaIcons.Action.add, null) },
@@ -115,13 +115,18 @@ internal fun CommonAccountTemplatesScreen(state: VaultAppState, onBack: () -> Un
                     }
                 }
             }
-            item("filters") {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(filter == null, { filter = null }, shape = androidx.compose.foundation.shape.CircleShape, label = { Text(stringResource(Res.string.filter_all)) })
-                    templateTypes.forEach { type -> FilterChip(filter == type, { filter = type }, shape = androidx.compose.foundation.shape.CircleShape, label = { Text(templateTypeLabel(type)) }) }
+            if (state.commonAccountTemplates.isNotEmpty()) item("filters") {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ChoiceMenu(
+                        labels = listOf(stringResource(Res.string.filter_all)) + templateTypes.map { templateTypeLabel(it) },
+                        selectedIndex = templateTypes.indexOf(filter) + 1,
+                        modifier = Modifier.weight(1f, fill = false),
+                    ) { filter = templateTypes.getOrNull(it - 1) }
+                    Text(stringResource(Res.string.common_account_templates_count, templates.size),
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
             }
-            item("count") { Text(stringResource(Res.string.common_account_templates_count,templates.size), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
             if (state.commonAccountTemplates.isEmpty()) item("empty") {
                 SecondarySettingsEmpty(
                     text = stringResource(Res.string.common_account_templates_empty_title),
@@ -178,9 +183,7 @@ internal fun CommonAccountTemplatesScreen(state: VaultAppState, onBack: () -> Un
                 Text(stringResource(if (editing == null) Res.string.common_account_template_add else Res.string.common_account_template_edit),style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(Res.string.common_account_templates_create_hint),style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 Text(stringResource(Res.string.common_account_template_type),style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    templateTypes.forEach { option -> FilterChip(type == option,{type=option},label={Text(templateTypeLabel(option))}) }
-                }
+                ChoiceMenu(templateTypes.map { templateTypeLabel(it) }, templateTypes.indexOf(type)) { type = templateTypes[it] }
                 OutlinedTextField(content,{content=it},Modifier.fillMaxWidth(),shape = RoundedCornerShape(16.dp),label={Text(stringResource(Res.string.common_account_template_content))},minLines=3,maxLines=6)
                 SettingsSectionCard(stringResource(Res.string.common_account_template_preview)) { Text(templateTypeLabel(type), style = MaterialTheme.typography.labelMedium, color = colors.primary); Text(content.ifBlank { "—" }) }
                 Button(onClick={state.saveCommonAccountTemplate(VaultCommonAccountTemplate(editing?.id ?: state.createItemId(),type,content));showEditor=false},enabled=content.isNotBlank(),shapes = ButtonDefaults.shapes(),modifier=Modifier.fillMaxWidth()) {Text(stringResource(Res.string.save))}

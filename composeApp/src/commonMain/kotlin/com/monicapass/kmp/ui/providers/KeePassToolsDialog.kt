@@ -1,5 +1,11 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.monicaContentSizeMotion
+import androidx.compose.ui.platform.LocalDensity
+import com.monicapass.kmp.ui.components.ExpressiveFilterChip
+import com.monicapass.kmp.ui.components.ChoiceMenu
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
@@ -41,12 +47,12 @@ internal fun KeePassToolsDialog(state: ProviderWorkspaceState, ws: NativeKeePass
     var report by remember(ws.revision) { mutableStateOf<KeePassInspection?>(null) }
     val colors = MaterialTheme.colorScheme
     val writable = ws.writable && !state.writeFrozen && !state.busy
-    val tabs = listOf(
-        Triple(Tool.ORGANIZE, Res.string.kp_tools_organize, MonicaIcons.Action.folder),
-        Triple(Tool.ICONS, Res.string.kp_tools_icons, MonicaIcons.Action.image),
-        Triple(Tool.MAINTENANCE, Res.string.kp_tools_maintenance, MonicaIcons.Field.security),
-        Triple(Tool.BACKUP, Res.string.quick_action_backup, MonicaIcons.Action.save),
-    )
+    val tabs = buildList {
+        add(Tool.ORGANIZE to Res.string.kp_tools_organize)
+        add(Tool.ICONS to Res.string.kp_tools_icons)
+        add(Tool.MAINTENANCE to Res.string.kp_tools_maintenance)
+        if (state.supportsKeePassBackup) add(Tool.BACKUP to Res.string.quick_action_backup)
+    }
     val inspect = { state.inspectKeePass(ws.revision) { report = it } }
     val change = { action: KeePassChange -> state.mutateKeePass({ it.applyChange(ws.revision, action) }, clearDetail = true) }
     LaunchedEffect(tab, ws.revision) {
@@ -54,7 +60,7 @@ internal fun KeePassToolsDialog(state: ProviderWorkspaceState, ws: NativeKeePass
     }
     Dialog(onDismissRequest = { if (!state.busy) close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.padding(12.dp).widthIn(max = 920.dp).heightIn(max = 680.dp).fillMaxSize(),
-            shape = DesktopExpressive.dialog, color = colors.surfaceContainerHigh) {
+            shape = DesktopExpressive.dialog, color = colors.surfaceContainerLow) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(Res.string.sync_backup_keepass_tools), style = MaterialTheme.typography.headlineSmall)
@@ -62,13 +68,14 @@ internal fun KeePassToolsDialog(state: ProviderWorkspaceState, ws: NativeKeePass
                         color = colors.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
                     IconButton(close, enabled = !state.busy) { Icon(MonicaIcons.Action.clear, stringResource(Res.string.close)) }
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((page, label, icon) in tabs) {
-                        if (page == Tool.BACKUP && !state.supportsKeePassBackup) continue
-                        FilterChip(tab == page, { tab = page }, { Text(stringResource(label)) },
-                            modifier = Modifier.testTag("kp-tools-" + page.name), enabled = !state.busy,
-                            leadingIcon = { Icon(icon, null, Modifier.size(18.dp)) }, shape = RoundedCornerShape(20.dp),
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = colors.primaryContainer))
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val labels = tabs.map { stringResource(it.second) }
+                    val current = tabs.indexOfFirst { it.first == tab }
+                    if (maxWidth < 560.dp * LocalDensity.current.fontScale) {
+                        ChoiceMenu(labels, current, enabled = !state.busy) { tab = tabs[it].first }
+                    } else {
+                        ConnectedChoiceGroup(labels, current, enabled = { !state.busy }, prominent = true,
+                            itemModifier = { Modifier.testTag("kp-tools-" + tabs[it].first.name) }) { tab = tabs[it].first }
                     }
                 }
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -144,7 +151,7 @@ private fun Organize(ws: NativeKeePassWorkspace, initial: String, writable: Bool
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(filter.query, { filter = filter.copy(query = it) }, Modifier.weight(1f).testTag("kp-query"),
+            ExpressiveFormField(filter.query, { filter = filter.copy(query = it) }, Modifier.weight(1f).testTag("kp-query"),
                 label = { Text(stringResource(Res.string.search)) }, singleLine = true, isError = results == null,
                 leadingIcon = { Icon(MonicaIcons.Action.search, null) }, shape = RoundedCornerShape(20.dp))
             FilledTonalButton({ advanced = !advanced }, Modifier.testTag("kp-advanced")) {
@@ -157,17 +164,17 @@ private fun Organize(ws: NativeKeePassWorkspace, initial: String, writable: Bool
                 .mapIndexed { index, label -> index.toString() to stringResource(label) }
             val expirations = listOf(Res.string.filter_all, Res.string.wallet_expired, Res.string.kp_tools_active, Res.string.gpg_no_expiry)
                 .mapIndexed { index, label -> index.toString() to stringResource(label) }
-            Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.fillMaxWidth().heightIn(max = 180.dp).verticalScroll(rememberScrollState()),
+                itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 EntryOptionMenu(stringResource(Res.string.search), fields[filter.field.ordinal].second, fields) {
                     filter = filter.copy(field = KeePassFieldFilter.entries[it.toInt()])
                 }
                 EntryOptionMenu(stringResource(Res.string.gpg_expiry), expirations[filter.expiry.ordinal].second, expirations) {
                     filter = filter.copy(expiry = KeePassExpiry.entries[it.toInt()])
                 }
-                FilterChip(filter.regex, { filter = filter.copy(regex = !filter.regex) }, { Text(stringResource(Res.string.autofill_domain_strategy_regex)) })
-                FilterChip(filter.allTags, { filter = filter.copy(allTags = !filter.allTags) }, { Text(stringResource(Res.string.kp_tools_all_tags)) })
-                OutlinedTextField(tagQuery, { tagQuery = it; filter = filter.copy(tags = it.tags()) }, Modifier.width(170.dp),
+                ExpressiveFilterChip(filter.regex, { filter = filter.copy(regex = !filter.regex) }, { Text(stringResource(Res.string.autofill_domain_strategy_regex)) })
+                ExpressiveFilterChip(filter.allTags, { filter = filter.copy(allTags = !filter.allTags) }, { Text(stringResource(Res.string.kp_tools_all_tags)) })
+                ExpressiveFormField(tagQuery, { tagQuery = it; filter = filter.copy(tags = it.tags()) }, Modifier.width(170.dp),
                     label = { Text(stringResource(Res.string.note_tags) + "  ;") }, singleLine = true, shape = RoundedCornerShape(16.dp))
                 TextButton({ tagQuery = ""; filter = KeePassFilter() }) { Text(stringResource(Res.string.clear)) }
             }
@@ -236,14 +243,22 @@ private fun Organize(ws: NativeKeePassWorkspace, initial: String, writable: Bool
             Text(paths[hover ?: target]?.let { stringResource(Res.string.kp_tools_destination) + " · " + it }
                 ?: stringResource(Res.string.kp_tools_drag), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ target?.let { transfer(it, false) } }, enabled = target != null && selectionSize > 0) { Text(stringResource(Res.string.providers_move)) }
-                FilledTonalButton({ target?.let { transfer(it, true) } }, Modifier.testTag("kp-batch-copy"), enabled = target != null && selectionSize > 0) {
-                    Text(stringResource(Res.string.providers_copy))
-                }
-                FilledTonalButton({ editingTags = true }, enabled = entries.isNotEmpty() && folders.isEmpty()) { Text(stringResource(Res.string.note_tags)) }
-                TextButton({ entries = emptySet(); folders = emptySet() }, enabled = selectionSize > 0) {
-                    Text(stringResource(Res.string.dedup_engine_clear_selection) + " · $selectionSize")
+            Box(Modifier.fillMaxWidth().monicaContentSizeMotion()) {
+                if (selectionSize > 0) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                        Button({ target?.let { transfer(it, false) } }, enabled = target != null) {
+                            Text(stringResource(Res.string.providers_move))
+                        }
+                        FilledTonalButton({ target?.let { transfer(it, true) } }, Modifier.testTag("kp-batch-copy"), enabled = target != null) {
+                            Text(stringResource(Res.string.providers_copy))
+                        }
+                        if (entries.isNotEmpty() && folders.isEmpty()) {
+                            TextButton({ editingTags = true }) { Text(stringResource(Res.string.note_tags)) }
+                        }
+                        TextButton({ entries = emptySet(); folders = emptySet() }) {
+                            Text(stringResource(Res.string.dedup_engine_clear_selection) + " · $selectionSize")
+                        }
+                    }
                 }
             }
         }
@@ -299,7 +314,7 @@ private fun IconManager(state: ProviderWorkspaceState, ws: NativeKeePassWorkspac
     var replacing by remember { mutableStateOf<String?>(null) }
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button({ state.importKeePassIcon(ws.revision, null) }, enabled = writable) { Text(stringResource(Res.string.import_button) + " PNG") }
             FilledTonalButton({ removing = true }, enabled = writable && unused.isNotEmpty() && report.valid) {
                 Text(stringResource(Res.string.kp_tools_unused) + " · " + unused.size)
@@ -366,7 +381,7 @@ private fun Maintenance(ws: NativeKeePassWorkspace, report: KeePassInspection, w
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(Res.string.providers_history) + " · " + remember(ws) { ws.entries.sumOf { it.historyCount } }, style = MaterialTheme.typography.titleMedium)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(limit, { if (it.length <= 9 && it.all(Char::isDigit)) limit = it }, Modifier.weight(1f).testTag("kp-keep"),
+                        ExpressiveFormField(limit, { if (it.length <= 9 && it.all(Char::isDigit)) limit = it }, Modifier.weight(1f).testTag("kp-keep"),
                             singleLine = true, shape = RoundedCornerShape(16.dp), label = { Text(stringResource(Res.string.kp_tools_keep)) })
                         FilledTonalButton({ confirm = true }, Modifier.testTag("kp-trim"), enabled = writable && report.valid && count > 0,
                             colors = ButtonDefaults.filledTonalButtonColors(containerColor = colors.errorContainer, contentColor = colors.onErrorContainer)) {
