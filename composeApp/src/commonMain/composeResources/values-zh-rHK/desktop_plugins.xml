@@ -28,4 +28,19 @@
     <string name="wheel_theme">快捷輪盤主題</string>
     <string name="wheel_theme_preview">預覽輪盤主題</string>
     <string name="wheel_theme_active">正在使用此輪盤主題</string>
+    <string name="plugin_included">隨附擴充功能</string>
+    <string name="plugin_trim">移除頭尾空白</string>
+    <string name="plugin_unique">移除重複行</string>
+    <string name="plugin_student">校園卡</string>
+    <string name="plugin_school">學校</string>
+    <string name="plugin_student_id">學號</string>
+    <string name="plugin_department">院系</string>
+    <string name="plugin_library">圖書館借閱</string>
+    <string name="plugin_needs_access">在設定中允許選取登入資料後即可執行。</string>
+    <string name="plugin_missing_runtime">%1$s 無法使用，請修復或重新安裝 Monica。</string>
+    <string name="plugin_read_failed">無法讀取擴充功能清單。</string>
+    <string name="plugin_save_failed">無法儲存變更，請重新整理後再試。</string>
+    <string name="plugin_no_output">指令碼未傳回文字。</string>
+    <string name="plugin_copy_failed">複製失敗</string>
+    <string name="plugin_wallet">卡包範本</string>
 </resources>

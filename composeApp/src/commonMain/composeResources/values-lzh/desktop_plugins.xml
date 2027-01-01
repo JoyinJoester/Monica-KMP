@@ -28,4 +28,19 @@
     <string name="wheel_theme">捷輪之式</string>
     <string name="wheel_theme_preview">預覽輪式</string>
     <string name="wheel_theme_active">此輪式正用</string>
+    <string name="plugin_included">內附之擴充</string>
+    <string name="plugin_trim">去首尾空白</string>
+    <string name="plugin_unique">刪重行</string>
+    <string name="plugin_student">校園卡</string>
+    <string name="plugin_school">學校</string>
+    <string name="plugin_student_id">學號</string>
+    <string name="plugin_department">院系</string>
+    <string name="plugin_library">借書</string>
+    <string name="plugin_needs_access">請先於設定中允選登入紀錄。</string>
+    <string name="plugin_missing_runtime">%1$s 不可用，請修復或重裝 Monica。</string>
+    <string name="plugin_read_failed">未能讀取擴充清單。</string>
+    <string name="plugin_save_failed">未能儲存，請重載再試。</string>
+    <string name="plugin_no_output">腳本未傳回文字。</string>
+    <string name="plugin_copy_failed">複製未成</string>
+    <string name="plugin_wallet">卡包範本</string>
 </resources>

@@ -120,7 +120,7 @@ class PointerMenuTest {
 
     @Test fun onlyEnabledAndApprovedScriptStylesAppear() = runBlocking {
         val store = ExtensionStore(temp.root)
-        val host = DesktopExtensions(temp.root, UnavailableExchangeFileGateway)
+        val host = DesktopExtensions(temp.root, UnavailableExchangeFileGateway, testRunner())
         listOf(WheelStyle(" "), WheelStyle("tool", "lock"), WheelStyle("tool", tone = "custom"),
             WheelStyle("a".repeat(17))).forEach { style ->
             assertFails { item.copy(manifest = item.manifest.copy(wheel = style)).validate() }

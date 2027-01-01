@@ -18,12 +18,13 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun ToolOptions(item: LocalExtension, onSave: (LocalExtension) -> Unit, close: () -> Unit) {
+internal fun ToolOptions(item: LocalExtension, catalog: ExtensionCatalog, close: () -> Unit) {
+    var submitted by remember(item) { mutableStateOf(false) }
     val fields = remember(item) { item.manifest.form.filter { it.configurable } }
     var defaults by remember(item) { mutableStateOf(item.defaults) }
     var allowed by remember(item) { mutableStateOf(item.allowEntryPicker) }
     AlertDialog(
-        onDismissRequest = close,
+        onDismissRequest = { if (!catalog.busy) close() },
         title = { Text(item.manifest.name) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -32,10 +33,10 @@ internal fun ToolOptions(item: LocalExtension, onSave: (LocalExtension) -> Unit,
                     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(Modifier.fillMaxWidth().testTag("tool_permission")
-                                .toggleable(allowed, item.enabled, Role.Switch) { allowed = it },
+                                .toggleable(allowed, item.enabled && !catalog.busy, Role.Switch) { allowed = it },
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(stringResource(Res.string.plugin_allow_picker), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                                Switch(allowed, onCheckedChange = null, enabled = item.enabled)
+                                Switch(allowed, onCheckedChange = null, enabled = item.enabled && !catalog.busy)
                             }
                             Text(stringResource(Res.string.plugin_entry_access), style = MaterialTheme.typography.bodyMedium)
                         }
@@ -44,22 +45,29 @@ internal fun ToolOptions(item: LocalExtension, onSave: (LocalExtension) -> Unit,
                 if (fields.isNotEmpty()) {
                     Text(stringResource(Res.string.plugin_defaults), style = MaterialTheme.typography.titleSmall)
                     fields.forEach { field ->
-                        ToolControl(field, defaults[field.id] ?: field.initialValue, enabled = true, rejected = false) { value ->
+                        ToolControl(field, defaults[field.id] ?: field.initialValue, enabled = !catalog.busy, rejected = false) { value ->
                             defaults = if (value == field.initialValue) defaults - field.id else defaults + (field.id to value)
                         }
                     }
-                    TextButton(onClick = { defaults = emptyMap() }, enabled = defaults.isNotEmpty()) {
+                    TextButton(onClick = { defaults = emptyMap() }, enabled = defaults.isNotEmpty() && !catalog.busy) {
                         Text(stringResource(Res.string.plugin_reset))
                     }
+                }
+                if (catalog.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (submitted && catalog.problem != null) {
+                    Text(stringResource(Res.string.plugin_save_failed), color = MaterialTheme.colorScheme.error)
                 }
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(item.copy(defaults = defaults, allowEntryPicker = allowed)) }) {
+            Button(enabled = catalog.ready, onClick = {
+                submitted = true
+                catalog.update(item, item.copy(defaults = defaults, allowEntryPicker = allowed), saved = close)
+            }) {
                 Text(stringResource(Res.string.save))
             }
         },
-        dismissButton = { TextButton(onClick = close) { Text(stringResource(Res.string.cancel)) } },
+        dismissButton = { TextButton(onClick = close, enabled = !catalog.busy) { Text(stringResource(Res.string.cancel)) } },
     )
 }
 

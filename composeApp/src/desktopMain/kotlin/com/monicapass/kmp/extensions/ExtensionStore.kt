@@ -230,8 +230,12 @@ internal class ExtensionStore(directory: File) {
         return items
     }
 
-    @Synchronized
-    fun update(previous: LocalExtension?, next: LocalExtension?): List<LocalExtension> {
+    // Serialize read-modify-replace across store instances in the same desktop process.
+    private companion object {
+        val writer = Any()
+    }
+
+    fun update(previous: LocalExtension?, next: LocalExtension?): List<LocalExtension> = synchronized(writer) {
         val id = (previous ?: requireNotNull(next)).manifest.id
         next?.validate()
         if (next != null && (previous == null || previous.manifest != next.manifest || previous.source != next.source)) {
@@ -262,6 +266,6 @@ internal class ExtensionStore(directory: File) {
         } finally {
             Files.deleteIfExists(pending)
         }
-        return items
+        items
     }
 }

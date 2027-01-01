@@ -1,6 +1,9 @@
 package com.monicapass.kmp.extensions
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -95,11 +98,183 @@ class ExtensionInteractionTest {
         assertFalse(temp.root.resolve("extensions-v1.json").readText().contains("local example", ignoreCase = true))
     }
 
+    @Test fun includedExtensionsInstallWithConsentAndRunBothEngines() = withVault(width = 720) { vault ->
+        val store = ExtensionStore(temp.root)
+        val host = DesktopExtensions(temp.root, UnavailableExchangeFileGateway, testRunner())
+        val clipboard = object : com.monicapass.kmp.platform.SensitiveClipboard by com.monicapass.kmp.platform.NoOpSensitiveClipboard {
+            var copied = ""
+            override suspend fun copySensitiveIfCurrent(text: String, expiresAfterMillis: Long, current: () -> Boolean): Boolean {
+                if (!current()) return false
+                copied = text
+                return true
+            }
+        }
+        setContent {
+            val scope = rememberCoroutineScope()
+            val state = remember { VaultAppState(vault, scope, System::currentTimeMillis) }
+            LaunchedEffect(state) { state.initialize(); state.unlock(master) }
+            CompositionLocalProvider(com.monicapass.kmp.ui.platform.LocalSensitiveClipboard provides clipboard) {
+                MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.LIGHT) {
+                    Surface(Modifier.fillMaxSize()) { host.Settings(state) }
+                } }
+            }
+        }
+        awaitText("No extensions installed")
+        onRoot().capturePageDesign("extensions-first-use")
+        fun install(id: String) {
+            val before = store.read()
+            if (before.isNotEmpty()) onNode(hasText("Included extensions") and hasClickAction()).performClick()
+            onNodeWithTag("included_example.$id").performClick()
+            awaitText("Confirm")
+            assertEquals(before, store.read())
+            onNodeWithText("Publisher identity is unverified.", substring = true).assertDoesNotExist()
+            onNodeWithText("Confirm").performClick()
+            waitUntil(timeoutMillis = 10_000) { store.read().size == before.size + 1 }
+            waitForIdle()
+        }
+        install("trim")
+        onNodeWithText("Run").performClick()
+        onNodeWithTag("tool_field_input").performTextInput("  alpha  ")
+        val run = onNode(hasText("Run") and hasAnyAncestor(isDialog()))
+        run.performClick()
+        awaitText("alpha")
+        onNodeWithContentDescription("Copy").performClick()
+        waitUntil(timeoutMillis = 5000) { clipboard.copied == "alpha" }
+        onNodeWithTag("tool_field_input").performTextReplacement(" ")
+        run.performClick()
+        awaitText("The script returned no text.")
+        onNodeWithText("Close").performClick()
+        install("lines")
+        onAllNodesWithText("Run")[1].performClick()
+        onNodeWithTag("tool_field_input").performTextInput("first\nfirst\nsecond")
+        run.performClick()
+        awaitText("first\nsecond")
+        onNodeWithText("Close").performClick()
+        install("student")
+        install("lagoon")
+        assertEquals(4, store.read().single { it.manifest.type == "wallet.template" }.manifest.preset().fields.size)
+        onNodeWithContentDescription("Trim whitespace").performClick()
+        waitUntil(timeoutMillis = 5000) { !store.read().first().enabled }
+        waitForIdle()
+        onRoot().capturePageDesign("extensions-catalog")
+        onNodeWithTag("extensions_filter_false").performClick()
+        onNodeWithText("Student card").assertDoesNotExist()
+        onNodeWithTag("extension_details_example.trim").performClick()
+        onNodeWithText("example.trim").assertIsDisplayed()
+        onNodeWithTag("extensions_filter_true").performClick()
+        onNodeWithText("Trim whitespace").assertDoesNotExist()
+        onNodeWithText("Student card").assertIsDisplayed()
+        onNode(hasSetTextAction()).performTextReplacement("luau")
+        onNodeWithText("Remove duplicate lines").assertIsDisplayed()
+        onNodeWithText("Student card").assertDoesNotExist()
+    }
+
+    @Test fun installRevealsNewExtensionInLongChineseList() = withVault(width = 680) { vault ->
+        val store = ExtensionStore(temp.root)
+        val theme = parseExtension(lagoon.encodeToByteArray())
+        store.update(null, theme)
+        store.update(theme, theme.copy(themeApplied = true))
+        val base = formTool("lua54")
+        store.update(null, base.copy(manifest = base.manifest.copy(name = "整理文本行", wheel = WheelStyle("整理行"))))
+        val card = parseExtension(student.encodeToByteArray())
+        store.update(null, card.copy(manifest = card.manifest.copy(name = "校园卡", author = "Monica")))
+        val picker = entryTool("luau")
+        store.update(null, picker.copy(manifest = picker.manifest.copy(name = "登录标签")))
+        repeat(5) { index ->
+            store.update(null, base.copy(enabled = false, manifest = base.manifest.copy(id = "more.$index", name = "备用工具 $index")))
+        }
+        val host = DesktopExtensions(temp.root, UnavailableExchangeFileGateway, testRunner())
+        setContent {
+            val scope = rememberCoroutineScope()
+            val state = remember { VaultAppState(vault, scope, System::currentTimeMillis) }
+            LaunchedEffect(state) { state.initialize(); state.unlock(master) }
+            MonicaResourceProvider(VaultLanguage.CHINESE) { MonicaTheme(VaultThemeMode.LIGHT) {
+                Surface(Modifier.fillMaxSize()) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) { host.Settings(state) }
+                }
+            } }
+        }
+        awaitText("整理文本行")
+        onNodeWithTag("extensions_filter_true").performClick()
+        onRoot().capturePageDesign("extensions-chinese")
+        onNodeWithText("随附扩展").performClick()
+        onNodeWithTag("included_example.trim").performClick()
+        awaitText("确定")
+        onNodeWithText("确定").performClick()
+        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasContentDescription("去除首尾空白")).fetchSemanticsNodes().isNotEmpty() }
+        waitForIdle()
+        onNodeWithContentDescription("去除首尾空白").assertIsDisplayed()
+        onRoot().capturePageDesign("extensions-revealed")
+        onNodeWithTag("extensions_filter_null").assertIsSelected()
+        assertEquals("example.trim", store.read().last().manifest.id)
+    }
+
+    @Test fun staleGrantFailsVisiblyAndRefreshLoadsTheReplacement() = withVault { vault ->
+        val store = ExtensionStore(temp.root)
+        val original = entryTool("luau")
+        store.update(null, original)
+        openToolbox(vault)
+        awaitText("Labels")
+        onNodeWithText("Labels").performClick()
+        onNodeWithTag("tool_permission").performClick()
+        val newer = original.copy(manifest = original.manifest.copy(version = "2", name = "New labels"))
+        store.update(original, newer)
+        onNodeWithText("Save").performClick()
+        awaitText("Could not save changes. Refresh and try again.")
+        onNodeWithTag("tool_permission").assertIsOn()
+        assertEquals(newer, store.read().single())
+        onNodeWithText("Cancel").performClick()
+        onNodeWithText("Refresh").performClick()
+        awaitText("New labels")
+        onNodeWithText("New labels").performClick()
+        onNodeWithTag("tool_permission").assertIsOff()
+    }
+
+    @Test fun toolboxCanConfigureAnUnapprovedToolWithoutSharingAnEntry() = withVault { vault ->
+        val store = ExtensionStore(temp.root)
+        store.update(null, entryTool("luau"))
+        openToolbox(vault)
+        awaitText("Allow entry selection in settings to run this tool.")
+        onNodeWithText("Labels").performClick()
+        onNodeWithTag("tool_permission").assertIsOff().performClick()
+        onNodeWithText("Save").performClick()
+        waitUntil(timeoutMillis = 5000) { store.read().single().allowEntryPicker }
+        waitForIdle()
+        onNodeWithText("Labels").performClick()
+        onNodeWithText("Share once and run").assertIsNotEnabled()
+        onNodeWithText("Choose a local login").assertIsEnabled()
+    }
+
+    @Test fun failedReadCanBeRetriedAndMissingRuntimeDoesNotDisableTemplates() = withVault(width = 390) { vault ->
+        val file = temp.root.resolve("extensions-v1.json")
+        file.writeText("bad catalog")
+        val host = DesktopExtensions(temp.root, UnavailableExchangeFileGateway, ScriptRunner(null))
+        setContent {
+            val scope = rememberCoroutineScope()
+            val state = remember { VaultAppState(vault, scope, System::currentTimeMillis) }
+            LaunchedEffect(state) { state.initialize(); state.unlock(master) }
+            MonicaResourceProvider(VaultLanguage.ENGLISH) { MonicaTheme(VaultThemeMode.DARK) {
+                Surface(Modifier.fillMaxSize()) { host.Settings(state) }
+            } }
+        }
+        awaitText("Could not read the extension list.")
+        assertEquals("bad catalog", file.readText())
+        file.writeText("[]")
+        val store = ExtensionStore(temp.root)
+        store.update(null, formTool("lua54"))
+        store.update(null, parseExtension(student.encodeToByteArray()))
+        onNodeWithText("Refresh").performClick()
+        awaitText("Lua 5.4 is unavailable. Repair or reinstall Monica.")
+        onNodeWithText("Run").assertIsNotEnabled()
+        onNodeWithContentDescription("Student pass").assertIsEnabled()
+        onRoot().capturePageDesign("extensions-compact-dark")
+    }
+
     @Test fun managementFiltersByNameAndIdAndClearsSearch() = withVault(width = 780) { vault ->
         val store = ExtensionStore(temp.root)
         store.update(null, formTool("luau"))
         store.update(null, parseExtension(student.encodeToByteArray()))
-        val host = DesktopExtensions(temp.root, UnavailableExchangeFileGateway)
+        val host = DesktopExtensions(temp.root, UnavailableExchangeFileGateway, testRunner())
         setContent {
             val scope = rememberCoroutineScope()
             val state = remember { VaultAppState(vault, scope, System::currentTimeMillis) }
@@ -252,7 +427,8 @@ class ExtensionInteractionTest {
         val tool = entryTool("luau")
         store.update(null, tool)
         val app = openToolbox(vault)
-        awaitText("No script tools enabled")
+        awaitText("Allow entry selection in settings to run this tool.")
+        onNodeWithText("No script tools enabled").assertDoesNotExist()
         onNodeWithText("Manage extensions").performClick()
         awaitText("Run")
         val options = onNodeWithTag("tool_options_example.labels")

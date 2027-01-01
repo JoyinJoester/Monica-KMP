@@ -28,4 +28,19 @@
     <string name="wheel_theme">Quick wheel theme</string>
     <string name="wheel_theme_preview">Preview wheel theme</string>
     <string name="wheel_theme_active">Wheel theme in use</string>
+    <string name="plugin_included">Included extensions</string>
+    <string name="plugin_trim">Trim whitespace</string>
+    <string name="plugin_unique">Remove duplicate lines</string>
+    <string name="plugin_student">Student card</string>
+    <string name="plugin_school">School</string>
+    <string name="plugin_student_id">Student ID</string>
+    <string name="plugin_department">Department</string>
+    <string name="plugin_library">Library access</string>
+    <string name="plugin_needs_access">Allow entry selection in settings to run this tool.</string>
+    <string name="plugin_missing_runtime">%1$s is unavailable. Repair or reinstall Monica.</string>
+    <string name="plugin_read_failed">Could not read the extension list.</string>
+    <string name="plugin_save_failed">Could not save changes. Refresh and try again.</string>
+    <string name="plugin_no_output">The script returned no text.</string>
+    <string name="plugin_copy_failed">Copy failed</string>
+    <string name="plugin_wallet">Wallet template</string>
 </resources>

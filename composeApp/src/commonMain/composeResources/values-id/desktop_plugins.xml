@@ -28,4 +28,19 @@
     <string name="wheel_theme">Tema roda pintasan</string>
     <string name="wheel_theme_preview">Pratinjau tema roda</string>
     <string name="wheel_theme_active">Tema roda aktif</string>
+    <string name="plugin_included">Ekstensi bawaan</string>
+    <string name="plugin_trim">Hapus spasi di awal dan akhir</string>
+    <string name="plugin_unique">Hapus baris duplikat</string>
+    <string name="plugin_student">Kartu pelajar</string>
+    <string name="plugin_school">Sekolah</string>
+    <string name="plugin_student_id">Nomor pelajar</string>
+    <string name="plugin_department">Jurusan</string>
+    <string name="plugin_library">Akses perpustakaan</string>
+    <string name="plugin_needs_access">Izinkan pemilihan data masuk di pengaturan untuk menjalankan alat ini.</string>
+    <string name="plugin_missing_runtime">%1$s tidak tersedia. Perbaiki atau instal ulang Monica.</string>
+    <string name="plugin_read_failed">Daftar ekstensi tidak dapat dibaca.</string>
+    <string name="plugin_save_failed">Perubahan tidak dapat disimpan. Muat ulang lalu coba lagi.</string>
+    <string name="plugin_no_output">Skrip tidak menghasilkan teks.</string>
+    <string name="plugin_copy_failed">Gagal menyalin</string>
+    <string name="plugin_wallet">Templat dompet</string>
 </resources>

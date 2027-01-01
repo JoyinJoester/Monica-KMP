@@ -28,4 +28,19 @@
     <string name="wheel_theme">Design für das Schnellmenü</string>
     <string name="wheel_theme_preview">Designvorschau</string>
     <string name="wheel_theme_active">Aktives Menüdesign</string>
+    <string name="plugin_included">Mitgelieferte Erweiterungen</string>
+    <string name="plugin_trim">Leerraum am Rand entfernen</string>
+    <string name="plugin_unique">Doppelte Zeilen entfernen</string>
+    <string name="plugin_student">Studierendenausweis</string>
+    <string name="plugin_school">Hochschule</string>
+    <string name="plugin_student_id">Matrikelnummer</string>
+    <string name="plugin_department">Fachbereich</string>
+    <string name="plugin_library">Bibliothekszugang</string>
+    <string name="plugin_needs_access">Zum Ausführen die Auswahl von Anmeldedaten in den Einstellungen erlauben.</string>
+    <string name="plugin_missing_runtime">%1$s ist nicht verfügbar. Monica reparieren oder neu installieren.</string>
+    <string name="plugin_read_failed">Erweiterungsliste konnte nicht gelesen werden.</string>
+    <string name="plugin_save_failed">Speichern fehlgeschlagen. Aktualisieren und erneut versuchen.</string>
+    <string name="plugin_no_output">Das Skript hat keinen Text zurückgegeben.</string>
+    <string name="plugin_copy_failed">Kopieren fehlgeschlagen</string>
+    <string name="plugin_wallet">Wallet-Vorlage</string>
 </resources>

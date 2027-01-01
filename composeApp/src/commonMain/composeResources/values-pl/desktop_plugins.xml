@@ -28,4 +28,19 @@
     <string name="wheel_theme">Motyw koła skrótów</string>
     <string name="wheel_theme_preview">Podgląd motywu koła</string>
     <string name="wheel_theme_active">Aktywny motyw koła</string>
+    <string name="plugin_included">Dołączone rozszerzenia</string>
+    <string name="plugin_trim">Usuń skrajne spacje</string>
+    <string name="plugin_unique">Usuń powtarzające się wiersze</string>
+    <string name="plugin_student">Legitymacja studencka</string>
+    <string name="plugin_school">Uczelnia</string>
+    <string name="plugin_student_id">Numer albumu</string>
+    <string name="plugin_department">Wydział</string>
+    <string name="plugin_library">Dostęp do biblioteki</string>
+    <string name="plugin_needs_access">Aby uruchomić narzędzie, zezwól w ustawieniach na wybór danych logowania.</string>
+    <string name="plugin_missing_runtime">%1$s jest niedostępny. Napraw lub zainstaluj ponownie aplikację Monica.</string>
+    <string name="plugin_read_failed">Nie można odczytać listy rozszerzeń.</string>
+    <string name="plugin_save_failed">Nie można zapisać zmian. Odśwież i spróbuj ponownie.</string>
+    <string name="plugin_no_output">Skrypt nie zwrócił tekstu.</string>
+    <string name="plugin_copy_failed">Błąd kopiowania</string>
+    <string name="plugin_wallet">Szablon portfela</string>
 </resources>

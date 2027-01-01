@@ -28,4 +28,19 @@
     <string name="wheel_theme">Chủ đề vòng thao tác nhanh</string>
     <string name="wheel_theme_preview">Xem trước chủ đề vòng</string>
     <string name="wheel_theme_active">Chủ đề vòng đang dùng</string>
+    <string name="plugin_included">Tiện ích đi kèm</string>
+    <string name="plugin_trim">Xóa khoảng trắng hai đầu</string>
+    <string name="plugin_unique">Xóa dòng trùng lặp</string>
+    <string name="plugin_student">Thẻ sinh viên</string>
+    <string name="plugin_school">Trường</string>
+    <string name="plugin_student_id">Mã sinh viên</string>
+    <string name="plugin_department">Khoa</string>
+    <string name="plugin_library">Quyền dùng thư viện</string>
+    <string name="plugin_needs_access">Cho phép chọn thông tin đăng nhập trong cài đặt để chạy công cụ này.</string>
+    <string name="plugin_missing_runtime">Không có %1$s. Hãy sửa chữa hoặc cài lại Monica.</string>
+    <string name="plugin_read_failed">Không thể đọc danh sách tiện ích.</string>
+    <string name="plugin_save_failed">Không thể lưu thay đổi. Hãy làm mới và thử lại.</string>
+    <string name="plugin_no_output">Tập lệnh không trả về văn bản.</string>
+    <string name="plugin_copy_failed">Sao chép thất bại</string>
+    <string name="plugin_wallet">Mẫu ví</string>
 </resources>

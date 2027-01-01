@@ -28,4 +28,19 @@
     <string name="wheel_theme">Тема колеса быстрого доступа</string>
     <string name="wheel_theme_preview">Просмотреть тему колеса</string>
     <string name="wheel_theme_active">Текущая тема колеса</string>
+    <string name="plugin_included">Встроенные расширения</string>
+    <string name="plugin_trim">Убрать пробелы по краям</string>
+    <string name="plugin_unique">Удалить повторяющиеся строки</string>
+    <string name="plugin_student">Студенческий билет</string>
+    <string name="plugin_school">Учебное заведение</string>
+    <string name="plugin_student_id">Номер билета</string>
+    <string name="plugin_department">Факультет</string>
+    <string name="plugin_library">Доступ к библиотеке</string>
+    <string name="plugin_needs_access">Для запуска разрешите выбор учётной записи в настройках.</string>
+    <string name="plugin_missing_runtime">%1$s недоступен. Восстановите или переустановите Monica.</string>
+    <string name="plugin_read_failed">Не удалось прочитать список расширений.</string>
+    <string name="plugin_save_failed">Не удалось сохранить изменения. Обновите список и повторите попытку.</string>
+    <string name="plugin_no_output">Скрипт не вернул текст.</string>
+    <string name="plugin_copy_failed">Ошибка копирования</string>
+    <string name="plugin_wallet">Шаблон кошелька</string>
 </resources>

@@ -28,4 +28,19 @@
     <string name="wheel_theme">Tema del menú radial</string>
     <string name="wheel_theme_preview">Vista previa del tema</string>
     <string name="wheel_theme_active">Tema del menú radial en uso</string>
+    <string name="plugin_included">Extensiones incluidas</string>
+    <string name="plugin_trim">Quitar espacios en los extremos</string>
+    <string name="plugin_unique">Eliminar líneas duplicadas</string>
+    <string name="plugin_student">Carné de estudiante</string>
+    <string name="plugin_school">Centro educativo</string>
+    <string name="plugin_student_id">Número de estudiante</string>
+    <string name="plugin_department">Departamento</string>
+    <string name="plugin_library">Acceso a la biblioteca</string>
+    <string name="plugin_needs_access">Permite seleccionar credenciales en los ajustes para ejecutar esta herramienta.</string>
+    <string name="plugin_missing_runtime">%1$s no está disponible. Repara o reinstala Monica.</string>
+    <string name="plugin_read_failed">No se pudo leer la lista de extensiones.</string>
+    <string name="plugin_save_failed">No se pudieron guardar los cambios. Actualiza e inténtalo de nuevo.</string>
+    <string name="plugin_no_output">El script no devolvió texto.</string>
+    <string name="plugin_copy_failed">Error al copiar</string>
+    <string name="plugin_wallet">Plantilla de cartera</string>
 </resources>

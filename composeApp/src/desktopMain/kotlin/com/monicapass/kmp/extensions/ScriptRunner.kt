@@ -26,6 +26,15 @@ internal class ScriptRunner(private val resources: File?) {
         return binary
     }
 
+    fun availableRuntimes(): Set<String> = setOf("lua54", "luau").filterTo(mutableSetOf()) { runtime ->
+        try {
+            executable(runtime)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     suspend fun run(
         extension: LocalExtension,
         input: String = "",

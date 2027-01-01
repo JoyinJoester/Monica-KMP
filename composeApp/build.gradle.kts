@@ -320,6 +320,13 @@ val createBrowserRuntime = tasks.register<Exec>("createBrowserRuntime") {
         "--add-modules", "java.base,java.desktop,java.logging,jdk.crypto.ec,jdk.httpserver,java.smartcardio", "--strip-debug", "--no-header-files", "--no-man-pages",
         "--output", browserRuntime.get().asFile.absolutePath)
 }
+tasks.named<Copy>("desktopProcessResources") {
+    from(rootProject.file("pluginRuntime/examples")) {
+        include("student.json", "lagoon.json", "lua54/manifest.json", "lua54/main.lua", "luau/manifest.json", "luau/main.luau")
+        into("monica/extensions")
+    }
+}
+
 val pluginTarget = layout.buildDirectory.dir("plugin-runtime")
 val pluginRunners = listOf("lua54", "luau").map { runtime ->
     val binary = "monica-plugin-$runtime" + if (windowsDesktopHost) ".exe" else ""

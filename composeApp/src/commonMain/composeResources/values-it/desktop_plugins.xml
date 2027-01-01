@@ -28,4 +28,19 @@
     <string name="wheel_theme">Tema del menu radiale</string>
     <string name="wheel_theme_preview">Anteprima del tema</string>
     <string name="wheel_theme_active">Tema del menu radiale in uso</string>
+    <string name="plugin_included">Estensioni incluse</string>
+    <string name="plugin_trim">Rimuovi spazi iniziali e finali</string>
+    <string name="plugin_unique">Rimuovi righe duplicate</string>
+    <string name="plugin_student">Tessera studente</string>
+    <string name="plugin_school">Istituto</string>
+    <string name="plugin_student_id">Matricola</string>
+    <string name="plugin_department">Dipartimento</string>
+    <string name="plugin_library">Accesso alla biblioteca</string>
+    <string name="plugin_needs_access">Consenti la selezione delle credenziali nelle impostazioni per eseguire lo strumento.</string>
+    <string name="plugin_missing_runtime">%1$s non è disponibile. Ripara o reinstalla Monica.</string>
+    <string name="plugin_read_failed">Impossibile leggere l’elenco delle estensioni.</string>
+    <string name="plugin_save_failed">Salvataggio non riuscito. Aggiorna e riprova.</string>
+    <string name="plugin_no_output">Lo script non ha restituito testo.</string>
+    <string name="plugin_copy_failed">Copia non riuscita</string>
+    <string name="plugin_wallet">Modello portafoglio</string>
 </resources>

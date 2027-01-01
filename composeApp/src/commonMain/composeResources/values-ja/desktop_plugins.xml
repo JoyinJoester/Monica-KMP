@@ -28,4 +28,19 @@
     <string name="wheel_theme">クイックホイールのテーマ</string>
     <string name="wheel_theme_preview">ホイールのテーマをプレビュー</string>
     <string name="wheel_theme_active">使用中のホイールテーマ</string>
+    <string name="plugin_included">同梱の拡張機能</string>
+    <string name="plugin_trim">前後の空白を削除</string>
+    <string name="plugin_unique">重複行を削除</string>
+    <string name="plugin_student">学生証</string>
+    <string name="plugin_school">学校</string>
+    <string name="plugin_student_id">学籍番号</string>
+    <string name="plugin_department">学部</string>
+    <string name="plugin_library">図書館の利用</string>
+    <string name="plugin_needs_access">設定でログイン情報の選択を許可すると実行できます。</string>
+    <string name="plugin_missing_runtime">%1$s を利用できません。Monica を修復または再インストールしてください。</string>
+    <string name="plugin_read_failed">拡張機能の一覧を読み込めません。</string>
+    <string name="plugin_save_failed">変更を保存できません。更新して再試行してください。</string>
+    <string name="plugin_no_output">スクリプトの出力は空です。</string>
+    <string name="plugin_copy_failed">コピーに失敗しました</string>
+    <string name="plugin_wallet">ウォレットのテンプレート</string>
 </resources>

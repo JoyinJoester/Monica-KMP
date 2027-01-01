@@ -28,4 +28,19 @@
     <string name="wheel_theme">Hızlı çark teması</string>
     <string name="wheel_theme_preview">Çark temasını önizle</string>
     <string name="wheel_theme_active">Etkin çark teması</string>
+    <string name="plugin_included">Dahilî eklentiler</string>
+    <string name="plugin_trim">Baştaki ve sondaki boşlukları sil</string>
+    <string name="plugin_unique">Yinelenen satırları sil</string>
+    <string name="plugin_student">Öğrenci kartı</string>
+    <string name="plugin_school">Okul</string>
+    <string name="plugin_student_id">Öğrenci numarası</string>
+    <string name="plugin_department">Bölüm</string>
+    <string name="plugin_library">Kütüphane erişimi</string>
+    <string name="plugin_needs_access">Çalıştırmak için ayarlarda giriş kaydı seçimine izin verin.</string>
+    <string name="plugin_missing_runtime">%1$s kullanılamıyor. Monica’yı onarın veya yeniden yükleyin.</string>
+    <string name="plugin_read_failed">Eklenti listesi okunamadı.</string>
+    <string name="plugin_save_failed">Değişiklikler kaydedilemedi. Yenileyip tekrar deneyin.</string>
+    <string name="plugin_no_output">Betik metin döndürmedi.</string>
+    <string name="plugin_copy_failed">Kopyalama başarısız</string>
+    <string name="plugin_wallet">Cüzdan şablonu</string>
 </resources>

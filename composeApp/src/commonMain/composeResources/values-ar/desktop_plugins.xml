@@ -28,4 +28,19 @@
     <string name="wheel_theme">مظهر العجلة السريعة</string>
     <string name="wheel_theme_preview">معاينة مظهر العجلة</string>
     <string name="wheel_theme_active">مظهر العجلة المستخدم</string>
+    <string name="plugin_included">الإضافات المرفقة</string>
+    <string name="plugin_trim">إزالة الفراغات من الطرفين</string>
+    <string name="plugin_unique">إزالة الأسطر المكررة</string>
+    <string name="plugin_student">بطاقة طالب</string>
+    <string name="plugin_school">المدرسة</string>
+    <string name="plugin_student_id">رقم الطالب</string>
+    <string name="plugin_department">القسم</string>
+    <string name="plugin_library">دخول المكتبة</string>
+    <string name="plugin_needs_access">اسمح باختيار سجل تسجيل الدخول في الإعدادات لتشغيل الأداة.</string>
+    <string name="plugin_missing_runtime">%1$s غير متاح. أصلح Monica أو أعد تثبيته.</string>
+    <string name="plugin_read_failed">تعذرت قراءة قائمة الإضافات.</string>
+    <string name="plugin_save_failed">تعذر حفظ التغييرات. حدّث القائمة ثم حاول مجددًا.</string>
+    <string name="plugin_no_output">لم يُرجع البرنامج النصي أي نص.</string>
+    <string name="plugin_copy_failed">تعذر النسخ</string>
+    <string name="plugin_wallet">قالب المحفظة</string>
 </resources>
