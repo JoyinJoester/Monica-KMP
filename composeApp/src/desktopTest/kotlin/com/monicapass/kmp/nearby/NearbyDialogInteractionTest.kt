@@ -1,11 +1,10 @@
 package com.monicapass.kmp.nearby
 
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.graphics.toArgb
-import java.awt.image.BufferedImage
-import java.io.File
-import javax.imageio.ImageIO
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.monicapass.kmp.ui.capturePageDesign
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.*
 import com.monicapass.kmp.domain.VaultEntry
@@ -24,11 +23,18 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class NearbyDialogInteractionTest {
-    @Test fun rtcKeepsLeadingZeroesAndHidesUnconfirmedDigitsOnBackground() {
+    @Test fun rtcKeepsLeadingZeroesAndHidesUnconfirmedDigitsOnBackground() = rtcFlow(false)
+    @Test fun rtcOptionsRemainReachableWithLargeText() = rtcFlow(true)
+
+    private fun rtcFlow(compact: Boolean) {
         val vault = SecureVaultService(MemoryVaultStorage(), JvmVaultCrypto(10_000))
         var confirmed = false
         val sync = object : NearbySync {
             override suspend fun webRtc(session: RtcSession) {
+                assertEquals(NearbyMode.SEND, session.options.direction)
+                assertTrue(session.options.continuous)
+                session.ui.display("MRTC1:P:synthetic")
+                assertEquals("MRTC1:A:synthetic", session.ui.answer())
                 confirmed = session.ui.verify("012345")
             }
             override suspend fun transfer(mode: NearbyMode, snapshot: NearbySnapshot, invitation: String,
@@ -37,13 +43,17 @@ class NearbyDialogInteractionTest {
         }
         val locale = Locale.getDefault()
         try {
-            runDesktopComposeUiTest(width = 810, height = 780) {
+            runDesktopComposeUiTest(width = if (compact) 440 else 810, height = if (compact) 640 else 780) {
                 lateinit var state: VaultAppState
                 setContent {
                     val scope = rememberCoroutineScope()
                     state = remember { VaultAppState(vault, scope, { 50L }) }
                     if (state.isUnlocked) MonicaResourceProvider(VaultLanguage.CHINESE) {
-                        MonicaTheme(themeMode = VaultThemeMode.LIGHT) { NearbyDialog(state, sync, startRtc = true) {} }
+                        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, if (compact) 1.5f else 1f)) {
+                            MonicaTheme(themeMode = if (compact) VaultThemeMode.DARK else VaultThemeMode.LIGHT) {
+                                NearbyDialog(state, sync, startRtc = true) {}
+                            }
+                        }
                     }
                 }
                 runOnIdle { state.initialize() }
@@ -52,19 +62,53 @@ class NearbyDialogInteractionTest {
                 fun awaitLabel(label: String) = waitUntil(timeoutMillis = 10000) {
                     onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
                 }
-                awaitLabel("手动")
-                onNodeWithText("WebDAV").performClick()
-                onNodeWithText("WSS").performClick()
-                onNodeWithText("手动").performClick()
-                System.getProperty("monica.kmp.uiEvidenceDir")?.let { base ->
-                    val image = onNode(isDialog()).captureToImage()
-                    val pixels = image.toPixelMap()
-                    val output = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)
-                    for (y in 0 until image.height) for (x in 0 until image.width) output.setRGB(x, y, pixels[x, y].toArgb())
-                    ImageIO.write(output, "png", File(File(base).apply { mkdirs() }, "rtc.png"))
+                fun capture(name: String) {
+                    onNode(isDialog()).capturePageDesign(if (compact) "$name-compact" else name)
                 }
-                onNodeWithText("连接另一台设备").performClick()
+                fun choose(current: String, target: String) {
+                    if (compact) {
+                        onNodeWithText(current).performScrollTo().performClick()
+                        onNodeWithText(target).assertIsDisplayed().performClick()
+                        waitForIdle()
+                        onNodeWithText(target).assertExists()
+                    } else {
+                        onNodeWithText(target).performScrollTo().performClick().assertIsSelected()
+                    }
+                }
+                awaitLabel("手动")
+                onNodeWithText("仅发送").assertDoesNotExist()
+                onNodeWithText("STUN / TURN").assertDoesNotExist()
+                onNodeWithText("显示二维码").assertIsDisplayed()
+                onNodeWithTag("rtc-options").assertIsDisplayed()
+                capture("rtc")
+                val options = onNodeWithTag("rtc-options")
+                val invitation = onNodeWithTag("rtc-invitation")
+                invitation.performScrollTo().performTextReplacement("invalid")
+                onNodeWithText("连接另一台设备").assertIsNotEnabled()
+                invitation.performTextReplacement("MRTC1:P:synthetic")
+                onNodeWithText("连接另一台设备").assertIsEnabled()
+                choose("手动", "WebDAV")
+                onNodeWithText("连接另一台设备").assertIsNotEnabled()
+                capture("rtc-webdav")
+                options.performScrollTo().performClick()
+                onNodeWithText("保持打开时持续同步").performScrollTo().assertIsOff().performClick().assertIsOn()
+                choose("WebDAV", "WSS")
+                onNodeWithText("Bearer").assertExists()
+                choose("WSS", "手动")
+                onNodeWithText("保持打开时持续同步").assertIsOn()
+                choose("双向同步", "仅发送")
+                capture("rtc-options")
+                onNodeWithText("STUN / TURN").performScrollTo().performClick()
+                onNodeWithText("仅使用中继").performScrollTo().assertIsDisplayed()
+                options.performScrollTo().performClick()
+                onNodeWithText("仅发送 · 登录信息 · 保持打开时持续同步").assertExists()
+                onNodeWithText("显示二维码").assertIsEnabled().performClick()
+                awaitLabel("返回码")
+                capture("rtc-code")
+                invitation.performScrollTo().performTextReplacement("MRTC1:A:synthetic")
+                onNodeWithText("确定").performClick()
                 awaitLabel("012 345")
+                capture("rtc-verify")
                 onNodeWithText("数字一致").assertIsEnabled()
                 runOnIdle { state.updateSteamForeground(false) }
                 onNodeWithText("012 345").assertDoesNotExist()
