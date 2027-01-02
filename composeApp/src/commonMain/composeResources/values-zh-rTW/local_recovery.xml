@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">復原金鑰</string>
+    <string name="local_recovery_key_hint">請離線保存這把金鑰，並在下方重新輸入。儲存後會取代此裝置目前的復原方式。還原備份仍需使用匯出時的密碼。</string>
+    <string name="local_recovery_key_input">輸入復原金鑰</string>
+    <string name="local_recovery_key_invalid">復原金鑰不正確</string>
+    <string name="local_recovery_key_setup">設定復原金鑰</string>
+    <string name="local_recovery_key_replace">更換復原金鑰</string>
+</resources>

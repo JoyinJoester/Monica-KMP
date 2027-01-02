@@ -323,7 +323,11 @@ fun QuickSetupMigrationScreen(state:VaultAppState,onFinish:()->Unit={}) {
                     }
                     SetupStep.SECURITY->{
                         SetupAction(stringResource(Res.string.master_password_and_locking),stringResource(Res.string.master_password_and_locking_description),stringResource(Res.string.qs_change)){showMasterPassword=true}
-                        SetupAction(stringResource(Res.string.qs_security_questions), stringResource(if (state.recoveryQuestions != null) Res.string.qs_security_questions_set else Res.string.qs_security_questions_unset), stringResource(Res.string.qs_change)) { showRecoveryQuestions = true }
+                        SetupAction(stringResource(if (state.hasRecoveryKey) Res.string.local_recovery_key else Res.string.qs_security_questions), stringResource(when {
+                            state.hasRecoveryKey -> Res.string.local_recovery_key_replace
+                            state.recoveryQuestions != null -> Res.string.qs_security_questions_set
+                            else -> Res.string.local_recovery_key_setup
+                        }), stringResource(Res.string.qs_change)) { showRecoveryQuestions = true }
                         SettingsDetailItem(MonicaIcons.Field.biometric,stringResource(if(state.usesWindowsHello)Res.string.windows_hello_title else Res.string.biometric_unlock),stringResource(if(state.biometricAvailable){if(state.usesWindowsHello)Res.string.use_windows_hello else Res.string.use_biometric}else Res.string.biometric_not_available),enabled=state.biometricAvailable || state.biometricEnabled,
                             onClick={if(state.biometricEnabled)state.disableBiometric()else showBiometricPassword=true},trailing={Switch(state.biometricEnabled,{if(it)showBiometricPassword=true else state.disableBiometric()},enabled=state.biometricAvailable || state.biometricEnabled)})
                         SettingsScreenshotProtectionContent(state)

@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">恢复密钥</string>
+    <string name="local_recovery_key_hint">请离线保存这把密钥，并在下方重新输入。保存后会替换本设备当前的恢复方式。还原备份仍需使用导出时的密码。</string>
+    <string name="local_recovery_key_input">输入恢复密钥</string>
+    <string name="local_recovery_key_invalid">恢复密钥不正确</string>
+    <string name="local_recovery_key_setup">设置恢复密钥</string>
+    <string name="local_recovery_key_replace">更换恢复密钥</string>
+</resources>

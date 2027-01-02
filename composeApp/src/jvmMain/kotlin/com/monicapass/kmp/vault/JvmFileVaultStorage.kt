@@ -23,13 +23,13 @@ class JvmFileVaultStorage(private val file: File) : VaultStorage, VaultRecoveryQ
         file.readBytes()
     }
 
-    override suspend fun readRecoveryQuestions() = withContext(Dispatchers.IO) {
-        if (!file.isFile) return@withContext null
+    override suspend fun readRecoveryMetadata() = withContext(Dispatchers.IO) {
+        if (!file.isFile) return@withContext RecoveryMetadata()
         // Read both ends from one handle even if a writer atomically replaces the file.
         RandomAccessFile(file, "r").use { input ->
             val length = input.length()
             check(length <= MAX_VAULT_FILE_BYTES) { "Vault file exceeds the supported size" }
-            VaultFileCodec.recoveryQuestions(length.toInt()) { offset, size ->
+            VaultFileCodec.recoveryMetadata(length.toInt()) { offset, size ->
                 input.seek(offset.toLong())
                 ByteArray(size).also(input::readFully)
             }

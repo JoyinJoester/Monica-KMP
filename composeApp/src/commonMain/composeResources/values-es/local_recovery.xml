@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">Clave de recuperación</string>
+    <string name="local_recovery_key_hint">Guarda la clave sin conexión y vuelve a escribirla abajo. Al guardarla se sustituye el método de recuperación de este dispositivo. Las copias siguen requiriendo la contraseña de exportación.</string>
+    <string name="local_recovery_key_input">Introduce la clave de recuperación</string>
+    <string name="local_recovery_key_invalid">Clave de recuperación incorrecta</string>
+    <string name="local_recovery_key_setup">Configurar clave de recuperación</string>
+    <string name="local_recovery_key_replace">Reemplazar clave de recuperación</string>
+</resources>

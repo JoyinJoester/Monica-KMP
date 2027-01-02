@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">Chave de recuperação</string>
+    <string name="local_recovery_key_hint">Guarde a chave offline e digite-a novamente abaixo. Ao salvar, o método de recuperação deste dispositivo será substituído. Os backups ainda exigem a senha usada na exportação.</string>
+    <string name="local_recovery_key_input">Digite a chave de recuperação</string>
+    <string name="local_recovery_key_invalid">Chave de recuperação inválida</string>
+    <string name="local_recovery_key_setup">Configurar chave de recuperação</string>
+    <string name="local_recovery_key_replace">Substituir chave de recuperação</string>
+</resources>

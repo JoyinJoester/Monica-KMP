@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">Clé de récupération</string>
+    <string name="local_recovery_key_hint">Conservez la clé hors ligne et saisissez-la à nouveau ci-dessous. Elle remplacera la méthode de récupération de cet appareil après enregistrement. Les sauvegardes exigent toujours le mot de passe utilisé à l’exportation.</string>
+    <string name="local_recovery_key_input">Saisissez votre clé de récupération</string>
+    <string name="local_recovery_key_invalid">Clé de récupération incorrecte</string>
+    <string name="local_recovery_key_setup">Configurer une clé de récupération</string>
+    <string name="local_recovery_key_replace">Remplacer la clé de récupération</string>
+</resources>

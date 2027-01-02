@@ -58,6 +58,8 @@ class VaultMaintenanceTest {
             assertEquals(setOf("password:shared", "password:added"), review.rows.map { it.key }.toSet())
             assertEquals(VaultReviewChange.CONFLICT, review.rows.first { it.key == "password:shared" }.change)
             val recovery = local.applySyncVersion(bytes, review, review.rows.mapTo(hashSetOf()) { it.key }, payloads, 10)
+            val point = VaultBackupBundleCodec.decode(payloads.read(recovery.id))!!
+            assertNotNull(VaultFileCodec.decode(point.vaultBytes).sealedPortableWrap)
             assertEquals("remote-change", local.getAll().first { it.id == "shared" }.password)
             assertTrue(local.getAll().any { it.id == "omitted" })
             local.upsert(local.getAll().first { it.id == "added" }.copy(notes = "later edit"))

@@ -131,6 +131,8 @@ class VaultSessionRevocationTest {
         private val delegate: VaultCrypto = testCrypto(),
     ) : VaultCrypto by delegate {
         var afterDerive: () -> Unit = {}
+        override fun deriveLocalKey(password: CharArray, salt: ByteArray): ByteArray =
+            delegate.deriveLocalKey(password, salt).also { afterDerive() }
         override fun deriveKey(password: CharArray, salt: ByteArray, iterations: Int): ByteArray =
             delegate.deriveKey(password, salt, iterations).also { afterDerive() }
     }

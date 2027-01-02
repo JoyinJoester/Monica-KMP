@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">Recovery key</string>
+    <string name="local_recovery_key_hint">Save this key offline and re-enter it below. Saving replaces the current recovery method on this device. Backups still require the password used at export.</string>
+    <string name="local_recovery_key_input">Enter your recovery key</string>
+    <string name="local_recovery_key_invalid">Invalid recovery key</string>
+    <string name="local_recovery_key_setup">Set up a recovery key</string>
+    <string name="local_recovery_key_replace">Replace recovery key</string>
+</resources>

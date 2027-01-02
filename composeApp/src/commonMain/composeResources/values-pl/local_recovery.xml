@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">Klucz odzyskiwania</string>
+    <string name="local_recovery_key_hint">Przechowuj klucz offline i wpisz go ponownie poniżej. Zapisanie zastąpi obecną metodę odzyskiwania na tym urządzeniu. Kopie zapasowe nadal wymagają hasła użytego przy eksporcie.</string>
+    <string name="local_recovery_key_input">Wpisz klucz odzyskiwania</string>
+    <string name="local_recovery_key_invalid">Nieprawidłowy klucz odzyskiwania</string>
+    <string name="local_recovery_key_setup">Skonfiguruj klucz odzyskiwania</string>
+    <string name="local_recovery_key_replace">Zastąp klucz odzyskiwania</string>
+</resources>

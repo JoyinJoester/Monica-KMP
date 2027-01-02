@@ -17,6 +17,11 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RecoveryQuestionsSetupScreen(state: VaultAppState, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    var useKey by remember { mutableStateOf(state.hasRecoveryKey) }
+    if (useKey) {
+        RecoveryKeySetupScreen(state, onBack, modifier)
+        return
+    }
     val initial = remember { state.recoveryQuestions }
     var first by remember { mutableStateOf(initial?.firstId) }
     var second by remember { mutableStateOf(initial?.secondId) }
@@ -43,6 +48,9 @@ fun RecoveryQuestionsSetupScreen(state: VaultAppState, onBack: () -> Unit, modif
     val saveFailed = stringResource(Res.string.local_recovery_save_failed)
     fun changed() { showValidation = false; failure = null }
     RecoveryPage(title, busy, onBack, modifier) {
+        FilledTonalButton(onClick = { useKey = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(Res.string.local_recovery_key_setup))
+        }
         RecoveryHero(title, stringResource(Res.string.security_questions_description), setup = true, editing = initial != null)
         RecoveryQuestionEditor(stringResource(Res.string.security_question_1), first, second, customFirst, answerFirst, !busy,
             { first = it; if (it != CUSTOM_RECOVERY_QUESTION) customFirst = ""; changed() }, { customFirst = it; changed() }, { answerFirst = it; changed() }, stepNumber = 1)

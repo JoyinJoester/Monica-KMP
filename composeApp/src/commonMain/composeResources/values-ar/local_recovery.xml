@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">مفتاح الاسترداد</string>
+    <string name="local_recovery_key_hint">احفظ هذا المفتاح دون اتصال وأعد إدخاله أدناه. سيحل عند الحفظ محل طريقة الاسترداد الحالية على هذا الجهاز. تظل كلمة مرور التصدير مطلوبة للنسخ الاحتياطية.</string>
+    <string name="local_recovery_key_input">أدخل مفتاح الاسترداد</string>
+    <string name="local_recovery_key_invalid">مفتاح الاسترداد غير صالح</string>
+    <string name="local_recovery_key_setup">إعداد مفتاح استرداد</string>
+    <string name="local_recovery_key_replace">استبدال مفتاح الاسترداد</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">Ключ восстановления</string>
+    <string name="local_recovery_key_hint">Сохраните ключ вне сети и введите его ещё раз ниже. После сохранения он заменит текущий способ восстановления на этом устройстве. Для резервных копий по-прежнему нужен пароль, заданный при экспорте.</string>
+    <string name="local_recovery_key_input">Введите ключ восстановления</string>
+    <string name="local_recovery_key_invalid">Неверный ключ восстановления</string>
+    <string name="local_recovery_key_setup">Настроить ключ восстановления</string>
+    <string name="local_recovery_key_replace">Заменить ключ восстановления</string>
+</resources>

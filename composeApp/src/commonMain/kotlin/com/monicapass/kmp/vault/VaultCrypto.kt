@@ -21,6 +21,10 @@ interface VaultCrypto {
 
     fun deriveKey(password: CharArray, salt: ByteArray, iterations: Int): ByteArray
 
+    fun deriveLocalKey(password: CharArray, salt: ByteArray): ByteArray
+
+    fun hkdfSha256(secret: ByteArray, salt: ByteArray, info: ByteArray): ByteArray
+
     fun encrypt(key: ByteArray, plaintext: ByteArray, authenticatedData: ByteArray): EncryptedPayload
 
     @Throws(VaultAuthenticationException::class)

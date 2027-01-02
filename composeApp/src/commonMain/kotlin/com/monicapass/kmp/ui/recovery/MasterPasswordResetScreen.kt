@@ -26,7 +26,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun MasterPasswordResetScreen(state: VaultAppState, onBack: () -> Unit, modifier: Modifier = Modifier, recoveryAnswers: Pair<String, String>? = null) {
+fun MasterPasswordResetScreen(state: VaultAppState, onBack: () -> Unit, modifier: Modifier = Modifier, recoveryAnswers: Pair<String, String?>? = null) {
     val recovered = recoveryAnswers != null
     var current by remember { mutableStateOf("") }
     var next by remember { mutableStateOf("") }

@@ -1,5 +1,10 @@
 package com.monicapass.kmp.vault
 
+import org.bouncycastle.crypto.params.HKDFParameters
+import org.bouncycastle.crypto.params.Argon2Parameters
+import org.bouncycastle.crypto.generators.HKDFBytesGenerator
+import org.bouncycastle.crypto.generators.Argon2BytesGenerator
+import org.bouncycastle.crypto.digests.SHA256Digest
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
 import java.security.MessageDigest
@@ -37,6 +42,38 @@ class JvmVaultCrypto(
         } finally {
             spec.clearPassword()
         }
+    }
+
+    // Bound the Argon2 working set across vault services in this process.
+    override fun deriveLocalKey(password: CharArray, salt: ByteArray): ByteArray = synchronized(argonLock) {
+        require(salt.size == 16)
+        val parameters = Argon2Parameters.Builder(Argon2Parameters.ARGON2_id)
+            .withVersion(Argon2Parameters.ARGON2_VERSION_13)
+            .withMemoryAsKB(LocalVaultKdf.MEMORY_KIB)
+            .withIterations(LocalVaultKdf.PASSES)
+            .withParallelism(LocalVaultKdf.LANES)
+            .withSalt(salt)
+            .build()
+        val input = org.bouncycastle.crypto.PasswordConverter.UTF8.convert(password)
+        val root = ByteArray(32)
+        try {
+            Argon2BytesGenerator().apply { init(parameters) }.generateBytes(input, root)
+            hkdfSha256(root, salt, LocalVaultKdf.info())
+        } finally {
+            clear(input)
+            clear(root)
+            parameters.clear()
+        }
+    }
+
+    override fun hkdfSha256(secret: ByteArray, salt: ByteArray, info: ByteArray): ByteArray {
+        val generator = HKDFBytesGenerator(SHA256Digest())
+        generator.init(HKDFParameters(secret, salt, info))
+        return ByteArray(32).also { generator.generateBytes(it, 0, it.size) }
+    }
+
+    private companion object {
+        val argonLock = Any()
     }
 
     override fun encrypt(

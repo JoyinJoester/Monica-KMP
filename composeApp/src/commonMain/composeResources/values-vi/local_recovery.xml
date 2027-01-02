@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">Khóa khôi phục</string>
+    <string name="local_recovery_key_hint">Lưu khóa này ngoại tuyến rồi nhập lại bên dưới. Khi lưu, khóa sẽ thay thế phương thức khôi phục hiện tại trên thiết bị này. Bản sao lưu vẫn cần mật khẩu lúc xuất.</string>
+    <string name="local_recovery_key_input">Nhập khóa khôi phục</string>
+    <string name="local_recovery_key_invalid">Khóa khôi phục không hợp lệ</string>
+    <string name="local_recovery_key_setup">Thiết lập khóa khôi phục</string>
+    <string name="local_recovery_key_replace">Thay khóa khôi phục</string>
+</resources>

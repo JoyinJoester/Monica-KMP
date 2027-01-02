@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">Kunci pemulihan</string>
+    <string name="local_recovery_key_hint">Simpan kunci ini secara luring dan masukkan kembali di bawah. Setelah disimpan, kunci menggantikan metode pemulihan di perangkat ini. Cadangan tetap memerlukan kata sandi saat ekspor.</string>
+    <string name="local_recovery_key_input">Masukkan kunci pemulihan</string>
+    <string name="local_recovery_key_invalid">Kunci pemulihan tidak valid</string>
+    <string name="local_recovery_key_setup">Siapkan kunci pemulihan</string>
+    <string name="local_recovery_key_replace">Ganti kunci pemulihan</string>
+</resources>

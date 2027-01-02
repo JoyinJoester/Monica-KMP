@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">Kurtarma anahtarı</string>
+    <string name="local_recovery_key_hint">Anahtarı çevrimdışı saklayın ve aşağıya tekrar girin. Kaydettiğinizde bu cihazdaki mevcut kurtarma yöntemi değişir. Yedekler için dışa aktarma sırasında kullanılan parola gerekir.</string>
+    <string name="local_recovery_key_input">Kurtarma anahtarını girin</string>
+    <string name="local_recovery_key_invalid">Geçersiz kurtarma anahtarı</string>
+    <string name="local_recovery_key_setup">Kurtarma anahtarı ayarla</string>
+    <string name="local_recovery_key_replace">Kurtarma anahtarını değiştir</string>
+</resources>

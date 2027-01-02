@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">복구 키</string>
+    <string name="local_recovery_key_hint">키를 오프라인에 보관하고 아래에 다시 입력하세요. 저장하면 이 기기의 기존 복구 방식이 바뀝니다. 백업에는 내보낼 때 사용한 비밀번호가 필요합니다.</string>
+    <string name="local_recovery_key_input">복구 키 입력</string>
+    <string name="local_recovery_key_invalid">잘못된 복구 키입니다</string>
+    <string name="local_recovery_key_setup">복구 키 설정</string>
+    <string name="local_recovery_key_replace">복구 키 교체</string>
+</resources>

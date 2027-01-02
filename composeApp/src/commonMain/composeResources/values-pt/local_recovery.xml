@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">Chave de recuperação</string>
+    <string name="local_recovery_key_hint">Guarde a chave offline e volte a introduzi-la abaixo. Ao guardar, substitui o método de recuperação neste dispositivo. As cópias de segurança continuam a exigir a palavra-passe usada na exportação.</string>
+    <string name="local_recovery_key_input">Introduza a chave de recuperação</string>
+    <string name="local_recovery_key_invalid">Chave de recuperação inválida</string>
+    <string name="local_recovery_key_setup">Configurar chave de recuperação</string>
+    <string name="local_recovery_key_replace">Substituir chave de recuperação</string>
+</resources>

@@ -538,8 +538,12 @@ private fun SettingsScreenContent(
                   SettingsControlGroup({
                       SettingsDetailItem(icon = MonicaIcons.Field.key, title = stringResource(Res.string.reset_master_password),
                       subtitle = stringResource(Res.string.reset_password_description), onClick = { transitionDirection = 1; showChangePassword = true })}, {
-                      SettingsDetailItem(icon = MonicaIcons.Field.security, title = stringResource(Res.string.security_questions),
-                      subtitle = stringResource(if (state.recoveryQuestions != null) Res.string.qs_security_questions_set else Res.string.security_questions_description), onClick = { transitionDirection = 1; showRecoveryQuestions = true })}, {
+                      SettingsDetailItem(icon = MonicaIcons.Field.security, title = stringResource(if (state.hasRecoveryKey) Res.string.local_recovery_key else Res.string.security_questions),
+                      subtitle = stringResource(when {
+                          state.hasRecoveryKey -> Res.string.local_recovery_key_replace
+                          state.recoveryQuestions != null -> Res.string.qs_security_questions_set
+                          else -> Res.string.local_recovery_key_setup
+                      }), onClick = { transitionDirection = 1; showRecoveryQuestions = true })}, {
                       SettingsDetailItem(
                       icon = MonicaIcons.Field.biometric,
                       title = stringResource(if (state.usesWindowsHello) Res.string.windows_hello_title else Res.string.settings_biometric_title),

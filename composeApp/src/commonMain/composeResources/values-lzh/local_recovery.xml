@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">復原鑰</string>
+    <string name="local_recovery_key_hint">請離線珍藏此鑰，復輸於下。存則代此機舊復原之法。備份仍須匯出時之密碼。</string>
+    <string name="local_recovery_key_input">請輸復原鑰</string>
+    <string name="local_recovery_key_invalid">復原鑰有誤</string>
+    <string name="local_recovery_key_setup">設復原鑰</string>
+    <string name="local_recovery_key_replace">易復原鑰</string>
+</resources>

@@ -1,9 +1,7 @@
 package com.monicapass.kmp.vault
 
-import com.monicapass.kmp.domain.VaultRecoveryQuestions
-
 internal interface VaultRecoveryQuestionReader {
-    suspend fun readRecoveryQuestions(): VaultRecoveryQuestions?
+    suspend fun readRecoveryMetadata(): RecoveryMetadata
 }
 
 interface VaultStorage {

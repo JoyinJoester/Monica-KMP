@@ -1,0 +1,8 @@
+<resources>
+    <string name="local_recovery_key">Wiederherstellungsschlüssel</string>
+    <string name="local_recovery_key_hint">Bewahre den Schlüssel offline auf und gib ihn unten erneut ein. Beim Speichern ersetzt er die aktuelle Wiederherstellungsmethode auf diesem Gerät. Für Backups brauchst du weiter das Passwort vom Export.</string>
+    <string name="local_recovery_key_input">Wiederherstellungsschlüssel eingeben</string>
+    <string name="local_recovery_key_invalid">Ungültiger Wiederherstellungsschlüssel</string>
+    <string name="local_recovery_key_setup">Wiederherstellungsschlüssel einrichten</string>
+    <string name="local_recovery_key_replace">Wiederherstellungsschlüssel ersetzen</string>
+</resources>

@@ -24,7 +24,7 @@ internal class BitwardenAccountSecurityVaultJournal(
             send.connection?.let(account::matchesSendServer) != true)) { "Review the pending Send submission first" }
         check(account.securityOperationId == null && !account.serverDeleted && account.passwordVerification == record.oldVerification)
         val generation = vault.sessionGeneration
-        val backup = vault.exportEncryptedBackup()
+        val backup = vault.localRecoveryBackup()
         try {
             vault.verifyEncryptedBackupForCurrentSession(backup, generation)
             val sha = providerSha256(backup)

@@ -108,6 +108,7 @@ class SecureVaultService(
         encodeDefaults = true
     }
 
+    private val protection = VaultKeyProtection(crypto)
     private var sessionKey: ByteArray? = null
     private var currentFile: VaultFile? = null
     private var snapshot = VaultSnapshot()
@@ -192,7 +193,7 @@ class SecureVaultService(
         val file = runCatching { VaultFileCodec.decode(encoded) }.getOrNull() ?: return@withLock false
         val passwordChars = masterPassword.toCharArray()
         val derivedKey = try {
-            crypto.deriveKey(passwordChars, file.salt, file.iterations)
+            protection.derive(file, passwordChars)
         } catch (failure: Throwable) {
             if (failure is CancellationException) throw failure
             return@withLock false
@@ -200,7 +201,7 @@ class SecureVaultService(
             passwordChars.fill('\u0000')
         }
         try {
-            val vaultKey = crypto.decrypt(derivedKey, file.wrappedKey, keyAad(file.iterations))
+            val vaultKey = protection.unwrap(file, derivedKey)
             try {
                 if (vaultKey.size != KEY_BYTES) return@withLock false
                 decryptSnapshot(vaultKey, file.encryptedSnapshot)
@@ -223,35 +224,34 @@ class SecureVaultService(
         require(isValidMasterPassword(newPassword)) { "Master password must contain at least $MIN_MASTER_PASSWORD_LENGTH characters" }
         val file = checkNotNull(currentFile)
         val oldChars = oldPassword.toCharArray()
-        val oldKey = try { crypto.deriveKey(oldChars, file.salt, file.iterations) } finally { oldChars.fill('\u0000') }
+        val oldKey = try { protection.derive(file, oldChars) } finally { oldChars.fill('\u0000') }
         try {
-            val candidate = try { crypto.decrypt(oldKey, file.wrappedKey, keyAad(file.iterations)) }
+            val candidate = try { protection.unwrap(file, oldKey) }
                 catch (failure: CancellationException) { throw failure }
                 catch (_: Exception) { throw IllegalArgumentException("Incorrect master password") }
             try { require(candidate.contentEquals(vaultKey)) { "Incorrect master password" } } finally { crypto.clear(candidate) }
         } finally { crypto.clear(oldKey) }
-        val updated = rewrapPassword(file, vaultKey, newPassword, force = true)
+        val updated = protection.rewrap(file, vaultKey, newPassword, force = true)
         currentCoroutineContext().ensureActive()
         checkSessionUnchanged(access)
         writeFilePreservingObservedCommit(updated, snapshot, access)
     }
 
-    suspend fun getRecoveryQuestions(): com.monicapass.kmp.domain.VaultRecoveryQuestions? = withVaultLock {
-        if (storage is VaultRecoveryQuestionReader) return@withVaultLock storage.readRecoveryQuestions()
-        val bytes = storage.read() ?: return@withVaultLock null
-        try {
-            VaultFileCodec.recoveryQuestions(bytes)
-        } finally {
-            crypto.clear(bytes)
-        }
+    suspend fun getRecoveryQuestions() = recoveryMetadata().questions
+
+    internal suspend fun recoveryMetadata(): RecoveryMetadata = withVaultLock {
+        if (storage is VaultRecoveryQuestionReader) return@withVaultLock storage.readRecoveryMetadata()
+        val bytes = storage.read() ?: return@withVaultLock RecoveryMetadata()
+        try { VaultFileCodec.recoveryMetadata(bytes) } finally { crypto.clear(bytes) }
     }
 
     suspend fun setRecoveryQuestions(questions: com.monicapass.kmp.domain.VaultRecoveryQuestions, answer1: String, answer2: String) = withVaultLock {
         val vaultKey = requireUnlocked()
         val access = sessionAccess.value
         questions.validate()
-        val answers = recoveryAnswerChars(answer1, answer2)
         val file = checkNotNull(currentFile)
+        check(file.keyRecovery == null)
+        val answers = recoveryAnswerChars(answer1, answer2)
         val salt = crypto.randomBytes(SALT_BYTES)
         val iterations = crypto.defaultKdfIterations
         val key = try { crypto.deriveKey(answers, salt, iterations) } finally { answers.fill('\u0000') }
@@ -263,7 +263,51 @@ class SecureVaultService(
         } finally { crypto.clear(key) }
     }
 
-    suspend fun verifyRecoveryAnswers(answer1: String, answer2: String): Boolean = withVaultLock {
+    internal class PendingRecoveryKey internal constructor(val code: String, val generation: Long) {
+        fun matches(input: String) = normalizeRecoveryKey(input) == normalizeRecoveryKey(code)
+    }
+
+    internal fun generateRecoveryKey(): PendingRecoveryKey {
+        val access = sessionAccess.value
+        if (!access.unlocked) throw VaultLockedException()
+        val bytes = crypto.randomBytes(KEY_BYTES)
+        return try {
+            PendingRecoveryKey(bytes.toHexString().uppercase().chunked(8).joinToString("-"), access.generation)
+        } finally { crypto.clear(bytes) }
+    }
+
+    internal suspend fun activateRecoveryKey(pending: PendingRecoveryKey, confirmation: String, password: String): Boolean = withVaultLock {
+        val access = sessionAccess.value
+        val vaultKey = requireUnlocked()
+        val file = checkNotNull(currentFile)
+        if (access.generation != pending.generation || !pending.matches(confirmation)) return@withVaultLock false
+        val chars = password.toCharArray()
+        val derived = try { protection.derive(file, chars) } finally { chars.fill(Char.MIN_VALUE) }
+        val proof = try { protection.unwrap(file, derived) }
+            catch (_: VaultAuthenticationException) { return@withVaultLock false }
+            finally { crypto.clear(derived) }
+        try { check(proof.contentEquals(vaultKey)) } finally { crypto.clear(proof) }
+        val key = recoveryWrappingKey(pending.code) ?: return@withVaultLock false
+        val wrapped = try { crypto.encrypt(key, vaultKey, recoveryKeyAad()) } finally { crypto.clear(key) }
+        val updated = file.copy(keyRecovery = wrapped, questionRecovery = null)
+        val verified = checkNotNull(decryptRecoveryKey(updated, confirmation, null))
+        try { check(verified.contentEquals(vaultKey)) } finally { crypto.clear(verified) }
+        currentCoroutineContext().ensureActive()
+        checkSessionUnchanged(access)
+        writeFilePreservingObservedCommit(updated, snapshot, access)
+        true
+    }
+
+    private fun recoveryKeyAad() = "MONICA-KMP|LOCAL-RECOVERY|3|HKDF-SHA256|AES-256-GCM".encodeToByteArray()
+
+    private fun recoveryWrappingKey(code: String): ByteArray? {
+        val normalized = normalizeRecoveryKey(code)
+        if (normalized.length != 64 || normalized.any { it !in "0123456789ABCDEF" }) return null
+        val secret = normalized.hexToByteArray()
+        return try { crypto.hkdfSha256(secret, ByteArray(32), recoveryKeyAad()) } finally { crypto.clear(secret) }
+    }
+
+    suspend fun verifyRecoveryAnswers(answer1: String, answer2: String?): Boolean = withVaultLock {
         val encoded = storage.read() ?: return@withVaultLock false
         try {
             val file = VaultFileCodec.decode(encoded)
@@ -272,7 +316,7 @@ class SecureVaultService(
         } finally { crypto.clear(encoded) }
     }
 
-    suspend fun recoverMasterPassword(answer1: String, answer2: String, newPassword: String): Boolean {
+    suspend fun recoverMasterPassword(answer1: String, answer2: String?, newPassword: String): Boolean {
         val requested = sessionAccess.value
         return withVaultLock {
             checkSessionUnchanged(requested)
@@ -284,13 +328,14 @@ class SecureVaultService(
                 try {
                     // Authenticate the whole vault before replacing any wrapper.
                     decryptSnapshot(vaultKey, file.encryptedSnapshot)
-                    val updated = rewrapPassword(file, vaultKey, newPassword, force = true)
+                    val updated = protection.rewrap(file, vaultKey, newPassword, force = true)
                     currentCoroutineContext().ensureActive()
-                        checkSessionUnchanged(requested)
-                        storage.write(VaultFileCodec.encode(updated))
-                        checkSessionUnchanged(requested)
-                        // The password screen remains locked after reset, as on Android.
-                        true
+                    checkSessionUnchanged(requested)
+                    val replacement = VaultFileCodec.encode(updated)
+                    try { storage.writeIfUnchanged(replacement, encoded) } finally { crypto.clear(replacement) }
+                    checkSessionUnchanged(requested)
+                    // The password screen remains locked after reset, as on Android.
+                    true
                 } finally { crypto.clear(vaultKey) }
             } finally { crypto.clear(encoded) }
         }
@@ -306,7 +351,13 @@ class SecureVaultService(
     private fun recoveryAad(questions: com.monicapass.kmp.domain.VaultRecoveryQuestions, iterations: Int): ByteArray =
         ("MONICA-KMP|RECOVERY|1|$iterations|" + json.encodeToString(questions)).encodeToByteArray()
 
-    private fun decryptRecoveryKey(file: VaultFile, answer1: String, answer2: String): ByteArray? {
+    private fun decryptRecoveryKey(file: VaultFile, answer1: String, answer2: String?): ByteArray? {
+        if (answer2 == null) {
+            val wrapped = file.keyRecovery ?: return null
+            val key = recoveryWrappingKey(answer1) ?: return null
+            return try { crypto.decrypt(key, wrapped, recoveryKeyAad()) }
+            catch (_: VaultAuthenticationException) { null } finally { crypto.clear(key) }
+        }
         val envelope = file.questionRecovery ?: return null
         val chars = recoveryAnswerChars(answer1, answer2)
         val key = try { crypto.deriveKey(chars, envelope.salt, envelope.iterations) } finally { chars.fill('\u0000') }
@@ -320,6 +371,12 @@ class SecureVaultService(
         return withVaultLock { exportEncryptedBackupLocked(access, omitAutomaticBackupState) }
     }
 
+    /** Local rollback files must not expose the portable password wrapper. */
+    internal suspend fun localRecoveryBackup(): ByteArray {
+        val access = sessionAccess.value
+        return withVaultLock { exportEncryptedBackupLocked(access, wrapping = checkNotNull(currentFile)) }
+    }
+
     suspend fun folderBackupInfo() = withVaultLock { requireUnlocked(); snapshot.folderBackup to snapshot.folderContentRevision }
 
     suspend fun previewFolderBackup(bytes: ByteArray, password: String): Pair<Long, Int> = withVaultLock {
@@ -328,8 +385,8 @@ class SecureVaultService(
         try {
             val file = VaultFileCodec.decode(bundle.vaultBytes)
             val chars = password.toCharArray()
-            val derived = try { crypto.deriveKey(chars, file.salt, file.iterations) } finally { chars.fill('\u0000') }
-            val key = try { crypto.decrypt(derived, file.wrappedKey, keyAad(file.iterations)) } finally { crypto.clear(derived) }
+            val derived = try { protection.derive(file, chars) } finally { chars.fill('\u0000') }
+            val key = try { protection.unwrap(file, derived) } finally { crypto.clear(derived) }
             try {
                 val contents = decryptSnapshot(key, file.encryptedSnapshot)
                 val needed = (contents.entries.flatMap { it.attachments } + contents.secureItems.flatMap { it.attachments } +
@@ -346,7 +403,9 @@ class SecureVaultService(
         require(password.length >= 8 && isValidMasterPassword(password))
         require(sessionGeneration == generation)
         val key = requireUnlocked()
-        val wrapped = rewrapPassword(checkNotNull(currentFile), key, password, force = true)
+        val current = checkNotNull(currentFile)
+        val wrapped = protection.portableWrap(password, key, current.encryptedSnapshot,
+            maxOf(current.iterations, crypto.defaultKdfIterations))
         com.monicapass.kmp.providers.backup.FolderBackupWrap(wrapped.iterations, wrapped.salt.toHex(),
             wrapped.wrappedKey.nonce.toHex(), wrapped.wrappedKey.ciphertext.toHex())
     }
@@ -361,8 +420,8 @@ class SecureVaultService(
         check(sessionGeneration == generation && snapshot.folderBackup == expected)
         val wrap = checkNotNull(expected.wrapping)
         fun bytes(hex: String) = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-        val file = checkNotNull(currentFile).copy(iterations = wrap.iterations, salt = bytes(wrap.salt),
-            wrappedKey = EncryptedPayload(bytes(wrap.nonce), bytes(wrap.ciphertext)), questionRecovery = null)
+        val file = VaultFile(wrap.iterations, bytes(wrap.salt),
+            EncryptedPayload(bytes(wrap.nonce), bytes(wrap.ciphertext)), checkNotNull(currentFile).encryptedSnapshot)
         snapshot.folderContentRevision to exportEncryptedBackupLocked(sessionAccess.value, true, wrapping = file)
     }
 
@@ -373,7 +432,7 @@ class SecureVaultService(
         val key = requireUnlocked()
         checkObservedPasskeyFile()
         context.ensureActive(); checkSessionUnchanged(access)
-        val file = wrapping ?: checkNotNull(currentFile)
+        val file = wrapping ?: protection.forExport(checkNotNull(currentFile), key)
         val encoded = if (value.nearbyPeer != null || value.nearbyDevices.isNotEmpty() || value !== snapshot || omitAutomaticBackupState || value.automaticBackup != com.monicapass.kmp.providers.backup.AutomaticBackupConfig() ||
             value.folderBackup != com.monicapass.kmp.providers.backup.FolderBackupConfig()) {
             VaultFileCodec.encode(file.copy(encryptedSnapshot = encryptSnapshot(key,
@@ -486,7 +545,7 @@ class SecureVaultService(
     private suspend fun saveMaintenanceRecovery(operation: String, next: VaultSnapshot, changed: Set<String>,
         payloads: com.monicapass.kmp.providers.backup.BackupPayloadStore, now: Long, access: VaultSessionAccess, before: VaultSnapshot = snapshot): VaultMaintenanceRecovery {
         require(payloads.available && now >= 0)
-        val bytes = exportEncryptedBackupLocked(access, value = before)
+        val bytes = exportEncryptedBackupLocked(access, value = before, wrapping = checkNotNull(currentFile))
         try {
             val id = createEntryId()
             maintenanceGuard(access)
@@ -619,9 +678,12 @@ class SecureVaultService(
         val bundle = VaultBackupBundleCodec.decode(encodedBackup) ?: throw VaultFormatException("Complete backup bundle required")
         try {
             val candidate = VaultFileCodec.decode(bundle.vaultBytes)
-            val current = checkNotNull(currentFile)
-            val before = VaultFileCodec.encode(current)
-            val observed = VaultFileCodec.encode(candidate.copy(encryptedSnapshot = current.encryptedSnapshot))
+            val local = checkNotNull(currentFile)
+            val current = if (candidate.sealedPortableWrap == null) protection.forExport(local, key) else local
+            // Compare just the wrapping metadata, without copying either encrypted snapshot.
+            val empty = EncryptedPayload(ByteArray(12), ByteArray(0))
+            val before = VaultFileCodec.encode(current.copy(encryptedSnapshot = empty))
+            val observed = VaultFileCodec.encode(candidate.copy(encryptedSnapshot = empty))
             try { require(before.contentEquals(observed)) { "Backup wrapping header does not belong to this vault" } }
             finally { crypto.clear(before); crypto.clear(observed) }
             val contents = decryptSnapshot(key, candidate.encryptedSnapshot)
@@ -857,7 +919,7 @@ class SecureVaultService(
 
             val passwordChars = masterPassword.toCharArray()
             val derivedKey = try {
-                crypto.deriveKey(passwordChars, candidateFile.salt, candidateFile.iterations)
+                protection.derive(candidateFile, passwordChars)
             } catch (failure: Throwable) {
                 if (failure is CancellationException) throw failure
                 return@withLock VaultRestoreResult.StorageFailure(
@@ -868,11 +930,7 @@ class SecureVaultService(
             }
 
             val candidateVaultKey = try {
-                crypto.decrypt(
-                    derivedKey,
-                    candidateFile.wrappedKey,
-                    keyAad(candidateFile.iterations),
-                )
+                protection.unwrap(candidateFile, derivedKey)
             } catch (_: VaultAuthenticationException) {
                 return@withLock VaultRestoreResult.InvalidCredentials
             } finally {
@@ -899,7 +957,7 @@ class SecureVaultService(
                     nearbyPeer = snapshot.nearbyPeer, nearbyDevices = snapshot.nearbyDevices, folderBackup = snapshot.folderBackup, automaticBackup = snapshot.automaticBackup,
                     revision = snapshot.revision + 1, folderContentRevision = snapshot.folderContentRevision + 1)
                 val protectedCandidate = try {
-                    if (reviewedGeneration == null) rewrapPassword(
+                    if (reviewedGeneration == null) protection.rewrap(
                         if (candidateSnapshot == decodedSnapshot) candidateFile else candidateFile.copy(encryptedSnapshot = encryptSnapshot(candidateVaultKey, candidateSnapshot)),
                         candidateVaultKey, masterPassword)
                     else checkNotNull(currentFile).copy(encryptedSnapshot = encryptSnapshot(candidateVaultKey, candidateSnapshot))
@@ -1011,34 +1069,10 @@ class SecureVaultService(
                 return@withLock VaultCreateResult.InvalidPassword(MIN_MASTER_PASSWORD_LENGTH)
             }
 
-            val passwordChars = masterPassword.toCharArray()
-            val salt = crypto.randomBytes(SALT_BYTES)
             val vaultKey = crypto.randomBytes(KEY_BYTES)
-            val derivedKey = try {
-                crypto.deriveKey(passwordChars, salt, crypto.defaultKdfIterations)
-            } catch (failure: Throwable) {
-                passwordChars.fill('\u0000')
-                crypto.clear(vaultKey)
-                if (failure is CancellationException) throw failure
-                return@withLock VaultCreateResult.StorageFailure(failure.message ?: "Key derivation failed")
-            } finally {
-                passwordChars.fill('\u0000')
-            }
-
             try {
-                val wrapped = crypto.encrypt(
-                    key = derivedKey,
-                    plaintext = vaultKey,
-                    authenticatedData = keyAad(crypto.defaultKdfIterations),
-                )
                 val initialSnapshot = VaultSnapshot()
-                val encryptedSnapshot = encryptSnapshot(vaultKey, initialSnapshot)
-                val file = VaultFile(
-                    iterations = crypto.defaultKdfIterations,
-                    salt = salt,
-                    wrappedKey = wrapped,
-                    encryptedSnapshot = encryptedSnapshot,
-                )
+                val file = protection.create(masterPassword, vaultKey, encryptSnapshot(vaultKey, initialSnapshot))
                 currentCoroutineContext().ensureActive()
                 checkSessionUnchanged(expectedAccess)
                 storage.write(VaultFileCodec.encode(file))
@@ -1050,8 +1084,6 @@ class SecureVaultService(
                 crypto.clear(vaultKey)
                 if (failure is CancellationException) throw failure
                 VaultCreateResult.StorageFailure(failure.message ?: "Vault creation failed")
-            } finally {
-                crypto.clear(derivedKey)
             }
         }
     }
@@ -1082,7 +1114,7 @@ class SecureVaultService(
 
             val passwordChars = masterPassword.toCharArray()
             val derivedKey = try {
-                crypto.deriveKey(passwordChars, file.salt, file.iterations)
+                protection.derive(file, passwordChars)
             } catch (failure: Throwable) {
                 passwordChars.fill('\u0000')
                 if (failure is CancellationException) throw failure
@@ -1092,7 +1124,7 @@ class SecureVaultService(
             }
 
             val vaultKey = try {
-                crypto.decrypt(derivedKey, file.wrappedKey, keyAad(file.iterations))
+                protection.unwrap(file, derivedKey)
             } catch (_: VaultAuthenticationException) {
                 return@withLock VaultOpenResult.InvalidCredentials
             } finally {
@@ -1115,7 +1147,7 @@ class SecureVaultService(
             }
 
             val protectedFile = try {
-                val updated = rewrapPassword(file, vaultKey, masterPassword)
+                val updated = protection.rewrap(file, vaultKey, masterPassword)
                 if (updated !== file) {
                     currentCoroutineContext().ensureActive()
                     checkSessionUnchanged(expectedAccess)
@@ -1125,7 +1157,7 @@ class SecureVaultService(
                     currentCoroutineContext().ensureActive()
                     checkSessionUnchanged(expectedAccess)
                     val upgradedBytes = VaultFileCodec.encode(updated)
-                    try { storage.write(upgradedBytes) } finally { crypto.clear(upgradedBytes) }
+                    try { storage.writeIfUnchanged(upgradedBytes, encoded) } finally { crypto.clear(upgradedBytes) }
                 }
                 updated
             } catch (failure: Throwable) {
@@ -2720,9 +2752,9 @@ class SecureVaultService(
         context.ensureActive(); checkActive(); checkObservedPasskeyFile()
         val file = checkNotNull(currentFile)
         val chars = password.toCharArray()
-        val derived = try { crypto.deriveKey(chars, file.salt, file.iterations) } finally { chars.fill('\u0000') }
+        val derived = try { protection.derive(file, chars) } finally { chars.fill('\u0000') }
         try {
-            val proof = try { crypto.decrypt(derived, file.wrappedKey, keyAad(file.iterations)) }
+            val proof = try { protection.unwrap(file, derived) }
                 catch (_: VaultAuthenticationException) { throw PasskeyPasswordRejectedException() }
             try {
                 require(proof.size == key.size && proof.indices.fold(0) { diff, i -> diff or (proof[i].toInt() xor key[i].toInt()) } == 0) {
@@ -2756,9 +2788,9 @@ class SecureVaultService(
         checkObservedPasskeyFile()
         val file = checkNotNull(currentFile)
         val chars = password.toCharArray()
-        val derived = try { crypto.deriveKey(chars, file.salt, file.iterations) } finally { chars.fill('\u0000') }
+        val derived = try { protection.derive(file, chars) } finally { chars.fill('\u0000') }
         try {
-            val proof = try { crypto.decrypt(derived, file.wrappedKey, keyAad(file.iterations)) }
+            val proof = try { protection.unwrap(file, derived) }
                 catch (_: VaultAuthenticationException) { throw PasskeyPasswordRejectedException() }
             try {
                 require(proof.size == key.size && proof.indices.fold(0) { diff, i -> diff or (proof[i].toInt() xor key[i].toInt()) } == 0) {
@@ -3624,21 +3656,6 @@ class SecureVaultService(
     private fun isValidMasterPassword(password: String): Boolean =
         password.length >= MIN_MASTER_PASSWORD_LENGTH && password.none(Char::isISOControl)
 
-    /** Only authenticated password entry can strengthen wrapping; data and recovery keys stay intact. */
-    private fun rewrapPassword(file: VaultFile, vaultKey: ByteArray, password: String, force: Boolean = false): VaultFile {
-        val iterations = maxOf(file.iterations, crypto.defaultKdfIterations)
-        if (!force && iterations == file.iterations) return file
-        val salt = crypto.randomBytes(SALT_BYTES)
-        val chars = password.toCharArray()
-        val derived = try { crypto.deriveKey(chars, salt, iterations) } finally { chars.fill('\u0000') }
-        return try { file.copy(iterations = iterations, salt = salt,
-            wrappedKey = crypto.encrypt(derived, vaultKey, keyAad(iterations))) }
-        finally { crypto.clear(derived) }
-    }
-
-    private fun keyAad(iterations: Int): ByteArray =
-        "MONICA-KMP|VAULT-KEY|1|PBKDF2-HMAC-SHA256|$iterations".encodeToByteArray()
-
     private fun snapshotAad(): ByteArray = "MONICA-KMP|VAULT-DATA|1".encodeToByteArray()
 
     private fun attachmentKeyAad(attachmentId: String): ByteArray =
@@ -3654,6 +3671,8 @@ class SecureVaultService(
         const val DEFAULT_HISTORY_LIMIT = 20
     }
 }
+
+private fun normalizeRecoveryKey(input: String) = input.filterNot { it == '-' || it.isWhitespace() }.uppercase()
 
 private fun ByteArray.toHex(): String = toHexString()
 

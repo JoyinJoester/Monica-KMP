@@ -630,10 +630,11 @@ class VaultAppState(
         scope.launch {
             try {
                 val exists = vault.hasVault()
-                val questions = vault.getRecoveryQuestions()
+                val recovery = vault.recoveryMetadata()
                 if (request != startupVersion) return@launch
                 vaultExists = exists
-                recoveryQuestions = questions
+                recoveryQuestions = recovery.questions
+                hasRecoveryKey = recovery.hasKey
                 isInitialized = true
                 val generation = uiGeneration
                 val biometric = biometricRequestVersion
@@ -657,18 +658,44 @@ class VaultAppState(
 
     var recoveryQuestions by mutableStateOf<com.monicapass.kmp.domain.VaultRecoveryQuestions?>(null)
         private set
+    var hasRecoveryKey by mutableStateOf(false)
+        private set
+    internal fun generateRecoveryKey() = try { vault.generateRecoveryKey() }
+        catch (_: com.monicapass.kmp.vault.VaultLockedException) { null }
+
+    internal suspend fun activateRecoveryKey(
+        pending: SecureVaultService.PendingRecoveryKey,
+        confirmation: String,
+        password: String,
+    ): org.jetbrains.compose.resources.StringResource? {
+        val generation = uiGeneration
+        if (!isUnlocked) return Res.string.save_failed
+        if (!pending.matches(confirmation)) return Res.string.local_recovery_key_invalid
+        val saved = try { vault.activateRecoveryKey(pending, confirmation, password) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { return Res.string.save_failed }
+        if (generation != uiGeneration || !isUnlocked) return Res.string.save_failed
+        if (!saved) return Res.string.password_incorrect
+        recoveryQuestions = null
+        hasRecoveryKey = true
+        return null
+    }
+
     suspend fun saveRecoveryQuestions(questions: com.monicapass.kmp.domain.VaultRecoveryQuestions, firstAnswer: String, secondAnswer: String): Boolean = runConfirmedSessionOperation {
         val generation = uiGeneration
         vault.setRecoveryQuestions(questions, firstAnswer, secondAnswer)
-        if (generation == uiGeneration && isUnlocked) recoveryQuestions = questions
+        if (generation == uiGeneration && isUnlocked) {
+            recoveryQuestions = questions
+            hasRecoveryKey = false
+        }
     }
-    suspend fun verifyRecoveryAnswers(firstAnswer: String, secondAnswer: String): Boolean {
+    suspend fun verifyRecoveryAnswers(firstAnswer: String, secondAnswer: String?): Boolean {
         val generation = uiGeneration
         return try { vault.verifyRecoveryAnswers(firstAnswer, secondAnswer) && generation == uiGeneration }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { if (generation == uiGeneration) accessError = failure.message; false }
     }
-    suspend fun resetPasswordWithRecovery(firstAnswer: String, secondAnswer: String, newPassword: String, confirmation: String): Boolean {
+    suspend fun resetPasswordWithRecovery(firstAnswer: String, secondAnswer: String?, newPassword: String, confirmation: String): Boolean {
         if (isUnlocked || isBusy || newPassword != confirmation) return false
         val generation = uiGeneration
         isBusy = true
@@ -4811,7 +4838,7 @@ class VaultAppState(
         val loadedDrafts = vault.getNoteDrafts()
         val loadedTemplates = vault.getCommonAccountTemplates()
         val loadedBillingAddress = vault.getCommonBillingAddress()
-        val loadedRecovery = vault.getRecoveryQuestions()
+        val loadedRecovery = vault.recoveryMetadata()
         val preferences = vault.getUiPreferences()
         if (generation != uiGeneration || !vault.isUnlocked) return
         entries = loadedEntries
@@ -4822,7 +4849,8 @@ class VaultAppState(
         noteDrafts = loadedDrafts
         commonAccountTemplates = loadedTemplates
         commonBillingAddress = loadedBillingAddress
-        recoveryQuestions = loadedRecovery
+        recoveryQuestions = loadedRecovery.questions
+        hasRecoveryKey = loadedRecovery.hasKey
         applyUiPreferences(preferences)
         selectedEntryId = visibleEntries.firstOrNull()?.id
         isUnlocked = true
