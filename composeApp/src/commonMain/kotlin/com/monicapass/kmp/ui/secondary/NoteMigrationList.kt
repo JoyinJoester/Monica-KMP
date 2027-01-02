@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.FilterOptionGrid
 import com.monicapass.kmp.ui.components.VaultSelectionBar
 import com.monicapass.kmp.ui.components.selectionBadgeShape
 import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
@@ -221,7 +222,6 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
                                         )
 
                                         "folders" -> SecondaryFilterCategoriesContent(
-                                            state = state,
                                             categories = state.categoryRecords.sortedBy { it.sortOrder },
                                             selectedCategoryId = if (filter == LocalNoteFilter.CATEGORY) categoryId else null,
                                             query = query,
@@ -244,12 +244,8 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
                                         )
 
                                         else -> {
-                                            FilterGroupCard(stringResource(Res.string.category_selection_menu_quick_filters)) {
-                                                FlowRow(
-                                                    Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                                ) {
+                                            FilterGroupCard {
+                                                FilterOptionGrid {
                                                     SecondaryFilterOption(
                                                         state = state,
                                                         selected = filter == LocalNoteFilter.ALL && categoryId == null,
@@ -275,11 +271,7 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
                                             }
                                             if (tags.isNotEmpty()) {
                                                 FilterGroupCard(stringResource(Res.string.note_tags)) {
-                                                    FlowRow(
-                                                        Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                                    ) {
+                                                    FilterOptionGrid {
                                                         SecondaryFilterOption(
                                                             state = state,
                                                             selected = tag == null,

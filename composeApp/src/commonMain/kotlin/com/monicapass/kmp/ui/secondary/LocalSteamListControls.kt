@@ -95,7 +95,6 @@ internal fun LocalSteamListTopBar(state: VaultAppState, selectedCategory: String
                                 )
 
                                 else -> SecondaryFilterCategoriesContent(
-                                    state = state,
                                     categories = localSteamCategories(state.categoryRecords),
                                     selectedCategoryId = selectedCategory,
                                     query = query,

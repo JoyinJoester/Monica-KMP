@@ -31,6 +31,7 @@ import com.monicapass.kmp.domain.measureGeneratorStrength
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun GeneratorMigratedResultCard(
     result: String,
@@ -47,6 +48,24 @@ internal fun GeneratorMigratedResultCard(
 ) {
     var showCopied by remember(result) { mutableStateOf(false) }
     var resultMenu by remember(result) { mutableStateOf(false) }
+    val createItems: @Composable (() -> Unit) -> Unit = { close ->
+        onCreatePassword?.let { create ->
+            MonicaDropdownMenuItem(
+                text = { Text(stringResource(Res.string.generator_create_password)) },
+                leadingIcon = { Icon(Icons.Default.Key, null) },
+                modifier = Modifier.testTag("generator-create-password"),
+                onClick = { close(); create(result) },
+            )
+        }
+        onCreateUsername?.let { create ->
+            MonicaDropdownMenuItem(
+                text = { Text(stringResource(Res.string.generator_create_username)) },
+                leadingIcon = { Icon(Icons.Default.Person, null) },
+                modifier = Modifier.testTag("generator-create-username"),
+                onClick = { close(); create(result) },
+            )
+        }
+    }
     val colorScheme = MaterialTheme.colorScheme
     val progress = compactProgress.coerceIn(0f, 1f)
     // Keep discrete text/layout changes until the continuous size transition is
@@ -186,9 +205,9 @@ internal fun GeneratorMigratedResultCard(
                         if (isDesktopUi && !isCompact) {
                             Surface(
                                 modifier = Modifier.size(36.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                color = colorScheme.primaryContainer,
-                                contentColor = colorScheme.onPrimaryContainer,
+                                shape = MaterialShapes.Clover4Leaf.toShape(),
+                                color = colorScheme.tertiaryContainer,
+                                contentColor = colorScheme.onTertiaryContainer,
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
@@ -375,32 +394,20 @@ internal fun GeneratorMigratedResultCard(
                     }
                 }
                 if (isDesktopUi && !isCompact && (onCreatePassword != null || onCreateUsername != null)) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        onCreatePassword?.let { create ->
-                            FilledTonalButton(
-                                onClick = { create(result) },
-                                modifier = Modifier.testTag("generator-create-password"),
-                                shapes = ButtonDefaults.shapes(),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            ) {
-                                Icon(Icons.Default.Add, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(Res.string.generator_create_password))
-                            }
+                    Box(Modifier.padding(top = 12.dp)) {
+                        var createMenu by remember(result) { mutableStateOf(false) }
+                        FilledTonalButton(
+                            onClick = { createMenu = true },
+                            modifier = Modifier.testTag("generator-create"),
+                            shapes = ButtonDefaults.shapes(),
+                        ) {
+                            Icon(Icons.Default.Add, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(Res.string.providers_new_entry), Modifier.weight(1f, fill = false))
+                            Icon(Icons.Default.ArrowDropDown, null)
                         }
-                        onCreateUsername?.let { create ->
-                            TextButton(
-                                onClick = { create(result) },
-                                modifier = Modifier.testTag("generator-create-username"),
-                            ) {
-                                Icon(Icons.Default.Person, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(stringResource(Res.string.generator_create_username))
-                            }
+                        MonicaDropdownMenu(createMenu, { createMenu = false }) {
+                            createItems { createMenu = false }
                         }
                     }
                 }
@@ -415,14 +422,7 @@ internal fun GeneratorMigratedResultCard(
         } }, leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
             onClick = { resultMenu = false; onCopy(result); showCopied = true })
         if (onCreateUsername != null || onCreatePassword != null) HorizontalDivider()
-        onCreateUsername?.let { create -> MonicaDropdownMenuItem(
-            text = { Text(stringResource(Res.string.generator_create_username)) },
-            leadingIcon = { Icon(Icons.Default.Add, null) },
-            onClick = { resultMenu = false; create(result) }) }
-        onCreatePassword?.let { create -> MonicaDropdownMenuItem(
-            text = { Text(stringResource(Res.string.generator_create_password)) },
-            leadingIcon = { Icon(Icons.Default.Add, null) },
-            onClick = { resultMenu = false; create(result) }) }
+        createItems { resultMenu = false }
     }
     }
 

@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
@@ -61,6 +64,7 @@ class DesktopLoginGrantInteractionTest {
         MigrationInteractionFixture().use { f ->
             lateinit var bridge: DesktopLoginBridge
             runDesktopComposeUiTest(width = 960, height = 720) {
+                var width by mutableStateOf(960.dp)
                 setContent {
                     val state = f.rememberState()
                     bridge = remember(state) { DesktopLoginBridge(File(f.directory,"sessions"),{state},{}) }
@@ -71,7 +75,7 @@ class DesktopLoginGrantInteractionTest {
                     CompositionLocalProvider(LocalLoginBridge provides bridge) {
                         MonicaResourceProvider(VaultLanguage.ENGLISH) {
                           MonicaTheme(VaultThemeMode.LIGHT) {
-                            Column {
+                            Column(Modifier.width(width)) {
                                 val binary = File(f.directory,"monica-desktop-access.exe")
                                 DesktopSourceSettings(binary)
                                 DesktopSourceSettings(binary, management = true)
@@ -84,7 +88,13 @@ class DesktopLoginGrantInteractionTest {
                 onNodeWithTag("ai-duration-5").assertIsSelected()
                 onRoot().capturePageDesign("desktop-source-before-grant")
                 onNodeWithTag("ai-duration-1").performClick().assertIsSelected()
+                onNodeWithText("Claude Code / Cursor").performClick()
                 onNodeWithText("Codex").performClick()
+                runOnIdle { width = 380.dp }
+                onNodeWithText("Codex").assertIsDisplayed()
+                onNodeWithTag("ai-duration-1").assertIsSelected()
+                onRoot().capturePageDesign("desktop-source-narrow")
+                runOnIdle { width = 960.dp }
                 onNodeWithTag("ai-all-titles").assertIsSelected()
                 onNodeWithTag("ai-prefix-only").performClick()
                 onNodeWithText("Allow AI to search and open").assertIsNotEnabled()

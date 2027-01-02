@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.OptionsDisclosure
 import com.monicapass.kmp.ui.components.MoreActionsButton
 import com.monicapass.kmp.ui.components.DesktopDetailToolbar
 import com.monicapass.kmp.ui.components.ExpressiveFormField
@@ -1004,9 +1005,9 @@ private fun SendCreateScreen(
         BitwardenSendCreateType.TEXT -> text.isNotBlank()
         BitwardenSendCreateType.FILE -> selectedFile?.bytes?.isNotEmpty() == true
     }
-    val fieldsValid = title.isNotBlank() && contentValid &&
-        (maxAccessCount.isBlank() || parsedMaxAccessCount?.let { it > 0 } == true) &&
-        parsedValidDays?.let { it in 1..30 } == true
+    val invalidDays = parsedValidDays !in 1..30
+    val invalidLimit = maxAccessCount.isNotBlank() && (parsedMaxAccessCount ?: 0) <= 0
+    val fieldsValid = title.isNotBlank() && contentValid && !invalidDays && !invalidLimit
     val canSave = connection != null && fieldsValid && !state.bitwardenSendBusy && !state.bitwardenSendWriteFrozen && !selectingFile &&
         (sendType != BitwardenSendCreateType.FILE || connection.premium)
     TrackDesktopEditorChanges("send.create", title.isNotEmpty() || text.isNotEmpty() || notes.isNotEmpty() || password.isNotEmpty() ||
@@ -1305,7 +1306,27 @@ private fun SendCreateScreen(
                         }
                     }
 
-                    SendFormSectionCard(title = stringResource(Res.string.send_options_section_title)) {
+                    val optionSummary = buildList {
+                        parsedValidDays?.takeIf { it in 1..30 }?.let { add(stringResource(Res.string.gpg_days, it)) }
+                        if (password.isNotEmpty()) add(stringResource(Res.string.send_tag_password_protected))
+                        if (parsedMaxAccessCount != null && parsedMaxAccessCount > 0) {
+                            add(stringResource(Res.string.send_tag_limit, parsedMaxAccessCount))
+                        }
+                        if (hideEmail) add(stringResource(Res.string.send_hide_email))
+                        if (hideText && sendType == BitwardenSendCreateType.TEXT) add(stringResource(Res.string.send_tag_hidden_content))
+                    }
+                    OptionsDisclosure(
+                        title = stringResource(Res.string.send_options_section_title),
+                        icon = MonicaIcons.Settings.shield,
+                        modifier = Modifier.testTag("send-create-options"),
+                        summary = when {
+                            invalidDays -> stringResource(Res.string.send_valid_days)
+                            invalidLimit -> stringResource(Res.string.send_max_access_count) + " (> 0)"
+                            else -> optionSummary.joinToString(" · ")
+                        },
+                        hasError = invalidDays || invalidLimit,
+                        reduceAnimations = state.reduceAnimations,
+                    ) {
                         val fieldShape = RoundedCornerShape(if (desktop) 14.dp else 12.dp)
                         ExpressiveFormField(
                             value = password,
@@ -1319,13 +1340,13 @@ private fun SendCreateScreen(
                         val accessField: @Composable (Modifier) -> Unit = { fieldModifier ->
                             ExpressiveFormField(maxAccessCount, { maxAccessCount = it.filter(Char::isDigit) },
                                 modifier = fieldModifier.testTag("send-create-limit"), label = { Text(stringResource(Res.string.send_max_access_count)) },
-                                isError = maxAccessCount.isNotBlank() && (parsedMaxAccessCount ?: 0) <= 0,
+                                isError = invalidLimit,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, shape = fieldShape)
                         }
                         val daysField: @Composable (Modifier) -> Unit = { fieldModifier ->
                             ExpressiveFormField(validDays, { validDays = it.filter(Char::isDigit) },
                                 modifier = fieldModifier.testTag("send-create-days"), label = { Text(stringResource(Res.string.send_valid_days)) },
-                                isError = parsedValidDays !in 1..30,
+                                isError = invalidDays,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, shape = fieldShape)
                         }
                         BoxWithConstraints(Modifier.fillMaxWidth()) {

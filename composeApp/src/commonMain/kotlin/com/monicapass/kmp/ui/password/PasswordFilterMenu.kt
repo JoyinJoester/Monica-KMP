@@ -1,5 +1,10 @@
 package com.monicapass.kmp.ui.password
 
+import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
+import com.monicapass.kmp.ui.components.FormChoiceRow
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.OptionsDisclosure
+import com.monicapass.kmp.ui.components.FilterOptionGrid
 import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -149,12 +154,7 @@ internal fun PasswordFilterMenu(
         },
         searchTrailing = { tab ->
             if (tab == "folders") {
-                FilterActionIconButton(
-                    icon = MonicaIcons.Action.add,
-                    label = stringResource(Res.string.providers_new_folder),
-                    tag = "filter_new_category",
-                    onClick = newFolder,
-                )
+                NewFolderAction("filter_new_category", newFolder)
             }
         },
         footer = if (desktop) {
@@ -275,44 +275,44 @@ internal fun PasswordFilterMenu(
                                     filterTextMatches("${it.source.name} ${it.path}", query)
                             }
                             val renderFolders: @Composable () -> Unit = {
-                                if (filterTextMatches(allLabel, query)) {
-                                    ExpressiveFilterChip(
+                                fun choose(category: VaultCategory) {
+                                    if (edit) categoryDialog = CategoryEdit(category, state.categoryRecords)
+                                    else state.selectPasswordFolder(PasswordFolderFilter(
+                                        "local", category.id, category.name,
+                                        local.filter { it.id == category.id || it.name.startsWith(category.name + "/") }
+                                            .mapTo(hashSetOf()) { it.id },
+                                    ))
+                                }
+                                val selected = state.passwordFolderFilter
+                                val showAll = filterTextMatches(allLabel, query)
+                                if (desktop && !edit) {
+                                    CategoryFilterTree(
+                                        matching = visibleLocal, searching = query.isNotBlank(),
+                                        selectedId = selected?.takeIf { it.sourceKey == "local" }?.id,
+                                        allSelected = selected == null && state.selectedCategory == null,
+                                        allLabel = allLabel.takeIf { showAll }, allTag = "filter_category_all",
+                                        tagPrefix = "filter_category_", onAll = { state.selectPasswordFolder(null) },
+                                        onSelect = ::choose,
+                                        onManage = { category, action -> categoryDialog = CategoryEdit(category, state.categoryRecords, action) },
+                                    )
+                                } else {
+                                    if (showAll) ExpressiveFilterChip(
                                         selectionRole = Role.RadioButton,
                                         animated = !state.reduceAnimations,
-                                        selected = state.passwordFolderFilter == null && state.selectedCategory == null,
+                                        selected = selected == null && state.selectedCategory == null,
                                         onClick = { state.selectPasswordFolder(null) },
                                         label = { Text(allLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                         leadingIcon = if (desktop) ({ Icon(MonicaIcons.Action.folder, null, Modifier.size(FilterChipDefaults.IconSize)) }) else null,
                                     )
-                                }
-                                if (state.selectedPasswordSourceKey in setOf(null, "local") &&
-                                    state.selectedPasswordSource in setOf(PasswordSourceFilter.ALL, PasswordSourceFilter.LOCAL)
-                                ) {
                                     visibleLocal.forEach { category ->
                                         ExpressiveFilterChip(
                                             selectionRole = Role.RadioButton,
                                             animated = !state.reduceAnimations,
-                                            selected = state.passwordFolderFilter?.let { it.sourceKey == "local" && it.id == category.id } == true,
-                                            onClick = {
-                                                if (edit) categoryDialog = CategoryEdit(category, state.categoryRecords)
-                                                else state.selectPasswordFolder(
-                                                    PasswordFolderFilter(
-                                                        "local",
-                                                        category.id,
-                                                        category.name,
-                                                        local.filter { it.id == category.id || it.name.startsWith(category.name + "/") }
-                                                            .mapTo(hashSetOf()) { it.id },
-                                                    ),
-                                                )
-                                            },
+                                            selected = selected?.sourceKey == "local" && selected.id == category.id,
+                                            onClick = { choose(category) },
                                             label = { Text(category.name, maxLines = 3, overflow = TextOverflow.Ellipsis) },
-                                            leadingIcon = {
-                                                Icon(
-                                                    if (edit) MonicaIcons.Action.edit else MonicaIcons.Action.folder,
-                                                    null,
-                                                    Modifier.size(FilterChipDefaults.IconSize),
-                                                )
-                                            },
+                                            leadingIcon = { Icon(if (edit) MonicaIcons.Action.edit else MonicaIcons.Action.folder,
+                                                null, Modifier.size(FilterChipDefaults.IconSize)) },
                                             modifier = Modifier.testTag("filter_category_${category.id}"),
                                         )
                                     }
@@ -382,11 +382,7 @@ internal fun PasswordFilterMenu(
                                 }
                             } else if (desktop) {
                                 FilterGroupCard {
-                                    FlowRow(
-                                        Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
+                                    FilterOptionGrid {
                                         quickOrder.forEach { PasswordQuickFilterChip(state, it) }
                                     }
                                 }
@@ -394,8 +390,11 @@ internal fun PasswordFilterMenu(
                                     (state.entries.filter { !it.isArchived && !it.isDeleted }
                                         .flatMap { PasswordTags.read(it.customFields) } + state.selectedTags).distinct().sorted()
                                 }
-                                if (tags.isNotEmpty()) FilterGroupCard(stringResource(Res.string.note_tags)) {
-                                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (tags.isNotEmpty()) OptionsDisclosure(
+                                    title = stringResource(Res.string.note_tags), icon = MonicaIcons.Action.list,
+                                    summary = state.selectedTags.joinToString(", "), reduceAnimations = state.reduceAnimations,
+                                ) {
+                                    FilterOptionGrid {
                                         tags.forEach { tag ->
                                             val selected = tag in state.selectedTags
                                             ExpressiveFilterChip(selected = selected, onClick = {
@@ -404,12 +403,14 @@ internal fun PasswordFilterMenu(
                                         }
                                     }
                                 }
-                                FilterGroupCard(stringResource(Res.string.login_type_label)) {
-                                    FlowRow(
-                                        Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
+                                OptionsDisclosure(
+                                    title = stringResource(Res.string.login_type_label),
+                                    icon = MonicaIcons.Field.key,
+                                    modifier = Modifier.testTag("filter-login-types"),
+                                    summary = state.passwordCredentialTypes.map { stringResource(passwordTypeLabel(it)) }.joinToString(" · "),
+                                    reduceAnimations = state.reduceAnimations,
+                                ) {
+                                    FilterOptionGrid {
                                         PasswordFilterOptions.TYPES.forEach { type ->
                                             ExpressiveFilterChip(
                                                 animated = !state.reduceAnimations,
@@ -533,7 +534,7 @@ internal fun PasswordQuickFilterChip(state: VaultAppState, id: String, tagPrefix
         animated = !state.reduceAnimations,
         selected = id in state.passwordFilterOptions.quick,
         onClick = { state.togglePasswordFilter(id) },
-        label = { Text(stringResource(passwordFilterLabel(id)), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        label = { Text(stringResource(passwordFilterLabel(id)), maxLines = if (tagPrefix == "filter_quick_") 2 else 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = {
             Icon(
                 when (id) {
@@ -567,49 +568,91 @@ internal fun OrderActions(index: Int, count: Int, tag: String, onMove: (Int) -> 
     }
 }
 
-internal class CategoryEdit(val category: VaultCategory?, val expected: List<VaultCategory>)
+internal enum class FolderAction { CREATE, RENAME, MOVE, DELETE }
 
+internal class CategoryEdit(
+    val category: VaultCategory?,
+    val expected: List<VaultCategory>,
+    val action: FolderAction = if (category == null) FolderAction.CREATE else FolderAction.RENAME,
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun CategoryEditDialog(state: VaultAppState, request: CategoryEdit, onDismiss: () -> Unit) {
-    var name by remember(request) { mutableStateOf(request.category?.name.orEmpty()) }
-    var delete by remember(request) { mutableStateOf(false) }
-    val path = name.trim().trim('/')
+    val create = request.action == FolderAction.CREATE
+    val move = request.action == FolderAction.MOVE
+    val original = request.category?.name.orEmpty()
+    var name by remember(request) { mutableStateOf(if (create) "" else original) }
+    var delete by remember(request) { mutableStateOf(request.action == FolderAction.DELETE) }
+    val previousParent = original.substringBeforeLast('/', "")
+    var parent by remember(request) { mutableStateOf(if (create) original else previousParent) }
+    val path = when {
+        move -> listOf(parent, original.substringAfterLast('/')).filter { it.isNotEmpty() }.joinToString("/")
+        create && parent.isNotEmpty() -> parent + "/" + name.trim().trim('/')
+        else -> name.trim().trim('/')
+    }
     val changed = state.categoryRecords != request.expected
-    val valid = path.isNotBlank() && path.length <= 512 && path.split('/').all { it.isNotBlank() && it !in setOf(".", "..") } &&
-        request.expected.none { it.id != request.category?.id && it.name.equals(path, true) } &&
-        (request.category == null || path != request.category.name && !path.startsWith(request.category.name + "/"))
+    val conflict = request.expected.any { (create || it.id != request.category?.id) && it.name.equals(path, true) }
+    val valid = !conflict && path.isNotBlank() && path.length <= 512 && path.split('/').all { it.isNotBlank() && it !in setOf(".", "..") } &&
+        (create || path != original && !path.startsWith(original + "/"))
+    val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = com.monicapass.kmp.ui.desktop.DesktopExpressive.dialog,
+        containerColor = colors.surfaceContainerLow,
         title = {
-            Text(
-                stringResource(
-                    if (delete) Res.string.delete
-                    else if (request.category == null) Res.string.new_category
-                    else Res.string.rename_category,
-                ),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MonicaMorphingMedallion(
+                    icon = if (delete) MonicaIcons.Action.delete else MonicaIcons.Action.folder,
+                    active = delete, idlePolygon = MaterialShapes.Cookie9Sided, activePolygon = MaterialShapes.Circle,
+                    containerColor = if (delete) colors.errorContainer else colors.primaryContainer,
+                    contentColor = if (delete) colors.onErrorContainer else colors.onPrimaryContainer,
+                    reduceAnimations = state.reduceAnimations, rotationDegrees = 0f,
+                )
+                Text(stringResource(when {
+                    delete -> Res.string.folder_delete
+                    create && parent.isNotEmpty() -> Res.string.kmp_filter_new_subfolder
+                    create -> Res.string.providers_new_folder
+                    move -> Res.string.move_folder_title
+                    else -> Res.string.rename_category
+                }), style = MaterialTheme.typography.titleLarge)
+            }
         },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (delete) Text(stringResource(Res.string.kmp_filter_delete_category)) else {
-                    OutlinedTextField(
-                        name,
-                        { name = it },
-                        singleLine = true,
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                        label = { Text(stringResource(Res.string.category_name)) },
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (delete || move) Text(original, style = MaterialTheme.typography.titleMedium)
+                if (delete) {
+                    Text(stringResource(Res.string.kmp_filter_delete_category))
+                } else if (move) {
+                    val targets = request.expected.filter {
+                        it.bitwardenVaultId == null && it.bitwardenFolderId == null && it.mdbxDatabaseId == null &&
+                            it.name != original && !it.name.startsWith(original + "/")
+                    }.map { it.name to it.name }.toMutableList()
+                    if (previousParent.isNotEmpty() && targets.none { it.first == previousParent }) {
+                        targets.add(previousParent to previousParent)
+                    }
+                    targets.add(0, "" to stringResource(Res.string.move_folder_root_target))
+                    FormChoiceRow(stringResource(Res.string.create_select_local_parent), targets, parent) { parent = it }
+                    Text(path, color = if (!valid && path != original) colors.error else colors.primary,
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("filter_category_destination"))
+                } else {
+                    if (create && parent.isNotEmpty()) Text(stringResource(Res.string.category_parent_path_hint, parent))
+                    ExpressiveFormField(
+                        name, { name = it }, singleLine = true,
+                        isError = name.isNotBlank() && !valid && (create || name != original),
+                        label = { Text(stringResource(Res.string.folder_name_label)) },
                         modifier = Modifier.fillMaxWidth().testTag("filter_category_name"),
                     )
-                    Text(stringResource(Res.string.kmp_filter_category_path), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (request.category != null) {
+                    Text(stringResource(Res.string.kmp_filter_category_path), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    if (!create) {
                         TextButton(
                             onClick = { delete = true },
-                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                            colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
                             modifier = Modifier.testTag("filter_category_delete"),
                         ) { Text(stringResource(Res.string.delete)) }
                     }
                 }
+                if (!delete && conflict) Text(stringResource(Res.string.kmp_filter_path_taken), color = colors.error)
                 if (changed || state.operationError != null) Text(stringResource(Res.string.kmp_filter_source_changed), color = MaterialTheme.colorScheme.error)
             }
         },
@@ -622,8 +665,8 @@ internal fun CategoryEditDialog(state: VaultAppState, request: CategoryEdit, onD
                     contentColor = MaterialTheme.colorScheme.onError,
                 ) else ButtonDefaults.buttonColors(),
                 onClick = {
-                    if (request.category == null) state.createPasswordCategory(request.expected, path, onDismiss)
-                    else state.changePasswordCategory(request.expected, request.category.id, if (delete) null else path, onDismiss)
+                    if (create) state.createPasswordCategory(request.expected, path, onDismiss)
+                    else state.changePasswordCategory(request.expected, requireNotNull(request.category).id, if (delete) null else path, onDismiss)
                 },
                 modifier = Modifier.testTag("filter_category_save"),
             ) { Text(stringResource(if (delete) Res.string.delete else Res.string.save)) }

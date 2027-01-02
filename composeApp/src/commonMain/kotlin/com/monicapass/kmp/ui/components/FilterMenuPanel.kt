@@ -51,6 +51,7 @@ internal enum class DesktopFilterPresentation { CHIP, ROW }
 internal data class DesktopFilterLayout(
     val presentation: DesktopFilterPresentation,
     val narrowStack: Boolean,
+    val cell: Modifier? = null,
 )
 
 internal val LocalFilterLayout = compositionLocalOf<DesktopFilterLayout?> { null }
@@ -167,7 +168,7 @@ internal fun FilterMenuPanel(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(start = 22.dp, end = 14.dp, top = 18.dp, bottom = 12.dp),
+                            .padding(start = 20.dp, end = 14.dp, top = 12.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -176,8 +177,16 @@ internal fun FilterMenuPanel(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
+                            MonicaMorphingMedallion(
+                                icon = if (editing) MonicaIcons.Action.edit else MonicaIcons.Action.filter,
+                                active = activeCount > 0,
+                                containerColor = if (activeCount > 0) colors.primary else colors.primaryContainer,
+                                contentColor = if (activeCount > 0) colors.onPrimary else colors.onPrimaryContainer,
+                                size = 36.dp, iconSize = 19.dp, rotationDegrees = 0f,
+                            )
                             Text(
                                 stringResource(if (editing) Res.string.ux_edit_layout else Res.string.filter_title),
+                                modifier = Modifier.weight(1f, fill = false),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = colors.onSurface,
                                 fontWeight = FontWeight.Bold,
@@ -386,6 +395,29 @@ private fun FilterSections(
 internal fun filterTextMatches(label: String, query: String): Boolean =
     query.isBlank() || label.contains(query.trim(), ignoreCase = true)
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FilterOptionGrid(content: @Composable () -> Unit) {
+    val layout = LocalFilterLayout.current ?: return content()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val available = maxWidth / LocalDensity.current.fontScale
+        val columns = when {
+            available >= 450.dp -> 3
+            available >= 300.dp -> 2
+            else -> 1
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+            maxItemsInEachRow = columns,
+        ) {
+            val cell = Modifier.weight(1f).fillMaxRowHeight()
+            CompositionLocalProvider(LocalFilterLayout provides layout.copy(cell = cell)) { content() }
+        }
+    }
+}
+
 @Composable
 internal fun FilterGroupCard(
     title: String? = null,
@@ -460,7 +492,7 @@ internal fun DesktopFilterOption(
     val isChip = layout.presentation == DesktopFilterPresentation.CHIP
     val colors = MaterialTheme.colorScheme
     val optionModifier = modifier
-        .then(if (!isChip || layout.narrowStack) Modifier.fillMaxWidth() else Modifier)
+        .then(layout.cell ?: if (!isChip || layout.narrowStack) Modifier.fillMaxWidth() else Modifier)
         .heightIn(min = 40.dp)
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) false else when (event.key) {
@@ -476,6 +508,25 @@ internal fun DesktopFilterOption(
             this.selected = selected
             if (role == Role.Checkbox) toggleableState = if (selected) ToggleableState.On else ToggleableState.Off
         }
+    if (layout.cell != null) {
+        Surface(
+            onClick = onClick, enabled = enabled, modifier = optionModifier,
+            shape = if (selected) RoundedCornerShape(22.dp) else RoundedCornerShape(5.dp),
+            color = if (selected) colors.secondaryContainer else colors.surfaceContainerLowest,
+            contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
+        ) {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (selected) Icon(MonicaIcons.Action.check, null, Modifier.size(18.dp))
+                else if (leadingIcon != null) CompositionLocalProvider(LocalContentColor provides colors.primary) { leadingIcon() }
+                Box(Modifier.weight(1f)) {
+                    ProvideTextStyle(MaterialTheme.typography.labelLarge) { label() }
+                }
+                trailingContent?.invoke()
+            }
+        }
+        return
+    }
     FilterChip(
         selected = selected,
         onClick = onClick,

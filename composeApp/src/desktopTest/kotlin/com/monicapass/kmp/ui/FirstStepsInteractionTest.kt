@@ -403,7 +403,7 @@ class FirstStepsInteractionTest {
                 waitUntil(timeoutMillis = 55_000) { onAllNodesWithText("desk-reader").fetchSemanticsNodes().isNotEmpty() }
                 onNodeWithText("复制 MCP 配置").assertExists()
                 capture("proxy-center")
-                onNodeWithText("撤销授权").performScrollTo().performClick()
+                onNodeWithContentDescription("撤销授权").performScrollTo().performClick()
                 onNodeWithTag("proxy-submit").performClick()
                 await(hasText("尚未授权任何客户端。"))
             }

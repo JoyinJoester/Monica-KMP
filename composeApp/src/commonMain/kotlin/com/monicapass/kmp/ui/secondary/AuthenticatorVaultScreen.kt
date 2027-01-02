@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.FilterOptionGrid
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.monicapass.kmp.ui.desktop.DesktopItemContextMenu
@@ -332,7 +333,6 @@ private fun AuthenticatorListFilterAction(
                         )
 
                         "folders" -> SecondaryFilterCategoriesContent(
-                            state = state,
                             categories = categories.sortedBy { it.sortOrder },
                             selectedCategoryId = selectedCategoryId,
                             query = query,
@@ -347,12 +347,8 @@ private fun AuthenticatorListFilterAction(
                         )
 
                         else -> {
-                            FilterGroupCard(stringResource(Res.string.category_selection_menu_quick_filters)) {
-                                FlowRow(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
+                            FilterGroupCard {
+                                FilterOptionGrid {
                                     filters.forEach { (filter, label) ->
                                         val isSelected = selectedCategoryId == null && selectedFilter == filter
                                         SecondaryFilterOption(
@@ -2037,7 +2033,7 @@ fun PasskeyVaultScreen(
                                                 stringResource(Res.string.password_list_quick_filter_favorite), "passkey_filter_favorites",
                                                 icon = MonicaIcons.Action.favorite, role = Role.Checkbox) { favoritesOnly = !favoritesOnly }
                                             FilterGroupCard(title = stringResource(Res.string.migration_sort)) {
-                                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                FilterOptionGrid {
                                                     SecondaryFilterOption(state, !recentFirst, stringResource(Res.string.ime_sort_alphabetical),
                                                         "passkey_sort_name") { recentFirst = false }
                                                     SecondaryFilterOption(state, recentFirst, stringResource(Res.string.passkey_last_used),
@@ -2056,7 +2052,6 @@ fun PasskeyVaultScreen(
                                         )
 
                                         else -> SecondaryFilterCategoriesContent(
-                                            state = state,
                                             categories = state.categoryRecords.sortedBy { it.sortOrder },
                                             selectedCategoryId = selectedCategoryId,
                                             query = query,

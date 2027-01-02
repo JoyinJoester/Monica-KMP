@@ -1,5 +1,10 @@
 package com.monicapass.kmp.ui.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -177,6 +182,97 @@ internal fun ConnectedChoiceGroup(
                         Text(label, textAlign = TextAlign.Center, style = style)
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Keep a summary of the current settings visible while optional fields are folded. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun OptionsDisclosure(
+    title: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    summary: String = "",
+    hasError: Boolean = false,
+    reduceAnimations: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(hasError) }
+    val colors = MaterialTheme.colorScheme
+    val interactions = remember { MutableInteractionSource() }
+    Column(Modifier.fillMaxWidth().monicaContentSizeMotion(reduceAnimations), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Surface(
+            onClick = { expanded = !expanded },
+            modifier = modifier.fillMaxWidth(),
+            interactionSource = interactions,
+            shape = rememberConnectedRowShape(0, 1, interactions, selected = expanded, reduceAnimations = reduceAnimations),
+            color = if (expanded) colors.secondaryContainer else colors.surfaceContainer,
+        ) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MonicaMorphingMedallion(
+                    icon = if (hasError) MonicaIcons.Field.warning else icon, active = expanded,
+                    idlePolygon = MaterialShapes.Circle, activePolygon = MaterialShapes.Cookie7Sided,
+                    containerColor = when {
+                        hasError -> colors.errorContainer
+                        expanded -> colors.primary
+                        else -> colors.primaryContainer
+                    },
+                    contentColor = when {
+                        hasError -> colors.onErrorContainer
+                        expanded -> colors.onPrimary
+                        else -> colors.onPrimaryContainer
+                    },
+                    size = 36.dp, iconSize = 18.dp, rotationDegrees = 0f, reduceAnimations = reduceAnimations,
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    if (!expanded && summary.isNotBlank()) {
+                        Text(summary, style = MaterialTheme.typography.bodySmall,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            color = if (hasError) colors.error else colors.onSurfaceVariant)
+                    }
+                }
+                DisclosureIcon(interactions, if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore)
+            }
+        }
+        if (expanded) content()
+    }
+}
+
+@Composable
+internal fun FormChoiceRow(
+    label: String,
+    options: List<Pair<String, String>>,
+    value: String,
+    select: (String) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Surface(
+            onClick = { open = true },
+            enabled = options.isNotEmpty(),
+            shape = connectedFieldShape(RoundedCornerShape(16.dp)),
+            color = colors.surfaceContainerLowest,
+        ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                    Text(options.firstOrNull { it.first == value }?.second ?: "—", style = MaterialTheme.typography.bodyLarge)
+                }
+                Icon(if (open) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null, tint = colors.primary)
+            }
+        }
+        MonicaDropdownMenu(open, { open = false }, style = MonicaMenuStyle.CHOICE) {
+            options.forEach { (id, name) ->
+                MonicaDropdownMenuItem(
+                    text = { Text(name) }, selected = id == value,
+                    onClick = { open = false; select(id) },
+                )
             }
         }
     }

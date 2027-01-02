@@ -46,6 +46,7 @@ class DesktopUnifiedFilterPagesTest {
         assertTrue(allBounds.right <= starBounds.left)
 
         onNodeWithTag("note_filter_tag_urgent").performClick().assertIsSelected()
+        onNodeWithTag("note_filter_menu").capturePageDesign("note_filter_menu")
         onNodeWithTag("note_filter_menu-active-count").assertIsDisplayed()
         onNodeWithTag("note_filter_clear-done").performClick()
         onNodeWithTag("note_filter_menu").assertDoesNotExist()
@@ -78,6 +79,7 @@ class DesktopUnifiedFilterPagesTest {
         onNodeWithTag("wallet_filter_open").performClick()
         onNodeWithTag("wallet_filter_menu").assertIsDisplayed()
         onNodeWithTag("wallet_filter_type_DOCUMENT").performClick().assertIsSelected()
+        onNodeWithTag("wallet_filter_menu").capturePageDesign("wallet_filter_menu")
         onNodeWithTag("wallet_filter_clear-done").performClick()
         onNodeWithText("Personal passport").assertIsDisplayed()
         onNodeWithText("Work card").assertDoesNotExist()
@@ -107,6 +109,7 @@ class DesktopUnifiedFilterPagesTest {
         onNodeWithTag("authenticator_filter_open").performClick()
         onNodeWithTag("authenticator_filter_menu").assertIsDisplayed()
         onNodeWithTag("authenticator_filter_favorites").performClick().assertIsSelected()
+        onNodeWithTag("authenticator_filter_menu").capturePageDesign("authenticator_filter_menu")
         onNodeWithTag("authenticator_filter_clear-done").performClick()
         onNodeWithText("Work 2FA").assertIsDisplayed()
         onNodeWithText("Personal 2FA").assertDoesNotExist()
@@ -175,6 +178,7 @@ class DesktopUnifiedFilterPagesTest {
         onNodeWithTag("passkey_filter_open").performClick()
         onNodeWithTag("passkey_filter_section_quick").performClick()
         onNodeWithTag("passkey_sort_recent").performClick().assertIsSelected()
+        onNodeWithTag("passkey_filter_menu").capturePageDesign("passkey_filter_menu")
         onNodeWithTag("passkey_filter_clear-done").performClick()
         assertTrue(work.fetchSemanticsNode().boundsInRoot.top < personal.fetchSemanticsNode().boundsInRoot.top)
         work.performMultiModalInput { key { keyDown(Key.CtrlLeft) }; mouse { click() }; key { keyUp(Key.CtrlLeft) } }

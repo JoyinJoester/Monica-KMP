@@ -67,7 +67,7 @@ class UnifiedVaultInteractionTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)).performClick()
         onNodeWithTag("vault-filter-section-folders").performClick()
         onNodeWithTag("vault-new-category").assertIsDisplayed()
-        onNodeWithTag("vault-edit-categories").assertIsDisplayed()
+        onNodeWithTag("vault-category-work-more").assertIsDisplayed()
         val search = onNodeWithTag("vault-filter-menu-search")
         search.performTextInput("wOrK")
         onNodeWithTag("vault-category-all").assertDoesNotExist()
@@ -308,13 +308,65 @@ class UnifiedVaultInteractionTest {
         onNodeWithTag("filter_category_name").performTextInput("Personal")
         onNodeWithTag("filter_category_save").performClick()
         waitUntil(timeoutMillis = 10_000) { app.categoryRecords.any { it.name == "Personal" } }
-        onNodeWithTag("vault-edit-categories").performClick()
-        onNodeWithTag("vault-category-work").performScrollTo().performClick()
+        onNodeWithTag("vault-category-work-more").performScrollTo().performClick()
+        onNodeWithText("Rename").performClick()
+        assertNull(app.vaultV2Preferences.categoryId)
+        onNodeWithTag("filter_category_name").performTextReplacement("personal")
+        onNodeWithText("A folder already exists at this path.").assertIsDisplayed()
+        onNodeWithTag("filter_category_save").assertIsNotEnabled()
         onNodeWithTag("filter_category_name").performTextReplacement("Office")
         onNodeWithTag("filter_category_save").performClick()
         waitUntil(timeoutMillis = 10_000) { app.categoryRecords.any { it.id == "work" && it.name == "Office" } }
         onNodeWithTag("vault-filter-done").performClick()
         onNodeWithTag("vault-folder-work").assertTextEquals("Office")
+        assertEquals(4, app.entries.size)
+    }
+
+    @Test fun folderActionsKeepSelectionSeparateAndMoveTheWholeBranch() = withUi { app, _ ->
+        runOnIdle { app.selectDestination(VaultDestination.VAULT_V2) }
+        onNodeWithTag("vault-filter-open").performClick()
+        onNodeWithTag("vault-filter-section-folders").performClick()
+        val work = onNodeWithTag("vault-category-work")
+        work.performMouseInput { click(button = MouseButton.Secondary) }
+        onNode(hasText("New subfolder") and hasAnyAncestor(hasTestTag("desktop_item_context_menu"))).performClick()
+        onNodeWithTag("filter_category_name").performTextInput("Sites")
+        onNodeWithTag("filter_category_save").performClick()
+        waitUntil(timeoutMillis = 10000) { app.categoryRecords.any { it.name == "Work/Sites" } }
+        val childId = app.categoryRecords.single { it.name == "Work/Sites" }.id
+        val child = onNodeWithTag("vault-category-$childId")
+        child.assertTextContains("Sites").performClick().assertIsSelected()
+        onNodeWithTag("vault-category-work-toggle").performClick()
+        child.assertDoesNotExist()
+        val search = onNodeWithTag("vault-filter-menu-search")
+        search.performTextInput("sites")
+        child.assertTextContains("Work/Sites").assertIsSelected()
+        search.performTextReplacement("")
+        child.assertDoesNotExist()
+        onNodeWithTag("vault-category-work-toggle").performClick()
+        onNodeWithTag("vault-new-category").performClick()
+        onNodeWithTag("filter_category_name").performTextInput("Personal")
+        onNodeWithTag("filter_category_save").performClick()
+        waitUntil(timeoutMillis = 10000) { app.categoryRecords.any { it.name == "Personal" } }
+        runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
+        capture("folder-tree", "vault-filter-menu")
+        runOnIdle { app.updateLanguage(VaultLanguage.ENGLISH) }
+        search.performTextReplacement("Work")
+        onNodeWithTag("vault-category-work-more").performClick()
+        onNodeWithText("Move Folder").performClick()
+        onNodeWithTag("filter_category_save").assertIsNotEnabled()
+        onNodeWithText("Choose local parent folder").performClick()
+        onNodeWithText("Personal").performClick()
+        onNodeWithTag("filter_category_destination").assertTextEquals("Personal/Work")
+        capture("move-folder", scene = true)
+        onNodeWithTag("filter_category_save").performClick()
+        waitUntil(timeoutMillis = 10000) { app.categoryRecords.any { it.name == "Personal/Work/Sites" } }
+        search.performTextReplacement("")
+        child.assertIsSelected()
+        onNodeWithTag("vault-category-work-more").performClick()
+        onNodeWithText("Delete").performClick()
+        onNodeWithTag("filter_category_save").performClick()
+        waitUntil(timeoutMillis = 10000) { app.categoryRecords.none { it.id == childId } && app.vaultV2Preferences.categoryId == null }
+        onNodeWithTag("vault-category-all").assertIsSelected()
         assertEquals(4, app.entries.size)
     }
 

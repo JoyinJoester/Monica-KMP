@@ -1,8 +1,11 @@
 package com.monicapass.kmp.ui.settings
 
-import com.monicapass.kmp.ui.components.MonicaDropdownMenu
-import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
-import com.monicapass.kmp.ui.components.MonicaMenuStyle
+import com.monicapass.kmp.ui.components.ConnectedFieldGroup
+import com.monicapass.kmp.ui.components.FormChoiceRow
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.ActionStripItem
+import com.monicapass.kmp.ui.components.DesktopConnectedAction
+import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -182,16 +185,13 @@ internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, cho
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    modifier = Modifier.size(40.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (running) colors.primaryContainer else colors.surfaceContainerHigh,
-                    contentColor = if (running) colors.onPrimaryContainer else colors.onSurfaceVariant,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(MonicaIcons.Field.security, null, modifier = Modifier.size(20.dp))
-                    }
-                }
+                MonicaMorphingMedallion(
+                    icon = MonicaIcons.Field.security, active = running,
+                    idlePolygon = MaterialShapes.Cookie9Sided, activePolygon = MaterialShapes.Clover4Leaf,
+                    containerColor = if (running) colors.primary else colors.secondaryContainer,
+                    contentColor = if (running) colors.onPrimary else colors.onSecondaryContainer,
+                    size = 48.dp, iconSize = 22.dp, rotationDegrees = 0f,
+                )
                 val label = stringResource(when {
                     status == null && error -> Res.string.px_unknown
                     status == null -> Res.string.px_checking
@@ -229,10 +229,19 @@ internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, cho
     }
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     message?.let { Text(stringResource(it), color = if (error) colors.error else colors.primary, style = MaterialTheme.typography.bodySmall) }
-    if (status?.connections?.isNotEmpty() == true && !running) {
-        OutlinedButton({ form = Form.GRANT }, enabled = ready, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.px_newgrant)) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(Res.string.px_clients), modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        if (status?.connections?.isNotEmpty() == true && !running) {
+            FilledTonalButton({ form = Form.GRANT }, enabled = ready, shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.widthIn(max = 216.dp)) {
+                Icon(MonicaIcons.Action.add, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(Res.string.px_newgrant))
+            }
+        }
     }
-    Text(stringResource(Res.string.px_clients), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
     if (status?.grants?.isEmpty() == true) Text(stringResource(Res.string.px_empty), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     status?.grants?.forEach { grant ->
         val active = !grant.spent && now < grant.expires
@@ -259,7 +268,8 @@ internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, cho
                 }
                 Text(if (model) grant.connection else grant.connection + " · " + grant.scope, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 if (grant.limit > 0) Text(stringResource(Res.string.px_calls, grant.used, grant.limit), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically) {
                     if (!running) FilledTonalButton({ selected = grant.name; form = Form.START }, enabled = ready && active && !otherRunning, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.px_start)) }
                     TextButton({
                         if (model) runAction(null) {
@@ -267,7 +277,11 @@ internal fun ProxyDashboard(manager: DesktopProxyManager, store: ProxyStore, cho
                             if (dest != null) { manager.export(ticket, grant.name, dest); message = Res.string.px_saved }
                         } else runAction(Res.string.px_copied) { clip.setText(AnnotatedString(manager.preview(ticket, grant.name))) }
                     }, enabled = ready && active && (!model || pick != null)) { Text(stringResource(if (model) Res.string.px_save else Res.string.px_copy)) }
-                    TextButton({ selected = grant.name; form = Form.REVOKE }, enabled = ready, colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) { Text(stringResource(Res.string.px_revoke)) }
+                    DesktopConnectedAction(
+                        ActionStripItem(MonicaIcons.Action.linkOff, stringResource(Res.string.px_revoke),
+                            { selected = grant.name; form = Form.REVOKE }, enabled = ready, tint = colors.error),
+                        first = true, last = true, compact = true,
+                    )
                 }
                 if (model) Text(stringResource(Res.string.px_file_note), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
@@ -324,8 +338,19 @@ private fun ProxyForm(mode:Form, model:Boolean, status:ProxyStatus, selected:Str
     AlertDialog(
         onDismissRequest = dismiss,
         shape = DesktopExpressive.dialog,
-        containerColor = colors.surfaceContainerHigh,
-        title = { Text(stringResource(mode.label)) },
+        containerColor = colors.surfaceContainerLow,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val revoke = mode == Form.REVOKE
+                Surface(Modifier.size(46.dp), shape = MaterialShapes.Cookie7Sided.toShape(),
+                    color = if (revoke) colors.errorContainer else colors.primaryContainer) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(if (revoke) MonicaIcons.Action.linkOff else MonicaIcons.Field.security, null)
+                    }
+                }
+                Text(stringResource(mode.label), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            }
+        },
         text = {
         Column(Modifier.fillMaxWidth().heightIn(max=500.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             if(mode==Form.REVOKE || mode==Form.START) Text(selected,style=MaterialTheme.typography.titleMedium)
@@ -337,13 +362,20 @@ private fun ProxyForm(mode:Form, model:Boolean, status:ProxyStatus, selected:Str
                 else -> if(model) Res.string.px_model_limits else Res.string.px_issue_limits
             }))
             if(mode==Form.READ && file!=null) Text(file.name)
-            if(mode==Form.BIND) {
-                ProxyChoice(Res.string.px_choose,keys.map { it.id to it.title },entry){ entry=it }
-                ProxyChoice(Res.string.px_protocol,listOf("openai" to "OpenAI","anthropic" to "Anthropic"),protocol){ protocol=it }
+            if (mode == Form.BIND) {
+                ConnectedFieldGroup({
+                    FormChoiceRow(stringResource(Res.string.px_choose), keys.map { it.id to it.title }, entry) { entry = it }
+                }, {
+                    FormChoiceRow(stringResource(Res.string.px_protocol), listOf("openai" to "OpenAI", "anthropic" to "Anthropic"), protocol) { protocol = it }
+                })
             }
-            if(mode==Form.GRANT) ProxyChoice(Res.string.px_conn,status.connections.map { it to it },connection){ connection=it }
+            if (mode == Form.GRANT) {
+                FormChoiceRow(stringResource(Res.string.px_conn), status.connections.map { it to it }, connection) { connection = it }
+            }
             if(named) ProxyText(Res.string.px_name,name,"name"){ name=it.take(64) }
-            if(mode==Form.ADD) ProxyChoice(Res.string.px_provider,listOf("github" to "GitHub","gitlab" to "GitLab"),provider){ provider=it }
+            if (mode == Form.ADD) {
+                FormChoiceRow(stringResource(Res.string.px_provider), listOf("github" to "GitHub", "gitlab" to "GitLab"), provider) { provider = it }
+            }
             if(mode==Form.ADD || mode==Form.GRANT && !model) ProxyText(Res.string.px_repo,repo,"repo"){repo=it.take(256)}
             if(mode==Form.ADD) ProxyText(Res.string.px_token,token,"token",true){token=it.take(4096)}
             if(newVault) Text(stringResource(Res.string.px_new_pwd_info))
@@ -358,19 +390,6 @@ private fun ProxyForm(mode:Form, model:Boolean, status:ProxyStatus, selected:Str
 
 @Composable
 private fun ProxyText(label:StringResource,value:String,tag:String,secret:Boolean=false,change:(String)->Unit) {
-    OutlinedTextField(value,change,Modifier.fillMaxWidth().testTag("proxy-"+tag),singleLine=true,shape=RoundedCornerShape(16.dp),label={Text(stringResource(label))},
+    ExpressiveFormField(value,change,Modifier.fillMaxWidth().testTag("proxy-"+tag),singleLine=true,shape=RoundedCornerShape(16.dp),label={Text(stringResource(label))},
         visualTransformation=if(secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None)
-}
-
-@Composable
-private fun ProxyChoice(label:StringResource, options:List<Pair<String,String>>, value:String, select:(String)->Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton({open=true},enabled=options.isNotEmpty(),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
-            Text(stringResource(label)+" · "+(options.firstOrNull { it.first==value }?.second ?: "—"))
-        }
-        MonicaDropdownMenu(open,{open=false}, style = MonicaMenuStyle.CHOICE) { options.forEach { (id,text) ->
-            MonicaDropdownMenuItem(text={Text(text)},selected = id == value,onClick={select(id);open=false})
-        } }
-    }
 }

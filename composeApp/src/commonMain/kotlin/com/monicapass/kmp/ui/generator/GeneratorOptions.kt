@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.generator
 
+import com.monicapass.kmp.ui.components.OptionsDisclosure
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
 import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import com.monicapass.kmp.ui.components.ExpressiveFormField
@@ -56,7 +57,7 @@ internal fun GeneratorOptions(form: GeneratorForm, busy: Boolean, reduceAnimatio
             ) {
                 Surface(
                     modifier = Modifier.size(38.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = MaterialShapes.Cookie9Sided.toShape(),
                     color = colors.primaryContainer,
                     contentColor = colors.onPrimaryContainer,
                 ) {
@@ -313,21 +314,10 @@ private fun GeneratorAdvancedOptions(reduceAnimations: Boolean, content: @Compos
         content()
         return
     }
-    var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = DesktopExpressive.pane,
-        color = colors.surfaceContainerLow,
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().testTag("generator-advanced-options")) {
-                Text(stringResource(Res.string.advanced_options), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                Icon(if (expanded) MonicaIcons.Action.expandLess else MonicaIcons.Action.expandMore, null)
-            }
-            AuthenticatorExpandableContent(expanded, reduceAnimations) {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
-            }
-        }
-    }
+    OptionsDisclosure(
+        title = stringResource(Res.string.advanced_options),
+        icon = MonicaIcons.Settings.tune,
+        modifier = Modifier.testTag("generator-advanced-options"),
+        reduceAnimations = reduceAnimations,
+    ) { content() }
 }

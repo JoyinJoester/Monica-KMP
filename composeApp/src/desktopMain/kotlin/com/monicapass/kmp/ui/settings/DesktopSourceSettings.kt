@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.settings
 
+import androidx.compose.ui.platform.LocalDensity
+import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
+import com.monicapass.kmp.ui.components.ChoiceMenu
 import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -56,35 +59,65 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val activeGrant = bridge.grant?.takeIf { it.manage == management }
         if (!management && activeGrant == null && sources.isNotEmpty()) {
-            Text(stringResource(Res.string.field_expiry), style = MaterialTheme.typography.titleSmall, color = colors.primary)
-            val durations = listOf(1, 5, 10)
-            ConnectedChoiceGroup(
-                labels = listOf(stringResource(Res.string.auto_lock_1_minute), stringResource(Res.string.auto_lock_5_minutes),
-                    stringResource(Res.string.auto_lock_10_minutes)),
-                selectedIndex = durations.indexOf(minutes),
-                itemModifier = { Modifier.testTag("ai-duration-" + durations[it]) },
-            ) { minutes = durations[it] }
-            Text(stringResource(Res.string.steam_client_label), style = MaterialTheme.typography.titleSmall, color = colors.primary)
-            McpClientPicker(format) { format = it }
-            Text(stringResource(Res.string.agent_rules_scope), style = MaterialTheme.typography.titleSmall, color = colors.primary)
-            ConnectedChoiceGroup(
-                labels = listOf(stringResource(Res.string.ai_all_titles), stringResource(Res.string.ai_prefix_only)),
-                selectedIndex = if (restricted) 1 else 0,
-                itemModifier = { Modifier.testTag(if (it == 0) "ai-all-titles" else "ai-prefix-only") },
-            ) { restricted = it == 1 }
-            if (restricted) TextField(
-                value = prefix,
-                onValueChange = { prefix = it },
-                isError = showPrefixError,
-                supportingText = if (showPrefixError) ({ Text(stringResource(Res.string.ai_prefix_invalid)) }) else null,
-                label = { Text(stringResource(Res.string.ai_prefix_label)) },
-                singleLine = true,
-                shape = DesktopExpressive.field,
-                colors = desktopFilledTextFieldColors(),
-                modifier = Modifier.fillMaxWidth().testTag("ai-prefix-input"),
-            )
-        }
-        if (!management) AgentRuleSummary(bridge)
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val wide = maxWidth >= 560.dp * LocalDensity.current.fontScale
+                val expiry: @Composable (Modifier) -> Unit = { modifier ->
+                    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(Res.string.field_expiry), style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                        val durations = listOf(1, 5, 10)
+                        ConnectedChoiceGroup(
+                            labels = listOf(stringResource(Res.string.auto_lock_1_minute), stringResource(Res.string.auto_lock_5_minutes),
+                                stringResource(Res.string.auto_lock_10_minutes)),
+                            selectedIndex = durations.indexOf(minutes),
+                            compact = true,
+                            itemModifier = { Modifier.testTag("ai-duration-" + durations[it]) },
+                        ) { minutes = durations[it] }
+                    }
+                }
+                val client: @Composable () -> Unit = {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(Res.string.steam_client_label), style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                        ChoiceMenu(McpClientFormat.entries.map { it.label }, format.ordinal) {
+                            format = McpClientFormat.entries[it]
+                        }
+                    }
+                }
+                if (wide) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        expiry(Modifier.weight(1f))
+                        client()
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        expiry(Modifier.fillMaxWidth())
+                        client()
+                    }
+                }
+            }
+            Surface(shape = DesktopExpressive.pane, color = colors.surfaceContainerLow) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(Res.string.agent_rules_scope), style = MaterialTheme.typography.titleSmall)
+                    AgentRuleSummary(bridge)
+                    ConnectedChoiceGroup(
+                        labels = listOf(stringResource(Res.string.ai_all_titles), stringResource(Res.string.ai_prefix_only)),
+                        selectedIndex = if (restricted) 1 else 0,
+                        prominent = true,
+                        itemModifier = { Modifier.testTag(if (it == 0) "ai-all-titles" else "ai-prefix-only") },
+                    ) { restricted = it == 1 }
+                    if (restricted) TextField(
+                        value = prefix,
+                        onValueChange = { prefix = it },
+                        isError = showPrefixError,
+                        supportingText = if (showPrefixError) ({ Text(stringResource(Res.string.ai_prefix_invalid)) }) else null,
+                        label = { Text(stringResource(Res.string.ai_prefix_label)) },
+                        singleLine = true,
+                        shape = DesktopExpressive.field,
+                        colors = desktopFilledTextFieldColors(),
+                        modifier = Modifier.fillMaxWidth().testTag("ai-prefix-input"),
+                    )
+                }
+            }
+        } else if (!management) AgentRuleSummary(bridge)
         if (!management && activeGrant == null && sources.size > 1) {
             val selection = remember(sources.map { it.sourceId }) { mutableStateListOf<String>() }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -119,16 +152,13 @@ internal fun DesktopSourceSettings(binary: File, management: Boolean = false) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Surface(
-                            modifier = Modifier.size(36.dp),
-                            shape = RoundedCornerShape(11.dp),
-                            color = colors.secondaryContainer,
-                            contentColor = colors.onSecondaryContainer,
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(MonicaIcons.Action.folder, contentDescription = null, modifier = Modifier.size(18.dp))
-                            }
-                        }
+                        MonicaMorphingMedallion(
+                            icon = if (management) MonicaIcons.Settings.permissions else MonicaIcons.Action.folder,
+                            active = management, activePolygon = MaterialShapes.Cookie9Sided,
+                            containerColor = if (management) colors.tertiaryContainer else colors.secondaryContainer,
+                            contentColor = if (management) colors.onTertiaryContainer else colors.onSecondaryContainer,
+                            size = 38.dp, iconSize = 19.dp, rotationDegrees = 0f,
+                        )
                         Text(
                             source.displayName(),
                             style = MaterialTheme.typography.titleSmall,

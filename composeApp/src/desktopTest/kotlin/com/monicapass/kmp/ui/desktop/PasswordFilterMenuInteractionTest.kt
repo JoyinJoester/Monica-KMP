@@ -81,6 +81,7 @@ class PasswordFilterMenuInteractionTest {
         onNodeWithTag("filter_clear").performClick()
         onNodeWithTag("filter_source_all").assertIsSelected()
         val panel = onNodeWithTag("password_filter_menu").getUnclippedBoundsInRoot()
+        capture("short-databases", "password_filter_menu")
         assertTrue(panel.bottom - panel.top < 380.dp, "Short source lists should not leave a tall empty panel")
     }
 
@@ -246,6 +247,8 @@ class PasswordFilterMenuInteractionTest {
         onNodeWithTag("filter_category_work").performScrollTo().performClick()
         assertEquals(listOf("alpha"), app.visibleEntries.map { it.id })
         onNodeWithTag("filter_section_quick").performClick()
+        onNodeWithTag("filter_type_WIFI").assertDoesNotExist()
+        onNodeWithTag("filter-login-types").performScrollTo().performClick()
         onNodeWithTag("filter_type_WIFI").performScrollTo().performClick()
         assertTrue(app.visibleEntries.isEmpty())
         onNodeWithTag("filter_type_PASSWORD").performScrollTo().performClick()

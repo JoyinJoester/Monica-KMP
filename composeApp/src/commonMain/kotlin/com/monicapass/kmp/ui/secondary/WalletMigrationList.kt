@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.components.FilterOptionGrid
 import com.monicapass.kmp.ui.components.ActionStripItem
 import com.monicapass.kmp.ui.components.VaultSelectionBar
 import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
@@ -293,7 +294,6 @@ internal fun MigratedWalletList(
                                     )
 
                                     "folders" -> SecondaryFilterCategoriesContent(
-                                        state = state,
                                         categories = state.categoryRecords.sortedBy { it.sortOrder },
                                         selectedCategoryId = if (categoryFilter == WalletCategoryFilter.CATEGORY) category else null,
                                         query = query,
@@ -318,12 +318,8 @@ internal fun MigratedWalletList(
                                     )
 
                                     else -> {
-                                        FilterGroupCard(stringResource(Res.string.category_selection_menu_quick_filters)) {
-                                            FlowRow(
-                                                Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                            ) {
+                                        FilterGroupCard {
+                                            FilterOptionGrid {
                                                 SecondaryFilterOption(
                                                     state = state,
                                                     selected = category == null && categoryFilter == WalletCategoryFilter.ALL,
@@ -348,11 +344,7 @@ internal fun MigratedWalletList(
                                             }
                                         }
                                         FilterGroupCard(stringResource(Res.string.common_account_template_type)) {
-                                            FlowRow(
-                                                Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                            ) {
+                                            FilterOptionGrid {
                                                 MigratedWalletType.entries.forEach { value ->
                                                     SecondaryFilterOption(
                                                         state = state,

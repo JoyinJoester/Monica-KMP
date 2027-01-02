@@ -1,5 +1,14 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.FormChoiceRow
+import com.monicapass.kmp.ui.components.monicaContentSizeMotion
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.Alignment
+import com.monicapass.kmp.ui.icons.MonicaIcons
+import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
+import com.monicapass.kmp.ui.components.ConnectedFieldGroup
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.OptionsDisclosure
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,7 +29,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 private fun SecurityPassword(label: String, tag: String, value: String, enabled: Boolean, change: (String) -> Unit) {
-    OutlinedTextField(value, change, Modifier.fillMaxWidth().testTag(tag), enabled = enabled,
+    ExpressiveFormField(value, change, Modifier.fillMaxWidth().testTag(tag), enabled = enabled,
         label = { Text(label) }, singleLine = true, shape = RoundedCornerShape(16.dp),
         visualTransformation = PasswordVisualTransformation())
 }
@@ -66,20 +75,37 @@ internal fun KeePassSecurityDialog(state: ProviderWorkspaceState, ws: NativeKeeP
     val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = { if (!state.busy) close() }, shape = DesktopExpressive.dialog,
-        containerColor = colors.surfaceContainerHigh,
-        title = { Text(stringResource(Res.string.local_keepass_security_options)) },
+        containerColor = colors.surfaceContainerLow,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                MonicaMorphingMedallion(
+                    icon = MonicaIcons.Field.security, active = changeKey,
+                    idlePolygon = MaterialShapes.Cookie9Sided, activePolygon = MaterialShapes.Circle,
+                    containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer,
+                    size = 52.dp, iconSize = 24.dp, rotationDegrees = 0f,
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(Res.string.local_keepass_security_options), style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold)
+                    Text(state.activeName + " · KDBX " + original.version, style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant, maxLines = 2)
+                }
+            }
+        },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 550.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(state.activeName + " · KDBX " + original.version, style = MaterialTheme.typography.titleMedium)
                 if (original.hasPassword) SecurityPassword(stringResource(Res.string.current_password), "kp-current", password, !state.busy) { password = it }
                 if (original.hasKeyFile) KeyFileButton(state, currentFile) { currentFile = it }
-                Surface(shape = RoundedCornerShape(20.dp), color = colors.secondaryContainer) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(shape = RoundedCornerShape(22.dp), color = colors.surfaceContainerLowest) {
+                    Column(Modifier.monicaContentSizeMotion().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         EntryOptionSwitch(stringResource(Res.string.kp_replace_key), changeKey) { changeKey = it }
                         if (changeKey) {
-                            SecurityPassword(stringResource(Res.string.new_password), "kp-new", newPassword, !state.busy) { newPassword = it }
-                            SecurityPassword(stringResource(Res.string.confirm_new_password), "kp-repeat", repeated, !state.busy) { repeated = it }
+                            ConnectedFieldGroup({
+                                SecurityPassword(stringResource(Res.string.new_password), "kp-new", newPassword, !state.busy) { newPassword = it }
+                            }, {
+                                SecurityPassword(stringResource(Res.string.confirm_new_password), "kp-repeat", repeated, !state.busy) { repeated = it }
+                            })
                             if (repeated.isNotEmpty() && repeated != newPassword) Text(stringResource(Res.string.db_compare_password_mismatch), color = colors.error)
                             EntryOptionSwitch(stringResource(Res.string.local_keepass_use_key_file), useFile) { useFile = it }
                             if (useFile) KeyFileButton(state, newFile) { newFile = it }
@@ -87,20 +113,33 @@ internal fun KeePassSecurityDialog(state: ProviderWorkspaceState, ws: NativeKeeP
                         }
                     }
                 }
-                EntryOptionMenu(stringResource(Res.string.local_keepass_cipher_algorithm), cipher.label,
-                    KeePassCipher.entries.map { it.name to it.label }) { cipher = KeePassCipher.valueOf(it) }
-                if (original.version == 4) EntryOptionMenu(stringResource(Res.string.local_keepass_kdf_algorithm), kdf.label,
-                    KeePassKdf.entries.map { it.name to it.label }) { kdf = KeePassKdf.valueOf(it) }
-                else Text(kdf.label)
-                Surface(shape = RoundedCornerShape(20.dp), color = colors.tertiaryContainer) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val range = if (argon) " (1–32)" else " (1–20000000)"
+                OptionsDisclosure(
+                    title = stringResource(Res.string.local_keepass_advanced_crypto_options),
+                    icon = MonicaIcons.Settings.tune,
+                    modifier = Modifier.testTag("kp-crypto-options"),
+                    summary = cipher.label + " · " + kdf.label,
+                    hasError = !settings.valid,
+                ) {
+                    ConnectedFieldGroup({
+                        FormChoiceRow(stringResource(Res.string.local_keepass_cipher_algorithm),
+                            KeePassCipher.entries.map { it.name to it.label }, cipher.name) { cipher = KeePassCipher.valueOf(it) }
+                    }, {
+                        if (original.version == 4) {
+                            FormChoiceRow(stringResource(Res.string.local_keepass_kdf_algorithm),
+                                KeePassKdf.entries.map { it.name to it.label }, kdf.name) { kdf = KeePassKdf.valueOf(it) }
+                        } else Text(kdf.label)
+                    })
+                    val range = if (argon) " (1–32)" else " (1–20000000)"
+                    val roundsField: @Composable () -> Unit = {
                         EntryOptionText(stringResource(Res.string.local_keepass_transform_rounds) + range, rounds) { rounds = it }
-                        if (argon) {
-                            EntryOptionText(stringResource(Res.string.local_keepass_kdf_memory_mb) + " (1–256)", memory) { memory = it }
-                            EntryOptionText(stringResource(Res.string.local_keepass_kdf_parallelism) + " (1–16)", lanes) { lanes = it }
-                        }
                     }
+                    if (argon) {
+                        ConnectedFieldGroup(roundsField, {
+                            EntryOptionText(stringResource(Res.string.local_keepass_kdf_memory_mb) + " (1–256)", memory) { memory = it }
+                        }, {
+                            EntryOptionText(stringResource(Res.string.local_keepass_kdf_parallelism) + " (1–16)", lanes) { lanes = it }
+                        })
+                    } else roundsField()
                 }
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 state.problem?.let { Text(stringResource(when (it) {

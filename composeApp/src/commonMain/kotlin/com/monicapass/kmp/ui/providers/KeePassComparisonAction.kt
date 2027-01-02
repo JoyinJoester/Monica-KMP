@@ -1,5 +1,7 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.ExpressiveFormField
+import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,13 +43,13 @@ internal fun KeePassComparisonAction(state: ProviderWorkspaceState, showTrigger:
         AlertDialog(
             onDismissRequest = { if (!state.busy) state.closeKeePassComparison() },
             shape = DesktopExpressive.dialog,
-            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
+            containerColor = if (isDesktopUi) colors.surfaceContainerLow else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.db_compare_start)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(if (state.keepassWorkspace?.security != null) Res.string.kp_compare_intro else Res.string.db_compare_intro), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     Text(other, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    OutlinedTextField(
+                    ExpressiveFormField(
                         password, { password = it },
                         modifier = Modifier.fillMaxWidth().testTag("keepass-compare-auth"),
                         singleLine = true, enabled = !state.busy, shape = RoundedCornerShape(16.dp),
@@ -119,13 +121,13 @@ internal fun KeePassComparisonAction(state: ProviderWorkspaceState, showTrigger:
         AlertDialog(
             onDismissRequest = { if (!state.busy) output = false },
             shape = DesktopExpressive.dialog,
-            containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
+            containerColor = if (isDesktopUi) colors.surfaceContainerLow else AlertDialogDefaults.containerColor,
             title = { Text(stringResource(Res.string.db_compare_output_title)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(Res.string.db_compare_output_info), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     listOf(false, true).forEach { repeat ->
-                        OutlinedTextField(
+                        ExpressiveFormField(
                             if (repeat) repeated else password,
                             { if (repeat) repeated = it else password = it },
                             modifier = Modifier.fillMaxWidth().testTag(if (repeat) "keepass-compare-repeat" else "keepass-compare-password"),
@@ -153,7 +155,7 @@ internal fun KeePassComparisonAction(state: ProviderWorkspaceState, showTrigger:
     AlertDialog(
         onDismissRequest = { if (!state.busy) state.closeKeePassComparison() },
         shape = DesktopExpressive.dialog,
-        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
+        containerColor = if (isDesktopUi) colors.surfaceContainerLow else AlertDialogDefaults.containerColor,
         title = { Text(stringResource(Res.string.db_compare_review)) },
         text = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -165,11 +167,12 @@ internal fun KeePassComparisonAction(state: ProviderWorkspaceState, showTrigger:
                     CompareProblem.HISTORY_INCOMPATIBLE -> Res.string.db_compare_problem_history
                     else -> Res.string.db_compare_problem_unsupported
                 }), color = colors.error, style = MaterialTheme.typography.bodySmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(Res.string.db_compare_all, Res.string.db_compare_differences, Res.string.db_compare_pending).forEachIndexed { i, label ->
-                        FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(stringResource(label)) })
-                    }
-                }
+                ConnectedChoiceGroup(
+                    labels = listOf(Res.string.db_compare_all, Res.string.db_compare_differences, Res.string.db_compare_pending)
+                        .map { stringResource(it) },
+                    selectedIndex = filter,
+                    prominent = true,
+                ) { filter = it }
                 val rows = plan.rows.filter { when (filter) { 0 -> true; 1 -> it.change != CompareChange.UNCHANGED; else -> it.defaultChoice == null && it.id !in choices } }
                 if (rows.isEmpty()) Text(stringResource(Res.string.db_compare_empty), color = colors.onSurfaceVariant)
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -195,21 +198,20 @@ internal fun KeePassComparisonAction(state: ProviderWorkspaceState, showTrigger:
                                 }), style = MaterialTheme.typography.labelMedium, color = colors.primary)
                                 if (row.change == CompareChange.ONLY_LEFT || row.change == CompareChange.ONLY_RIGHT)
                                     Text(stringResource(Res.string.db_compare_choice_omits), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    row.allowedChoices.forEach { pick ->
-                                        FilterChip(
-                                            selected = (choices[row.id] ?: row.defaultChoice) == pick,
-                                            modifier = Modifier.testTag("keepass-compare-${row.id}-${pick.name}"),
-                                            onClick = { choices = choices + (row.id to pick) },
-                                            label = {
-                                                Text(stringResource(when (pick) {
-                                                    CompareChoice.LEFT -> Res.string.db_compare_use_left
-                                                    CompareChoice.RIGHT -> Res.string.db_compare_use_right
-                                                    CompareChoice.BOTH -> Res.string.db_compare_both
-                                                }))
-                                            },
-                                        )
-                                    }
+                                val picks = row.allowedChoices.toList()
+                                if (picks.isNotEmpty()) {
+                                    ConnectedChoiceGroup(
+                                        labels = picks.map { pick ->
+                                            stringResource(when (pick) {
+                                                CompareChoice.LEFT -> Res.string.db_compare_use_left
+                                                CompareChoice.RIGHT -> Res.string.db_compare_use_right
+                                                CompareChoice.BOTH -> Res.string.db_compare_both
+                                            })
+                                        },
+                                        selectedIndex = picks.indexOf(choices[row.id] ?: row.defaultChoice),
+                                        itemModifier = { Modifier.testTag("keepass-compare-${row.id}-${picks[it].name}") },
+                                        compact = true,
+                                    ) { choices = choices + (row.id to picks[it]) }
                                 }
                                 if (row.fields.isNotEmpty()) TextButton(onClick = { expanded = !expanded; reveal = false }) {
                                     Text(stringResource(if (expanded) Res.string.db_compare_hide else Res.string.db_compare_differences))

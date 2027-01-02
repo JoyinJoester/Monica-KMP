@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.password.NewFolderAction
+import com.monicapass.kmp.ui.password.CategoryFilterTree
+import com.monicapass.kmp.ui.components.FilterOptionGrid
 import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -14,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.presentation.*
 import com.monicapass.kmp.ui.components.DesktopFilterFooter
 import com.monicapass.kmp.ui.components.ExpressiveFilterChip
-import com.monicapass.kmp.ui.components.FilterActionIconButton
 import com.monicapass.kmp.ui.components.FilterEmptyResults
 import com.monicapass.kmp.ui.components.FilterGroupCard
 import com.monicapass.kmp.ui.components.FilterMenuList
@@ -61,7 +63,7 @@ internal fun VaultFilterChip(
         label = {
             Text(
                 label,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = if (isDesktopUi) 320.dp else 240.dp),
             )
@@ -114,7 +116,7 @@ internal fun VaultQuickFilter(state: VaultAppState, id: String, prefix: String =
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp, onDismiss: () -> Unit) {
+internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp, local: List<UnifiedVaultItem>, onDismiss: () -> Unit) {
     val desktop = isDesktopUi
     var edit by remember { mutableStateOf(false) }
     var categoryEdit by remember { mutableStateOf<CategoryEdit?>(null) }
@@ -154,19 +156,7 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
         onSectionChanged = { if (it != "folders") edit = false },
         searchTrailing = { tab ->
             if (tab == "folders") {
-                FilterActionIconButton(
-                    icon = MonicaIcons.Action.add,
-                    label = stringResource(Res.string.providers_new_folder),
-                    tag = "vault-new-category",
-                    onClick = { categoryEdit = CategoryEdit(null, state.categoryRecords) },
-                )
-                FilterActionIconButton(
-                    icon = if (edit) MonicaIcons.Action.check else MonicaIcons.Action.edit,
-                    label = stringResource(if (edit) Res.string.autofill_blacklist_dialog_done else Res.string.ux_edit_layout),
-                    tag = "vault-edit-categories",
-                    onClick = { edit = !edit },
-                    active = edit,
-                )
+                NewFolderAction("vault-new-category") { categoryEdit = CategoryEdit(null, state.categoryRecords) }
             }
         },
         footer = if (desktop) {
@@ -263,7 +253,23 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
                     "folders" -> {
                         val allLabel = stringResource(Res.string.kmp_ui_all_categories)
                         val matching = categories.filter { filterTextMatches(it.name, query) }
-                        val renderFolders: @Composable () -> Unit = {
+                        if (desktop) {
+                            val counts = remember(local) { local.flatMap { it.categoryIds }.groupingBy { it }.eachCount() }
+                            CategoryFilterTree(
+                                matching = matching, searching = query.isNotBlank(), selectedId = prefs.categoryId,
+                                allLabel = allLabel.takeIf { filterTextMatches(it, query) },
+                                allTag = "vault-category-all", tagPrefix = "vault-category-", counts = counts,
+                                onAll = { state.updateVaultV2Preferences(prefs.copy(categoryId = null, uncategorizedOnly = false)) },
+                                onSelect = { category ->
+                                    if (!sidebar) state.unifiedVaultSource = "local"
+                                    state.updateVaultV2Preferences(prefs.copy(categoryId = category.id, uncategorizedOnly = false))
+                                },
+                                onManage = { category, action -> categoryEdit = CategoryEdit(category, state.categoryRecords, action) },
+                            )
+                        } else FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             if (filterTextMatches(allLabel, query)) {
                                 VaultFilterChip(
                                     state,
@@ -288,23 +294,13 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
                                         if (!sidebar) state.unifiedVaultSource = "local"
                                         state.updateVaultV2Preferences(
                                             prefs.copy(
-                                                categoryId = if (!desktop && prefs.categoryId == category.id) null else category.id,
+                                                categoryId = if (prefs.categoryId == category.id) null else category.id,
                                                 uncategorizedOnly = false,
                                             ),
                                         )
                                     }
                                 }
                             }
-                        }
-                        if (desktop) {
-                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                renderFolders()
-                            }
-                        } else {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) { renderFolders() }
                         }
                         if (matching.isEmpty() && !filterTextMatches(allLabel, query)) {
                             FilterEmptyResults()
@@ -314,21 +310,13 @@ internal fun VaultFilterMenu(state: VaultAppState, expanded: Boolean, width: Dp,
                     else -> {
                         if (desktop) {
                             FilterGroupCard {
-                                FlowRow(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
+                                FilterOptionGrid {
                                     VaultQuickFilter(state, "FAVORITE", "vault-menu-quick-")
                                     VaultQuickFilter(state, "UNCATEGORIZED", "vault-menu-quick-")
                                 }
                             }
                             FilterGroupCard(stringResource(Res.string.common_account_template_type)) {
-                                FlowRow(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
+                                FilterOptionGrid {
                                     UnifiedVaultKind.entries.forEach { kind ->
                                         VaultFilterChip(
                                             state,

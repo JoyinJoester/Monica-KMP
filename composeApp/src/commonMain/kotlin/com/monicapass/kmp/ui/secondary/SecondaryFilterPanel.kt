@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.password.CategoryFilterTree
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -40,7 +41,7 @@ internal fun SecondaryFilterOption(
         enabled = enabled,
         animated = !state.reduceAnimations,
         selectionRole = role,
-        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         leadingIcon = icon?.let { vector ->
             { Icon(vector, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
         },
@@ -148,7 +149,6 @@ internal fun SecondaryFilterDatabasesContent(
 /** Shared searchable category selector for unified desktop secondary filter panels. */
 @Composable
 internal fun SecondaryFilterCategoriesContent(
-    state: VaultAppState,
     categories: List<VaultCategory>,
     selectedCategoryId: String?,
     query: String,
@@ -160,28 +160,11 @@ internal fun SecondaryFilterCategoriesContent(
 ) {
     val showAll = filterTextMatches(allLabel, query)
     val matching = categories.filter { filterTextMatches(it.name, query) }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (showAll) {
-            SecondaryFilterOption(
-                state = state,
-                selected = selectedCategoryId == null,
-                label = allLabel,
-                tag = allTag,
-                icon = MonicaIcons.Action.folder,
-                onClick = onSelectAll,
-            )
-        }
-        matching.forEach { category ->
-            SecondaryFilterOption(
-                state = state,
-                selected = selectedCategoryId == category.id,
-                label = category.name,
-                tag = "$itemTagPrefix${category.id}",
-                icon = MonicaIcons.Action.folder,
-                onClick = { onSelectCategory(category) },
-            )
-        }
-    }
+    CategoryFilterTree(
+        matching = matching, searching = query.isNotBlank(), selectedId = selectedCategoryId,
+        allLabel = allLabel.takeIf { showAll }, allTag = allTag, tagPrefix = itemTagPrefix,
+        onAll = onSelectAll, onSelect = onSelectCategory,
+    )
     if (!showAll && matching.isEmpty()) {
         FilterEmptyResults()
     }

@@ -4378,6 +4378,7 @@ class VaultAppState(
         launchInSession { persistOperation {
             vault.createCategoryFromMenu(expected, name, generation)
             refreshAll()
+            refreshLocalFolderFilters()
             onSaved()
         } }
     }
@@ -4388,14 +4389,23 @@ class VaultAppState(
             persistOperation {
                 vault.changeCategoryTree(expected, id, path, generation)
                 refreshAll()
-                if (passwordFolderFilter?.sourceKey == "local") {
-                    val selectedId = passwordFolderFilter?.id
-                    val category = categoryRecords.singleOrNull { it.id == selectedId }
-                    passwordFolderFilter = category?.let { PasswordFolderFilter("local", it.id, it.name,
-                        categoryRecords.filter { c -> c.id == it.id || c.name.startsWith(it.name + "/") }.mapTo(hashSetOf()) { c -> c.id }) }
-                }
+                refreshLocalFolderFilters()
                 onSaved()
             }
+        }
+    }
+
+    private fun refreshLocalFolderFilters() {
+        val selected = passwordFolderFilter
+        if (selected?.sourceKey == "local") {
+            passwordFolderFilter = categoryRecords.singleOrNull { it.id == selected.id }?.let { folder ->
+                val descendants = categoryRecords.filter { it.id == folder.id || it.name.startsWith(folder.name + "/") }
+                PasswordFolderFilter("local", folder.id, folder.name, descendants.mapTo(hashSetOf()) { it.id })
+            }
+        }
+        val categoryId = vaultV2Preferences.categoryId
+        if (categoryId != null && categoryRecords.none { it.id == categoryId }) {
+            updateVaultV2Preferences(vaultV2Preferences.copy(categoryId = null))
         }
     }
 

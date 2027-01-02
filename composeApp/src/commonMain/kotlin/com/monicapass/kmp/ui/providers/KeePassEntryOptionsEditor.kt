@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.providers
 
+import com.monicapass.kmp.ui.components.connectedFieldShape
+import com.monicapass.kmp.ui.components.ConnectedFieldGroup
+import com.monicapass.kmp.ui.components.ExpressiveFormField
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -34,10 +37,15 @@ internal fun KeePassEntryOptionsEditor(
     )
     if (!expanded) return
     NativeDetailSectionCard(title = stringResource(Res.string.keepass_native_metadata), icon = MonicaIcons.Navigation.settings) {
-        EntryOptionText(stringResource(Res.string.desktop_note_tags), tags, changeTags)
-        EntryOptionText("OverrideURL", value.overrideUrl) { change(value.copy(overrideUrl = it)) }
-        EntryOptionText("ForegroundColor (#RRGGBB)", value.foregroundColor.orEmpty()) { change(value.copy(foregroundColor = it.ifEmpty { null })) }
-        EntryOptionText("BackgroundColor (#RRGGBB)", value.backgroundColor.orEmpty()) { change(value.copy(backgroundColor = it.ifEmpty { null })) }
+        ConnectedFieldGroup({
+            EntryOptionText(stringResource(Res.string.desktop_note_tags), tags, changeTags)
+        }, {
+            EntryOptionText("OverrideURL", value.overrideUrl) { change(value.copy(overrideUrl = it)) }
+        }, {
+            EntryOptionText("ForegroundColor (#RRGGBB)", value.foregroundColor.orEmpty()) { change(value.copy(foregroundColor = it.ifEmpty { null })) }
+        }, {
+            EntryOptionText("BackgroundColor (#RRGGBB)", value.backgroundColor.orEmpty()) { change(value.copy(backgroundColor = it.ifEmpty { null })) }
+        })
         EntryOptionSwitch("QualityCheck", value.qualityCheck) { change(value.copy(qualityCheck = it)) }
         EntryOptionSwitch(stringResource(Res.string.gpg_expiry), value.expires) { change(value.copy(expires = it)) }
         if (value.expires) EntryOptionText(stringResource(Res.string.expiry_date_label) + " (UTC: YYYY-MM-DDThh:mm:ssZ)", value.expiryUtc.orEmpty()) {
@@ -96,7 +104,7 @@ internal fun KeePassEntryOptionsEditor(
 
 @Composable
 internal fun EntryOptionText(label: String, value: String, change: (String) -> Unit) {
-    OutlinedTextField(value, change, Modifier.fillMaxWidth(), label = { Text(label) }, shape = RoundedCornerShape(16.dp))
+    ExpressiveFormField(value, change, Modifier.fillMaxWidth(), label = { Text(label) }, shape = connectedFieldShape(RoundedCornerShape(16.dp)))
 }
 
 @Composable

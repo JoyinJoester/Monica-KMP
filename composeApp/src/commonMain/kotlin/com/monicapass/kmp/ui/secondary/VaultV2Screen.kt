@@ -151,7 +151,7 @@ internal fun VaultV2Screen(state: VaultAppState, modifier: Modifier = Modifier,
     val filterButton: @Composable () -> Unit = {
         Box {
             FilterMenuButton(activeFilters, "vault-filter-open") { filterExpanded = true }
-            VaultFilterMenu(state, filterExpanded, menuWidth) { filterExpanded = false }
+            VaultFilterMenu(state, filterExpanded, menuWidth, local) { filterExpanded = false }
         }
     }
 

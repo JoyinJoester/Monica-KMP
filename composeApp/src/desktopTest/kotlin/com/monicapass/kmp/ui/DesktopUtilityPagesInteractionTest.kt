@@ -79,12 +79,14 @@ class DesktopUtilityPagesInteractionTest {
     @Test fun narrowGeneratorOpensAnUnsavedUsernameDraftWithTheDisplayedValue() = withPage(VaultDestination.GENERATOR, fontScale = 1.3f) { state, width, _ ->
         runOnIdle { width.value = 480.dp }
         waitForIdle()
-        waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("generator-create-username").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("generator-create").fetchSemanticsNodes().isNotEmpty() }
         val value = onNodeWithTag("generator-result-value", useUnmergedTree = true)
             .fetchSemanticsNode().config[SemanticsProperties.Text].single().text
         assertTrue(value.isNotBlank())
-        onNodeWithTag("generator-create-username").performScrollTo()
+        onNodeWithTag("generator-create").performScrollTo()
         capture("generator-compact")
+        onNodeWithTag("generator-create").performMouseInput { click() }
+        onNodeWithTag("generator-create-password").assertIsDisplayed()
         onNodeWithTag("generator-create-username").assertIsDisplayed().performMouseInput { click() }
         onNodeWithTag("password_editor_save").assertExists()
         onNode(hasText("Username") and hasSetTextAction()).assertTextContains(value)
@@ -217,6 +219,8 @@ class DesktopUtilityPagesInteractionTest {
         save.assertIsNotEnabled()
         file.performKeyInput { pressKey(Key.DirectionLeft) }
         body.assertTextContains("Synthetic draft text")
+        onNodeWithTag("send-create-days").assertDoesNotExist()
+        onNodeWithTag("send-create-options").performScrollTo().performClick()
         val days = onNodeWithTag("send-create-days")
         val limit = onNodeWithTag("send-create-limit")
         val hasError = SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
@@ -230,8 +234,18 @@ class DesktopUtilityPagesInteractionTest {
         limit.assert(hasError)
         save.assertIsNotEnabled()
         capture("send-create-options")
-        limit.performTextReplacement("1")
+        val options = onNodeWithTag("send-create-options")
+        options.performScrollTo().performClick()
+        options.assertTextContains("Maximum access count", substring = true)
+        save.assertIsNotEnabled()
+        options.performClick()
+        limit.assert(hasError).performTextReplacement("1")
         limit.assert(!hasError)
+        onNodeWithTag("send-create-options").performScrollTo().performClick()
+        days.assertDoesNotExist()
+        onNodeWithTag("send-create-options").performClick()
+        days.assertTextContains("30")
+        limit.assertTextContains("1")
         save.assertIsEnabled()
         assertEquals(0, service.writes)
     }
