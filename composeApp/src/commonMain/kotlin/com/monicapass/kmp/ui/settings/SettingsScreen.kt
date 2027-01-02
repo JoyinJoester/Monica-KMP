@@ -322,6 +322,18 @@ private fun SettingsScreenContent(
                 }
             },
         ) { paddingValues ->
+            if (page == SettingsPage.IMPORT || page == SettingsPage.EXPORT) {
+                SettingsDataContent(
+                    importing = page == SettingsPage.IMPORT,
+                    state = state,
+                    importMode = importMode,
+                    onImportModeChange = { importMode = it },
+                    onPasswordAction = { passwordAction = it },
+                    scroll = currentSettingsScrollState,
+                    modifier = Modifier.padding(paddingValues),
+                )
+                return@Scaffold
+            }
             Box(Modifier.fillMaxSize().padding(paddingValues)) {
             Column(
                 modifier = Modifier.fillMaxSize().verticalScroll(currentSettingsScrollState),
@@ -510,16 +522,6 @@ private fun SettingsScreenContent(
                 if (page == SettingsPage.DATA) {
                     DatabaseBackupSettings(state) { navigateToSettingsPage(it) }
                 }
-                if (page == SettingsPage.IMPORT || page == SettingsPage.EXPORT) {
-                    SettingsDataContent(
-                        importing = page == SettingsPage.IMPORT,
-                        state = state,
-                        importMode = importMode,
-                        onImportModeChange = { importMode = it },
-                        onPasswordAction = { passwordAction = it },
-                    )
-                }
-
                 if (page == SettingsPage.TRASH) {
                     SettingsTrashContent(
                         state = state,

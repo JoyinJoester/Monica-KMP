@@ -52,10 +52,13 @@ class SettingsOwnershipInteractionTest {
             waitForIdle()
             runOnIdle { app.openSettingsPage("IMPORT") }
             await(hasTestTag("transfer-choose-file"))
-            capture("transfer-center-zh")
+            capture("transfer-center-zh", "desktop_master_detail")
+            onNodeWithTag("transfer-format").performClick()
+            capture("import-formats-zh", "transfer-format-picker")
+            onNodeWithTag("transfer-option-FILES").assertIsSelected().performClick()
             val before = runBlocking { storage.read()!! }.copyOf()
             repeat(2) { attempt ->
-                onNodeWithTag("transfer-choose-file").performScrollTo().performClick()
+                onNodeWithTag("transfer-choose-file").assertIsDisplayed().performClick()
                 await(hasTestTag("transfer-review"))
                 onNodeWithText("demo.json").assertIsDisplayed()
                 onNodeWithText("synthetic-private", substring = true).assertDoesNotExist()
@@ -95,8 +98,12 @@ class SettingsOwnershipInteractionTest {
             runOnIdle { app.openSettingsPage("IMPORT") }
             await(hasTestTag("transfer-choose-file"))
             val before = runBlocking { storage.read()!! }.copyOf()
+            pickFormat("ANDROID_IMPORT")
             for (mode in listOf(PortableImportMode.REPLACE, PortableImportMode.MERGE)) {
-                runOnIdle { app.previewMonicaAndroidMigration("", mode) }
+                val label = if (mode == PortableImportMode.REPLACE) "Replace" else "Merge"
+                onNodeWithText(label).performScrollTo().performClick()
+                onNodeWithTag("transfer-import-android").assertIsDisplayed().performClick()
+                onNode(hasText("Continue") and hasAnyAncestor(isDialog())).performClick()
                 await(hasTestTag("transfer-review"))
                 for (warning in listOf(Res.string.transfer_card_face_unsupported, Res.string.transfer_verify_otp_mode)) {
                     onNodeWithText(runBlocking { getString(warning) }).performScrollTo().assertIsDisplayed()
@@ -117,18 +124,24 @@ class SettingsOwnershipInteractionTest {
         val warning = runBlocking { getString(Res.string.local_settings_replace_warning) }
         val details = runBlocking { getString(Res.string.android_backup_detail) }
         onNodeWithText(warning).assertDoesNotExist()
+        val action = onNodeWithTag("transfer-choose-file").assertIsDisplayed().getUnclippedBoundsInRoot()
         onNodeWithText("Replace").performScrollTo().performClick()
         onNodeWithText(warning).performScrollTo().assertIsDisplayed()
+        assertEquals(action, onNodeWithTag("transfer-choose-file").assertIsDisplayed().getUnclippedBoundsInRoot())
         capture("import-replace-compact")
         onNodeWithText(details).assertDoesNotExist()
-        onNodeWithTag("transfer-android-details").performScrollTo().performClick()
+        pickFormat("ANDROID_IMPORT")
         onNodeWithText(details).performScrollTo().assertIsDisplayed()
-        onNodeWithTag("transfer-android-details").performScrollTo().performClick()
+        onNodeWithTag("transfer-import-android").assertIsDisplayed()
+        pickFormat("FILES")
         onNodeWithText(details).assertDoesNotExist()
         runOnIdle { width.value = 1180 }
         onNodeWithText(warning).performScrollTo().assertIsDisplayed()
         onNodeWithText("Merge").performScrollTo().performClick()
         onNodeWithText(warning).assertDoesNotExist()
+        pickFormat("RESTORE")
+        onNodeWithText("Merge").assertDoesNotExist()
+        onNodeWithTag("transfer-restore").assertIsDisplayed()
         onNodeWithText(runBlocking { getString(Res.string.ux_restore_warning) }).performScrollTo().assertIsDisplayed()
         assertFalse(app.exchangeBusy)
         assertContentEquals(before, runBlocking { storage.read() })
@@ -155,9 +168,16 @@ class SettingsOwnershipInteractionTest {
             runOnIdle { app.saveEntry(app.entries.single().id, "Example", "demo", "new-secret", "", "", "Work") }
             waitUntil(timeoutMillis = 15_000) { app.entries.single().password == "new-secret" && !app.editorSaveBusy }
             runOnIdle { app.openSettingsPage("EXPORT") }
-            await(hasTestTag("transfer-export-bitwarden"))
+            await(hasTestTag("transfer-export-backup"))
+            capture("export-center-zh", "desktop_master_detail")
+            onNodeWithTag("transfer-format").performClick()
+            onNodeWithTag("transfer-option-BACKUP").assertIsSelected()
+            capture("formats-zh", "transfer-format-picker")
+            onNodeWithTag("transfer-option-BITWARDEN").performScrollTo().performClick()
+            assertNull(saved)
+            assertNull(app.bitwardenReview)
             repeat(2) { attempt ->
-                onNodeWithTag("transfer-export-bitwarden").performScrollTo().performClick()
+                onNodeWithTag("transfer-export-bitwarden").assertIsDisplayed().performClick()
                 await(hasTestTag("bitwarden-review"))
                 onNodeWithText("synthetic-secret", substring = true).assertDoesNotExist()
                 onNodeWithText("new-secret", substring = true).assertDoesNotExist()
@@ -183,17 +203,45 @@ class SettingsOwnershipInteractionTest {
         }
     }
 
+    @Test fun exportSelectionKeepsLegacyAndPortableActionsSeparateAndWaitsForConfirmation() = withUi(width = 390, fontScale = 1.5f) { app, storage, _ ->
+        runOnIdle { app.openSettingsPage("EXPORT") }
+        await(hasTestTag("transfer-export-backup"))
+        val before = runBlocking { storage.read()!! }.copyOf()
+        for ((name, action) in listOf("ANDROID_V2" to "android", "ANDROID_V1" to "legacy")) {
+            pickFormat(name)
+            if (name == "ANDROID_V1") {
+                onNodeWithTag("transfer-format").assertTextContains(runBlocking { getString(Res.string.android_backup_legacy_export) })
+            }
+            onNodeWithTag("transfer-export-$action").assertIsDisplayed().performClick()
+            onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
+            assertFalse(app.exchangeBusy)
+        }
+        pickFormat("PORTABLE")
+        onNodeWithText(runBlocking { getString(Res.string.local_settings_json_detail) }).performScrollTo().assertIsDisplayed()
+        onNodeWithTag("transfer-export-portable").assertIsDisplayed()
+        capture("portable-compact", "desktop_master_detail")
+        onNodeWithTag("transfer-format").performScrollTo().performClick()
+        onNodeWithTag("transfer-option-PORTABLE").assertIsSelected()
+        onNodeWithText("Cancel").performClick()
+        onNodeWithTag("transfer-export-portable").assertIsDisplayed()
+        assertContentEquals(before, runBlocking { storage.read() })
+    }
+
     @Test fun csvReviewExplainsOmissionsAndCancelLeavesTheVaultUntouched() = withUi { app, storage, _ ->
         runOnIdle { app.openSettingsPage("EXPORT") }
-        await(hasText(runBlocking { getString(Res.string.local_settings_password_csv) }, substring = true))
+        await(hasTestTag("transfer-export-backup"))
+        pickFormat("CSV")
+        onNodeWithText(runBlocking { getString(Res.string.export_data_warning) }).assertIsDisplayed()
         val before = runBlocking { storage.read()!! }.copyOf()
-        onNodeWithTag("transfer-export-csv").performScrollTo().assertIsDisplayed().performClick()
+        onNodeWithTag("transfer-export-csv").assertIsDisplayed().performClick()
         val warning = runBlocking { getString(Res.string.transfer_csv) }
-        await(hasText(warning))
-        onNodeWithText(warning).assertIsDisplayed()
+        val reviewWarning = hasText(warning) and hasAnyAncestor(isDialog())
+        await(reviewWarning)
+        onNode(reviewWarning).assertIsDisplayed()
         onNodeWithText(runBlocking { getString(Res.string.cancel) }).performClick()
         waitUntil { app.csvReview == null }
-        onNodeWithText(warning).assertDoesNotExist()
+        onNode(reviewWarning).assertDoesNotExist()
+        onNodeWithText(warning).assertIsDisplayed()
         assertContentEquals(before, runBlocking { storage.read() })
     }
 
@@ -400,7 +448,7 @@ class SettingsOwnershipInteractionTest {
         fun label(resource: org.jetbrains.compose.resources.StringResource) = runBlocking { getString(resource) }
         for ((action, destination) in listOf(
             Res.string.import_data to Res.string.local_settings_import_mode,
-            Res.string.export_data to Res.string.android_backup_legacy_export,
+            Res.string.export_data to Res.string.local_settings_encrypted_backup,
         )) {
             onNode(hasText(label(action)) and hasClickAction() and inDetail).performScrollTo().performClick()
             onNode(hasText(label(destination)) and inDetail).performScrollTo().assertIsDisplayed()
@@ -423,7 +471,7 @@ class SettingsOwnershipInteractionTest {
         toggle.performClick().assertIsOn()
         onNode(hasTestTag("settings-overview-search")).performTextInput("1password")
         onNode(hasTestTag("settings-overview-search")).performKeyInput { pressKey(Key.Enter) }
-        onNode(hasText("Password CSV · 1Password / LastPass") and inDetail).performScrollTo().assertIsDisplayed()
+        onNode(hasText("1Password", substring = true) and hasText("LastPass", substring = true) and inDetail).performScrollTo().assertIsDisplayed()
         assertTrue(app.screenshotProtectionEnabled)
     }
 
@@ -532,6 +580,18 @@ class SettingsOwnershipInteractionTest {
         onNodeWithText("Installed apps").assertExists()
         onNodeWithText("Global fill").performScrollTo().assertIsDisplayed()
         onNodeWithText("Browser bridge").performScrollTo().assertIsDisplayed()
+        onNodeWithText("Next").performClick()
+        onNodeWithTag("transfer-choose-file").performScrollTo().assertIsDisplayed()
+        pickFormat("RESTORE")
+        onNodeWithTag("transfer-restore").performScrollTo().assertIsDisplayed()
+        onNodeWithText("Next").performClick()
+        onNodeWithText("Step 7 of 7").assertIsDisplayed()
+        assertFalse(app.exchangeBusy)
+    }
+
+    private fun ComposeUiTest.pickFormat(name: String) {
+        onNodeWithTag("transfer-format").performScrollTo().performClick()
+        onNodeWithTag("transfer-option-$name").performScrollTo().assertIsDisplayed().performClick()
     }
 
     private fun ComposeUiTest.openOverview(title: String) {

@@ -1,56 +1,22 @@
 package com.monicapass.kmp.ui.settings
 
-import com.monicapass.kmp.ui.components.MonicaExpressiveToggleButton
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.FlowRowScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.toShape
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,22 +25,62 @@ import com.monicapass.kmp.exchange.CsvExportReview
 import com.monicapass.kmp.exchange.PortableImportMode
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
-import com.monicapass.kmp.ui.components.MonicaExpandableBody
+import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
 import com.monicapass.kmp.ui.components.connectedRowShape
-import com.monicapass.kmp.ui.components.rememberMonicaExpansionClock
+import com.monicapass.kmp.ui.components.monicaContentSizeMotion
 import com.monicapass.kmp.ui.desktop.DesktopBannerTone
+import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopInlineBanner
 import com.monicapass.kmp.ui.desktop.DesktopMetaPill
-import com.monicapass.kmp.ui.desktop.DesktopSectionHeader
-import com.monicapass.kmp.ui.desktop.desktopMotionEnabled
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-/** File operations on the import and export transfer center pages. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+private enum class TransferFormat(val icon: ImageVector, val actionTag: String) {
+    FILES(MonicaIcons.Field.document, "transfer-choose-file"),
+    ANDROID_IMPORT(MonicaIcons.Action.archive, "transfer-import-android"),
+    RESTORE(MonicaIcons.Action.unarchive, "transfer-restore"),
+    BACKUP(MonicaIcons.Field.security, "transfer-export-backup"),
+    ANDROID_V2(MonicaIcons.Action.archive, "transfer-export-android"),
+    ANDROID_V1(MonicaIcons.Action.history, "transfer-export-legacy"),
+    PORTABLE(MonicaIcons.Action.code, "transfer-export-portable"),
+    BITWARDEN(MonicaIcons.Settings.shield, "transfer-export-bitwarden"),
+    CSV(MonicaIcons.Action.grid, "transfer-export-csv");
+
+    @Composable
+    fun title(): String = when (this) {
+        FILES -> stringResource(Res.string.transfer_files)
+        ANDROID_IMPORT -> stringResource(Res.string.local_settings_monica_import)
+        RESTORE -> stringResource(Res.string.ux_restore_title)
+        BACKUP -> stringResource(Res.string.local_settings_encrypted_backup)
+        ANDROID_V2 -> stringResource(Res.string.android_backup_title) + " V2"
+        ANDROID_V1 -> stringResource(Res.string.android_backup_legacy_export)
+        PORTABLE -> "Portable JSON"
+        BITWARDEN -> stringResource(Res.string.transfer_bitwarden_title)
+        CSV -> stringResource(Res.string.local_settings_password_csv)
+    }
+
+    @Composable
+    fun subtitle(inPicker: Boolean): String = when (this) {
+        FILES -> "JSON · CSV"
+        ANDROID_IMPORT -> ".zip · .enc.zip · .monica · .migrate · CSV"
+        RESTORE, BACKUP -> ".mkv · " + stringResource(Res.string.local_settings_encrypted_backup_detail)
+        ANDROID_V2, ANDROID_V1 -> ".enc.zip · " + stringResource(Res.string.webdav_backup_encrypted)
+        PORTABLE -> if (inPicker) stringResource(Res.string.local_settings_json_detail)
+            else ".json · " + stringResource(Res.string.webdav_backup_unencrypted)
+        BITWARDEN -> if (inPicker) stringResource(Res.string.transfer_bitwarden_detail)
+            else ".json · " + stringResource(Res.string.webdav_backup_unencrypted)
+        CSV -> if (inPicker) stringResource(Res.string.local_settings_csv_detail)
+            else ".csv · " + stringResource(Res.string.webdav_backup_unencrypted)
+    }
+}
+
+private val importFormats = listOf(TransferFormat.FILES, TransferFormat.ANDROID_IMPORT, TransferFormat.RESTORE)
+private val encryptedFormats = listOf(TransferFormat.BACKUP, TransferFormat.ANDROID_V2, TransferFormat.ANDROID_V1)
+private val plainFormats = listOf(TransferFormat.PORTABLE, TransferFormat.BITWARDEN, TransferFormat.CSV)
+
 @Composable
 internal fun SettingsDataContent(
     importing: Boolean,
@@ -82,305 +88,260 @@ internal fun SettingsDataContent(
     importMode: PortableImportMode,
     onImportModeChange: (PortableImportMode) -> Unit,
     onPasswordAction: (PasswordAction) -> Unit,
+    scroll: ScrollState? = null,
+    modifier: Modifier = Modifier,
 ) {
-    if (importing) {
-        DisposableEffect(state) {
-            onDispose {
-                state.cancelFileReview()
-            }
-        }
-        ImportTransferCenter(
-            state = state,
-            importMode = importMode,
-            onImportModeChange = onImportModeChange,
-            onPasswordAction = onPasswordAction,
-        )
-    } else {
-        DisposableEffect(state) {
-            onDispose {
+    var format by remember(importing) { mutableStateOf(if (importing) TransferFormat.FILES else TransferFormat.BACKUP) }
+    var picking by remember(importing) { mutableStateOf(false) }
+    val busy = state.exchangeBusy
+    val heading = stringResource(if (importing) Res.string.import_data_select_type else Res.string.export_select_option)
+    DisposableEffect(state, importing) {
+        onDispose {
+            if (importing) state.cancelFileReview() else {
                 state.cancelCsvExport()
                 state.cancelBitwardenExport()
             }
         }
-        ExportTransferCenter(
-            state = state,
-            onPasswordAction = onPasswordAction,
-        )
-        state.csvReview?.let { review ->
-            CsvExportReviewDialog(state = state, review = review)
+    }
+    val content: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().monicaContentSizeMotion(state.reduceAnimations), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TransferHeading(heading)
+                FormatRow(format, enabled = !busy, modifier = Modifier.testTag("transfer-format")) { picking = true }
+            }
+            if (importing && format != TransferFormat.RESTORE) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TransferHeading(stringResource(Res.string.local_settings_import_mode))
+                    ConnectedChoiceGroup(
+                        labels = listOf(stringResource(Res.string.local_settings_merge), stringResource(Res.string.local_settings_replace)),
+                        selectedIndex = if (importMode == PortableImportMode.MERGE) 0 else 1,
+                        enabled = { !busy },
+                        onSelect = { onImportModeChange(if (it == 0) PortableImportMode.MERGE else PortableImportMode.REPLACE) },
+                    )
+                    if (importMode == PortableImportMode.REPLACE) TransferWarning(stringResource(Res.string.local_settings_replace_warning))
+                }
+            }
+            TransferDetails(format, state)
         }
+    }
+    val action: @Composable () -> Unit = {
+        TransferAction(format, importing, busy) {
+            when (format) {
+                TransferFormat.FILES -> state.chooseImportFile(importMode)
+                TransferFormat.ANDROID_IMPORT -> onPasswordAction(PasswordAction.IMPORT_MONICA_MIGRATION)
+                TransferFormat.RESTORE -> state.chooseRestoreBackup()
+                TransferFormat.BACKUP -> state.exportEncryptedBackup()
+                TransferFormat.ANDROID_V2 -> onPasswordAction(PasswordAction.EXPORT_ANDROID_V2)
+                TransferFormat.ANDROID_V1 -> onPasswordAction(PasswordAction.EXPORT_ANDROID_V1)
+                TransferFormat.PORTABLE -> state.exportPortableJson()
+                TransferFormat.BITWARDEN -> state.previewBitwardenExport()
+                TransferFormat.CSV -> state.previewCsvExport()
+            }
+        }
+    }
+    if (scroll == null) {
+        // Quick setup already owns the scroll container and navigation footer.
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            content()
+            action()
+        }
+    } else {
+        LaunchedEffect(format) { scroll.scrollTo(0) }
+        val inset = if (isDesktopUi) 24.dp else 12.dp
+        val body = Modifier.widthIn(max = DesktopExpressive.maxDetailWidth).fillMaxWidth().padding(horizontal = inset, vertical = 12.dp)
+        Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Box(body.verticalScroll(scroll)) { content() }
+                if (isDesktopUi) DesktopContentScrollbar(scroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+            }
+            Box(body) { action() }
+        }
+    }
+    if (picking) {
+        FormatPicker(heading, importing, format, onDismiss = { picking = false }) {
+            format = it
+            picking = false
+        }
+    }
+    if (!importing) {
+        state.csvReview?.let { CsvExportReviewDialog(state, it) }
         state.bitwardenReview?.let { BitwardenExportDialog(state, it) }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ImportTransferCenter(
-    state: VaultAppState,
-    importMode: PortableImportMode,
-    onImportModeChange: (PortableImportMode) -> Unit,
-    onPasswordAction: (PasswordAction) -> Unit,
+private fun TransferHeading(text: String) {
+    Text(text, Modifier.padding(start = 4.dp).semantics { heading() }, color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+}
+
+@Composable
+private fun FormatPicker(
+    title: String, importing: Boolean, current: TransferFormat, onDismiss: () -> Unit, onPick: (TransferFormat) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("transfer-format-picker"),
+        shape = DesktopExpressive.dialog,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val groups = if (importing) listOf(importFormats) else listOf(encryptedFormats, plainFormats)
+                groups.forEach { formats ->
+                    if (!importing) TransferHeading(stringResource(if (formats == encryptedFormats) Res.string.webdav_backup_encrypted
+                        else Res.string.webdav_backup_unencrypted))
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        formats.forEachIndexed { index, option ->
+                            FormatRow(option, modifier = Modifier.testTag("transfer-option-" + option.name),
+                                chosen = current == option, first = index == 0, last = index == formats.lastIndex) { onPick(option) }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FormatRow(
+    format: TransferFormat, modifier: Modifier, enabled: Boolean = true, chosen: Boolean? = null,
+    first: Boolean = true, last: Boolean = true, onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val desktop = isDesktopUi
-    val paneShape = if (desktop) DesktopExpressive.pane else RoundedCornerShape(24.dp)
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+    val active = chosen == true
+    val shape = when (format) {
+        TransferFormat.FILES, TransferFormat.BACKUP -> MaterialShapes.Cookie9Sided
+        TransferFormat.ANDROID_IMPORT, TransferFormat.ANDROID_V2, TransferFormat.ANDROID_V1 -> MaterialShapes.Clover4Leaf
+        TransferFormat.RESTORE -> MaterialShapes.SoftBurst
+        TransferFormat.CSV, TransferFormat.PORTABLE -> MaterialShapes.Cookie6Sided
+        TransferFormat.BITWARDEN -> MaterialShapes.Circle
+    }
+    Surface(
+        onClick = onClick, enabled = enabled,
+        modifier = modifier.fillMaxWidth().semantics {
+            if (chosen != null) {
+                role = Role.RadioButton
+                selected = chosen
+            }
+        },
+        shape = connectedRowShape(first || active, last || active, outer = 24.dp),
+        color = when (chosen) {
+            null -> colors.surfaceContainerLow
+            true -> colors.secondaryContainer
+            false -> colors.surfaceContainerHighest
+        },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            ImportModeCard(
-                importMode = importMode,
-                busy = state.exchangeBusy,
-                onImportModeChange = onImportModeChange,
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            MonicaMorphingMedallion(
+                icon = format.icon, active = active, idlePolygon = shape, activePolygon = MaterialShapes.Cookie9Sided,
+                size = 44.dp, rotationDegrees = 0f,
+                containerColor = if (active) colors.primary else colors.primaryContainer,
+                contentColor = if (active) colors.onPrimary else colors.onPrimaryContainer,
             )
-
-            UnifiedImportHeroCard(
-                busy = state.exchangeBusy,
-                onChooseFile = { state.chooseImportFile(importMode) },
-            )
-
-            TransferOptionCard(
-                shape = connectedRowShape(first = false, last = true),
-                containerColor = colors.surfaceContainerLow,
-                icon = MonicaIcons.Action.archive,
-                iconShape = RoundedCornerShape(14.dp),
-                iconContainerColor = colors.secondaryContainer,
-                iconContentColor = colors.onSecondaryContainer,
-                title = stringResource(Res.string.android_backup_title),
-                androidDetails = true,
-                pills = {
-                    DesktopMetaPill(
-                        label = stringResource(Res.string.webdav_backup_encrypted),
-                        containerColor = colors.secondaryContainer.copy(alpha = 0.72f),
-                        contentColor = colors.onSecondaryContainer,
-                        icon = MonicaIcons.Field.security,
-                    )
-                    DesktopMetaPill(label = ".enc.zip")
-                    DesktopMetaPill(label = "CSV")
-                },
-                actions = {
-                    FilledTonalButton(
-                        onClick = { onPasswordAction(PasswordAction.IMPORT_MONICA_MIGRATION) },
-                        enabled = !state.exchangeBusy,
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Icon(MonicaIcons.Action.importFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.import_data_select_file))
-                    }
-                },
-            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(format.title(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(format.subtitle(inPicker = chosen != null), style = MaterialTheme.typography.bodyMedium,
+                    color = if (active) colors.onSecondaryContainer else colors.onSurfaceVariant)
+            }
+            if (chosen == null) Icon(MonicaIcons.Action.expandMore, null, tint = colors.primary)
+            else RadioButton(selected = active, onClick = null)
         }
-
-        TransferOptionCard(
-            shape = paneShape,
-            containerColor = colors.surfaceContainerLow,
-            icon = MonicaIcons.Action.unarchive,
-            iconShape = RoundedCornerShape(14.dp),
-            iconContainerColor = colors.errorContainer,
-            iconContentColor = colors.onErrorContainer,
-            title = stringResource(Res.string.ux_restore_title),
-            pills = {
-                DesktopMetaPill(
-                    label = stringResource(Res.string.webdav_backup_encrypted),
-                    containerColor = colors.secondaryContainer.copy(alpha = 0.72f),
-                    contentColor = colors.onSecondaryContainer,
-                    icon = MonicaIcons.Field.security,
-                )
-                DesktopMetaPill(label = ".mkv")
-            },
-            banner = {
-                DesktopInlineBanner(
-                    icon = MonicaIcons.Field.warning,
-                    message = stringResource(Res.string.ux_restore_warning),
-                    tone = DesktopBannerTone.ERROR,
-                )
-            },
-            actions = {
-                FilledTonalButton(
-                    onClick = { state.chooseRestoreBackup() },
-                    enabled = !state.exchangeBusy,
-                    shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = colors.errorContainer,
-                        contentColor = colors.onErrorContainer,
-                    ),
-                ) {
-                    Icon(MonicaIcons.Action.unarchive, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.local_settings_restore))
-                }
-            },
-        )
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ExportTransferCenter(
-    state: VaultAppState,
-    onPasswordAction: (PasswordAction) -> Unit,
+private fun TransferWarning(message: String) {
+    DesktopInlineBanner(icon = MonicaIcons.Field.warning, message = message, tone = DesktopBannerTone.ERROR)
+}
+
+@Composable
+private fun TransferDetails(format: TransferFormat, state: VaultAppState) {
+    val colors = MaterialTheme.colorScheme
+    when (format) {
+        TransferFormat.FILES -> {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                TransferInfoRow(MonicaIcons.Action.code, "JSON", "Portable JSON · " + stringResource(Res.string.transfer_bitwarden_title), first = true)
+                TransferInfoRow(MonicaIcons.Action.grid, stringResource(Res.string.local_settings_password_csv),
+                    "1Password · LastPass · Bitwarden · KeePass", last = true)
+            }
+            DesktopInlineBanner(icon = MonicaIcons.Settings.info, message = stringResource(Res.string.transfer_detect))
+        }
+        TransferFormat.ANDROID_IMPORT -> DesktopInlineBanner(MonicaIcons.Settings.info, stringResource(Res.string.android_backup_detail))
+        TransferFormat.RESTORE -> TransferWarning(stringResource(Res.string.ux_restore_warning))
+        TransferFormat.BITWARDEN -> {
+            TransferWarning(stringResource(Res.string.transfer_bitwarden_detail))
+            Text(stringResource(Res.string.transfer_bitwarden_scope), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
+        TransferFormat.CSV -> {
+            TransferWarning(stringResource(Res.string.export_data_warning))
+            Text(stringResource(Res.string.transfer_csv), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
+        TransferFormat.PORTABLE, TransferFormat.BACKUP, TransferFormat.ANDROID_V1, TransferFormat.ANDROID_V2 -> {
+            if (format == TransferFormat.PORTABLE) TransferWarning(stringResource(Res.string.local_settings_json_detail))
+            if (format == TransferFormat.ANDROID_V1 || format == TransferFormat.ANDROID_V2) {
+                DesktopInlineBanner(MonicaIcons.Settings.info, stringResource(Res.string.android_backup_detail))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TransferHeading(stringResource(Res.string.ux_local_vault))
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    TransferInfoRow(MonicaIcons.Navigation.passwords, stringResource(Res.string.backup_content_passwords), count = state.entries.size, first = true)
+                    TransferInfoRow(MonicaIcons.Field.security, stringResource(Res.string.kmp_ui_secure_items), count = state.secureItems.size)
+                    TransferInfoRow(MonicaIcons.Navigation.passkey, stringResource(Res.string.backup_content_passkeys), count = state.passkeys.size)
+                    TransferInfoRow(MonicaIcons.Action.folder, stringResource(Res.string.category_selection_menu_folders), count = state.categoryRecords.size, last = true)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransferInfoRow(
+    icon: ImageVector, title: String, subtitle: String? = null, count: Int? = null, first: Boolean = false, last: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    val desktop = isDesktopUi
-    val outerRadius = if (desktop) 22.dp else 20.dp
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        DesktopSectionHeader(
-            title = stringResource(Res.string.webdav_backup_encrypted),
-            icon = MonicaIcons.Field.security,
-            accent = colors.primary,
-            modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
-        )
-
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            TransferOptionCard(
-                shape = connectedRowShape(first = true, last = false),
-                containerColor = colors.surfaceContainer,
-                icon = MonicaIcons.Field.security,
-                iconShape = MaterialShapes.Cookie9Sided.toShape(),
-                iconContainerColor = colors.primaryContainer,
-                iconContentColor = colors.onPrimaryContainer,
-                title = stringResource(Res.string.local_settings_encrypted_backup),
-                detail = stringResource(Res.string.local_settings_encrypted_backup_detail),
-                pills = {
-                    DesktopMetaPill(
-                        label = ".mkv",
-                        containerColor = colors.primaryContainer.copy(alpha = 0.72f),
-                        contentColor = colors.onPrimaryContainer,
-                    )
-                },
-                actions = {
-                    Button(
-                        onClick = state::exportEncryptedBackup,
-                        enabled = !state.exchangeBusy,
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Icon(MonicaIcons.Action.exportFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.local_settings_backup))
-                    }
-                },
-            )
-
-            TransferOptionCard(
-                shape = connectedRowShape(first = false, last = true),
-                containerColor = colors.surfaceContainerLow,
-                icon = MonicaIcons.Action.archive,
-                iconShape = RoundedCornerShape(14.dp),
-                iconContainerColor = colors.secondaryContainer,
-                iconContentColor = colors.onSecondaryContainer,
-                title = stringResource(Res.string.android_backup_title),
-                androidDetails = true,
-                inlineActions = false,
-                pills = {
-                    DesktopMetaPill(label = ".enc.zip")
-                    DesktopMetaPill(label = "V2 · V1")
-                },
-                actions = {
-                    FilledTonalButton(
-                        onClick = { onPasswordAction(PasswordAction.EXPORT_ANDROID_V2) },
-                        enabled = !state.exchangeBusy,
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Icon(MonicaIcons.Action.exportFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.android_backup_export))
-                    }
-                    TextButton(
-                        onClick = { onPasswordAction(PasswordAction.EXPORT_ANDROID_V1) },
-                        enabled = !state.exchangeBusy,
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(stringResource(Res.string.android_backup_legacy_export))
-                    }
-                },
-            )
-        }
-
-        DesktopSectionHeader(
-            title = stringResource(Res.string.webdav_backup_unencrypted),
-            icon = MonicaIcons.Field.warning,
-            accent = colors.tertiary,
-            modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
-        )
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            TransferOptionCard(
-                shape = connectedRowShape(first = true, last = false, outer = outerRadius),
-                containerColor = colors.surfaceContainerLow,
-                icon = MonicaIcons.Action.code,
-                iconShape = RoundedCornerShape(12.dp),
-                iconContainerColor = colors.surfaceContainerHigh,
-                iconContentColor = colors.onSurfaceVariant,
-                title = "Portable JSON",
-                detail = stringResource(Res.string.local_settings_json_detail),
-                pills = {
-                    DesktopMetaPill(label = ".json")
-                },
-                actions = {
-                    FilledTonalButton(
-                        onClick = state::exportPortableJson,
-                        enabled = !state.exchangeBusy,
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Icon(MonicaIcons.Action.exportFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.export_data_button))
-                    }
-                },
-            )
-            LoginExportCard(
-                shape = connectedRowShape(first = false, last = false, outer = outerRadius),
-                title = stringResource(Res.string.transfer_bitwarden_title),
-                detail = stringResource(Res.string.transfer_bitwarden_detail),
-                extension = ".json", tag = "transfer-export-bitwarden", busy = state.exchangeBusy,
-                onClick = state::previewBitwardenExport,
-            )
-            LoginExportCard(
-                shape = connectedRowShape(first = false, last = true, outer = outerRadius),
-                title = stringResource(Res.string.local_settings_password_csv),
-                detail = stringResource(Res.string.local_settings_csv_detail),
-                extension = ".csv", tag = "transfer-export-csv", busy = state.exchangeBusy,
-                onClick = state::previewCsvExport,
-            )
+    Surface(Modifier.fillMaxWidth(), shape = connectedRowShape(first, last), color = colors.surfaceContainerLow) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Surface(Modifier.size(36.dp), shape = RoundedCornerShape(13.dp), color = colors.tertiaryContainer) {
+                Icon(icon, null, Modifier.padding(8.dp), tint = colors.onTertiaryContainer)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+            if (count != null) Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = colors.primary)
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LoginExportCard(
-    shape: Shape, title: String, detail: String, extension: String, tag: String, busy: Boolean, onClick: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    TransferOptionCard(
-        shape = shape,
-        containerColor = colors.surfaceContainerLow,
-        icon = MonicaIcons.Field.document,
-        iconShape = RoundedCornerShape(12.dp),
-        iconContainerColor = colors.surfaceContainerHigh,
-        iconContentColor = colors.onSurfaceVariant,
-        title = title, detail = detail,
-        pills = { DesktopMetaPill(label = extension) },
-        actions = {
-            FilledTonalButton(
-                modifier = Modifier.testTag(tag), onClick = onClick, enabled = !busy, shapes = ButtonDefaults.shapes(),
-            ) {
-                Icon(MonicaIcons.Action.exportFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(Res.string.export_data_button))
-            }
-        },
-    )
+private fun TransferAction(format: TransferFormat, importing: Boolean, busy: Boolean, onClick: () -> Unit) {
+    val label = when (format) {
+        TransferFormat.RESTORE -> Res.string.local_settings_restore
+        TransferFormat.FILES -> Res.string.import_data_select_file
+        TransferFormat.ANDROID_IMPORT -> Res.string.continue_action
+        TransferFormat.BACKUP -> Res.string.local_settings_backup
+        TransferFormat.ANDROID_V2, TransferFormat.ANDROID_V1 -> Res.string.zip_backup_password_export
+        else -> Res.string.export_data_button
+    }
+    Button(
+        onClick = onClick, enabled = !busy,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(format.actionTag),
+        shapes = ButtonDefaults.shapes(),
+        colors = if (format == TransferFormat.RESTORE) ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError,
+        ) else ButtonDefaults.buttonColors(),
+    ) {
+        Icon(if (importing) MonicaIcons.Action.importFile else MonicaIcons.Action.exportFile, null, Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -437,196 +398,6 @@ private fun ExportCheckbox(label: String, count: Int, checked: Boolean, onChange
     ) {
         Checkbox(checked = checked, onCheckedChange = null)
         Text("$label × $count")
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ImportModeCard(
-    importMode: PortableImportMode,
-    busy: Boolean,
-    onImportModeChange: (PortableImportMode) -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val replace = importMode == PortableImportMode.REPLACE
-    val clock = rememberMonicaExpansionClock(replace, reduceAnimations = !desktopMotionEnabled())
-    Surface(
-        shape = connectedRowShape(first = true, last = false),
-        color = colors.surfaceContainerLow,
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-                val inline = maxWidth >= 500.dp * scale
-                val label: @Composable () -> Unit = {
-                    Text(
-                        stringResource(Res.string.local_settings_import_mode),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                }
-                val buttons: @Composable () -> Unit = {
-                    Box(if (inline) Modifier.width(310.dp * scale) else Modifier.fillMaxWidth()) {
-                        ConnectedChoiceGroup(
-                            labels = listOf(stringResource(Res.string.local_settings_merge), stringResource(Res.string.local_settings_replace)),
-                            selectedIndex = if (replace) 1 else 0,
-                            enabled = { !busy },
-                            onSelect = { onImportModeChange(if (it == 0) PortableImportMode.MERGE else PortableImportMode.REPLACE) },
-                        )
-                    }
-                }
-                if (inline) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { label() }
-                        buttons()
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        label()
-                        buttons()
-                    }
-                }
-            }
-            MonicaExpandableBody(clock) {
-                DesktopInlineBanner(
-                    modifier = Modifier.padding(top = 8.dp),
-                    icon = MonicaIcons.Field.warning,
-                    message = stringResource(Res.string.local_settings_replace_warning),
-                    tone = DesktopBannerTone.ERROR,
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun UnifiedImportHeroCard(
-    busy: Boolean,
-    onChooseFile: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    TransferOptionCard(
-        shape = connectedRowShape(first = false, last = false),
-        containerColor = colors.surfaceContainer,
-        icon = MonicaIcons.Action.importFile,
-        iconShape = MaterialShapes.Cookie9Sided.toShape(),
-        iconContainerColor = colors.primaryContainer,
-        iconContentColor = colors.onPrimaryContainer,
-        title = stringResource(Res.string.transfer_files),
-        detail = stringResource(Res.string.transfer_detect),
-        pills = {
-            DesktopMetaPill(label = "Portable JSON")
-            DesktopMetaPill(label = "Bitwarden JSON")
-            DesktopMetaPill(label = stringResource(Res.string.local_settings_password_csv) + " · 1Password / LastPass")
-            DesktopMetaPill(label = stringResource(Res.string.import_type_csv_bitwarden_title))
-            DesktopMetaPill(label = stringResource(Res.string.import_type_csv_keepass_title))
-        },
-    ) {
-        Button(
-            onClick = onChooseFile,
-            enabled = !busy,
-            shapes = ButtonDefaults.shapes(),
-            modifier = Modifier.testTag("transfer-choose-file").heightIn(min = 44.dp),
-        ) {
-            Icon(MonicaIcons.Action.importFile, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.import_data_select_file))
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TransferOptionCard(
-    shape: Shape,
-    containerColor: Color,
-    icon: ImageVector,
-    iconShape: Shape,
-    iconContainerColor: Color,
-    iconContentColor: Color,
-    title: String,
-    detail: String? = null,
-    pills: (@Composable FlowRowScope.() -> Unit)? = null,
-    banner: (@Composable () -> Unit)? = null,
-    inlineActions: Boolean = true,
-    androidDetails: Boolean = false,
-    actions: @Composable FlowRowScope.() -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    var expanded by remember { mutableStateOf(false) }
-    Surface(modifier = Modifier.fillMaxWidth(), shape = shape, color = containerColor) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-            val inline = inlineActions && maxWidth >= 510.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val actionWidth = maxWidth * .36f
-            val disclosure = if (androidDetails) rememberMonicaExpansionClock(expanded, reduceAnimations = !desktopMotionEnabled()) else null
-            Column(Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Surface(
-                        modifier = Modifier.size(42.dp),
-                        shape = iconShape,
-                        color = iconContainerColor,
-                        contentColor = iconContentColor,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
-                        }
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                            itemVerticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.onSurface,
-                            )
-                            pills?.invoke(this)
-                        }
-                        if (!detail.isNullOrBlank()) {
-                            Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                        }
-                    }
-                    if (disclosure != null) {
-                        MonicaExpressiveToggleButton(
-                            expanded = expanded,
-                            clock = disclosure,
-                            onClick = { expanded = !expanded },
-                            contentDescriptionText = stringResource(if (expanded) Res.string.collapse else Res.string.expand),
-                            modifier = Modifier.testTag("transfer-android-details"),
-                        )
-                    }
-                    if (inline) FlowRow(Modifier.widthIn(max = actionWidth), content = actions)
-                }
-                if (disclosure != null) {
-                    MonicaExpandableBody(disclosure) {
-                        Text(
-                            stringResource(Res.string.android_backup_detail),
-                            modifier = Modifier.padding(top = 8.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (banner != null) Box(Modifier.padding(top = 10.dp)) { banner() }
-                if (!inline) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        content = actions,
-                    )
-                }
-            }
-        }
     }
 }
 
