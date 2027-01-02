@@ -1,5 +1,8 @@
 package com.monicapass.kmp.ui.generator
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextOverflow
 import com.monicapass.kmp.ui.components.MonicaSlider as Slider
 
 import com.monicapass.kmp.ui.components.MonicaMenuStyle
@@ -230,9 +233,7 @@ internal fun GeneratorTypeSplitButton(
                         modifier = Modifier.testTag("generator-type-action")) {
                         Icon(Icons.Default.Refresh, null, Modifier.size(SplitButtonDefaults.LeadingIconSize))
                         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                        Text(if (com.monicapass.kmp.ui.desktop.isDesktopUi)
-                            stringResource(Res.string.generator_generate) + " · " + stringResource(selectedGenerator.label)
-                        else stringResource(selectedGenerator.label))
+                        Text(stringResource(selectedGenerator.label))
                     }
                 },
                 trailingButton = {
@@ -245,24 +246,88 @@ internal fun GeneratorTypeSplitButton(
             )
         }
 
-        MonicaDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { onExpandedChange(false) },
-            modifier = Modifier.width(240.dp),
-            offset = DpOffset(x = 0.dp, y = 10.dp),
-            style = MonicaMenuStyle.CHOICE) {
-            Column(
-                modifier = Modifier.padding(vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                GeneratorMode.entries.forEach { type ->
-                    GeneratorModeMenuItem(
-                        title = stringResource(type.label),
-                        selected = type == selectedGenerator,
-                        icon = type.icon,
-                        onClick = { onSelectType(type) }
-                    )
+        GeneratorTypeMenu(selectedGenerator, expanded, onExpandedChange, onSelectType)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun DesktopGeneratorActions(
+    mode: GeneratorMode,
+    busy: Boolean,
+    onSelect: (GeneratorMode) -> Unit,
+    onGenerate: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact = maxWidth < 260.dp * LocalDensity.current.fontScale
+        val actionWidth = maxWidth * 0.58f
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f)) {
+                FilledTonalButton(
+                    onClick = { expanded = true },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("generator-type-menu"),
+                    shape = RoundedCornerShape(16.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    if (!compact) {
+                        Icon(mode.icon, null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    Text(stringResource(mode.label), Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Icon(Icons.Default.ExpandMore, stringResource(Res.string.generator_switch_type), Modifier.size(20.dp))
                 }
+                GeneratorTypeMenu(mode, expanded, { expanded = it }) {
+                    expanded = false
+                    onSelect(it)
+                }
+            }
+            Button(
+                onClick = onGenerate,
+                enabled = !busy,
+                modifier = Modifier.widthIn(min = minOf(120.dp, actionWidth), max = actionWidth).heightIn(min = 48.dp).testTag("generator-type-action"),
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = PaddingValues(horizontal = if (compact) 12.dp else 22.dp, vertical = 10.dp),
+            ) {
+                if (!compact) {
+                    Icon(Icons.Default.Refresh, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(stringResource(Res.string.generator_action), style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GeneratorTypeMenu(
+    selectedGenerator: GeneratorMode,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onSelectType: (GeneratorMode) -> Unit,
+) {
+    MonicaDropdownMenu(
+        expanded = expanded,
+        onDismissRequest = { onExpandedChange(false) },
+        modifier = Modifier.width(240.dp),
+        offset = DpOffset(x = 0.dp, y = 10.dp),
+        style = MonicaMenuStyle.CHOICE) {
+        Column(
+            modifier = Modifier.padding(vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            GeneratorMode.entries.forEach { type ->
+                GeneratorModeMenuItem(
+                    title = stringResource(type.label),
+                    selected = type == selectedGenerator,
+                    icon = type.icon,
+                    onClick = { onSelectType(type) }
+                )
             }
         }
     }

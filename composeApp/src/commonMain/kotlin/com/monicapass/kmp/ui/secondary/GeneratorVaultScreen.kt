@@ -48,6 +48,7 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalSensitiveClipboard.current
     val listState = rememberLazyListState()
+    val resultScroll = rememberScrollState()
     val results = remember { mutableStateMapOf<GeneratorMode, String>() }
     var sshKey by remember { mutableStateOf<Map<String, String>?>(null) }
     var gpgKey by remember { mutableStateOf<Map<String, String>?>(null) }
@@ -68,6 +69,7 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     val gpgGenerationFailed = stringResource(Res.string.migration_gpg_generate_error)
 
     fun regenerate(manual: Boolean = false) {
+        if (manual && isDesktopUi) scope.launch { resultScroll.scrollTo(0) }
         generationJob?.cancel()
         val version = ++generationVersion
         val current = form.preferences(state.generatorPreferences)
@@ -141,9 +143,11 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
     com.monicapass.kmp.ui.desktop.RegisterDesktopCommand(com.monicapass.kmp.ui.desktop.DesktopCommand.HISTORY,
         !busy && !savingDraft && draft == null) { showHistory = true }
     LaunchedEffect(options) {
+        val version = generationVersion
         delay(100)
         if (options != state.generatorPreferences) state.updateGeneratorPreferences(options)
-        regenerate()
+        // A manual generation during the debounce already used the current options.
+        if (version == generationVersion) regenerate()
     }
     val result = results[form.mode].orEmpty()
     val compact by remember(listState, form.mode, result) {
@@ -261,13 +265,15 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
         }
     }, floatingActionButton = {
         if (!isDesktopUi) {
-        val rotation by animateFloatAsState(if (regenerateAnimation) 360f else 0f,
-            animationSpec = if (state.reduceAnimations) snap() else tween(500, easing = FastOutSlowInEasing),
-            finishedListener = { regenerateAnimation = false })
-        FloatingActionButton(onClick = { if (!busy) { regenerateAnimation = true; regenerate(true) } },
-            modifier = Modifier.padding(bottom = com.monicapass.kmp.ui.navigation.LocalGeneratorFabBottomPadding.current)) {
-            Icon(MonicaIcons.Action.refresh, stringResource(Res.string.regenerate), Modifier.size(24.dp).graphicsLayer { rotationZ = rotation })
-        }
+            val rotation by animateFloatAsState(if (regenerateAnimation) 360f else 0f,
+                animationSpec = if (state.reduceAnimations) snap() else tween(500, easing = FastOutSlowInEasing),
+                finishedListener = { regenerateAnimation = false })
+            ExtendedFloatingActionButton(
+                onClick = { if (!busy) { regenerateAnimation = true; regenerate(true) } },
+                modifier = Modifier.padding(bottom = com.monicapass.kmp.ui.navigation.LocalGeneratorFabBottomPadding.current),
+                icon = { Icon(MonicaIcons.Action.refresh, null, Modifier.size(24.dp).graphicsLayer { rotationZ = rotation }) },
+                text = { Text(stringResource(Res.string.generator_action)) },
+            )
         }
     }) { padding ->
         val optionsContent: @Composable () -> Unit = {
@@ -316,12 +322,6 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                     onCreateUsername = { draft = PasswordEntryDraft(username = it) }, onCreatePassword = { draft = PasswordEntryDraft(password = it) })
             }
         }
-        val selector: @Composable () -> Unit = {
-            Box(Modifier.fillMaxWidth().padding(bottom = if (isDesktopUi) 16.dp else 20.dp)) {
-                GeneratorTypeSplitButton(form.mode, menu, { menu = it }, { if (!busy) regenerate(true) },
-                    { menu = false; form.mode = it }, reduceAnimations = state.reduceAnimations, generationEnabled = !busy)
-            }
-        }
         if (isDesktopUi) {
             DesktopGeneratorPanels(Modifier.fillMaxSize().padding(padding), options = {
                 val optionsScroll = rememberScrollState()
@@ -339,25 +339,21 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                     DesktopContentScrollbar(optionsScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
             }, result = {
-                val resultScroll = rememberScrollState()
-                Box(Modifier.fillMaxSize()) {
-                    Column(
-                        Modifier
-                            .fillMaxSize()
-                            .verticalScroll(resultScroll)
-                            .padding(horizontal = 18.dp, vertical = 18.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
+                Column(Modifier.fillMaxSize().padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.padding(horizontal = 18.dp).widthIn(max = 720.dp)) {
+                        DesktopGeneratorActions(
+                            mode = form.mode, busy = busy,
+                            onSelect = { form.mode = it; scope.launch { resultScroll.scrollTo(0) } },
+                            onGenerate = { regenerate(true) },
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
                         Column(
-                            Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+                            Modifier.padding(horizontal = 18.dp).widthIn(max = 720.dp).fillMaxWidth()
+                                .verticalScroll(resultScroll),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            GeneratorTypeSplitButton(
-                                form.mode, menu, { menu = it }, { if (!busy) regenerate(true) },
-                                { menu = false; form.mode = it },
-                                reduceAnimations = state.reduceAnimations, generationEnabled = !busy,
-                            )
-                            Spacer(Modifier.height(4.dp))
                             resultContent(0f)
                             if (error != null) {
                                 Surface(
@@ -409,13 +405,18 @@ fun GeneratorVaultScreen(state: VaultAppState, modifier: Modifier = Modifier) {
                             }
                             Spacer(Modifier.height(24.dp))
                         }
+                        DesktopContentScrollbar(resultScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                     }
-                    DesktopContentScrollbar(resultScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
             })
         } else {
                 LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), state = listState, contentPadding = PaddingValues(bottom = 96.dp)) {
-                    item("selector") { selector() }
+                    item("selector") {
+                        Box(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
+                            GeneratorTypeSplitButton(form.mode, menu, { menu = it }, { if (!busy) regenerate(true) },
+                                { menu = false; form.mode = it }, reduceAnimations = state.reduceAnimations, generationEnabled = !busy)
+                        }
+                    }
                     if (form.mode in setOf(GeneratorMode.SSH_KEY, GeneratorMode.GPG_KEY)) item("key-result") { resultContent(0f) }
                     else if (result.isNotEmpty()) stickyHeader { resultContent(compact) }
                     if (error != null) item("error") { Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 12.dp)) }

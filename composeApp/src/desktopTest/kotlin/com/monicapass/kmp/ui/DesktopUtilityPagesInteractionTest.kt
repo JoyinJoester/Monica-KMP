@@ -40,6 +40,7 @@ class DesktopUtilityPagesInteractionTest {
         val resultBounds = onNodeWithTag("generator_result").fetchSemanticsNode().boundsInRoot
         val optionsBounds = onNodeWithTag("desktop_master_list").fetchSemanticsNode().boundsInRoot
         assertTrue(resultBounds.left >= optionsBounds.right)
+        onNodeWithTag("generator-type-action").assertTextEquals("Generate").assertIsDisplayed()
         capture("generator-wide")
         // Verify keyboard 1-step integer stepping on dense-range (>12 steps) sliders
         val lengthBefore = state.generatorPreferences.length
@@ -75,6 +76,32 @@ class DesktopUtilityPagesInteractionTest {
         capture("generator-gpg")
         assertTrue(state.generatorHistory.none { it.mode == "GPG_KEY" })
     }
+
+    @Test fun generateStaysVisibleWhenTheLongResultScrollsAndRefreshesTheValue() =
+        withPage(VaultDestination.GENERATOR, language = VaultLanguage.CHINESE, fontScale = 1.5f, height = 640) { _, width, _ ->
+            runOnIdle { width.value = 380.dp }
+            waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("generator_result").fetchSemanticsNodes().isNotEmpty() }
+            val generate = onNodeWithTag("generator-type-action").assertTextEquals("生成").assertIsDisplayed()
+            val top = generate.getUnclippedBoundsInRoot().top
+            val slider = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))[0]
+            slider.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(128f) }
+            fun displayed() = onNodeWithTag("generator-result-value", useUnmergedTree = true)
+                .fetchSemanticsNode().config[SemanticsProperties.Text].single().text
+            waitUntil(timeoutMillis = 15_000) { displayed().length == 128 }
+            val first = displayed()
+            val result = onNodeWithTag("generator_result")
+            val beforeScroll = result.getUnclippedBoundsInRoot().top
+            result.performMouseInput { moveTo(Offset(12f, 24f)); scroll(20f) }
+            waitForIdle()
+            capture("generator-scrolled-zh")
+            onNodeWithTag("generator-create").assertIsDisplayed()
+            assertTrue(result.getUnclippedBoundsInRoot().top < beforeScroll)
+            assertEquals(top, generate.getUnclippedBoundsInRoot().top)
+            generate.assertIsDisplayed().performMouseInput { click() }
+            waitUntil(timeoutMillis = 15_000) { displayed() != first }
+            assertEquals(128, displayed().length)
+            assertEquals(beforeScroll, result.getUnclippedBoundsInRoot().top)
+        }
 
     @Test fun narrowGeneratorOpensAnUnsavedUsernameDraftWithTheDisplayedValue() = withPage(VaultDestination.GENERATOR, fontScale = 1.3f) { state, width, _ ->
         runOnIdle { width.value = 480.dp }
@@ -318,10 +345,10 @@ class DesktopUtilityPagesInteractionTest {
         onNodeWithTag("desktop_split_handle").assertIsDisplayed()
     }
 
-    private fun withPage(destination: VaultDestination, language: VaultLanguage = VaultLanguage.ENGLISH, fontScale: Float = 1f, body: ComposeUiTest.(VaultAppState, MutableState<Dp>, SendService) -> Unit) {
+    private fun withPage(destination: VaultDestination, language: VaultLanguage = VaultLanguage.ENGLISH, fontScale: Float = 1f, height: Int = 1000, body: ComposeUiTest.(VaultAppState, MutableState<Dp>, SendService) -> Unit) {
         MigrationInteractionFixture().use { fixture ->
             runBlocking { assertIs<VaultCreateResult.Success>(fixture.service.create(MASTER)); fixture.service.lock() }
-            runDesktopComposeUiTest(width = 1200, height = 1000) {
+            runDesktopComposeUiTest(width = 1200, height = height) {
                 lateinit var state: VaultAppState
                 val width = mutableStateOf(1200.dp)
                 val sendService = SendService()
