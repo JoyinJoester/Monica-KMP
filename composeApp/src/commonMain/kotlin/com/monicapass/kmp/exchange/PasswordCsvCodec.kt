@@ -136,7 +136,7 @@ object PasswordCsvCodec {
         return Decoded(records, headers.size - used.size)
     }
 
-    private fun parse(text: String): List<List<String>> {
+    internal fun parse(text: String): List<List<String>> {
         val rows = mutableListOf<List<String>>()
         val row = mutableListOf<String>()
         val field = StringBuilder()

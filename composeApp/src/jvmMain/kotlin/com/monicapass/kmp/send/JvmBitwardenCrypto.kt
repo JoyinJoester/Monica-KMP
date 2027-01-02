@@ -56,6 +56,7 @@ internal object JvmBitwardenCrypto {
         iterations: Int,
         memoryMb: Int,
         parallelism: Int,
+        normalizeAccountSalt: Boolean = true,
     ): ByteArray {
         require(iterations in 1..20) { "Bitwarden Argon2 iteration count is invalid" }
         require(memoryMb in 8..512) { "Bitwarden Argon2 memory setting is unsupported: $memoryMb MB" }
@@ -65,7 +66,7 @@ internal object JvmBitwardenCrypto {
             "Bitwarden Argon2 requires more memory than this runtime can safely provide"
         }
         val passwordBytes = password.encodeToByteArray()
-        val saltBytes = salt.lowercase().encodeToByteArray()
+        val saltBytes = (if (normalizeAccountSalt) salt.lowercase() else salt).encodeToByteArray()
         val saltHash = MessageDigest.getInstance("SHA-256").digest(saltBytes)
         val output = ByteArray(KEY_BYTES)
         return try {
@@ -170,8 +171,14 @@ internal object JvmBitwardenCrypto {
         }
     }
 
-    fun decrypt(cipherString: String, key: SymmetricKey): ByteArray {
-        val parsed = parse(cipherString)
+    fun decrypt(cipherString: String, key: SymmetricKey): ByteArray = decrypt(parse(cipherString), key)
+
+    fun decryptExport(cipherString: String, key: SymmetricKey): ByteArray {
+        require(cipherString.startsWith("2.") && cipherString.count { it == '|' } == 2)
+        return decrypt(parse(cipherString, 12 * 1024 * 1024), key)
+    }
+
+    private fun decrypt(parsed: ParsedCipher, key: SymmetricKey): ByteArray {
         try {
             parsed.mac?.let { expected ->
                 val actual = computeMac(parsed.iv, parsed.data, key.macKey)
@@ -240,8 +247,8 @@ internal object JvmBitwardenCrypto {
         }
     }
 
-    private fun parse(cipherString: String): ParsedCipher {
-        require(cipherString.isNotBlank() && cipherString.length <= MAX_CIPHER_LENGTH) { "Bitwarden cipher string is invalid" }
+    private fun parse(cipherString: String, limit: Int = MAX_CIPHER_LENGTH): ParsedCipher {
+        require(cipherString.isNotBlank() && cipherString.length <= limit) { "Bitwarden cipher string is invalid" }
         val dotIndex = cipherString.indexOf('.')
         val type = if (dotIndex < 0) 0 else cipherString.substring(0, dotIndex).toIntOrNull()
             ?: error("Bitwarden cipher type is invalid")
@@ -250,11 +257,11 @@ internal object JvmBitwardenCrypto {
         return when (type) {
             0 -> {
                 require(parts.size >= 2) { "Bitwarden AES-CBC cipher is incomplete" }
-                ParsedCipher(type, decodePart(parts[0]), decodePart(parts[1]), null)
+                ParsedCipher(type, decodePart(parts[0]), decodePart(parts[1], limit), null)
             }
             2 -> {
                 require(parts.size >= 3) { "Bitwarden AES-CBC-HMAC cipher is incomplete" }
-                ParsedCipher(type, decodePart(parts[0]), decodePart(parts[1]), decodePart(parts[2]))
+                ParsedCipher(type, decodePart(parts[0]), decodePart(parts[1], limit), decodePart(parts[2]))
             }
             else -> error("Unsupported Bitwarden cipher type: $type")
         }.also { parsed ->
@@ -265,9 +272,9 @@ internal object JvmBitwardenCrypto {
 
     private const val CIPHER_TYPE_AES_CBC_HMAC = 2
 
-    private fun decodePart(value: String): ByteArray {
+    private fun decodePart(value: String, limit: Int = MAX_CIPHER_LENGTH): ByteArray {
         val normalized = value.trim().replace('-', '+').replace('_', '/')
-        require(normalized.isNotBlank() && normalized.length <= MAX_CIPHER_LENGTH) { "Bitwarden cipher part is invalid" }
+        require(normalized.isNotBlank() && normalized.length <= limit) { "Bitwarden cipher part is invalid" }
         return Base64.getDecoder().decode(normalized + "=".repeat((4 - normalized.length % 4) % 4))
     }
 

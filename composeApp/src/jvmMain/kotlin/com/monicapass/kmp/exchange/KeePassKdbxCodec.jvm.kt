@@ -152,7 +152,12 @@ actual fun encodeKeePassKdbx(
     data: PortableVaultData,
     credentials: KdbxCredentials,
     databaseName: String,
-): ByteArray {
+): ByteArray = writeKdbx(data, credentials, databaseName, android = false)
+
+internal actual fun encodeAndroidKdbx(data: PortableVaultData, credentials: KdbxCredentials): ByteArray =
+    writeKdbx(data, credentials, "Monica", android = true)
+
+private fun writeKdbx(data: PortableVaultData, credentials: KdbxCredentials, databaseName: String, android: Boolean): ByteArray {
     data.validate()
     if (data.androidBackupExtras.isNotEmpty()) throw TransferBlocked(TransferIssue.INCOMPLETE)
     val binaries = mutableListOf<BinaryData>()
@@ -177,23 +182,26 @@ actual fun encodeKeePassKdbx(
     val credential = credentials.toKotpass()
     val base = KeePassDatabase.Ver4x.create(
         rootName = databaseName.ifBlank { "Monica" },
-        meta = Meta(generator = "Monica KMP", name = databaseName),
+        meta = Meta(generator = "Monica", name = databaseName),
         credentials = credential,
     )
     val categoryNames = data.categories.associate { it.id to it.name }
     val records = buildList {
         data.entries.forEach { value ->
-            add(KdbxExportRecord(value.toKeePassEntry().withAttachments(value.attachments), value.keepassGroupPath ?: value.category, value.isDeleted))
+            val entry = value.toKeePassEntry(android).withAttachments(value.attachments)
+            val path = value.keepassGroupPath ?: value.categoryId?.let(categoryNames::get) ?: value.category
+            add(KdbxExportRecord(entry, path, value.isDeleted))
         }
         data.secureItems.forEach { value ->
             val path = value.keepassGroupPath
                 ?: value.categoryId?.let(categoryNames::get)
                 ?: "Secure Items/${value.itemType.name}"
-            add(KdbxExportRecord(value.toKeePassEntry().withAttachments(value.attachments), path, value.isDeleted))
+            val entry = if (android) value.androidEntry() else value.toKeePassEntry()
+            add(KdbxExportRecord(entry.withAttachments(value.attachments), path, value.isDeleted))
         }
         data.passkeys.forEach { value ->
             val path = value.keepassGroupPath ?: value.categoryId?.let(categoryNames::get) ?: "Passkeys"
-            add(KdbxExportRecord(value.toKeePassEntry(), path, false))
+            add(KdbxExportRecord(if (android) value.androidEntry() else value.toKeePassEntry(), path, false))
         }
     }
     if (used != data.attachmentPayloads.keys || data.secureItems.any { item ->
@@ -254,6 +262,16 @@ private fun Entry.toDomainItem(
     deleted: Boolean,
     importedAtEpochMillis: Long,
 ): DecodedKdbxItem {
+    if (field(FIELD_MONICA_KIND).isEmpty()) {
+        when (field("MonicaItemType").uppercase()) {
+            "PASSKEY" -> return DecodedKdbxItem.Passkey(androidPasskey(importedAtEpochMillis).copy(
+                keepassDatabaseId = databaseId, keepassGroupPath = groupPath))
+            "TOTP", "NOTE", "BANK_CARD", "DOCUMENT", "BILLING_ADDRESS", "PAYMENT_ACCOUNT" ->
+                return DecodedKdbxItem.SecureItem(androidSecureItem(importedAtEpochMillis).copy(
+                    keepassDatabaseId = databaseId, keepassGroupPath = groupPath, keepassEntryUuid = uuid.toString(),
+                    isDeleted = deleted, deletedAtEpochMillis = importedAtEpochMillis.takeIf { deleted }))
+        }
+    }
     val payload = field(FIELD_MONICA_PAYLOAD)
     return when (field(FIELD_MONICA_KIND)) {
         KIND_SECURE_ITEM -> {
@@ -319,7 +337,7 @@ private fun Entry.toVaultEntry(
     importedAtEpochMillis: Long,
 ): VaultEntry {
     val customFields = fields.entries
-        .filter { (name, value) -> name !in mappedFields && !value.isEmpty() }
+        .filter { (name, value) -> name !in mappedFields && name !in androidPasswordFields && !value.isEmpty() }
         .mapIndexed { index, (name, value) ->
             VaultCustomField(
                 id = "kdbx:${uuid}:$index",
@@ -361,7 +379,11 @@ private fun Entry.toVaultEntry(
         creditCardHolder = field(FIELD_CARD_HOLDER),
         creditCardExpiry = field(FIELD_CARD_EXPIRY),
         creditCardCVV = field(FIELD_CARD_CVV),
-        authenticatorKey = field(FIELD_AUTHENTICATOR),
+        authenticatorKey = field("otp").ifBlank { field(FIELD_AUTHENTICATOR) },
+        hasAuthenticator = field("otp").isNotEmpty() || field(FIELD_AUTHENTICATOR).isNotEmpty(),
+        isFavorite = field("MonicaIsFavorite").toBoolean(),
+        isArchived = field("MonicaIsArchived").toBoolean(),
+        sshKeyData = androidSshData(),
         loginType = field(FIELD_LOGIN_TYPE).ifBlank { VaultEntry.LOGIN_TYPE_PASSWORD },
         ssoProvider = field(FIELD_SSO_PROVIDER),
         wifiMetadata = field(FIELD_WIFI_DATA),
@@ -375,7 +397,7 @@ private fun Entry.toVaultEntry(
     )
 }
 
-private fun VaultEntry.toKeePassEntry(): Entry {
+private fun VaultEntry.toKeePassEntry(android: Boolean): Entry {
     fun plain(value: String) = EntryValue.Plain(value)
     fun protected(value: String) = EntryValue.Encrypted(EncryptedValue.fromString(value))
     val values = linkedMapOf<String, EntryValue>(
@@ -384,10 +406,17 @@ private fun VaultEntry.toKeePassEntry(): Entry {
         "Password" to protected(password),
         "URL" to plain(website),
         "Notes" to plain(notes),
-        FIELD_MONICA_ID to plain(id),
-        FIELD_MONICA_KIND to plain(KIND_PASSWORD),
-        FIELD_MONICA_PAYLOAD to protected(payloadJson.encodeToString(this)),
     )
+    if (android) {
+        legacyAndroidId?.let { values["MonicaLocalId"] = plain(it.toString()) }
+        if (isFavorite) values["MonicaIsFavorite"] = plain("true")
+        if (isArchived) values["MonicaIsArchived"] = plain("true")
+        if (sshKeyData.isNotBlank()) values.putAll(androidSshFields(sshKeyData))
+    } else {
+        values[FIELD_MONICA_ID] = plain(id)
+        values[FIELD_MONICA_KIND] = plain(KIND_PASSWORD)
+        values[FIELD_MONICA_PAYLOAD] = protected(payloadJson.encodeToString(this))
+    }
     fun add(name: String, value: String, secret: Boolean = false) {
         if (value.isNotBlank()) values[name] = if (secret) protected(value) else plain(value)
     }
@@ -404,7 +433,8 @@ private fun VaultEntry.toKeePassEntry(): Entry {
     add(FIELD_CARD_HOLDER, creditCardHolder)
     add(FIELD_CARD_EXPIRY, creditCardExpiry)
     add(FIELD_CARD_CVV, creditCardCVV, true)
-    add(FIELD_AUTHENTICATOR, authenticatorKey, true)
+    val uri = android && authenticatorKey.startsWith("otpauth://", ignoreCase = true)
+    add(if (uri) "otp" else FIELD_AUTHENTICATOR, authenticatorKey, true)
     add(FIELD_LOGIN_TYPE, loginType)
     add(FIELD_SSO_PROVIDER, ssoProvider)
     add(FIELD_WIFI_DATA, wifiMetadata, true)

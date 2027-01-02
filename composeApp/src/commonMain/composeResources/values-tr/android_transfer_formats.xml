@@ -1,0 +1,28 @@
+<resources>
+    <string name="bw_json_title">Bitwarden JSON</string>
+    <string name="google_otp_qr">Google Authenticator QR kodları</string>
+    <string name="google_otp_scan">Aktarım QR kodlarını tara</string>
+    <string name="google_otp_export">QR kodu başına en fazla 10 hesap</string>
+    <string name="totp_csv_title">TOTP anahtarları (düz CSV)</string>
+    <string name="totp_csv_description">Seçili kasadaki tüm TOTP anahtarları</string>
+    <string name="otp_export_warning">Anahtarlar şifrelenmez. Bunları gören herkes kodlarınızı üretebilir.</string>
+    <string name="bw_json_encrypted_title">Parolayla şifrelenmiş Bitwarden JSON</string>
+    <string name="bw_json_file_password">Dosya şifresi</string>
+    <string name="transfer_zip_title">ZIP yedekleme</string>
+    <string name="transfer_zip_description">Yalnızca seçilen veritabanını yedekleyin.</string>
+    <string name="steam_mafile_export_title">Steam maFile</string>
+    <string name="transfer_kdbx_description">KeePass formatında şifreler, kimlik doğrulayıcılar, Şifreler ve ekler.</string>
+    <string name="onepassword_title">1Password (1PUX)</string>
+    <string name="onepassword_hint">Şifrelenmemiş bir .1pux dosyası seçin</string>
+    <string name="onepassword_description">Öğeleri özel alanları ve ekleriyle parola kaydı olarak içe aktarın.</string>
+    <string name="bw_json_description">Oturum açma bilgileri, notlar, kartlar, kimlikler ve SSH anahtarları için standart veya parolayla şifrelenmiş JSON.</string>
+    <string name="bw_json_import_hint">Standart veya parolayla şifrelenmiş bir Bitwarden JSON dosyası seçin.</string>
+    <string name="bw_json_plain_warning">Şifrelenmemiş JSON, okunabilir şifreler ve özel anahtarlar içerir. Dosyayı güvenli bir şekilde saklayın.</string>
+    <string name="zip_protection_title">Yedekleme koruması</string>
+    <string name="import_type_csv_bitwarden_auth_desc">Bitwarden Authenticator\'dan bağımsız kimlik doğrulayıcıları içe aktarın</string>
+    <string name="steam_mafile_export_desc">Seçilen Steam hesaplarını bu veritabanından dışa aktarın.</string>
+    <string name="zip_protection_plain">Şifrelenmemiş ZIP</string>
+    <string name="zip_protection_plain_warning">Bu dosyaya sahip olan herkes içeriğini okuyabilir.</string>
+    <string name="zip_protection_required">Geçiş anahtarları, ekler ve Monica yapılandırması şifreleme gerektirir. Şifrelenmemiş bir ZIP\'yu dışa aktarmak için bunların seçimini kaldırın.</string>
+    <string name="import_type_csv_bitwarden_auth_title">Bitwarden Yetki.</string>
+</resources>

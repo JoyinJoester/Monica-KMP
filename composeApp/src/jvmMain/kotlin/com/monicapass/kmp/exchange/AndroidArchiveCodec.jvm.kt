@@ -427,9 +427,10 @@ actual fun encodeAndroidArchive(data: PortableVaultData): ByteArray {
             } finally { bytes.fill(0) }
         } else files[path] = bytes
     }
-    for ((index, passkey) in data.passkeys.withIndex()) {
-        val path = "passkeys/kmp_passkey_$index.json"
-        require(path !in files) { "Retained Passkey path collides with export" }
+    var passkeyIndex = 0
+    for (passkey in data.passkeys) {
+        while ("passkeys/passkey_$passkeyIndex.json" in files) passkeyIndex++
+        val path = "passkeys/passkey_$passkeyIndex.json"
         write(path, encodeAndroidPortablePasskey(passkey, passwordIds))
     }
     val nativeCount = files["native_api_tokens.json"]?.let { archiveJson.parseToJsonElement(it.decodeToString()).jsonArray.size } ?: 0

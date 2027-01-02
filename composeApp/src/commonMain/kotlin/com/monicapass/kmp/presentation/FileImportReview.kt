@@ -5,7 +5,7 @@ import com.monicapass.kmp.exchange.PortableImportMode
 import com.monicapass.kmp.exchange.PortableVaultData
 import com.monicapass.kmp.vault.ImportTarget
 
-internal enum class ImportFormat { PORTABLE, BITWARDEN, PASSWORD_CSV, ANDROID, KEEPASS }
+internal enum class ImportFormat { PORTABLE, BITWARDEN, PASSWORD_CSV, ANDROID, KEEPASS, ONE_PASSWORD, AEGIS, STRATUM, CSV_ITEMS }
 
 internal sealed class FileImportReview(val name: String, val target: ImportTarget) {
     class Backup(name: String, val modifiedMillis: Long?, target: ImportTarget, val bytes: ByteArray) : FileImportReview(name, target)

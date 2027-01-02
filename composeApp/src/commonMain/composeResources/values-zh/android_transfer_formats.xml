@@ -1,0 +1,28 @@
+<resources>
+    <string name="bw_json_title">Bitwarden JSON</string>
+    <string name="google_otp_qr">Google 验证器二维码</string>
+    <string name="google_otp_scan">扫描迁移二维码</string>
+    <string name="google_otp_export">每张二维码最多 10 个账号</string>
+    <string name="totp_csv_title">TOTP 明文密钥（CSV）</string>
+    <string name="totp_csv_description">导出所选库中的全部 TOTP 密钥</string>
+    <string name="otp_export_warning">密钥未加密，任何看到密钥的人都能生成你的验证码。</string>
+    <string name="bw_json_encrypted_title">密码加密的 Bitwarden JSON</string>
+    <string name="bw_json_file_password">文件密码</string>
+    <string name="transfer_zip_title">ZIP 备份</string>
+    <string name="transfer_zip_description">仅备份所选数据库。</string>
+    <string name="steam_mafile_export_title">Steam maFile</string>
+    <string name="transfer_kdbx_description">以 KeePass 格式导出密码、验证器、Passkey 和附件。</string>
+    <string name="onepassword_title">1Password (1PUX)</string>
+    <string name="onepassword_hint">选择未加密的 .1pux 文件</string>
+    <string name="onepassword_description">将项目导入为密码条目，保留自定义字段和附件。</string>
+    <string name="bw_json_description">标准或密码加密 JSON，支持登录、笔记、银行卡、身份和 SSH 密钥。</string>
+    <string name="bw_json_import_hint">选择标准或密码加密的 Bitwarden JSON 文件。</string>
+    <string name="bw_json_plain_warning">未加密 JSON 含可直接读取的密码和私钥。请妥善保管文件。</string>
+    <string name="zip_protection_title">备份保护</string>
+    <string name="import_type_csv_bitwarden_auth_desc">导入 Bitwarden Authenticator 的独立验证器</string>
+    <string name="steam_mafile_export_desc">导出此数据库中选中的 Steam 账号。</string>
+    <string name="zip_protection_plain">不加密的 ZIP</string>
+    <string name="zip_protection_plain_warning">任何持有此文件的人都可以读取其中的内容。</string>
+    <string name="zip_protection_required">Passkey、附件和 Monica 配置必须加密。取消选择这些内容后，才可导出不加密的 ZIP。</string>
+    <string name="import_type_csv_bitwarden_auth_title">Bitwarden Auth.</string>
+</resources>

@@ -110,7 +110,11 @@ private fun RecordSummary(review: FileImportReview.Records) {
     val colors = MaterialTheme.colorScheme
     val data = review.data
     val format = when (review.format) {
-        ImportFormat.PORTABLE -> "Portable JSON"
+        ImportFormat.ONE_PASSWORD -> stringResource(Res.string.onepassword_title)
+        ImportFormat.AEGIS -> stringResource(Res.string.import_type_aegis_title)
+        ImportFormat.STRATUM -> stringResource(Res.string.import_type_stratum_title)
+        ImportFormat.CSV_ITEMS -> stringResource(Res.string.import_type_csv_data_title)
+        ImportFormat.PORTABLE -> "JSON"
         ImportFormat.BITWARDEN -> "Bitwarden JSON"
         ImportFormat.KEEPASS -> "KeePass KDBX"
         ImportFormat.ANDROID -> checkNotNull(review.migration).sourceName

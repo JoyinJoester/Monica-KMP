@@ -1,0 +1,28 @@
+<resources>
+    <string name="bw_json_title">Bitwarden JSON</string>
+    <string name="google_otp_qr">Google 認証システムの QR コード</string>
+    <string name="google_otp_scan">移行用 QR コードをスキャン</string>
+    <string name="google_otp_export">QR コード 1 枚につき最大 10 アカウント</string>
+    <string name="totp_csv_title">TOTP 秘密鍵（平文 CSV）</string>
+    <string name="totp_csv_description">選択した保管庫のすべての TOTP 秘密鍵</string>
+    <string name="otp_export_warning">秘密鍵は暗号化されません。鍵を見た人は誰でも確認コードを生成できます。</string>
+    <string name="bw_json_encrypted_title">パスワード暗号化 Bitwarden JSON</string>
+    <string name="bw_json_file_password">ファイルのパスワード</string>
+    <string name="transfer_zip_title">ZIP バックアップ</string>
+    <string name="transfer_zip_description">選択したデータベースのみを保存します。</string>
+    <string name="steam_mafile_export_title">Steam maFile</string>
+    <string name="transfer_kdbx_description">パスワード、認証情報、パスキー、添付ファイルを KeePass 形式で保存します。</string>
+    <string name="onepassword_title">1Password (1PUX)</string>
+    <string name="onepassword_hint">暗号化されていない .1pux ファイルを選択</string>
+    <string name="onepassword_description">カスタムフィールドや添付ファイルを含め、パスワード項目として読み込みます。</string>
+    <string name="bw_json_description">ログイン、メモ、カード、個人情報、SSH 鍵用の標準 JSON またはパスワード暗号化 JSON。</string>
+    <string name="bw_json_import_hint">標準またはパスワード暗号化された Bitwarden JSON ファイルを選択してください。</string>
+    <string name="bw_json_plain_warning">暗号化されていない JSON には読み取り可能なパスワードと秘密鍵が含まれます。ファイルを安全に保管してください。</string>
+    <string name="zip_protection_title">バックアップの保護</string>
+    <string name="import_type_csv_bitwarden_auth_desc">Bitwarden Authenticator からスタンドアロン Authenticator をインポートします</string>
+    <string name="steam_mafile_export_desc">このデータベースで選択した Steam アカウントをエクスポートします。</string>
+    <string name="zip_protection_plain">暗号化しない ZIP</string>
+    <string name="zip_protection_plain_warning">このファイルを持つ人は誰でも内容を読むことができます。</string>
+    <string name="zip_protection_required">パスキー、添付ファイル、Monica の設定には暗号化が必要です。暗号化しない ZIP を出力するには、これらの選択を解除してください。</string>
+    <string name="import_type_csv_bitwarden_auth_title">Bitwarden 認証。</string>
+</resources>

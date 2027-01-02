@@ -1,0 +1,28 @@
+<resources>
+    <string name="bw_json_title">JSON Bitwarden</string>
+    <string name="google_otp_qr">Mã QR Google Authenticator</string>
+    <string name="google_otp_scan">Quét mã QR chuyển tài khoản</string>
+    <string name="google_otp_export">Tối đa 10 tài khoản mỗi mã QR</string>
+    <string name="totp_csv_title">Khóa TOTP (CSV không mã hóa)</string>
+    <string name="totp_csv_description">Tất cả khóa TOTP trong kho đã chọn</string>
+    <string name="otp_export_warning">Khóa không được mã hóa. Bất kỳ ai nhìn thấy khóa đều có thể tạo mã xác minh của bạn.</string>
+    <string name="bw_json_encrypted_title">JSON Bitwarden mã hóa bằng mật khẩu</string>
+    <string name="bw_json_file_password">Mật khẩu tệp</string>
+    <string name="transfer_zip_title">Bản sao ZIP</string>
+    <string name="transfer_zip_description">Chỉ sao lưu cơ sở dữ liệu đã chọn.</string>
+    <string name="steam_mafile_export_title">Steam maFile</string>
+    <string name="transfer_kdbx_description">Mật khẩu, mã xác thực, Passkey và tệp đính kèm ở định dạng KeePass.</string>
+    <string name="onepassword_title">1Password (1PUX)</string>
+    <string name="onepassword_hint">Chọn tệp .1pux không mã hóa</string>
+    <string name="onepassword_description">Nhập các mục dưới dạng mật khẩu kèm trường tùy chỉnh và tệp đính kèm.</string>
+    <string name="bw_json_description">JSON tiêu chuẩn hoặc mã hóa bằng mật khẩu cho đăng nhập, ghi chú, thẻ, danh tính và khóa SSH.</string>
+    <string name="bw_json_import_hint">Chọn tệp JSON Bitwarden tiêu chuẩn hoặc mã hóa bằng mật khẩu.</string>
+    <string name="bw_json_plain_warning">JSON không mã hóa chứa mật khẩu và khóa riêng có thể đọc được. Hãy lưu tệp ở nơi an toàn.</string>
+    <string name="zip_protection_title">Bảo vệ bản sao lưu</string>
+    <string name="import_type_csv_bitwarden_auth_desc">Nhập trình xác thực độc lập từ Bitwarden Authenticator</string>
+    <string name="steam_mafile_export_desc">Xuất các tài khoản Steam đã chọn từ cơ sở dữ liệu này.</string>
+    <string name="zip_protection_plain">ZIP không mã hóa</string>
+    <string name="zip_protection_plain_warning">Bất kỳ ai có tệp này đều có thể đọc nội dung của nó.</string>
+    <string name="zip_protection_required">Passkey, tệp đính kèm và cấu hình Monica cần được mã hóa. Bỏ chọn các mục này để xuất ZIP không mã hóa.</string>
+    <string name="import_type_csv_bitwarden_auth_title">Bitwarden Xác thực.</string>
+</resources>

@@ -1,5 +1,8 @@
 package com.monicapass.kmp.presentation
 
+import com.monicapass.kmp.domain.MigrationPage
+import com.monicapass.kmp.domain.parseMigrationPage
+import com.monicapass.kmp.exchange.*
 import com.monicapass.kmp.ui.password.AndroidTokenArchive
 import com.monicapass.kmp.ui.password.TokenReview
 import com.monicapass.kmp.ui.password.TokenSummary
@@ -2763,6 +2766,64 @@ class VaultAppState(
         fileGateway.openBounded(listOf(JSON_FILE_TYPE, CSV_FILE_TYPE), ExchangeReadLimits.JSON)
     }
 
+    private suspend fun chooseKeyFile() = fileGateway.openBounded(
+        listOf(ExchangeFileType("KeePass", listOf("*"), listOf("*/*"))), ExchangeReadLimits.ATTACHMENT,
+    )?.bytes
+
+    internal fun chooseTransferFile(source: TransferFormat, mode: PortableImportMode, password: String = "", useKey: Boolean = false) {
+        var key: ByteArray? = null
+        previewFile(mode, onCompletion = { key?.fill(0) }, decode = { file, target, now ->
+            vault.reviewSelectedFile(source, file, password, key, mode, target, now)
+        }) {
+            if (source == TransferFormat.KDBX && useKey) key = chooseKeyFile() ?: return@previewFile null
+            val type = when (source) {
+                TransferFormat.MONICA_ZIP -> ExchangeFileType("ZIP", listOf("zip", "enc.zip"), listOf("application/zip", "application/octet-stream"))
+                TransferFormat.KDBX -> KDBX_FILE_TYPE
+                TransferFormat.ONE_PASSWORD -> ExchangeFileType("1Password", listOf("1pux"), listOf("application/zip", "application/octet-stream"))
+                TransferFormat.BITWARDEN_JSON, TransferFormat.AEGIS -> JSON_FILE_TYPE
+                TransferFormat.STRATUM -> ExchangeFileType("Stratum", listOf("stratum", "txt", "html"), listOf("application/octet-stream", "application/json", "text/plain", "text/html"))
+                in TransferFormat.csv -> CSV_FILE_TYPE
+                else -> error("Invalid import format")
+            }
+            fileGateway.openBounded(listOf(type), ExchangeReadLimits.forSelection(listOf(type), null))
+        }
+    }
+
+    internal fun scanGoogleTransfer() {
+        if (!isUnlocked || exchangeBusy) return
+        cancelFileReview()
+        val request = fileReviewRequest
+        launchExchange(importing = true) {
+            val target = vault.importTarget()
+            val pages = mutableMapOf<Int, MigrationPage>()
+            var total = 0
+            try {
+                do {
+                    val payload = qrScanner.scan() ?: return@launchExchange null
+                    if (request != fileReviewRequest || !isUnlocked || target.generation != vault.sessionGeneration) return@launchExchange null
+                    val page = parseMigrationPage(payload)
+                    val first = pages.values.firstOrNull() ?: page
+                    require(page.size == first.size && page.id == first.id && (page.size == 1 || page.id != null))
+                    val previous = pages.put(page.index, page)
+                    require(previous == null || previous.items == page.items)
+                    if (previous == null) total += page.items.size
+                    require(total <= 5120)
+                } while (pages.size < page.size)
+                val now = nowEpochMillis()
+                val items = (0 until pages.size).flatMap { pages.getValue(it).items }.map {
+                    VaultSecureItem(vault.createEntryId(), VaultSecureItemType.AUTHENTICATOR, it.title,
+                        authenticator = it.data, createdAtEpochMillis = now, updatedAtEpochMillis = now)
+                }
+                previewAuthenticatorMigration(items, null, false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                throw TransferBlocked(TransferIssue.INCOMPLETE)
+            }
+            null
+        }
+    }
+
     private fun previewFile(
         mode: PortableImportMode,
         onCompletion: () -> Unit = {},
@@ -2832,6 +2893,60 @@ class VaultAppState(
         )?.let { "Portable JSON 已保存；文件包含明文敏感数据\n$it" }
     }
 
+    internal fun exportSelected(
+        format: TransferFormat, password: String, protection: AndroidBackupFormat?, useKey: Boolean,
+        selected: List<VaultSecureItem>, onPages: (List<String>) -> Unit,
+    ) = launchExchange {
+        val target = vault.importTarget()
+        val now = nowEpochMillis()
+        val key = if (format == TransferFormat.EXPORT_KDBX && useKey) chooseKeyFile() ?: return@launchExchange null else null
+        var output: ExchangeSaveRequest? = null
+        try {
+            if (vault.importTarget() != target) throw TransferBlocked(TransferIssue.CHANGED)
+            val snapshot = if (format == TransferFormat.ZIP_BACKUP || format == TransferFormat.EXPORT_KDBX)
+                vault.exportPortableData(now) else null
+            if (snapshot == null) {
+                val eligible = format.eligibleAuthenticators(secureItems)
+                require(selected.isNotEmpty() && eligible.containsAll(selected))
+                if (format != TransferFormat.STEAM_MAFILE) require(eligible == selected)
+            }
+            val pages = withContext(startupProbeContext) {
+                val accounts = selected.map { requireNotNull(it.authenticator) }
+                output = when (format) {
+                    TransferFormat.ZIP_BACKUP -> {
+                        val suffix = if (protection == null) "zip" else "enc.zip"
+                        ExchangeSaveRequest("monica-$now.$suffix", makeAndroidZip(requireNotNull(snapshot), password, protection), "application/zip")
+                    }
+                    TransferFormat.EXPORT_KDBX -> ExchangeSaveRequest("monica-$now.kdbx",
+                        encodeAndroidKdbx(requireNotNull(snapshot), KdbxCredentials(password.ifEmpty { null }, key)), "application/x-keepass2")
+                    TransferFormat.TOTP_CSV -> ExchangeSaveRequest("totp-$now.csv", totpCsv(accounts), "text/csv")
+                    TransferFormat.STEAM_MAFILE -> if (selected.size == 1) ExchangeSaveRequest(
+                        LocalSteamFileCodec.fileName(selected.single()), LocalSteamFileCodec.encode(selected.single()), "application/json",
+                    ) else ExchangeSaveRequest("steam-$now.zip", steamArchive(selected), "application/zip")
+                    TransferFormat.GOOGLE_OTP_QR -> return@withContext googleMigrationPages(accounts)
+                    else -> error("Invalid export format")
+                }
+                null
+            }
+            currentCoroutineContext().ensureActive()
+            if (!isUnlocked || vault.importTarget() != target) throw TransferBlocked(TransferIssue.CHANGED)
+            if (pages != null) {
+                onPages(pages)
+                return@launchExchange null
+            }
+            fileGateway.save(checkNotNull(output))?.let { getString(Res.string.export_data_success) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (blocked: TransferBlocked) {
+            throw blocked
+        } catch (_: Exception) {
+            error(getString(Res.string.export_data_error))
+        } finally {
+            key?.fill(0)
+            output?.bytes?.fill(0)
+        }
+    }
+
     fun exportAndroidBackup(password: String, enhanced: Boolean = true) = launchExchange {
         require(password.isNotBlank()) { "请输入备份密码" }
         val data = vault.exportPortableData(nowEpochMillis())
@@ -2868,8 +2983,8 @@ class VaultAppState(
         }
     }
 
-    internal fun exportBitwardenJson(review: BitwardenExportReview, includeOtp: Boolean, includeHistory: Boolean) {
-        if (review !== bitwardenReview || exchangeBusy || !isUnlocked || review.target.activePasswords == 0) return
+    internal fun exportBitwardenJson(review: BitwardenExportReview, includeOtp: Boolean, includeHistory: Boolean, filePassword: String? = null) {
+        if (review !== bitwardenReview || exchangeBusy || !isUnlocked || review.target.activePasswords + review.otherItems == 0) return
         cancelBitwardenExport()
         val request = bitwardenExportRequest
         launchExchange {
@@ -2877,7 +2992,12 @@ class VaultAppState(
             try {
                 val now = nowEpochMillis()
                 val data = vault.reviewedBitwardenLogins(review.target, now, includeOtp, includeHistory)
-                withContext(startupProbeContext) { encoded = BitwardenJsonCodec.encode(data) }
+                withContext(startupProbeContext) {
+                    val plain = BitwardenJsonCodec.encode(data)
+                    encoded = if (filePassword == null) plain else try {
+                        protectBitwardenJson(plain, filePassword)
+                    } finally { plain.fill(0) }
+                }
                 currentCoroutineContext().ensureActive()
                 if (request != bitwardenExportRequest || !isUnlocked || review.target.generation != vault.sessionGeneration) {
                     return@launchExchange null

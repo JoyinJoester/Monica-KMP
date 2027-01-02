@@ -1,5 +1,7 @@
 package com.monicapass.kmp.exchange
 
+import com.monicapass.kmp.domain.VaultSecureFieldType
+import com.monicapass.kmp.domain.VaultSecureField
 import com.monicapass.kmp.domain.PasswordUrlRules
 import kotlin.time.Instant
 import com.monicapass.kmp.domain.VaultAttachment
@@ -114,6 +116,7 @@ object BitwardenJsonCodec {
                 2 -> secureItems += common.toNote(category)
                 3 -> secureItems += common.toCard(category)
                 4 -> secureItems += common.toIdentity(category)
+                5 -> passwords += common.toSshKey(category)
                 else -> skipped += cipherId
             }
         }
@@ -276,8 +279,31 @@ private data class BitwardenCommon(
         )
     }
 
+    fun toSshKey(category: String): VaultEntry {
+        val key = item.getValue("sshKey").jsonObject
+        val data = buildJsonObject {
+            put("publicKeyOpenSsh", key.string("publicKey"))
+            put("privateKeyOpenSsh", key.string("privateKey"))
+            put("fingerprintSha256", key.string("keyFingerprint"))
+        }
+        return toPassword(JsonObject(emptyMap()), item, category).copy(loginType = VaultEntry.LOGIN_TYPE_SSH_KEY,
+            bitwardenCipherType = 5, sshKeyData = data.toString(), bitwardenItemExtras = item.except("sshKey", "fields", "passwordHistory",
+                "id", "folderId", "name", "notes", "favorite", "type", "revisionDate", "deletedDate"))
+    }
+
+    private fun secureFields() = item.array("fields").map { element ->
+        val row = element.jsonObject
+        val type = when (row.int("type")) {
+            0 -> VaultSecureFieldType.TEXT
+            1 -> VaultSecureFieldType.HIDDEN
+            2 -> VaultSecureFieldType.BOOLEAN
+            else -> throw TransferBlocked(TransferIssue.INCOMPLETE)
+        }
+        VaultSecureField(row.string("name"), row.string("value"), type)
+    }
+
     fun toNote(category: String): VaultSecureItem = secureBase(VaultSecureItemType.NOTE).copy(
-        note = VaultNoteData(content = notes),
+        note = VaultNoteData(content = notes, customFields = secureFields()),
         notes = notes,
         categoryId = folderId?.let { "bitwarden-folder:$it" },
     )
@@ -292,7 +318,7 @@ private data class BitwardenCommon(
                 expiryYear = card.string("expYear"),
                 cvv = card.string("code"),
                 brand = card.string("brand"),
-                customFields = emptyList(),
+                customFields = secureFields(),
             ),
             categoryId = folderId?.let { "bitwarden-folder:$it" },
         )
@@ -314,6 +340,7 @@ private data class BitwardenCommon(
                 address1 = identity.string("address1"),
                 address2 = identity.string("address2"),
                 address3 = identity.string("address3"),
+                customFields = secureFields(),
                 city = identity.string("city"),
                 stateProvince = identity.string("state"),
                 postalCode = identity.string("postalCode"),
@@ -402,7 +429,7 @@ private fun VaultEntry.toBitwardenLogin(
     put("id", bitwardenCipherId ?: id)
     bitwardenFolderId?.let { put("folderId", it) }
         ?: categoryId?.let(folderIds::get)?.let { put("folderId", it) }
-    put("type", 1)
+    put("type", if (isSshKeyEntry()) 5 else 1)
     put("name", title)
     put("notes", notes)
     put("favorite", isFavorite)
@@ -419,7 +446,7 @@ private fun VaultEntry.toBitwardenLogin(
             })
         }
     })
-    put("attachments", buildJsonArray {
+    if (attachments.any { !it.isDeleted }) put("attachments", buildJsonArray {
         attachments.filterNot(VaultAttachment::isDeleted).forEach { attachment ->
             add(buildJsonObject {
                 put("id", attachment.bitwardenAttachmentId ?: attachment.id)
@@ -431,7 +458,14 @@ private fun VaultEntry.toBitwardenLogin(
             })
         }
     })
-    put("login", buildJsonObject {
+    if (isSshKeyEntry()) {
+        val data = Json.parseToJsonElement(sshKeyData).jsonObject
+        put("sshKey", buildJsonObject {
+            put("publicKey", data.string("publicKeyOpenSsh"))
+            put("privateKey", data.string("privateKeyOpenSsh"))
+            put("keyFingerprint", data.string("fingerprintSha256"))
+        })
+    } else put("login", buildJsonObject {
         bitwardenLoginExtras?.forEach { (name, value) -> put(name, value) }
         put("username", username)
         put("password", password)
@@ -502,6 +536,7 @@ private fun VaultSecureItem.toBitwardenIdentity(folderIds: Map<String, String>):
         put("lastName", value?.lastName.orEmpty())
         put("address1", value?.address1 ?: address?.streetAddress.orEmpty())
         put("address2", value?.address2 ?: address?.apartment.orEmpty())
+        put("address3", value?.address3.orEmpty())
         put("city", value?.city ?: address?.city.orEmpty())
         put("state", value?.stateProvince ?: address?.stateProvince.orEmpty())
         put("postalCode", value?.postalCode ?: address?.postalCode.orEmpty())
@@ -538,6 +573,18 @@ private fun kotlinx.serialization.json.JsonObjectBuilder.putCommonBitwarden(
     put("name", item.title)
     put("notes", item.notes)
     put("favorite", item.isFavorite)
+    val custom = item.note?.customFields ?: item.bankCard?.customFields ?: item.document?.customFields.orEmpty()
+    if (custom.isNotEmpty()) put("fields", buildJsonArray {
+        custom.forEach { field -> add(buildJsonObject {
+            put("name", field.label)
+            put("value", field.value)
+            put("type", when (field.type) {
+                VaultSecureFieldType.TEXT -> 0
+                VaultSecureFieldType.HIDDEN -> 1
+                VaultSecureFieldType.BOOLEAN -> 2
+            })
+        }) }
+    })
     item.bitwardenRevisionDate?.let { put("revisionDate", it) }
 }
 

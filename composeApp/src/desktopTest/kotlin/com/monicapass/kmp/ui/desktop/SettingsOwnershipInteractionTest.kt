@@ -41,7 +41,7 @@ class SettingsOwnershipInteractionTest {
     @Test fun unifiedPickerReviewsBeforeWritingAndCanCancelOrConfirm() {
         val gateway = object : ExchangeFileGateway {
             override suspend fun open(types: List<ExchangeFileType>): ExchangeFile {
-                check(types.flatMap { it.extensions }.toSet() == setOf("csv", "json"))
+                check(types.flatMap { it.extensions }.toSet() == setOf("json"))
                 val json = """{"encrypted":false,"items":[{"id":"one","type":1,"name":"Synthetic","login":{"password":"synthetic-private"}},{"id":"two","type":2,"name":"Memo"}]}"""
                 return ExchangeFile("demo.json", json.encodeToByteArray())
             }
@@ -55,10 +55,12 @@ class SettingsOwnershipInteractionTest {
             capture("transfer-center-zh", "desktop_master_detail")
             onNodeWithTag("transfer-format").performClick()
             capture("import-formats-zh", "transfer-format-picker")
-            onNodeWithTag("transfer-option-FILES").assertIsSelected().performClick()
+            onNodeWithTag("transfer-option-MONICA_ZIP").assertIsSelected()
+            onNodeWithTag("transfer-option-BITWARDEN_JSON").performClick()
             val before = runBlocking { storage.read()!! }.copyOf()
             repeat(2) { attempt ->
                 onNodeWithTag("transfer-choose-file").assertIsDisplayed().performClick()
+                onNodeWithTag("transfer-continue").performClick()
                 await(hasTestTag("transfer-review"))
                 onNodeWithText("demo.json").assertIsDisplayed()
                 onNodeWithText("synthetic-private", substring = true).assertDoesNotExist()
@@ -98,11 +100,10 @@ class SettingsOwnershipInteractionTest {
             runOnIdle { app.openSettingsPage("IMPORT") }
             await(hasTestTag("transfer-choose-file"))
             val before = runBlocking { storage.read()!! }.copyOf()
-            pickFormat("ANDROID_IMPORT")
             for (mode in listOf(PortableImportMode.REPLACE, PortableImportMode.MERGE)) {
                 val label = if (mode == PortableImportMode.REPLACE) "Replace" else "Merge"
                 onNodeWithText(label).performScrollTo().performClick()
-                onNodeWithTag("transfer-import-android").assertIsDisplayed().performClick()
+                onNodeWithTag("transfer-choose-file").assertIsDisplayed().performClick()
                 onNode(hasText("Continue") and hasAnyAncestor(isDialog())).performClick()
                 await(hasTestTag("transfer-review"))
                 for (warning in listOf(Res.string.transfer_card_face_unsupported, Res.string.transfer_verify_otp_mode)) {
@@ -129,20 +130,15 @@ class SettingsOwnershipInteractionTest {
         onNodeWithText(warning).performScrollTo().assertIsDisplayed()
         assertEquals(action, onNodeWithTag("transfer-choose-file").assertIsDisplayed().getUnclippedBoundsInRoot())
         capture("import-replace-compact")
-        onNodeWithText(details).assertDoesNotExist()
-        pickFormat("ANDROID_IMPORT")
         onNodeWithText(details).performScrollTo().assertIsDisplayed()
-        onNodeWithTag("transfer-import-android").assertIsDisplayed()
-        pickFormat("FILES")
+        pickFormat("ONE_PASSWORD")
         onNodeWithText(details).assertDoesNotExist()
+        onNodeWithText("Merge").assertDoesNotExist()
         runOnIdle { width.value = 1180 }
+        pickFormat("MONICA_ZIP")
         onNodeWithText(warning).performScrollTo().assertIsDisplayed()
         onNodeWithText("Merge").performScrollTo().performClick()
         onNodeWithText(warning).assertDoesNotExist()
-        pickFormat("RESTORE")
-        onNodeWithText("Merge").assertDoesNotExist()
-        onNodeWithTag("transfer-restore").assertIsDisplayed()
-        onNodeWithText(runBlocking { getString(Res.string.ux_restore_warning) }).performScrollTo().assertIsDisplayed()
         assertFalse(app.exchangeBusy)
         assertContentEquals(before, runBlocking { storage.read() })
     }
@@ -168,16 +164,16 @@ class SettingsOwnershipInteractionTest {
             runOnIdle { app.saveEntry(app.entries.single().id, "Example", "demo", "new-secret", "", "", "Work") }
             waitUntil(timeoutMillis = 15_000) { app.entries.single().password == "new-secret" && !app.editorSaveBusy }
             runOnIdle { app.openSettingsPage("EXPORT") }
-            await(hasTestTag("transfer-export-backup"))
+            await(hasTestTag("transfer-export"))
             capture("export-center-zh", "desktop_master_detail")
             onNodeWithTag("transfer-format").performClick()
-            onNodeWithTag("transfer-option-BACKUP").assertIsSelected()
+            onNodeWithTag("transfer-option-ZIP_BACKUP").assertIsSelected()
             capture("formats-zh", "transfer-format-picker")
-            onNodeWithTag("transfer-option-BITWARDEN").performScrollTo().performClick()
+            onNodeWithTag("transfer-option-EXPORT_BITWARDEN").performScrollTo().performClick()
             assertNull(saved)
             assertNull(app.bitwardenReview)
             repeat(2) { attempt ->
-                onNodeWithTag("transfer-export-bitwarden").assertIsDisplayed().performClick()
+                onNodeWithTag("transfer-export").assertIsDisplayed().performClick()
                 await(hasTestTag("bitwarden-review"))
                 onNodeWithText("synthetic-secret", substring = true).assertDoesNotExist()
                 onNodeWithText("new-secret", substring = true).assertDoesNotExist()
@@ -194,6 +190,8 @@ class SettingsOwnershipInteractionTest {
                     assertNull(saved)
                 } else {
                     onNodeWithTag("bitwarden-export-confirm").performClick()
+                    onNodeWithTag("transfer-master").performTextInput(MASTER)
+                    onNodeWithTag("transfer-continue").performClick()
                     waitUntil(timeoutMillis = 15_000) { !app.exchangeBusy && saved != null }
                     val login = BitwardenJsonCodec.decode(checkNotNull(saved), 1, 2).data.entries.single()
                     assertEquals("", login.authenticatorKey)
@@ -203,45 +201,42 @@ class SettingsOwnershipInteractionTest {
         }
     }
 
-    @Test fun exportSelectionKeepsLegacyAndPortableActionsSeparateAndWaitsForConfirmation() = withUi(width = 390, fontScale = 1.5f) { app, storage, _ ->
+    @Test fun androidExportFormatsAndZipProtectionAreSeparate() = withUi(width = 390, fontScale = 1.5f) { app, storage, _ ->
         runOnIdle { app.openSettingsPage("EXPORT") }
-        await(hasTestTag("transfer-export-backup"))
+        await(hasTestTag("transfer-export"))
         val before = runBlocking { storage.read()!! }.copyOf()
-        for ((name, action) in listOf("ANDROID_V2" to "android", "ANDROID_V1" to "legacy")) {
-            pickFormat(name)
-            if (name == "ANDROID_V1") {
-                onNodeWithTag("transfer-format").assertTextContains(runBlocking { getString(Res.string.android_backup_legacy_export) })
-            }
-            onNodeWithTag("transfer-export-$action").assertIsDisplayed().performClick()
-            onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
-            assertFalse(app.exchangeBusy)
-        }
-        pickFormat("PORTABLE")
-        onNodeWithText(runBlocking { getString(Res.string.local_settings_json_detail) }).performScrollTo().assertIsDisplayed()
-        onNodeWithTag("transfer-export-portable").assertIsDisplayed()
-        capture("portable-compact", "desktop_master_detail")
         onNodeWithTag("transfer-format").performScrollTo().performClick()
-        onNodeWithTag("transfer-option-PORTABLE").assertIsSelected()
+        val expected = listOf("ZIP_BACKUP", "GOOGLE_OTP_QR", "TOTP_CSV", "EXPORT_KDBX", "STEAM_MAFILE", "EXPORT_BITWARDEN", "BITWARDEN_JSON_ENCRYPTED")
+        assertEquals(expected, TransferFormat.exports.map { it.name })
+        expected.forEach { onNodeWithTag("transfer-option-$it").performScrollTo().assertIsDisplayed() }
+        onNodeWithTag("transfer-option-ZIP_BACKUP").performScrollTo().assertIsSelected().performClick()
+        onNodeWithText("Encrypted V1").performScrollTo().performClick()
+        onNodeWithTag("transfer-export").assertIsDisplayed().performClick()
+        onNodeWithTag("transfer-continue").assertIsNotEnabled()
         onNodeWithText("Cancel").performClick()
-        onNodeWithTag("transfer-export-portable").assertIsDisplayed()
+        pickFormat("TOTP_CSV")
+        onNodeWithTag("transfer-export").assertIsNotEnabled()
+        onNodeWithText(runBlocking { getString(Res.string.otp_export_warning) }).performScrollTo().assertIsDisplayed()
         assertContentEquals(before, runBlocking { storage.read() })
     }
 
-    @Test fun csvReviewExplainsOmissionsAndCancelLeavesTheVaultUntouched() = withUi { app, storage, _ ->
-        runOnIdle { app.openSettingsPage("EXPORT") }
-        await(hasTestTag("transfer-export-backup"))
-        pickFormat("CSV")
-        onNodeWithText(runBlocking { getString(Res.string.export_data_warning) }).assertIsDisplayed()
+    @Test fun androidCsvSourcesHaveTheirOwnPageAndBackNavigation() = withUi { app, storage, _ ->
+        runOnIdle { app.openSettingsPage("IMPORT") }
+        await(hasTestTag("transfer-choose-file"))
         val before = runBlocking { storage.read()!! }.copyOf()
-        onNodeWithTag("transfer-export-csv").assertIsDisplayed().performClick()
-        val warning = runBlocking { getString(Res.string.transfer_csv) }
-        val reviewWarning = hasText(warning) and hasAnyAncestor(isDialog())
-        await(reviewWarning)
-        onNode(reviewWarning).assertIsDisplayed()
-        onNodeWithText(runBlocking { getString(Res.string.cancel) }).performClick()
-        waitUntil { app.csvReview == null }
-        onNode(reviewWarning).assertDoesNotExist()
-        onNodeWithText(warning).assertIsDisplayed()
+        val imports = listOf("BITWARDEN_JSON", "GOOGLE_QR", "ONE_PASSWORD", "MONICA_ZIP", "KDBX", "CSV_GROUP", "AEGIS", "STRATUM")
+        val csv = listOf("MONICA_CSV", "KEEPASS_CSV", "BITWARDEN_CSV", "BITWARDEN_AUTHENTICATOR_CSV", "PROTON_PASS_CSV", "CHROME_CSV", "PASSWORD_KEYBOARD_CSV")
+        assertEquals(imports, TransferFormat.imports.map { it.name })
+        assertEquals(csv, TransferFormat.csv.map { it.name })
+        pickFormat("CSV_GROUP")
+        capture("csv-sources", "transfer-format-picker")
+        csv.forEach { onNodeWithTag("transfer-option-$it").performScrollTo().assertIsDisplayed() }
+        onNode(hasText("Back") and hasAnyAncestor(isDialog())).performClick()
+        imports.forEach { onNodeWithTag("transfer-option-$it").performScrollTo().assertIsDisplayed() }
+        onNodeWithTag("transfer-option-CSV_GROUP").performScrollTo().performClick()
+        onNodeWithTag("transfer-option-CHROME_CSV").performScrollTo().performClick()
+        onNodeWithTag("transfer-format").assertTextContains(runBlocking { getString(Res.string.import_type_csv_chrome_title) })
+        assertFalse(app.exchangeBusy)
         assertContentEquals(before, runBlocking { storage.read() })
     }
 
@@ -448,7 +443,7 @@ class SettingsOwnershipInteractionTest {
         fun label(resource: org.jetbrains.compose.resources.StringResource) = runBlocking { getString(resource) }
         for ((action, destination) in listOf(
             Res.string.import_data to Res.string.local_settings_import_mode,
-            Res.string.export_data to Res.string.local_settings_encrypted_backup,
+            Res.string.export_data to Res.string.transfer_zip_title,
         )) {
             onNode(hasText(label(action)) and hasClickAction() and inDetail).performScrollTo().performClick()
             onNode(hasText(label(destination)) and inDetail).performScrollTo().assertIsDisplayed()
@@ -471,15 +466,18 @@ class SettingsOwnershipInteractionTest {
         toggle.performClick().assertIsOn()
         onNode(hasTestTag("settings-overview-search")).performTextInput("1password")
         onNode(hasTestTag("settings-overview-search")).performKeyInput { pressKey(Key.Enter) }
-        onNode(hasText("1Password", substring = true) and hasText("LastPass", substring = true) and inDetail).performScrollTo().assertIsDisplayed()
+        await(hasTestTag("transfer-choose-file"))
+        pickFormat("ONE_PASSWORD")
+        onNodeWithTag("transfer-format").assertTextContains(runBlocking { getString(Res.string.onepassword_title) })
+        onNodeWithText("LastPass", substring = true).assertDoesNotExist()
         assertTrue(app.screenshotProtectionEnabled)
     }
 
     @Test fun csvSourceSearchOpensTheFilePickerPageWithoutStartingImport() = withUi { app, storage, _ ->
         val original = runBlocking { storage.read()!!.copyOf() }
-        for (query in listOf("LastPass", "Bitwarden CSV", "KeePass CSV")) {
+        for (query in listOf("Proton Pass", "Bitwarden CSV", "KeePass CSV")) {
             onNodeWithTag("settings-overview-search").performTextReplacement(query)
-            onNode(hasText("Password CSV · " + query.removeSuffix(" CSV")) and inList).performScrollTo().performClick()
+            onNode(hasText(query.removeSuffix(" CSV"), substring = true) and hasClickAction() and !hasSetTextAction() and inList).performScrollTo().performClick()
             await(hasTestTag("transfer-choose-file"))
             onNode(hasContentDescription("Back") and inDetail).performClick()
             waitForIdle()
@@ -582,8 +580,8 @@ class SettingsOwnershipInteractionTest {
         onNodeWithText("Browser bridge").performScrollTo().assertIsDisplayed()
         onNodeWithText("Next").performClick()
         onNodeWithTag("transfer-choose-file").performScrollTo().assertIsDisplayed()
-        pickFormat("RESTORE")
-        onNodeWithTag("transfer-restore").performScrollTo().assertIsDisplayed()
+        pickFormat("KDBX")
+        onNodeWithTag("transfer-choose-file").performScrollTo().assertIsDisplayed()
         onNodeWithText("Next").performClick()
         onNodeWithText("Step 7 of 7").assertIsDisplayed()
         assertFalse(app.exchangeBusy)

@@ -87,9 +87,9 @@ internal fun DatabaseBackupSettings(state: VaultAppState, navigate: (SettingsPag
         if (providers.available) DatabaseRow(Res.string.webdav_backup, stringResource(Res.string.webdav_backup_description),
             MonicaIcons.Action.sync, ready, badge = webDavBadge, emphasized = true) { open(SettingsConnections.WEBDAV) } else null,
     ))
-    val formats = "Monica · ZIP · JSON · CSV"
+    val formats = "ZIP · KDBX · 1PUX · JSON · CSV · QR"
     DatabaseGroup(if (isDesktopUi) Res.string.settings_data_management else Res.string.sync_backup_import_export_low_freq, listOf(
-        DatabaseRow(Res.string.export_data, formats, MonicaIcons.Action.exportFile) { navigate(SettingsPage.EXPORT) },
+        DatabaseRow(Res.string.export_data, "ZIP \u00b7 KDBX \u00b7 JSON \u00b7 QR \u00b7 TOTP CSV \u00b7 maFile", MonicaIcons.Action.exportFile) { navigate(SettingsPage.EXPORT) },
         DatabaseRow(Res.string.import_data, formats, MonicaIcons.Action.importFile) { navigate(SettingsPage.IMPORT) },
     ))
     if (folderBackup) FolderBackupDialog(providers.folderBackups) { folderBackup = false }

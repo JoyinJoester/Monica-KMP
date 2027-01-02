@@ -1,5 +1,8 @@
 package com.monicapass.kmp.presentation
 
+import com.monicapass.kmp.domain.VaultAuthenticatorData
+import com.monicapass.kmp.exchange.googleMigrationPages
+import com.monicapass.kmp.exchange.TransferFormat
 import com.monicapass.kmp.exchange.ExchangeFile
 import com.monicapass.kmp.exchange.ExchangeFileGateway
 import com.monicapass.kmp.exchange.ExchangeFileType
@@ -25,6 +28,61 @@ import com.monicapass.kmp.domain.VaultEntry
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VaultExchangeStateTest {
+    @Test fun transferScannerRequiresTheCompleteMatchingBatchBeforeReview() = runTest {
+        val rows = List(11) { VaultAuthenticatorData("JBSWY3DPEHPK3PXP", "Demo", "User$it") }
+        val pages = googleMigrationPages(rows)
+        val queue = ArrayDeque<String>()
+        val scanner = object : QrScanner {
+            override val isAvailable = true
+            override suspend fun scan() = queue.removeFirstOrNull()
+        }
+        val state = unlockedState(MemoryExchangeFileGateway(), scanner)
+        queue.add(pages.last())
+        state.scanGoogleTransfer()
+        runCurrent()
+        assertNull(state.pendingAuthenticatorMigration)
+        queue.add(pages.first())
+        queue.add(googleMigrationPages(rows.take(1)).single())
+        state.scanGoogleTransfer()
+        runCurrent()
+        assertNull(state.pendingAuthenticatorMigration)
+        queue.addAll(pages.reversed())
+        state.scanGoogleTransfer()
+        runCurrent()
+        assertTrue(state.secureItems.isEmpty())
+        assertEquals(rows, checkNotNull(state.pendingAuthenticatorMigration).items.map { it.authenticator })
+        state.lock()
+        runCurrent()
+        assertNull(state.pendingAuthenticatorMigration)
+    }
+
+    @Test fun encryptedJsonSettingsRouteReviewsBeforeWritingAndClearsBytes() = runTest {
+        val gateway = MemoryExchangeFileGateway()
+        val state = unlockedState(gateway)
+        state.saveEntry(null, "Demo", "user", "example", "", "", "Work")
+        runCurrent()
+        state.previewBitwardenExport()
+        runCurrent()
+        state.exportBitwardenJson(checkNotNull(state.bitwardenReview), false, false, "test-file")
+        runCurrent()
+        val bytes = gateway.saved.single().bytes
+        assertTrue(checkNotNull(gateway.lastBuffer).all { it == 0.toByte() })
+        gateway.nextOpen = ExchangeFile("test.json", bytes.copyOf())
+        state.chooseTransferFile(TransferFormat.BITWARDEN_JSON, PortableImportMode.MERGE, "incorrect")
+        runCurrent()
+        assertNull(state.fileReview)
+        assertEquals(1, state.entries.size)
+        gateway.nextOpen = ExchangeFile("test.json", bytes)
+        state.chooseTransferFile(TransferFormat.BITWARDEN_JSON, PortableImportMode.MERGE, "test-file")
+        runCurrent()
+        val review = state.fileReview as FileImportReview.Records
+        assertTrue(bytes.all { it == 0.toByte() })
+        assertEquals(1, state.entries.size)
+        state.confirmFileReview(review)
+        runCurrent()
+        assertEquals(2, state.entries.size)
+    }
+
     @Test fun lockingDuringBitwardenSaveDiscardsPendingBytes() = runTest {
         val gateway = MemoryExchangeFileGateway()
         gateway.pauseBeforeSave = true

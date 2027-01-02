@@ -164,7 +164,7 @@ internal fun SettingsOverview(
                                 count = visiblePages.size,
                                 icon = settingsPageIcon(page),
                                 title = when {
-                                    csvSource != null -> stringResource(Res.string.local_settings_password_csv) + " · " + csvSource
+                                    csvSource != null -> stringResource(Res.string.import_data_select_type) + " · " + csvSource
                                     page == SettingsPage.DATA && state.providers.available && normalized.equals("WebDAV", ignoreCase = true) ->
                                         stringResource(Res.string.webdav_backup)
                                     else -> stringResource(page.label)
@@ -513,11 +513,13 @@ internal fun settingsPageDescription(page: SettingsPage, state: VaultAppState): 
     SettingsPage.IMPORT, SettingsPage.EXPORT -> stringResource(Res.string.local_settings_data_summary)
     SettingsPage.TRASH -> stringResource(Res.string.local_settings_trash_count, state.entries.count { it.isDeleted } + state.secureItems.count { it.isDeleted })
 }
-private val csvSources = listOf("1Password", "LastPass", "Bitwarden", "KeePass", "Chrome", "Safari")
+private val csvSources = listOf("Monica", "KeePass", "Bitwarden", "Bitwarden Authenticator", "Proton Pass", "Chrome", "Password Keyboard")
 
-internal fun passwordCsvSource(query: String): String? = csvSources.firstOrNull { source ->
-    query.equals("$source CSV", ignoreCase = true) ||
-        (source != "KeePass" && source != "Bitwarden" && query.equals(source, ignoreCase = true))
+internal fun passwordCsvSource(query: String): String? {
+    if (query.equals("1Password", true) || query.equals("1PUX", true)) return "1Password (1PUX)"
+    return csvSources.firstOrNull { source ->
+        query.equals("$source CSV", true) || (source !in listOf("Monica", "KeePass", "Bitwarden") && query.equals(source, true))
+    }
 }
 
 internal fun settingsPageSearchKeywords(page: SettingsPage): String = when (page) {
@@ -527,7 +529,7 @@ internal fun settingsPageSearchKeywords(page: SettingsPage): String = when (page
     SettingsPage.PERMISSIONS -> "QR scanner SSH app discovery 二维码 扫描 SSH 应用发现 设备能力"
     SettingsPage.EXTENSIONS -> "Lua Luau JSON plugins extensions 插件 扩展 拓展 卡包模板"
     SettingsPage.CLI_CENTER -> "AI MCP Claude Code Cursor Codex VS Code CLI proxy token model API GitHub GitLab OpenAI Anthropic 人工智能 智能体 令牌 代理 客户端 授权 模型"
-    SettingsPage.DATA -> "database connections sync import export backup restore KeePass KDBX MDBX Bitwarden Vaultwarden WebDAV Monica Android JSON CSV 数据库 连接 同步 文件夹 导入 导出 备份 恢复 " +
+    SettingsPage.DATA -> "database connections sync import export backup restore KeePass KDBX MDBX Bitwarden Vaultwarden WebDAV Monica Android ZIP JSON CSV 1Password 1PUX Aegis Stratum Google Authenticator Steam maFile 数据库 连接 同步 文件夹 导入 导出 备份 恢复 " +
         csvSources.joinToString(" ") { "$it CSV" }
     SettingsPage.NAVIGATION -> "Dock sidebar navigation 侧栏 侧边栏 导航栏 底部导航 排序 显示页面"
     SettingsPage.COLOR_SCHEME -> "配色 种子色 自定义颜色"

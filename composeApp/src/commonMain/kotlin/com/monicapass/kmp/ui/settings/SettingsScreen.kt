@@ -145,7 +145,7 @@ private fun SettingsScreenContent(
     var trashTarget by remember { mutableStateOf<TrashTarget?>(null) }
     var showEmptyTrashConfirm by remember { mutableStateOf(false) }
     var newCategoryName by remember { mutableStateOf("") }
-    var passwordAction by remember { mutableStateOf<PasswordAction?>(null) }
+    var showBiometricPassword by remember { mutableStateOf(false) }
     var transitionDirection by remember { mutableStateOf(1) }
     val uriHandler = LocalUriHandler.current
     val canSearchSettings = (selectedPage == null || wideLayout) && !showSecurityDetails && !showChangePassword && !showRecoveryQuestions
@@ -328,7 +328,6 @@ private fun SettingsScreenContent(
                     state = state,
                     importMode = importMode,
                     onImportModeChange = { importMode = it },
-                    onPasswordAction = { passwordAction = it },
                     scroll = currentSettingsScrollState,
                     modifier = Modifier.padding(paddingValues),
                 )
@@ -551,11 +550,11 @@ private fun SettingsScreenContent(
                       },
                       enabled = (state.biometricAvailable || state.biometricEnabled) && !state.exchangeBusy,
                       onClick = {
-                          if (state.biometricEnabled) state.disableBiometric() else passwordAction = PasswordAction.ENABLE_BIOMETRIC
+                          if (state.biometricEnabled) state.disableBiometric() else showBiometricPassword = true
                       },
                       checked = state.biometricEnabled,
                       onCheckedChange = { enabled ->
-                          if (enabled) passwordAction = PasswordAction.ENABLE_BIOMETRIC else state.disableBiometric()
+                          if (enabled) showBiometricPassword = true else state.disableBiometric()
                       },
                   )})
                   SettingsControlGroup({
@@ -752,19 +751,13 @@ private fun SettingsScreenContent(
         )
     }
 
-    passwordAction?.let { action ->
-        PasswordActionDialog(
-            action = action,
-            onDismiss = { passwordAction = null },
+    if (showBiometricPassword) {
+        BiometricPasswordDialog(
+            onDismiss = { showBiometricPassword = false },
             biometricTitle = if (state.usesWindowsHello) stringResource(Res.string.windows_hello_title) else null,
             onConfirm = { password ->
-                passwordAction = null
-                when (action) {
-                    PasswordAction.IMPORT_MONICA_MIGRATION -> state.previewMonicaAndroidMigration(password, importMode)
-                    PasswordAction.ENABLE_BIOMETRIC -> state.enableBiometric(password)
-                    PasswordAction.EXPORT_ANDROID_V2 -> state.exportAndroidBackup(password)
-                    PasswordAction.EXPORT_ANDROID_V1 -> state.exportAndroidBackup(password, enhanced = false)
-                }
+                showBiometricPassword = false
+                state.enableBiometric(password)
             },
         )
     }
@@ -1342,9 +1335,9 @@ private fun DesktopSettingsShortcuts(
                 modifier = Modifier.padding(start = 14.dp, top = 6.dp).semantics { heading() })
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 SettingsOverviewItem(0, 2, MonicaIcons.Action.importFile, stringResource(Res.string.import_data),
-                    stringResource(Res.string.local_settings_password_csv) + " · 1Password", { onOpen(SettingsPage.IMPORT) }, enabled = !state.exchangeBusy)
+                    stringResource(Res.string.import_data_select_type), { onOpen(SettingsPage.IMPORT) }, enabled = !state.exchangeBusy)
                 SettingsOverviewItem(1, 2, MonicaIcons.Action.exportFile, stringResource(Res.string.export_data),
-                    stringResource(Res.string.local_settings_encrypted_backup), { onOpen(SettingsPage.EXPORT) }, enabled = !state.exchangeBusy)
+                    stringResource(Res.string.export_select_option), { onOpen(SettingsPage.EXPORT) }, enabled = !state.exchangeBusy)
             }
         }
     }

@@ -36,13 +36,16 @@ fun migrationExistingIds(item: VaultSecureItem, existing: List<VaultSecureItem>)
 
 fun buildAuthenticatorMigrationPlan(items: List<VaultSecureItem>, existing: List<VaultSecureItem>,
     generation: Long, fromEditor: Boolean = false): AuthenticatorMigrationPlan {
-    require(items.isNotEmpty() && items.size <= 256 && items.map { it.id }.distinct().size == items.size)
+    // Android can split migration exports into 512 pages of ten. The per-page parser keeps its smaller limit.
+    require(items.isNotEmpty() && items.size <= 5120 && items.map { it.id }.distinct().size == items.size)
     items.forEach(::validateMigrationItem)
-    val unique = mutableListOf<VaultSecureItem>()
+    val unique = mutableSetOf<VaultAuthenticatorData>()
     val duplicates = mutableSetOf<String>()
     items.forEach { item ->
-        if (unique.any { sameMigrationAuthenticator(requireNotNull(it.authenticator), requireNotNull(item.authenticator)) }) duplicates += item.id
-        else unique += item
+        val data = requireNotNull(item.authenticator)
+        val key = VaultAuthenticatorData(data.secret, otpType = data.otpType, algorithm = data.algorithm,
+            digits = data.digits, period = data.period, counter = data.counter, pin = data.pin)
+        if (!unique.add(key)) duplicates += item.id
     }
     return AuthenticatorMigrationPlan(items, items.associate { it.id to migrationExistingIds(it, existing) }, duplicates, generation, fromEditor)
 }
@@ -66,6 +69,15 @@ fun validateMigrationItem(item: VaultSecureItem) {
 /** Google Authenticator's offline protobuf. No Android, JVM, network, or protobuf runtime dependency. */
 @OptIn(ExperimentalEncodingApi::class)
 fun parseAuthenticatorMigration(uri: String): List<AuthenticatorMigrationEntry> {
+    val page = parseMigrationPage(uri)
+    if (page.size > 1) throw AuthenticatorMigrationException(AuthenticatorMigrationFailure.MULTIPLE_QR)
+    return page.items
+}
+
+internal class MigrationPage(val items: List<AuthenticatorMigrationEntry>, val size: Int, val index: Int, val id: ULong?)
+
+@OptIn(ExperimentalEncodingApi::class)
+internal fun parseMigrationPage(uri: String): MigrationPage {
     fun fail(reason: AuthenticatorMigrationFailure = AuthenticatorMigrationFailure.MALFORMED): Nothing = throw AuthenticatorMigrationException(reason)
     if (uri.length > 64 * 1024) fail(AuthenticatorMigrationFailure.TOO_LARGE)
     if (!uri.startsWith("otpauth-migration://", true) || '#' in uri) fail()
@@ -109,6 +121,7 @@ fun parseAuthenticatorMigration(uri: String): List<AuthenticatorMigrationEntry> 
         var version: Int? = null
         var batchSize = 1
         var batchIndex = 0
+        var batchId: ULong? = null
         while (!reader.atEnd) {
             val (field, wire) = reader.tag()
             if (field in 2..5 && !seen.add(field)) fail()
@@ -122,15 +135,15 @@ fun parseAuthenticatorMigration(uri: String): List<AuthenticatorMigrationEntry> 
                 2 -> { reader.wire(wire, 0); version = reader.int() }
                 3 -> { reader.wire(wire, 0); batchSize = reader.int() }
                 4 -> { reader.wire(wire, 0); batchIndex = reader.int() }
-                5 -> { reader.wire(wire, 0); reader.varint() }
+                5 -> { reader.wire(wire, 0); batchId = reader.varint() }
                 else -> reader.skip(wire)
             }
         }
         if (entries.isEmpty()) fail()
         if (version != null && version !in 1..2) fail(AuthenticatorMigrationFailure.VERSION)
         if (batchSize <= 0 || batchIndex !in 0 until batchSize) fail()
-        if (batchSize > 1) fail(AuthenticatorMigrationFailure.MULTIPLE_QR)
-        return entries
+        if (batchSize > 512) fail(AuthenticatorMigrationFailure.TOO_LARGE)
+        return MigrationPage(entries, batchSize, batchIndex, batchId)
     } finally { payload.fill(0) }
 }
 

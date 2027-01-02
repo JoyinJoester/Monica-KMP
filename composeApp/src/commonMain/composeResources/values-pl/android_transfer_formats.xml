@@ -1,0 +1,28 @@
+<resources>
+    <string name="bw_json_title">JSON Bitwarden</string>
+    <string name="google_otp_qr">Kody QR Google Authenticator</string>
+    <string name="google_otp_scan">Zeskanuj kody QR transferu</string>
+    <string name="google_otp_export">Do 10 kont na kod QR</string>
+    <string name="totp_csv_title">Klucze TOTP (jawny CSV)</string>
+    <string name="totp_csv_description">Wszystkie klucze TOTP w wybranym sejfie</string>
+    <string name="otp_export_warning">Klucze nie są szyfrowane. Każdy, kto je zobaczy, może generować Twoje kody.</string>
+    <string name="bw_json_encrypted_title">JSON Bitwarden szyfrowany hasłem</string>
+    <string name="bw_json_file_password">Hasło pliku</string>
+    <string name="transfer_zip_title">Kopia ZIP</string>
+    <string name="transfer_zip_description">Tylko wybrana baza danych.</string>
+    <string name="steam_mafile_export_title">Steam maFile</string>
+    <string name="transfer_kdbx_description">Hasła, kody 2FA, klucze dostępu i załączniki w formacie KeePass.</string>
+    <string name="onepassword_title">1Password (1PUX)</string>
+    <string name="onepassword_hint">Wybierz niezaszyfrowany plik .1pux</string>
+    <string name="onepassword_description">Importuj elementy jako hasła z własnymi polami i załącznikami.</string>
+    <string name="bw_json_description">Standardowy JSON lub JSON szyfrowany hasłem dla loginów, notatek, kart, tożsamości i kluczy SSH.</string>
+    <string name="bw_json_import_hint">Wybierz standardowy lub szyfrowany hasłem plik JSON Bitwarden.</string>
+    <string name="bw_json_plain_warning">Nieszyfrowany JSON zawiera czytelne hasła i klucze prywatne. Przechowuj plik bezpiecznie.</string>
+    <string name="zip_protection_title">Ochrona kopii zapasowej</string>
+    <string name="import_type_csv_bitwarden_auth_desc">Importuj samodzielne uwierzytelnienia z Bitwarden Authenticator</string>
+    <string name="steam_mafile_export_desc">Eksportuj wybrane konta Steam z tej bazy.</string>
+    <string name="zip_protection_plain">Niezaszyfrowany ZIP</string>
+    <string name="zip_protection_plain_warning">Każdy, kto ma ten plik, może odczytać jego zawartość.</string>
+    <string name="zip_protection_required">Klucze dostępu, załączniki i konfiguracja Monica wymagają szyfrowania. Odznacz je, aby wyeksportować niezaszyfrowany ZIP.</string>
+    <string name="import_type_csv_bitwarden_auth_title">Bitwarden Autoryzacja</string>
+</resources>

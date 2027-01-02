@@ -1,0 +1,28 @@
+<resources>
+    <string name="bw_json_title">JSON Bitwarden</string>
+    <string name="google_otp_qr">Codici QR di Google Authenticator</string>
+    <string name="google_otp_scan">Scansiona i codici QR di trasferimento</string>
+    <string name="google_otp_export">Fino a 10 account per codice QR</string>
+    <string name="totp_csv_title">Chiavi TOTP (CSV in chiaro)</string>
+    <string name="totp_csv_description">Tutte le chiavi TOTP della cassaforte selezionata</string>
+    <string name="otp_export_warning">Le chiavi non sono cifrate. Chiunque le veda può generare i tuoi codici.</string>
+    <string name="bw_json_encrypted_title">JSON Bitwarden cifrato con password</string>
+    <string name="bw_json_file_password">Password del file</string>
+    <string name="transfer_zip_title">Backup ZIP</string>
+    <string name="transfer_zip_description">Eseguire il backup solo del database selezionato.</string>
+    <string name="steam_mafile_export_title">Steam maFile</string>
+    <string name="transfer_kdbx_description">Password, autenticatori, passkey e allegati in formato KeePass.</string>
+    <string name="onepassword_title">1Password (1PUX)</string>
+    <string name="onepassword_hint">Scegli un file .1pux non cifrato</string>
+    <string name="onepassword_description">Importa gli elementi come password con campi personalizzati e allegati.</string>
+    <string name="bw_json_description">JSON standard o cifrato con password per accessi, note, carte, identità e chiavi SSH.</string>
+    <string name="bw_json_import_hint">Scegli un file JSON Bitwarden standard o cifrato con password.</string>
+    <string name="bw_json_plain_warning">Il JSON non cifrato contiene password e chiavi private leggibili. Conserva il file in modo sicuro.</string>
+    <string name="zip_protection_title">Protezione del backup</string>
+    <string name="import_type_csv_bitwarden_auth_desc">Importa autenticatori autonomi dall\'autenticatore Bitwarden</string>
+    <string name="steam_mafile_export_desc">Esporta gli account di Steam selezionati da questo database.</string>
+    <string name="zip_protection_plain">ZIP non crittografato</string>
+    <string name="zip_protection_plain_warning">Chiunque possieda questo file può leggerne il contenuto.</string>
+    <string name="zip_protection_required">Passkey, allegati e configurazione di Monica richiedono la crittografia. Deselezionali per esportare uno ZIP non crittografato.</string>
+    <string name="import_type_csv_bitwarden_auth_title">Bitwarden Aut.</string>
+</resources>

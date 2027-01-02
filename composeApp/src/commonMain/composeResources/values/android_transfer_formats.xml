@@ -1,0 +1,28 @@
+<resources>
+    <string name="bw_json_title">Bitwarden JSON</string>
+    <string name="google_otp_qr">Google Authenticator QR codes</string>
+    <string name="google_otp_scan">Scan transfer QR codes</string>
+    <string name="google_otp_export">Up to 10 accounts per QR code</string>
+    <string name="totp_csv_title">TOTP secrets (plain CSV)</string>
+    <string name="totp_csv_description">All TOTP secrets in the selected vault</string>
+    <string name="otp_export_warning">These secrets are unencrypted. Anyone who sees them can generate your codes.</string>
+    <string name="bw_json_encrypted_title">Password-encrypted Bitwarden JSON</string>
+    <string name="bw_json_file_password">File password</string>
+    <string name="transfer_zip_title">ZIP backup</string>
+    <string name="transfer_zip_description">Back up only the selected database.</string>
+    <string name="steam_mafile_export_title">Steam maFile</string>
+    <string name="transfer_kdbx_description">Passwords, authenticators, Passkeys and attachments in KeePass format.</string>
+    <string name="onepassword_title">1Password (1PUX)</string>
+    <string name="onepassword_hint">Choose an unencrypted .1pux file</string>
+    <string name="onepassword_description">Import items as password entries with custom fields and attachments.</string>
+    <string name="bw_json_description">Standard or password-encrypted JSON for logins, notes, cards, identities and SSH keys.</string>
+    <string name="bw_json_import_hint">Choose a standard or password-encrypted Bitwarden JSON file.</string>
+    <string name="bw_json_plain_warning">Unencrypted JSON contains readable passwords and private keys. Store the file securely.</string>
+    <string name="zip_protection_title">Backup protection</string>
+    <string name="import_type_csv_bitwarden_auth_desc">Import standalone authenticators from Bitwarden Authenticator</string>
+    <string name="steam_mafile_export_desc">Export selected Steam accounts from this database.</string>
+    <string name="zip_protection_plain">Unencrypted ZIP</string>
+    <string name="zip_protection_plain_warning">Anyone with this file can read its contents.</string>
+    <string name="zip_protection_required">Passkeys, attachments and Monica configuration require encryption. Deselect them to export an unencrypted ZIP.</string>
+    <string name="import_type_csv_bitwarden_auth_title">Bitwarden Auth.</string>
+</resources>

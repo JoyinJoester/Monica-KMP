@@ -1,0 +1,28 @@
+<resources>
+    <string name="bw_json_title">Bitwarden JSON</string>
+    <string name="google_otp_qr">رموز Google Authenticator‏ QR</string>
+    <string name="google_otp_scan">مسح رموز QR للنقل</string>
+    <string name="google_otp_export">حتى 10 حسابات لكل رمز QR</string>
+    <string name="totp_csv_title">مفاتيح TOTP ‏(CSV غير مشفر)</string>
+    <string name="totp_csv_description">كل مفاتيح TOTP في الخزنة المحددة</string>
+    <string name="otp_export_warning">المفاتيح غير مشفرة. يمكن لمن يراها إنشاء رموز التحقق الخاصة بك.</string>
+    <string name="bw_json_encrypted_title">Bitwarden JSON مشفرة بكلمة مرور</string>
+    <string name="bw_json_file_password">كلمة مرور الملف</string>
+    <string name="transfer_zip_title">نسخة احتياطية ZIP</string>
+    <string name="transfer_zip_description">قم بعمل نسخة احتياطية لقاعدة البيانات المحددة فقط.</string>
+    <string name="steam_mafile_export_title">Steam maFile</string>
+    <string name="transfer_kdbx_description">كلمات المرور والمصادقات ومفاتيح المرور والمرفقات بتنسيق KeePass.</string>
+    <string name="onepassword_title">1Password (1PUX)</string>
+    <string name="onepassword_hint">اختر ملف ‎.1pux غير مشفر</string>
+    <string name="onepassword_description">استيراد العناصر كإدخالات كلمات مرور مع الحقول المخصصة والمرفقات.</string>
+    <string name="bw_json_description">JSON قياسي أو مشفر بكلمة مرور لتسجيلات الدخول والملاحظات والبطاقات والهويات ومفاتيح SSH.</string>
+    <string name="bw_json_import_hint">اختر ملف Bitwarden JSON القياسي أو المشفر بكلمة مرور.</string>
+    <string name="bw_json_plain_warning">يحتوي JSON غير المشفر على كلمات مرور قابلة للقراءة ومفاتيح خاصة. قم بتخزين الملف بشكل آمن.</string>
+    <string name="zip_protection_title">حماية النسخ الاحتياطي</string>
+    <string name="import_type_csv_bitwarden_auth_desc">استيراد أدوات المصادقة المستقلة من Bitwarden Authenticator</string>
+    <string name="steam_mafile_export_desc">قم بتصدير حسابات Steam المحددة من قاعدة البيانات هذه.</string>
+    <string name="zip_protection_plain">ZIP غير مشفر</string>
+    <string name="zip_protection_plain_warning">يمكن لأي شخص لديه هذا الملف قراءة محتوياته.</string>
+    <string name="zip_protection_required">تتطلب مفاتيح المرور والمرفقات وتكوين Monica التشفير. قم بإلغاء تحديدها لتصدير ملف ZIP غير المشفر.</string>
+    <string name="import_type_csv_bitwarden_auth_title">مصادقة Bitwarden.</string>
+</resources>

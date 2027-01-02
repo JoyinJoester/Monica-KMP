@@ -1,0 +1,28 @@
+<resources>
+    <string name="bw_json_title">Bitwarden-JSON</string>
+    <string name="google_otp_qr">Google Authenticator: QR-Codes</string>
+    <string name="google_otp_scan">Übertragungs-QR-Codes scannen</string>
+    <string name="google_otp_export">Bis zu 10 Konten pro QR-Code</string>
+    <string name="totp_csv_title">TOTP-Schlüssel (Klartext-CSV)</string>
+    <string name="totp_csv_description">Alle TOTP-Schlüssel im gewählten Tresor</string>
+    <string name="otp_export_warning">Die Schlüssel sind unverschlüsselt. Wer sie sieht, kann deine Codes erzeugen.</string>
+    <string name="bw_json_encrypted_title">Passwortverschlüsseltes Bitwarden-JSON</string>
+    <string name="bw_json_file_password">Dateipasswort</string>
+    <string name="transfer_zip_title">ZIP-Sicherung</string>
+    <string name="transfer_zip_description">Nur die ausgewählte Datenbank sichern.</string>
+    <string name="steam_mafile_export_title">Steam-maFile</string>
+    <string name="transfer_kdbx_description">Passwörter, Authentifikatoren, Passkeys und Anhänge im KeePass-Format.</string>
+    <string name="onepassword_title">1Password (1PUX)</string>
+    <string name="onepassword_hint">Unverschlüsselte .1pux-Datei auswählen</string>
+    <string name="onepassword_description">Elemente als Passworteinträge mit eigenen Feldern und Anhängen importieren.</string>
+    <string name="bw_json_description">Standard-JSON oder passwortverschlüsseltes JSON für Logins, Notizen, Karten, Identitäten und SSH-Schlüssel.</string>
+    <string name="bw_json_import_hint">Standard-JSON oder passwortverschlüsselte Bitwarden-JSON-Datei auswählen.</string>
+    <string name="bw_json_plain_warning">Unverschlüsseltes JSON enthält lesbare Passwörter und private Schlüssel. Bewahren Sie die Datei sicher auf.</string>
+    <string name="zip_protection_title">Sicherungsschutz</string>
+    <string name="import_type_csv_bitwarden_auth_desc">Importieren Sie eigenständige Authentifikatoren aus dem Bitwarden Authenticator</string>
+    <string name="steam_mafile_export_desc">Ausgewählte Steam-Konten dieser Datenbank exportieren.</string>
+    <string name="zip_protection_plain">Unverschlüsseltes ZIP</string>
+    <string name="zip_protection_plain_warning">Jeder mit dieser Datei kann ihren Inhalt lesen.</string>
+    <string name="zip_protection_required">Passkeys, Anhänge und die Monica-Konfiguration müssen verschlüsselt werden. Wähle diese Inhalte ab, um eine unverschlüsselte ZIP-Datei zu exportieren.</string>
+    <string name="import_type_csv_bitwarden_auth_title">Bitwarden Auth.</string>
+</resources>

@@ -12,37 +12,22 @@ import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun PasswordActionDialog(
-    action: PasswordAction,
+internal fun BiometricPasswordDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
     biometricTitle: String? = null,
 ) {
-    var password by remember(action) { mutableStateOf("") }
-    val title = when (action) {
-        PasswordAction.IMPORT_MONICA_MIGRATION -> stringResource(Res.string.local_settings_monica_import)
-        PasswordAction.ENABLE_BIOMETRIC -> biometricTitle ?: stringResource(Res.string.local_settings_biometric_enable_title)
-        PasswordAction.EXPORT_ANDROID_V2, PasswordAction.EXPORT_ANDROID_V1 -> stringResource(Res.string.android_backup_export)
-    }
-    val icon = when (action) {
-        PasswordAction.ENABLE_BIOMETRIC -> MonicaIcons.Field.biometric
-        PasswordAction.IMPORT_MONICA_MIGRATION -> MonicaIcons.Action.importFile
-        PasswordAction.EXPORT_ANDROID_V2, PasswordAction.EXPORT_ANDROID_V1 -> MonicaIcons.Action.exportFile
-    }
+    var password by remember { mutableStateOf("") }
     MonicaPasswordVerificationDialog(
-        title = title,
+        title = biometricTitle ?: stringResource(Res.string.local_settings_biometric_enable_title),
         password = password,
         onPasswordChange = { password = it },
-        passwordLabel = stringResource(
-            if (action == PasswordAction.ENABLE_BIOMETRIC) Res.string.master_password
-            else Res.string.local_settings_migration_password,
-        ),
+        passwordLabel = stringResource(Res.string.master_password),
         confirmLabel = stringResource(Res.string.continue_action),
         cancelLabel = stringResource(Res.string.cancel),
         onConfirm = { onConfirm(password) },
         onDismiss = onDismiss,
-        icon = icon,
+        icon = MonicaIcons.Field.biometric,
         destructive = false,
-        allowBlankPassword = action == PasswordAction.IMPORT_MONICA_MIGRATION,
     )
 }

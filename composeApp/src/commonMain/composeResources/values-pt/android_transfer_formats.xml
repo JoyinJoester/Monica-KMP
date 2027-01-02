@@ -1,0 +1,28 @@
+<resources>
+    <string name="bw_json_title">JSON do Bitwarden</string>
+    <string name="google_otp_qr">Códigos QR do Google Authenticator</string>
+    <string name="google_otp_scan">Ler códigos QR de transferência</string>
+    <string name="google_otp_export">Até 10 contas por código QR</string>
+    <string name="totp_csv_title">Chaves TOTP (CSV sem encriptação)</string>
+    <string name="totp_csv_description">Todas as chaves TOTP do cofre selecionado</string>
+    <string name="otp_export_warning">As chaves não estão encriptadas. Quem as vir pode gerar os seus códigos.</string>
+    <string name="bw_json_encrypted_title">JSON do Bitwarden encriptado com palavra-passe</string>
+    <string name="bw_json_file_password">Palavra-passe do ficheiro</string>
+    <string name="transfer_zip_title">Cópia de segurança ZIP</string>
+    <string name="transfer_zip_description">Cria uma cópia de segurança apenas da base de dados selecionada.</string>
+    <string name="steam_mafile_export_title">Steam maFile</string>
+    <string name="transfer_kdbx_description">Palavras-passe, autenticadores, Passkeys e anexos em formato KeePass.</string>
+    <string name="onepassword_title">1Password (1PUX)</string>
+    <string name="onepassword_hint">Selecione um ficheiro .1pux não encriptado</string>
+    <string name="onepassword_description">Importar itens como palavras-passe com campos personalizados e anexos.</string>
+    <string name="bw_json_description">JSON padrão ou encriptado com palavra-passe para credenciais, notas, cartões, identidades e chaves SSH.</string>
+    <string name="bw_json_import_hint">Escolha um ficheiro JSON do Bitwarden padrão ou encriptado com palavra-passe.</string>
+    <string name="bw_json_plain_warning">O JSON não encriptado contém palavras-passe e chaves privadas legíveis. Guarde o ficheiro em segurança.</string>
+    <string name="zip_protection_title">Proteção da cópia de segurança</string>
+    <string name="import_type_csv_bitwarden_auth_desc">Importar autenticadores independentes do Bitwarden Authenticator</string>
+    <string name="steam_mafile_export_desc">Exporta as contas Steam selecionadas desta base de dados.</string>
+    <string name="zip_protection_plain">ZIP sem encriptação</string>
+    <string name="zip_protection_plain_warning">Qualquer pessoa com este ficheiro pode ler o seu conteúdo.</string>
+    <string name="zip_protection_required">As chaves de acesso, os anexos e a configuração da Monica exigem encriptação. Desmarque-os para exportar um ZIP sem encriptação.</string>
+    <string name="import_type_csv_bitwarden_auth_title">Bitwarden Auth.</string>
+</resources>

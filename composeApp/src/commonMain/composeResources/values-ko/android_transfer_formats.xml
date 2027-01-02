@@ -1,0 +1,28 @@
+<resources>
+    <string name="bw_json_title">Bitwarden JSON</string>
+    <string name="google_otp_qr">Google OTP QR 코드</string>
+    <string name="google_otp_scan">이전용 QR 코드 스캔</string>
+    <string name="google_otp_export">QR 코드당 최대 10개 계정</string>
+    <string name="totp_csv_title">TOTP 보안 키(평문 CSV)</string>
+    <string name="totp_csv_description">선택한 보관함의 모든 TOTP 보안 키</string>
+    <string name="otp_export_warning">키가 암호화되지 않습니다. 키를 보는 사람은 누구나 인증 코드를 생성할 수 있습니다.</string>
+    <string name="bw_json_encrypted_title">비밀번호로 암호화한 Bitwarden JSON</string>
+    <string name="bw_json_file_password">파일 비밀번호</string>
+    <string name="transfer_zip_title">ZIP 백업</string>
+    <string name="transfer_zip_description">선택한 데이터베이스만 백업합니다.</string>
+    <string name="steam_mafile_export_title">Steam maFile</string>
+    <string name="transfer_kdbx_description">비밀번호, 인증 정보, 패스키, 첨부파일을 KeePass 형식으로 저장합니다.</string>
+    <string name="onepassword_title">1Password (1PUX)</string>
+    <string name="onepassword_hint">암호화되지 않은 .1pux 파일 선택</string>
+    <string name="onepassword_description">사용자 지정 필드와 첨부 파일을 포함하여 비밀번호 항목으로 가져옵니다.</string>
+    <string name="bw_json_description">로그인, 메모, 카드, 신원 정보 및 SSH 키용 표준 JSON 또는 비밀번호 암호화 JSON입니다.</string>
+    <string name="bw_json_import_hint">표준 또는 비밀번호로 암호화한 Bitwarden JSON 파일을 선택하세요.</string>
+    <string name="bw_json_plain_warning">암호화되지 않은 JSON에는 읽을 수 있는 비밀번호와 개인 키가 포함됩니다. 파일을 안전하게 보관하세요.</string>
+    <string name="zip_protection_title">백업 보호</string>
+    <string name="import_type_csv_bitwarden_auth_desc">Bitwarden 인증자에서 독립형 인증자를 가져옵니다.</string>
+    <string name="steam_mafile_export_desc">이 데이터베이스에서 선택한 Steam 계정을 내보냅니다.</string>
+    <string name="zip_protection_plain">암호화하지 않은 ZIP</string>
+    <string name="zip_protection_plain_warning">이 파일을 가진 사람은 누구나 내용을 읽을 수 있습니다.</string>
+    <string name="zip_protection_required">패스키, 첨부 파일 및 Monica 설정은 암호화가 필요합니다. 암호화하지 않은 ZIP을 내보내려면 해당 항목의 선택을 해제하세요.</string>
+    <string name="import_type_csv_bitwarden_auth_title">Bitwarden 인증</string>
+</resources>

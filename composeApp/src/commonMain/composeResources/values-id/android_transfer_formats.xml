@@ -1,0 +1,28 @@
+<resources>
+    <string name="bw_json_title">Bitwarden JSON</string>
+    <string name="google_otp_qr">Kode QR Google Authenticator</string>
+    <string name="google_otp_scan">Pindai kode QR transfer</string>
+    <string name="google_otp_export">Maksimal 10 akun per kode QR</string>
+    <string name="totp_csv_title">Kunci TOTP (CSV teks biasa)</string>
+    <string name="totp_csv_description">Semua kunci TOTP di brankas terpilih</string>
+    <string name="otp_export_warning">Kunci tidak dienkripsi. Siapa pun yang melihatnya dapat membuat kode Anda.</string>
+    <string name="bw_json_encrypted_title">Bitwarden JSON terenkripsi kata sandi</string>
+    <string name="bw_json_file_password">Kata sandi berkas</string>
+    <string name="transfer_zip_title">cadangan ZIP</string>
+    <string name="transfer_zip_description">Cadangkan hanya database yang dipilih.</string>
+    <string name="steam_mafile_export_title">Steam maFile</string>
+    <string name="transfer_kdbx_description">Kata sandi, pengautentikasi, Kunci Sandi, dan lampiran dalam format KeePass.</string>
+    <string name="onepassword_title">1Password (1PUX)</string>
+    <string name="onepassword_hint">Pilih berkas .1pux yang tidak dienkripsi</string>
+    <string name="onepassword_description">Impor item sebagai entri kata sandi beserta kolom khusus dan lampiran.</string>
+    <string name="bw_json_description">JSON standar atau terenkripsi kata sandi untuk login, catatan, kartu, identitas, dan kunci SSH.</string>
+    <string name="bw_json_import_hint">Pilih file Bitwarden JSON standar atau terenkripsi kata sandi.</string>
+    <string name="bw_json_plain_warning">JSON yang tidak terenkripsi berisi kata sandi dan kunci pribadi yang dapat dibaca. Simpan file dengan aman.</string>
+    <string name="zip_protection_title">Perlindungan cadangan</string>
+    <string name="import_type_csv_bitwarden_auth_desc">Impor pengautentikasi mandiri dari Bitwarden Authenticator</string>
+    <string name="steam_mafile_export_desc">Ekspor akun Steam yang dipilih dari database ini.</string>
+    <string name="zip_protection_plain">ZIP tidak terenkripsi</string>
+    <string name="zip_protection_plain_warning">Siapa pun yang memiliki file ini dapat membaca isinya.</string>
+    <string name="zip_protection_required">Kunci sandi, lampiran, dan konfigurasi Monica memerlukan enkripsi. Batalkan pilihan untuk mengekspor ZIP yang tidak terenkripsi.</string>
+    <string name="import_type_csv_bitwarden_auth_title">Bitwarden Otentikasi.</string>
+</resources>

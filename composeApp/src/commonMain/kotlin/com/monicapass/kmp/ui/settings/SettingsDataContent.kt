@@ -21,7 +21,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monicapass.kmp.exchange.BitwardenExportReview
-import com.monicapass.kmp.exchange.CsvExportReview
+import com.monicapass.kmp.exchange.AndroidBackupFormat
+import com.monicapass.kmp.exchange.TransferFormat
+import com.monicapass.kmp.exchange.TransferFormat.*
+import com.monicapass.kmp.domain.VaultOtpType
+import com.monicapass.kmp.presentation.eligibleAuthenticators
+import org.jetbrains.compose.resources.StringResource
 import com.monicapass.kmp.exchange.PortableImportMode
 import com.monicapass.kmp.presentation.VaultAppState
 import com.monicapass.kmp.ui.components.ConnectedChoiceGroup
@@ -32,54 +37,37 @@ import com.monicapass.kmp.ui.desktop.DesktopBannerTone
 import com.monicapass.kmp.ui.desktop.DesktopContentScrollbar
 import com.monicapass.kmp.ui.desktop.DesktopExpressive
 import com.monicapass.kmp.ui.desktop.DesktopInlineBanner
-import com.monicapass.kmp.ui.desktop.DesktopMetaPill
 import com.monicapass.kmp.ui.desktop.isDesktopUi
 import com.monicapass.kmp.ui.icons.MonicaIcons
 import monica_kmp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-private enum class TransferFormat(val icon: ImageVector, val actionTag: String) {
-    FILES(MonicaIcons.Field.document, "transfer-choose-file"),
-    ANDROID_IMPORT(MonicaIcons.Action.archive, "transfer-import-android"),
-    RESTORE(MonicaIcons.Action.unarchive, "transfer-restore"),
-    BACKUP(MonicaIcons.Field.security, "transfer-export-backup"),
-    ANDROID_V2(MonicaIcons.Action.archive, "transfer-export-android"),
-    ANDROID_V1(MonicaIcons.Action.history, "transfer-export-legacy"),
-    PORTABLE(MonicaIcons.Action.code, "transfer-export-portable"),
-    BITWARDEN(MonicaIcons.Settings.shield, "transfer-export-bitwarden"),
-    CSV(MonicaIcons.Action.grid, "transfer-export-csv");
+private data class FormatLabel(val icon: ImageVector, val title: StringResource, val detail: StringResource)
 
-    @Composable
-    fun title(): String = when (this) {
-        FILES -> stringResource(Res.string.transfer_files)
-        ANDROID_IMPORT -> stringResource(Res.string.local_settings_monica_import)
-        RESTORE -> stringResource(Res.string.ux_restore_title)
-        BACKUP -> stringResource(Res.string.local_settings_encrypted_backup)
-        ANDROID_V2 -> stringResource(Res.string.android_backup_title) + " V2"
-        ANDROID_V1 -> stringResource(Res.string.android_backup_legacy_export)
-        PORTABLE -> "Portable JSON"
-        BITWARDEN -> stringResource(Res.string.transfer_bitwarden_title)
-        CSV -> stringResource(Res.string.local_settings_password_csv)
-    }
-
-    @Composable
-    fun subtitle(inPicker: Boolean): String = when (this) {
-        FILES -> "JSON · CSV"
-        ANDROID_IMPORT -> ".zip · .enc.zip · .monica · .migrate · CSV"
-        RESTORE, BACKUP -> ".mkv · " + stringResource(Res.string.local_settings_encrypted_backup_detail)
-        ANDROID_V2, ANDROID_V1 -> ".enc.zip · " + stringResource(Res.string.webdav_backup_encrypted)
-        PORTABLE -> if (inPicker) stringResource(Res.string.local_settings_json_detail)
-            else ".json · " + stringResource(Res.string.webdav_backup_unencrypted)
-        BITWARDEN -> if (inPicker) stringResource(Res.string.transfer_bitwarden_detail)
-            else ".json · " + stringResource(Res.string.webdav_backup_unencrypted)
-        CSV -> if (inPicker) stringResource(Res.string.local_settings_csv_detail)
-            else ".csv · " + stringResource(Res.string.webdav_backup_unencrypted)
-    }
+private fun TransferFormat.label(): FormatLabel = when (this) {
+    BITWARDEN_JSON -> FormatLabel(MonicaIcons.Navigation.passwords, Res.string.bw_json_title, Res.string.bw_json_import_hint)
+    GOOGLE_QR -> FormatLabel(MonicaIcons.Action.scan, Res.string.google_otp_qr, Res.string.google_otp_scan)
+    ONE_PASSWORD -> FormatLabel(MonicaIcons.Action.generate, Res.string.onepassword_title, Res.string.onepassword_hint)
+    MONICA_ZIP -> FormatLabel(MonicaIcons.Action.archive, Res.string.import_type_monica_backup_title, Res.string.import_type_monica_backup_desc)
+    KDBX -> FormatLabel(MonicaIcons.Action.generate, Res.string.import_type_keepass_format_title, Res.string.import_type_keepass_format_desc)
+    CSV_GROUP -> FormatLabel(MonicaIcons.Action.grid, Res.string.import_type_csv_data_title, Res.string.import_type_csv_source_title)
+    AEGIS -> FormatLabel(MonicaIcons.Settings.shield, Res.string.import_type_aegis_title, Res.string.import_type_aegis_desc)
+    STRATUM -> FormatLabel(MonicaIcons.Field.security, Res.string.import_type_stratum_title, Res.string.import_type_stratum_desc)
+    MONICA_CSV -> FormatLabel(MonicaIcons.Action.grid, Res.string.import_type_csv_monica_title, Res.string.import_type_csv_monica_desc)
+    KEEPASS_CSV -> FormatLabel(MonicaIcons.Action.generate, Res.string.import_type_csv_keepass_title, Res.string.import_type_csv_keepass_desc)
+    BITWARDEN_CSV -> FormatLabel(MonicaIcons.Navigation.passwords, Res.string.import_type_csv_bitwarden_title, Res.string.import_type_csv_bitwarden_desc)
+    BITWARDEN_AUTHENTICATOR_CSV -> FormatLabel(MonicaIcons.Field.security, Res.string.import_type_csv_bitwarden_auth_title, Res.string.import_type_csv_bitwarden_auth_desc)
+    PROTON_PASS_CSV -> FormatLabel(MonicaIcons.Settings.shield, Res.string.import_type_csv_proton_pass_title, Res.string.import_type_csv_proton_pass_desc)
+    CHROME_CSV -> FormatLabel(MonicaIcons.Action.link, Res.string.import_type_csv_chrome_title, Res.string.import_type_csv_chrome_desc)
+    PASSWORD_KEYBOARD_CSV -> FormatLabel(MonicaIcons.Field.document, Res.string.import_type_csv_password_keyboard_title, Res.string.import_type_csv_password_keyboard_desc)
+    ZIP_BACKUP -> FormatLabel(MonicaIcons.Action.archive, Res.string.transfer_zip_title, Res.string.transfer_zip_description)
+    GOOGLE_OTP_QR -> FormatLabel(MonicaIcons.Action.scan, Res.string.google_otp_qr, Res.string.google_otp_export)
+    TOTP_CSV -> FormatLabel(MonicaIcons.Action.grid, Res.string.totp_csv_title, Res.string.totp_csv_description)
+    EXPORT_KDBX -> FormatLabel(MonicaIcons.Action.generate, Res.string.export_option_kdbx, Res.string.transfer_kdbx_description)
+    STEAM_MAFILE -> FormatLabel(MonicaIcons.Field.security, Res.string.steam_mafile_export_title, Res.string.steam_mafile_export_desc)
+    EXPORT_BITWARDEN -> FormatLabel(MonicaIcons.Field.document, Res.string.bw_json_title, Res.string.bw_json_description)
+    BITWARDEN_JSON_ENCRYPTED -> FormatLabel(MonicaIcons.Navigation.passwords, Res.string.bw_json_encrypted_title, Res.string.bw_json_description)
 }
-
-private val importFormats = listOf(TransferFormat.FILES, TransferFormat.ANDROID_IMPORT, TransferFormat.RESTORE)
-private val encryptedFormats = listOf(TransferFormat.BACKUP, TransferFormat.ANDROID_V2, TransferFormat.ANDROID_V1)
-private val plainFormats = listOf(TransferFormat.PORTABLE, TransferFormat.BITWARDEN, TransferFormat.CSV)
 
 @Composable
 internal fun SettingsDataContent(
@@ -87,20 +75,23 @@ internal fun SettingsDataContent(
     state: VaultAppState,
     importMode: PortableImportMode,
     onImportModeChange: (PortableImportMode) -> Unit,
-    onPasswordAction: (PasswordAction) -> Unit,
     scroll: ScrollState? = null,
     modifier: Modifier = Modifier,
 ) {
-    var format by remember(importing) { mutableStateOf(if (importing) TransferFormat.FILES else TransferFormat.BACKUP) }
+    var format by remember(importing) { mutableStateOf(if (importing) MONICA_ZIP else ZIP_BACKUP) }
     var picking by remember(importing) { mutableStateOf(false) }
+    var asking by remember(importing) { mutableStateOf(false) }
+    var pages by remember(state, state.isUnlocked) { mutableStateOf(emptyList<String>()) }
+    var protection by remember(format) { mutableStateOf<AndroidBackupFormat?>(AndroidBackupFormat.ENHANCED_V2) }
+    val accounts = remember(format, state.secureItems) { format.eligibleAuthenticators(state.secureItems) }
+    var steamIds by remember(format, accounts) { mutableStateOf(emptySet<String>()) }
+    val selected = if (format == STEAM_MAFILE) accounts.filter { it.id in steamIds } else accounts
+    val supportsReplace = format == MONICA_ZIP || format == KDBX
     val busy = state.exchangeBusy
     val heading = stringResource(if (importing) Res.string.import_data_select_type else Res.string.export_select_option)
     DisposableEffect(state, importing) {
         onDispose {
-            if (importing) state.cancelFileReview() else {
-                state.cancelCsvExport()
-                state.cancelBitwardenExport()
-            }
+            if (importing) state.cancelFileReview() else state.cancelBitwardenExport()
         }
     }
     val content: @Composable () -> Unit = {
@@ -109,7 +100,7 @@ internal fun SettingsDataContent(
                 TransferHeading(heading)
                 FormatRow(format, enabled = !busy, modifier = Modifier.testTag("transfer-format")) { picking = true }
             }
-            if (importing && format != TransferFormat.RESTORE) {
+            if (supportsReplace) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     TransferHeading(stringResource(Res.string.local_settings_import_mode))
                     ConnectedChoiceGroup(
@@ -121,21 +112,69 @@ internal fun SettingsDataContent(
                     if (importMode == PortableImportMode.REPLACE) TransferWarning(stringResource(Res.string.local_settings_replace_warning))
                 }
             }
-            TransferDetails(format, state)
+            when (format) {
+                MONICA_ZIP -> DesktopInlineBanner(MonicaIcons.Settings.info, stringResource(Res.string.android_backup_detail))
+                ONE_PASSWORD -> DesktopInlineBanner(MonicaIcons.Settings.info, stringResource(Res.string.onepassword_description))
+                ZIP_BACKUP -> {
+                    val restricted = state.passkeys.isNotEmpty() || state.entries.any { it.attachments.isNotEmpty() || it.passkeyBindings.isNotEmpty() } ||
+                        state.secureItems.any { it.attachments.isNotEmpty() || it.authenticator?.otpType == VaultOtpType.STEAM }
+                    val encrypted = stringResource(Res.string.webdav_backup_encrypted)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TransferHeading(stringResource(Res.string.zip_protection_title))
+                        ConnectedChoiceGroup(
+                            labels = listOf("$encrypted V2", "$encrypted V1", stringResource(Res.string.zip_protection_plain)),
+                            selectedIndex = when (protection) {
+                                AndroidBackupFormat.ENHANCED_V2 -> 0
+                                AndroidBackupFormat.COMPATIBLE_V1 -> 1
+                                null -> 2
+                            },
+                            enabled = { !busy && (it != 2 || !restricted) },
+                            onSelect = { protection = listOf(AndroidBackupFormat.ENHANCED_V2, AndroidBackupFormat.COMPATIBLE_V1, null)[it] },
+                        )
+                        if (restricted) DesktopInlineBanner(MonicaIcons.Settings.info, stringResource(Res.string.zip_protection_required))
+                        if (protection == null) TransferWarning(stringResource(Res.string.zip_protection_plain_warning))
+                        LaunchedEffect(restricted) { if (restricted && protection == null) protection = AndroidBackupFormat.ENHANCED_V2 }
+                    }
+                    VaultCounts(state)
+                }
+                EXPORT_KDBX -> VaultCounts(state)
+                EXPORT_BITWARDEN -> TransferWarning(stringResource(Res.string.bw_json_plain_warning))
+                GOOGLE_OTP_QR, TOTP_CSV -> {
+                    TransferInfoRow(MonicaIcons.Navigation.authenticator, stringResource(Res.string.authenticator), count = accounts.size, first = true, last = true)
+                    TransferWarning(stringResource(Res.string.otp_export_warning))
+                }
+                STEAM_MAFILE -> {
+                    if (accounts.isEmpty()) Text(stringResource(Res.string.steam_mafile_export_empty))
+                    else {
+                        TransferWarning(stringResource(Res.string.steam_mafile_export_confirm_message, selected.size))
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            accounts.forEachIndexed { index, account ->
+                                val checked = account.id in steamIds
+                                Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    shape = connectedRowShape(index == 0, index == accounts.lastIndex)) {
+                                    Row(Modifier.toggleable(checked, enabled = !busy, role = Role.Checkbox) {
+                                        steamIds = if (it) steamIds + account.id else steamIds - account.id
+                                    }.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Checkbox(checked, null)
+                                        Text(account.title)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                else -> Unit
+            }
         }
     }
     val action: @Composable () -> Unit = {
-        TransferAction(format, importing, busy) {
+        val needsSelection = format in listOf(STEAM_MAFILE, GOOGLE_OTP_QR, TOTP_CSV)
+        TransferAction(format, importing, busy || needsSelection && selected.isEmpty()) {
             when (format) {
-                TransferFormat.FILES -> state.chooseImportFile(importMode)
-                TransferFormat.ANDROID_IMPORT -> onPasswordAction(PasswordAction.IMPORT_MONICA_MIGRATION)
-                TransferFormat.RESTORE -> state.chooseRestoreBackup()
-                TransferFormat.BACKUP -> state.exportEncryptedBackup()
-                TransferFormat.ANDROID_V2 -> onPasswordAction(PasswordAction.EXPORT_ANDROID_V2)
-                TransferFormat.ANDROID_V1 -> onPasswordAction(PasswordAction.EXPORT_ANDROID_V1)
-                TransferFormat.PORTABLE -> state.exportPortableJson()
-                TransferFormat.BITWARDEN -> state.previewBitwardenExport()
-                TransferFormat.CSV -> state.previewCsvExport()
+                GOOGLE_QR -> state.scanGoogleTransfer()
+                EXPORT_BITWARDEN, BITWARDEN_JSON_ENCRYPTED -> state.previewBitwardenExport()
+                ONE_PASSWORD, in TransferFormat.csv -> state.chooseTransferFile(format, PortableImportMode.MERGE)
+                else -> asking = true
             }
         }
     }
@@ -163,10 +202,15 @@ internal fun SettingsDataContent(
             picking = false
         }
     }
-    if (!importing) {
-        state.csvReview?.let { CsvExportReviewDialog(state, it) }
-        state.bitwardenReview?.let { BitwardenExportDialog(state, it) }
+    if (asking && state.isUnlocked) {
+        TransferPasswordDialog(state, format, stringResource(format.label().title), protection, onDismiss = { asking = false }) { password, key ->
+            asking = false
+            if (importing) state.chooseTransferFile(format, if (supportsReplace) importMode else PortableImportMode.MERGE, password, key)
+            else state.exportSelected(format, password, protection, key, selected) { pages = it }
+        }
     }
+    if (pages.isNotEmpty() && state.isUnlocked) GoogleTransferDialog(pages) { pages = emptyList() }
+    if (!importing) state.bitwardenReview?.let { BitwardenExportDialog(state, it, format) }
 }
 
 @Composable
@@ -179,29 +223,34 @@ private fun TransferHeading(text: String) {
 private fun FormatPicker(
     title: String, importing: Boolean, current: TransferFormat, onDismiss: () -> Unit, onPick: (TransferFormat) -> Unit,
 ) {
+    var csv by remember { mutableStateOf(false) }
+    val formats = when {
+        csv -> TransferFormat.csv
+        importing -> TransferFormat.imports
+        else -> TransferFormat.exports
+    }
+    val back = { if (csv) csv = false else onDismiss() }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = back,
         modifier = Modifier.testTag("transfer-format-picker"),
         shape = DesktopExpressive.dialog,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        title = { Text(title) },
+        title = { Text(if (csv) stringResource(Res.string.import_type_csv_source_title) else title) },
         text = {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val groups = if (importing) listOf(importFormats) else listOf(encryptedFormats, plainFormats)
-                groups.forEach { formats ->
-                    if (!importing) TransferHeading(stringResource(if (formats == encryptedFormats) Res.string.webdav_backup_encrypted
-                        else Res.string.webdav_backup_unencrypted))
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        formats.forEachIndexed { index, option ->
-                            FormatRow(option, modifier = Modifier.testTag("transfer-option-" + option.name),
-                                chosen = current == option, first = index == 0, last = index == formats.lastIndex) { onPick(option) }
+            key(csv) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).selectableGroup(),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    formats.forEachIndexed { index, option ->
+                        FormatRow(option, modifier = Modifier.testTag("transfer-option-" + option.name),
+                            chosen = current == option || option == CSV_GROUP && current in TransferFormat.csv,
+                            first = index == 0, last = index == formats.lastIndex) {
+                            if (option == CSV_GROUP) csv = true else onPick(option)
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+        confirmButton = { TextButton(onClick = back) { Text(stringResource(if (csv) Res.string.back else Res.string.cancel)) } },
     )
 }
 
@@ -213,17 +262,26 @@ private fun FormatRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val active = chosen == true
+    val tone = when (format) {
+        GOOGLE_QR, GOOGLE_OTP_QR, BITWARDEN_AUTHENTICATOR_CSV, AEGIS, STEAM_MAFILE, CHROME_CSV -> colors.tertiaryContainer to colors.onTertiaryContainer
+        CSV_GROUP, TOTP_CSV, ONE_PASSWORD, EXPORT_BITWARDEN, KEEPASS_CSV, PASSWORD_KEYBOARD_CSV -> colors.secondaryContainer to colors.onSecondaryContainer
+        else -> colors.primaryContainer to colors.onPrimaryContainer
+    }
+    val label = format.label()
     val shape = when (format) {
-        TransferFormat.FILES, TransferFormat.BACKUP -> MaterialShapes.Cookie9Sided
-        TransferFormat.ANDROID_IMPORT, TransferFormat.ANDROID_V2, TransferFormat.ANDROID_V1 -> MaterialShapes.Clover4Leaf
-        TransferFormat.RESTORE -> MaterialShapes.SoftBurst
-        TransferFormat.CSV, TransferFormat.PORTABLE -> MaterialShapes.Cookie6Sided
-        TransferFormat.BITWARDEN -> MaterialShapes.Circle
+        ZIP_BACKUP, MONICA_ZIP -> MaterialShapes.Cookie9Sided
+        GOOGLE_QR, GOOGLE_OTP_QR -> MaterialShapes.Cookie6Sided
+        AEGIS, BITWARDEN_JSON_ENCRYPTED -> MaterialShapes.SoftBurst
+        CSV_GROUP, TOTP_CSV, in TransferFormat.csv -> MaterialShapes.Square
+        KDBX, EXPORT_KDBX, ONE_PASSWORD -> MaterialShapes.Gem
+        STEAM_MAFILE, STRATUM -> MaterialShapes.Clover4Leaf
+        BITWARDEN_JSON, EXPORT_BITWARDEN -> MaterialShapes.Pentagon
+        else -> MaterialShapes.Circle
     }
     Surface(
         onClick = onClick, enabled = enabled,
         modifier = modifier.fillMaxWidth().semantics {
-            if (chosen != null) {
+            if (chosen != null && format != CSV_GROUP) {
                 role = Role.RadioButton
                 selected = chosen
             }
@@ -235,20 +293,27 @@ private fun FormatRow(
             false -> colors.surfaceContainerHighest
         },
     ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.padding(horizontal = 16.dp, vertical = if (chosen == null) 14.dp else 9.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             MonicaMorphingMedallion(
-                icon = format.icon, active = active, idlePolygon = shape, activePolygon = MaterialShapes.Cookie9Sided,
+                icon = label.icon, active = active, idlePolygon = shape, activePolygon = MaterialShapes.Cookie9Sided,
                 size = 44.dp, rotationDegrees = 0f,
-                containerColor = if (active) colors.primary else colors.primaryContainer,
-                contentColor = if (active) colors.onPrimary else colors.onPrimaryContainer,
+                containerColor = if (active) colors.primary else tone.first,
+                contentColor = if (active) colors.onPrimary else tone.second,
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(format.title(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(format.subtitle(inPicker = chosen != null), style = MaterialTheme.typography.bodyMedium,
+                Text(stringResource(label.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                val detail = if (chosen == null) label.detail else when (format) {
+                    BITWARDEN_JSON -> Res.string.bw_json_description
+                    ONE_PASSWORD -> Res.string.onepassword_description
+                    CSV_GROUP -> Res.string.import_type_csv_data_desc
+                    else -> label.detail
+                }
+                Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium,
                     color = if (active) colors.onSecondaryContainer else colors.onSurfaceVariant)
             }
             if (chosen == null) Icon(MonicaIcons.Action.expandMore, null, tint = colors.primary)
+            else if (format == CSV_GROUP) Icon(MonicaIcons.Action.expandMore, null)
             else RadioButton(selected = active, onClick = null)
         }
     }
@@ -260,48 +325,21 @@ private fun TransferWarning(message: String) {
 }
 
 @Composable
-private fun TransferDetails(format: TransferFormat, state: VaultAppState) {
-    val colors = MaterialTheme.colorScheme
-    when (format) {
-        TransferFormat.FILES -> {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                TransferInfoRow(MonicaIcons.Action.code, "JSON", "Portable JSON · " + stringResource(Res.string.transfer_bitwarden_title), first = true)
-                TransferInfoRow(MonicaIcons.Action.grid, stringResource(Res.string.local_settings_password_csv),
-                    "1Password · LastPass · Bitwarden · KeePass", last = true)
-            }
-            DesktopInlineBanner(icon = MonicaIcons.Settings.info, message = stringResource(Res.string.transfer_detect))
-        }
-        TransferFormat.ANDROID_IMPORT -> DesktopInlineBanner(MonicaIcons.Settings.info, stringResource(Res.string.android_backup_detail))
-        TransferFormat.RESTORE -> TransferWarning(stringResource(Res.string.ux_restore_warning))
-        TransferFormat.BITWARDEN -> {
-            TransferWarning(stringResource(Res.string.transfer_bitwarden_detail))
-            Text(stringResource(Res.string.transfer_bitwarden_scope), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-        }
-        TransferFormat.CSV -> {
-            TransferWarning(stringResource(Res.string.export_data_warning))
-            Text(stringResource(Res.string.transfer_csv), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-        }
-        TransferFormat.PORTABLE, TransferFormat.BACKUP, TransferFormat.ANDROID_V1, TransferFormat.ANDROID_V2 -> {
-            if (format == TransferFormat.PORTABLE) TransferWarning(stringResource(Res.string.local_settings_json_detail))
-            if (format == TransferFormat.ANDROID_V1 || format == TransferFormat.ANDROID_V2) {
-                DesktopInlineBanner(MonicaIcons.Settings.info, stringResource(Res.string.android_backup_detail))
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TransferHeading(stringResource(Res.string.ux_local_vault))
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    TransferInfoRow(MonicaIcons.Navigation.passwords, stringResource(Res.string.backup_content_passwords), count = state.entries.size, first = true)
-                    TransferInfoRow(MonicaIcons.Field.security, stringResource(Res.string.kmp_ui_secure_items), count = state.secureItems.size)
-                    TransferInfoRow(MonicaIcons.Navigation.passkey, stringResource(Res.string.backup_content_passkeys), count = state.passkeys.size)
-                    TransferInfoRow(MonicaIcons.Action.folder, stringResource(Res.string.category_selection_menu_folders), count = state.categoryRecords.size, last = true)
-                }
-            }
+private fun VaultCounts(state: VaultAppState) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TransferHeading(stringResource(Res.string.ux_local_vault))
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            TransferInfoRow(MonicaIcons.Navigation.passwords, stringResource(Res.string.backup_content_passwords), count = state.entries.size, first = true)
+            TransferInfoRow(MonicaIcons.Field.security, stringResource(Res.string.kmp_ui_secure_items), count = state.secureItems.size)
+            TransferInfoRow(MonicaIcons.Navigation.passkey, stringResource(Res.string.backup_content_passkeys), count = state.passkeys.size)
+            TransferInfoRow(MonicaIcons.Action.folder, stringResource(Res.string.category_selection_menu_folders), count = state.categoryRecords.size, last = true)
         }
     }
 }
 
 @Composable
 private fun TransferInfoRow(
-    icon: ImageVector, title: String, subtitle: String? = null, count: Int? = null, first: Boolean = false, last: Boolean = false,
+    icon: ImageVector, title: String, count: Int, first: Boolean = false, last: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxWidth(), shape = connectedRowShape(first, last), color = colors.surfaceContainerLow) {
@@ -310,11 +348,8 @@ private fun TransferInfoRow(
             Surface(Modifier.size(36.dp), shape = RoundedCornerShape(13.dp), color = colors.tertiaryContainer) {
                 Icon(icon, null, Modifier.padding(8.dp), tint = colors.onTertiaryContainer)
             }
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-            }
-            if (count != null) Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = colors.primary)
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = colors.primary)
         }
     }
 }
@@ -322,21 +357,15 @@ private fun TransferInfoRow(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TransferAction(format: TransferFormat, importing: Boolean, busy: Boolean, onClick: () -> Unit) {
-    val label = when (format) {
-        TransferFormat.RESTORE -> Res.string.local_settings_restore
-        TransferFormat.FILES -> Res.string.import_data_select_file
-        TransferFormat.ANDROID_IMPORT -> Res.string.continue_action
-        TransferFormat.BACKUP -> Res.string.local_settings_backup
-        TransferFormat.ANDROID_V2, TransferFormat.ANDROID_V1 -> Res.string.zip_backup_password_export
+    val label = when {
+        format == GOOGLE_QR -> Res.string.google_otp_scan
+        importing -> Res.string.import_data_select_file
         else -> Res.string.export_data_button
     }
     Button(
         onClick = onClick, enabled = !busy,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(format.actionTag),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(if (importing) "transfer-choose-file" else "transfer-export"),
         shapes = ButtonDefaults.shapes(),
-        colors = if (format == TransferFormat.RESTORE) ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError,
-        ) else ButtonDefaults.buttonColors(),
     ) {
         Icon(if (importing) MonicaIcons.Action.importFile else MonicaIcons.Action.exportFile, null, Modifier.size(22.dp))
         Spacer(Modifier.width(10.dp))
@@ -346,27 +375,36 @@ private fun TransferAction(format: TransferFormat, importing: Boolean, busy: Boo
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun BitwardenExportDialog(state: VaultAppState, review: BitwardenExportReview) {
+private fun BitwardenExportDialog(state: VaultAppState, review: BitwardenExportReview, format: TransferFormat) {
     val colors = MaterialTheme.colorScheme
     var includeOtp by remember(review) { mutableStateOf(false) }
     var includeHistory by remember(review) { mutableStateOf(false) }
-    val count = review.target.activePasswords
+    val count = review.target.activePasswords + review.otherItems
+    var asking by remember(review) { mutableStateOf(false) }
+    val title = stringResource(format.label().title)
+    if (asking) {
+        TransferPasswordDialog(state, format, title, null, onDismiss = { asking = false }) { password, _ ->
+            state.exportBitwardenJson(review, includeOtp, includeHistory, password.takeIf { format == BITWARDEN_JSON_ENCRYPTED })
+        }
+        return
+    }
     AlertDialog(
         modifier = Modifier.testTag("bitwarden-review"),
         onDismissRequest = state::cancelBitwardenExport,
         shape = DesktopExpressive.dialog,
         containerColor = colors.surfaceContainerHigh,
-        title = { Text(stringResource(Res.string.transfer_bitwarden_title)) },
+        title = { Text(title) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
-                DesktopInlineBanner(
+                if (format == EXPORT_BITWARDEN) DesktopInlineBanner(
                     icon = MonicaIcons.Field.warning,
                     message = stringResource(Res.string.transfer_bitwarden_detail),
                     tone = DesktopBannerTone.ERROR,
                 )
-                Text(stringResource(Res.string.transfer_bitwarden_counts, count, review.omittedItems),
-                    style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(Res.string.transfer_bitwarden_scope), color = colors.onSurfaceVariant)
+                val summary = if (review.otherItems == 0) stringResource(Res.string.transfer_bitwarden_counts, count, review.omittedItems)
+                    else stringResource(Res.string.local_item_count, count) + " \u00b7 " + stringResource(Res.string.import_skipped_rows) + " " + review.omittedItems
+                Text(summary, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(if (review.otherItems == 0) Res.string.transfer_bitwarden_scope else Res.string.bw_json_description), color = colors.onSurfaceVariant)
                 if (review.otp > 0) {
                     ExportCheckbox(stringResource(Res.string.authenticator_key_optional), review.otp, includeOtp) { includeOtp = it }
                 }
@@ -378,7 +416,7 @@ private fun BitwardenExportDialog(state: VaultAppState, review: BitwardenExportR
         confirmButton = {
             Button(
                 modifier = Modifier.testTag("bitwarden-export-confirm"),
-                onClick = { state.exportBitwardenJson(review, includeOtp, includeHistory) },
+                onClick = { asking = true },
                 enabled = count > 0 && !state.exchangeBusy, shapes = ButtonDefaults.shapes(),
             ) { Text(stringResource(Res.string.export_data_button)) }
         },
@@ -399,83 +437,4 @@ private fun ExportCheckbox(label: String, count: Int, checked: Boolean, onChange
         Checkbox(checked = checked, onCheckedChange = null)
         Text("$label × $count")
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun CsvExportReviewDialog(
-    state: VaultAppState,
-    review: CsvExportReview,
-) {
-    val colors = MaterialTheme.colorScheme
-    val counts = listOf(
-        Res.string.website to review.extraUrls,
-        Res.string.kmp_ui_website_matching_rules to review.urlRules,
-        Res.string.custom_field_title to review.customFields,
-        Res.string.password_history_title to review.history,
-        Res.string.attachment_section_title to review.attachments,
-        Res.string.authenticator to review.otp,
-        Res.string.kmp_ui_secure_items to review.secureItems,
-        Res.string.backup_content_passkeys to review.passkeys,
-    ).filter { it.second > 0 }
-
-    AlertDialog(
-        onDismissRequest = state::cancelCsvExport,
-        shape = DesktopExpressive.dialog,
-        containerColor = if (isDesktopUi) colors.surfaceContainerHigh else AlertDialogDefaults.containerColor,
-        icon = {
-            Icon(
-                imageVector = MonicaIcons.Field.warning,
-                contentDescription = null,
-                tint = colors.error,
-            )
-        },
-        title = { Text(stringResource(Res.string.local_settings_password_csv)) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                DesktopInlineBanner(
-                    icon = MonicaIcons.Field.warning,
-                    message = stringResource(Res.string.export_data_warning),
-                    tone = DesktopBannerTone.ERROR,
-                )
-                Text(
-                    text = stringResource(Res.string.transfer_csv),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                )
-                if (counts.isNotEmpty()) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        counts.forEach { (label, count) ->
-                            DesktopMetaPill(
-                                label = "${stringResource(label)} × $count",
-                                containerColor = colors.surfaceContainerHighest,
-                                contentColor = colors.onSurface,
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { state.exportPasswordCsv(review) },
-                enabled = !state.exchangeBusy,
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(stringResource(Res.string.export_data_button))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = state::cancelCsvExport) {
-                Text(stringResource(Res.string.cancel))
-            }
-        },
-    )
 }

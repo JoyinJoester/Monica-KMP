@@ -11,7 +11,7 @@ actual fun evaluateVaultOtp(data: VaultAuthenticatorData, currentSeconds: Long):
 actual fun vaultOtpRemainingSeconds(data: VaultAuthenticatorData, currentSeconds: Long): Int =
     JvmVaultOtpGenerator.remainingSeconds(data, currentSeconds)
 
-private object JvmVaultOtpGenerator {
+internal object JvmVaultOtpGenerator {
     fun generate(data: VaultAuthenticatorData, currentSeconds: Long): VaultOtpResult {
         if (data.otpType == VaultOtpType.YANDEX && (!data.yandexAndroidTotp || data.pin.isNotBlank())) {
             return VaultOtpResult(failure = VaultOtpFailure.UNSUPPORTED_TYPE)
@@ -101,7 +101,7 @@ private object JvmVaultOtpGenerator {
         }
     }
 
-    private fun decodeBase32(value: String, strict: Boolean = true): ByteArray {
+    internal fun decodeBase32(value: String, strict: Boolean = true): ByteArray {
         val padded = value.filterNot { it.isWhitespace() || it == '-' }.uppercase()
         val clean = if (strict) padded.trimEnd('=') else padded
         if (strict) {
