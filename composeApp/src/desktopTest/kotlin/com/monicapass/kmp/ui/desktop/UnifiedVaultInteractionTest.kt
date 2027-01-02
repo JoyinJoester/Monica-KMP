@@ -348,19 +348,39 @@ class UnifiedVaultInteractionTest {
         onNodeWithTag("filter_category_save").performClick()
         waitUntil(timeoutMillis = 10000) { app.categoryRecords.any { it.name == "Personal" } }
         runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
+        search.performMouseInput { moveTo(center) }
         capture("folder-tree", "vault-filter-menu")
         runOnIdle { app.updateLanguage(VaultLanguage.ENGLISH) }
         search.performTextReplacement("Work")
         onNodeWithTag("vault-category-work-more").performClick()
         onNodeWithText("Move Folder").performClick()
         onNodeWithTag("filter_category_save").assertIsNotEnabled()
-        onNodeWithText("Choose local parent folder").performClick()
-        onNodeWithText("Personal").performClick()
+        onNodeWithTag("folder-target-item-work").assertDoesNotExist()
+        onNodeWithTag("folder-target-item-$childId").assertDoesNotExist()
+        val personalId = app.categoryRecords.single { it.name == "Personal" }.id
+        onNodeWithTag("folder-target-item-$personalId").performClick()
         onNodeWithTag("filter_category_destination").assertTextEquals("Personal/Work")
         capture("move-folder", scene = true)
         onNodeWithTag("filter_category_save").performClick()
         waitUntil(timeoutMillis = 10000) { app.categoryRecords.any { it.name == "Personal/Work/Sites" } }
         search.performTextReplacement("")
+        child.assertIsSelected()
+        runOnIdle { app.createPasswordCategory(app.categoryRecords, "Personal/Archive", {}) }
+        waitUntil(timeoutMillis = 10000) { app.categoryRecords.any { it.name == "Personal/Archive" } }
+        val archiveId = app.categoryRecords.single { it.name == "Personal/Archive" }.id
+        val archive = onNodeWithTag("vault-category-$archiveId")
+        val personal = onNodeWithTag("vault-category-$personalId")
+        assertTrue(personal.getUnclippedBoundsInRoot().left < work.getUnclippedBoundsInRoot().left)
+        assertTrue(work.getUnclippedBoundsInRoot().left < child.getUnclippedBoundsInRoot().left)
+        assertEquals(work.getUnclippedBoundsInRoot().left, archive.getUnclippedBoundsInRoot().left)
+        runOnIdle { app.updateLanguage(VaultLanguage.CHINESE) }
+        search.performMouseInput { moveTo(center) }
+        capture("folder-branches", "vault-filter-menu")
+        runOnIdle { app.updateLanguage(VaultLanguage.ENGLISH) }
+        onNodeWithTag("vault-category-work-toggle").performClick()
+        child.assertDoesNotExist()
+        archive.assertIsDisplayed().assertIsNotSelected()
+        onNodeWithTag("vault-category-work-toggle").performClick()
         child.assertIsSelected()
         onNodeWithTag("vault-category-work-more").performClick()
         onNodeWithText("Delete").performClick()

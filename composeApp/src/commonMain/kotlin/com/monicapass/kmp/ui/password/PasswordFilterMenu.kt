@@ -1,7 +1,6 @@
 package com.monicapass.kmp.ui.password
 
 import com.monicapass.kmp.ui.components.MonicaMorphingMedallion
-import com.monicapass.kmp.ui.components.FormChoiceRow
 import com.monicapass.kmp.ui.components.ExpressiveFormField
 import com.monicapass.kmp.ui.components.OptionsDisclosure
 import com.monicapass.kmp.ui.components.FilterOptionGrid
@@ -624,15 +623,20 @@ internal fun CategoryEditDialog(state: VaultAppState, request: CategoryEdit, onD
                 if (delete) {
                     Text(stringResource(Res.string.kmp_filter_delete_category))
                 } else if (move) {
-                    val targets = request.expected.filter {
-                        it.bitwardenVaultId == null && it.bitwardenFolderId == null && it.mdbxDatabaseId == null &&
-                            it.name != original && !it.name.startsWith(original + "/")
-                    }.map { it.name to it.name }.toMutableList()
-                    if (previousParent.isNotEmpty() && targets.none { it.first == previousParent }) {
-                        targets.add(previousParent to previousParent)
+                    val targets = remember(request) {
+                        val folders = request.expected.filter {
+                            it.bitwardenVaultId == null && it.bitwardenFolderId == null && it.mdbxDatabaseId == null &&
+                                it.name != original && !it.name.startsWith(original + "/")
+                        }.sortedBy { it.sortOrder }
+                        // Imported paths may have an implicit parent. Keep it available for undoing a choice.
+                        if (previousParent.isNotEmpty() && folders.none { it.name == previousParent }) {
+                            folders + requireNotNull(request.category).copy(name = previousParent)
+                        } else folders
                     }
-                    targets.add(0, "" to stringResource(Res.string.move_folder_root_target))
-                    FormChoiceRow(stringResource(Res.string.create_select_local_parent), targets, parent) { parent = it }
+                    FolderDestinationPicker(
+                        folders = targets, rootLabel = stringResource(Res.string.move_folder_root_target),
+                        selectedId = targets.firstOrNull { it.name == parent }?.id, rootSelected = parent.isEmpty(),
+                    ) { parent = it?.name.orEmpty() }
                     Text(path, color = if (!valid && path != original) colors.error else colors.primary,
                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("filter_category_destination"))
                 } else {
@@ -669,7 +673,13 @@ internal fun CategoryEditDialog(state: VaultAppState, request: CategoryEdit, onD
                     else state.changePasswordCategory(request.expected, requireNotNull(request.category).id, if (delete) null else path, onDismiss)
                 },
                 modifier = Modifier.testTag("filter_category_save"),
-            ) { Text(stringResource(if (delete) Res.string.delete else Res.string.save)) }
+            ) {
+                Text(stringResource(when {
+                    delete -> Res.string.delete
+                    move -> Res.string.move
+                    else -> Res.string.save
+                }))
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )

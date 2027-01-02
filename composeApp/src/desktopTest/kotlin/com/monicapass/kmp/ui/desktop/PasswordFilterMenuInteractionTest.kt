@@ -169,6 +169,34 @@ class PasswordFilterMenuInteractionTest {
         assertTrue(app.passwordFilterOptions.quick.isEmpty())
     }
 
+    @Test fun movePickerPreviewsNestedTargetsAndOnlyWritesOnConfirmation() = withUi { app, _, _ ->
+        fun openPicker() {
+            onNode(hasText("Gamma") and hasClickAction()).performMouseInput { click(button = MouseButton.Secondary) }
+            onNode(hasText("Move to category") and hasAnyAncestor(isPopup())).performClick()
+        }
+        openPicker()
+        val confirm = onNodeWithTag("category-move-confirm")
+        confirm.assertIsNotEnabled()
+        onNodeWithTag("folder-target-item-work-toggle").performClick()
+        val sites = onNodeWithTag("folder-target-item-sites")
+        sites.assertDoesNotExist()
+        onNodeWithTag("folder-target-search").performTextInput("sites")
+        sites.assertTextContains("Work/Sites").performClick()
+        onNodeWithTag("category-move-target").assertTextEquals("Work/Sites")
+        onNodeWithText("Cancel").performClick()
+        assertNull(app.entries.single { it.id == "gamma" }.categoryId)
+        openPicker()
+        confirm.assertIsNotEnabled()
+        sites.assertTextContains("Sites").performClick()
+        capture("move-password", "category-move-dialog")
+        confirm.performClick()
+        waitUntil(timeoutMillis = 10000) { app.entries.single { it.id == "gamma" }.categoryId == "sites" }
+        openPicker()
+        onNodeWithTag("folder-target-root").performClick()
+        confirm.performClick()
+        waitUntil(timeoutMillis = 10000) { app.entries.single { it.id == "gamma" }.categoryId == null }
+    }
+
     @Test fun categoriesCanBeCreatedRenamedMovedAndDeletedWithoutLosingItems() = withUi { app, _, service ->
         openMenu()
         onNodeWithTag("filter_new_category").assertDoesNotExist()

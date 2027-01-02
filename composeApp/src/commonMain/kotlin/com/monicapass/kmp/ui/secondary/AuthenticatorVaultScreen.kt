@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.password.MoveToCategoryDialog
 import com.monicapass.kmp.ui.components.FilterOptionGrid
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -1397,28 +1398,11 @@ private fun AuthenticatorListScaffold(
     }
 
     if (showCategoryPicker) {
-        AlertDialog(
-            onDismissRequest = { showCategoryPicker = false },
-            shape = DesktopExpressive.dialog,
-            title = { Text(stringResource(Res.string.move_to_category)) },
-            text = {
-                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = {
-                        state.moveSecureItemsToCategory(selectedIds, null)
-                        exitSelection()
-                        showCategoryPicker = false
-                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.password_list_quick_filter_uncategorized), Modifier.fillMaxWidth()) }
-                    state.categoryRecords.forEach { category ->
-                        TextButton(onClick = {
-                            state.moveSecureItemsToCategory(selectedIds, category.id)
-                            exitSelection()
-                            showCategoryPicker = false
-                        }, modifier = Modifier.fillMaxWidth()) { Text(category.name, Modifier.fillMaxWidth()) }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showCategoryPicker = false }) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) } },
-        )
+        MoveToCategoryDialog(state.categoryRecords, onDismiss = { showCategoryPicker = false }) { categoryId ->
+            state.moveSecureItemsToCategory(selectedIds, categoryId)
+            exitSelection()
+            showCategoryPicker = false
+        }
     }
 
     if (showManualImport) {
@@ -2340,28 +2324,11 @@ private fun PasskeyListContent(
     if (showBatchDelete && selectedIds == selection && selectedIds.isNotEmpty()) AuthenticatorPasskeyDeleteDialog(state, selectedIds,
         onDismiss = { showBatchDelete = false }, onDeleted = { selection = emptySet() })
     if (showCategoryPicker && selectedIds == selection && selectedIds.isNotEmpty()) {
-        AlertDialog(
-            onDismissRequest = { showCategoryPicker = false },
-            shape = DesktopExpressive.dialog,
-            title = { Text(stringResource(Res.string.move_to_category), fontWeight = FontWeight.SemiBold) },
-            text = {
-                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = {
-                        state.movePasskeysToCategory(selectedIds, null)
-                        selection = emptySet()
-                        showCategoryPicker = false
-                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.password_list_quick_filter_uncategorized), Modifier.fillMaxWidth()) }
-                    state.categoryRecords.forEach { category ->
-                        TextButton(onClick = {
-                            state.movePasskeysToCategory(selectedIds, category.id)
-                            selection = emptySet()
-                            showCategoryPicker = false
-                        }, modifier = Modifier.fillMaxWidth()) { Text(category.name, Modifier.fillMaxWidth()) }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showCategoryPicker = false }) { Text(stringResource(Res.string.attachment_move_dialog_cancel)) } },
-        )
+        MoveToCategoryDialog(state.categoryRecords, onDismiss = { showCategoryPicker = false }) { categoryId ->
+            state.movePasskeysToCategory(selectedIds, categoryId)
+            selection = emptySet()
+            showCategoryPicker = false
+        }
     }
 }
 

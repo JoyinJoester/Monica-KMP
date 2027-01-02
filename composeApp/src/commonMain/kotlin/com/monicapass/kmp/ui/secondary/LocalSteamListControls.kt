@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.password.FolderDestinationPicker
 import com.monicapass.kmp.ui.desktop.hasDatabaseSidebar
 import com.monicapass.kmp.ui.AdaptiveModalPanel
 
@@ -9,7 +10,6 @@ import com.monicapass.kmp.ui.components.MonicaDropdownMenuItem
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
@@ -168,32 +168,29 @@ internal fun LocalSteamMoveSheet(state: VaultAppState, selectedIds: Set<String>,
         }
     }
     AdaptiveModalPanel(onDismissRequest = { if (!busy) onDismiss() }, modifier = Modifier.testTag("steam_move_sheet")) {
-        val desktop = isDesktopUi
-        Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(20.dp),
+        var target by remember { mutableStateOf<VaultCategory?>(null) }
+        var rootSelected by remember { mutableStateOf(false) }
+        val rootLabel = stringResource(Res.string.password_list_quick_filter_uncategorized)
+        Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.move_to_category), style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             if (failed) Text(stringResource(Res.string.save_failed), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("steam_move_error"))
-            Surface(
-                onClick = { move(null) },
-                enabled = !busy,
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth().testTag("steam_move_uncategorized"),
-            ) {
-                Text(stringResource(Res.string.password_list_quick_filter_uncategorized), Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
-            }
-            categories.forEach { category ->
-                Surface(
-                    onClick = { move(category) },
-                    enabled = !busy,
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth().testTag("steam_move_${category.id}"),
-                ) {
-                    Text(category.name, Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
+            FolderDestinationPicker(categories, rootLabel, target?.id, rootSelected) { folder ->
+                if (!busy) {
+                    target = folder
+                    rootSelected = folder == null
+                    failed = false
                 }
             }
-            TextButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.align(Alignment.End).testTag("steam_move_cancel")) { Text(stringResource(Res.string.cancel)) }
+            Text(target?.name ?: if (rootSelected) rootLabel else stringResource(Res.string.v2_select_folder),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.testTag("steam_move_cancel")) {
+                    Text(stringResource(Res.string.cancel))
+                }
+                Button(onClick = { move(target) }, enabled = !busy && (target != null || rootSelected),
+                    modifier = Modifier.testTag("steam_move_confirm")) { Text(stringResource(Res.string.move)) }
+            }
         }
     }
 }

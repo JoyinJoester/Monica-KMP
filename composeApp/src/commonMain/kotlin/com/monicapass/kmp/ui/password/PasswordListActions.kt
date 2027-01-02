@@ -113,25 +113,11 @@ internal fun PasswordSelectionBar(
             }
         }
     }
-    if (categoryPicker) AlertDialog(
-        onDismissRequest = { categoryPicker = false },
-        shape = DesktopExpressive.dialog,
-        title = { Text(stringResource(Res.string.move_to_category)) },
-        text = {
-            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CategoryChoiceItem(stringResource(Res.string.category_none)) {
-                    state.moveEntriesToCategory(selectedIds, null); categoryPicker = false; onSelectionChange(emptySet())
-                }
-                state.categoryRecords.sortedBy { it.sortOrder }.forEach { category ->
-                    CategoryChoiceItem(category.name) {
-                        state.moveEntriesToCategory(selectedIds, category.id); categoryPicker = false; onSelectionChange(emptySet())
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = { categoryPicker = false }) { Text(stringResource(Res.string.cancel)) } },
-    )
+    if (categoryPicker) MoveToCategoryDialog(state.categoryRecords, onDismiss = { categoryPicker = false }) { categoryId ->
+        state.moveEntriesToCategory(selectedIds, categoryId)
+        categoryPicker = false
+        onSelectionChange(emptySet())
+    }
     if (deleteConfirmation) PasswordDestructiveDialog(
         stringResource(Res.string.vault_batch_delete_title, count), stringResource(Res.string.vault_batch_delete_message), stringResource(Res.string.delete),
         { deleteConfirmation = false }, { state.deleteEntries(selectedIds); deleteConfirmation = false; onSelectionChange(emptySet()) },
@@ -150,29 +136,6 @@ internal fun PasswordSelectionBar(
         },
         dismissButton = { TextButton(onClick = { stackConfirmation = false }) { Text(stringResource(Res.string.cancel)) } },
     )
-}
-
-@Composable
-internal fun CategoryChoiceItem(label: String, onClick: () -> Unit) {
-    if (isDesktopUi) {
-        Surface(
-            onClick = onClick,
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(MonicaIcons.Action.folder, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(label, style = MaterialTheme.typography.bodyLarge)
-            }
-        }
-    } else {
-        TextButton(onClick = onClick) { Text(label) }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

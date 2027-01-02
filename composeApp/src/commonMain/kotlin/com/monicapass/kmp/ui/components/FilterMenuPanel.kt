@@ -278,7 +278,7 @@ internal fun FilterActionIconButton(
 }
 
 @Composable
-private fun FilterSearch(
+internal fun FilterSearch(
     query: String,
     change: (String) -> Unit,
     focus: FocusRequester,

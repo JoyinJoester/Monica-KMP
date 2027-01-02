@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.password.MoveToCategoryDialog
 import com.monicapass.kmp.ui.components.FilterOptionGrid
 import com.monicapass.kmp.ui.components.ActionStripItem
 import com.monicapass.kmp.ui.components.VaultSelectionBar
@@ -676,30 +677,11 @@ internal fun MigratedWalletList(
             },
             dismissButton = { TextButton(onClick = { deleteIds = emptySet() }) { Text(stringResource(Res.string.migration_wallet_cancel)) } },
         )
-        if (moveOpen) AlertDialog(
-            onDismissRequest = { moveOpen = false },
-            shape = DesktopExpressive.dialog,
-            title = { Text(stringResource(Res.string.migration_wallet_move_to_category), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
-            text = {
-                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Surface(
-                        onClick = { state.moveSecureItemsToCategory(selected, null); selected = emptySet(); moveOpen = false },
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(Res.string.migration_wallet_filter_uncategorized), Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
-                    state.categoryRecords.forEach { value ->
-                        Surface(
-                            onClick = { state.moveSecureItemsToCategory(selected, value.id); selected = emptySet(); moveOpen = false },
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text(value.name, Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { moveOpen = false }) { Text(stringResource(Res.string.migration_wallet_cancel)) } },
-        )
+        if (moveOpen) MoveToCategoryDialog(state.categoryRecords, onDismiss = { moveOpen = false }) { categoryId ->
+            state.moveSecureItemsToCategory(selected, categoryId)
+            selected = emptySet()
+            moveOpen = false
+        }
         if (addToStack) AlertDialog(
             onDismissRequest = { addToStack = false },
             shape = DesktopExpressive.dialog,

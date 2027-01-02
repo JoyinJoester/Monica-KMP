@@ -1,5 +1,6 @@
 package com.monicapass.kmp.ui.secondary
 
+import com.monicapass.kmp.ui.password.MoveToCategoryDialog
 import com.monicapass.kmp.ui.components.FilterOptionGrid
 import com.monicapass.kmp.ui.components.VaultSelectionBar
 import com.monicapass.kmp.ui.components.selectionBadgeShape
@@ -468,30 +469,11 @@ internal fun MigratedNoteList(state: VaultAppState, modifier: Modifier = Modifie
         },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(Res.string.migration_notes_cancel)) } },
     )
-    if (moveOpen) AlertDialog(
-        onDismissRequest = { moveOpen = false },
-        shape = DesktopExpressive.dialog,
-        title = { Text(stringResource(Res.string.migration_notes_move_to_category), fontWeight = FontWeight.SemiBold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Surface(
-                    onClick = { state.moveSecureItemsToCategory(selected, null); selected = emptySet(); moveOpen = false },
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(Res.string.migration_notes_filter_uncategorized), Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
-                state.categoryRecords.forEach { category ->
-                    Surface(
-                        onClick = { state.moveSecureItemsToCategory(selected, category.id); selected = emptySet(); moveOpen = false },
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(category.name, Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { moveOpen = false }) { Text(stringResource(Res.string.migration_notes_cancel)) } },
-    )
+    if (moveOpen) MoveToCategoryDialog(state.categoryRecords, onDismiss = { moveOpen = false }) { categoryId ->
+        state.moveSecureItemsToCategory(selected, categoryId)
+        selected = emptySet()
+        moveOpen = false
+    }
 }
 
 private fun Set<String>.toggleNote(id: String) = if (id in this) this - id else this + id

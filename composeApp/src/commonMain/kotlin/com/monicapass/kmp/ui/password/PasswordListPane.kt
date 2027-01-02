@@ -562,22 +562,10 @@ internal fun PasswordListPane(
             contextDeleteIds = emptySet(); selectedIds = emptySet()
         },
     )
-    if (contextMoveIds.isNotEmpty()) androidx.compose.material3.AlertDialog(
-        onDismissRequest = { contextMoveIds = emptySet() },
-        shape = DesktopExpressive.dialog,
-        title = { Text(stringResource(Res.string.move_to_category)) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            CategoryChoiceItem(stringResource(Res.string.category_none)) {
-                state.moveEntriesToCategory(contextMoveIds.intersect(visibleProjectIds), null); contextMoveIds = emptySet()
-            }
-            state.categoryRecords.sortedBy { it.sortOrder }.forEach { category ->
-                CategoryChoiceItem(category.name) {
-                    state.moveEntriesToCategory(contextMoveIds.intersect(visibleProjectIds), category.id); contextMoveIds = emptySet()
-                }
-            }
-        } }, confirmButton = {}, dismissButton = { TextButton(onClick = { contextMoveIds = emptySet() }) { Text(stringResource(Res.string.cancel)) } },
-    )
-
+    if (contextMoveIds.isNotEmpty()) MoveToCategoryDialog(state.categoryRecords, onDismiss = { contextMoveIds = emptySet() }) { categoryId ->
+        state.moveEntriesToCategory(contextMoveIds.intersect(visibleProjectIds), categoryId)
+        contextMoveIds = emptySet()
+    }
 }
 
 @Composable
